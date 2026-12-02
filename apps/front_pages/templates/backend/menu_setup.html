@@ -1,0 +1,428 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}Menu Setup - Backend{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+        <div>
+            <h2 class="fw-bold mb-1">Menu & Category Hierarchy Setup</h2>
+            <p class="text-muted mb-0">ক্যাটাগরিগুলোকে দেখলেই বোঝা যাবে কোনটি <strong>Main Category</strong> এবং কোনটি <strong>Sub Category</strong>। আপনি তীর বাটন (<i class="fas fa-arrow-right text-primary"></i> / <i class="fas fa-arrow-left text-secondary"></i>) দিয়ে যেকোনো সাবকে মেইন অথবা মেইনকে সাব বানাতে পারবেন।</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 0. Available / Removed Items -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm h-100 border-2 border-dashed border-warning">
+                <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-box-open me-1"></i> Available / Removed Items</span>
+                    <span class="badge bg-dark text-white rounded-pill" id="unassigned-count">
+                        {{ unassigned_pages|length|add:unassigned_categories|length }}
+                    </span>
+                </div>
+                <div class="card-body p-2 bg-light">
+                    <small class="text-muted d-block mb-2 px-1">এখানে থাকা আইটেমগুলো মেনুতে দেখতে ডানে টেনে ছেড়ে দিন।</small>
+                    <ul id="unassigned_box" class="list-group list-group-flush sortable-box p-1" style="min-height: 240px; max-height: 520px; overflow-y: auto;" data-group="none">
+                        {% for page in unassigned_pages %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
+                                <div class="d-flex align-items-center text-truncate me-2">
+                                    <i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>
+                                    <span class="item-title">📄 {{ page.title }}</span>
+                                </div>
+                                <span class="badge bg-light text-muted border">Page</span>
+                            </li>
+                        {% endfor %}
+                        {% for cat in unassigned_categories %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node {% if cat.parent %}is-subcat{% endif %}" data-id="{{ cat.id }}" data-type="category" data-is-sub="{% if cat.parent %}1{% else %}0{% endif %}">
+                                <div class="d-flex align-items-center text-truncate me-2">
+                                    <i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>
+                                    <span class="sub-prefix">{% if cat.parent %}↳ {% endif %}</span>
+                                    <span class="item-title">📁 {{ cat.name }}</span>
+                                </div>
+                                {% if cat.parent %}
+                                    <span class="badge bg-label-info text-info border">Sub ({{ cat.parent.name }})</span>
+                                {% else %}
+                                    <span class="badge bg-label-primary text-primary border">Main</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Header Menu -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-primary text-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-bars me-1"></i> Header Menu</span>
+                    <span class="badge bg-white text-primary rounded-pill">{{ header_pages|length|add:header_categories|length }}</span>
+                </div>
+                <ul id="header" class="list-group list-group-flush sortable-box p-2" style="min-height: 240px; background: #fafafa;" data-group="header">
+                    {% for page in header_pages %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
+                            <div class="d-flex align-items-center text-truncate me-2">
+                                <i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>
+                                <span class="item-title">📄 {{ page.title }}</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ page.id }}', 'page', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                    {% for cat in header_categories %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node {% if cat.parent %}is-subcat{% endif %}" data-id="{{ cat.id }}" data-type="category" data-is-sub="{% if cat.parent %}1{% else %}0{% endif %}">
+                            <div class="d-flex align-items-center text-truncate me-2">
+                                <i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>
+                                <span class="sub-prefix">{% if cat.parent %}↳ {% endif %}</span>
+                                <span class="item-title">📁 {{ cat.name }}</span>
+                                <span class="badge cat-badge-tag ms-2 {% if cat.parent %}bg-info-subtle text-info{% else %}bg-primary-subtle text-primary{% endif %}">
+                                    {% if cat.parent %}Sub{% else %}Main{% endif %}
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-xs btn-outline-secondary border-0" title="Make Main Category" onclick="toggleCategoryLevel(this, 0)"><i class="fas fa-arrow-left"></i></button>
+                                <button type="button" class="btn btn-xs btn-outline-primary border-0" title="Make Sub Category" onclick="toggleCategoryLevel(this, 1)"><i class="fas fa-arrow-right"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ cat.id }}', 'category', this)"><i class="fas fa-times-circle"></i></button>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- 2. All Categories Menu -->
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-secondary text-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-layer-group me-1"></i> All Categories Menu</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ all_categories_pages|length|add:all_categories_categories|length }}</span>
+                </div>
+                <ul id="all_categories" class="list-group list-group-flush sortable-box p-2" style="min-height: 240px; background: #fafafa;" data-group="all_categories">
+                    {% for page in all_categories_pages %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
+                            <div class="d-flex align-items-center text-truncate me-2">
+                                <i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>
+                                <span class="item-title">📄 {{ page.title }}</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ page.id }}', 'page', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                    {% for cat in all_categories_categories %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node {% if cat.parent %}is-subcat{% endif %}" data-id="{{ cat.id }}" data-type="category" data-is-sub="{% if cat.parent %}1{% else %}0{% endif %}">
+                            <div class="d-flex align-items-center text-truncate me-2">
+                                <i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>
+                                <span class="sub-prefix">{% if cat.parent %}↳ {% endif %}</span>
+                                <span class="item-title">📁 {{ cat.name }}</span>
+                                <span class="badge cat-badge-tag ms-2 {% if cat.parent %}bg-info-subtle text-info{% else %}bg-primary-subtle text-primary{% endif %}">
+                                    {% if cat.parent %}Sub{% else %}Main{% endif %}
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-xs btn-outline-secondary border-0" title="Make Main Category" onclick="toggleCategoryLevel(this, 0)"><i class="fas fa-arrow-left"></i></button>
+                                <button type="button" class="btn btn-xs btn-outline-primary border-0" title="Make Sub Category" onclick="toggleCategoryLevel(this, 1)"><i class="fas fa-arrow-right"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ cat.id }}', 'category', this)"><i class="fas fa-times-circle"></i></button>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- 3. Footer 1 (About us) -->
+        <div class="col-md-3 mb-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Footer 1 (About us)</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_1_pages|length|add:footer_1_categories|length }}</span>
+                </div>
+                <ul id="footer_1" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_1">
+                    {% for page in footer_1_pages %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📄 {{ page.title }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ page.id }}', 'page', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                    {% for cat in footer_1_categories %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ cat.id }}" data-type="category" data-is-sub="{% if cat.parent %}1{% else %}0{% endif %}">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📁 {{ cat.name }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ cat.id }}', 'category', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- 4. Footer 2 -->
+        <div class="col-md-3 mb-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Footer 2</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_2_pages|length|add:footer_2_categories|length }}</span>
+                </div>
+                <ul id="footer_2" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_2">
+                    {% for page in footer_2_pages %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📄 {{ page.title }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ page.id }}', 'page', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                    {% for cat in footer_2_categories %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ cat.id }}" data-type="category" data-is-sub="{% if cat.parent %}1{% else %}0{% endif %}">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📁 {{ cat.name }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ cat.id }}', 'category', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- 5. Footer 3 -->
+        <div class="col-md-3 mb-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Footer 3</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_3_pages|length|add:footer_3_categories|length }}</span>
+                </div>
+                <ul id="footer_3" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_3">
+                    {% for page in footer_3_pages %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📄 {{ page.title }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ page.id }}', 'page', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                    {% for cat in footer_3_categories %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ cat.id }}" data-type="category" data-is-sub="{% if cat.parent %}1{% else %}0{% endif %}">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📁 {{ cat.name }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ cat.id }}', 'category', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- 6. Footer 4 -->
+        <div class="col-md-3 mb-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Footer 4</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_4_pages|length|add:footer_4_categories|length }}</span>
+                </div>
+                <ul id="footer_4" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_4">
+                    {% for page in footer_4_pages %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📄 {{ page.title }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ page.id }}', 'page', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                    {% for cat in footer_4_categories %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ cat.id }}" data-type="category" data-is-sub="{% if cat.parent %}1{% else %}0{% endif %}">
+                            <span class="text-truncate me-2"><i class="fas fa-grip-vertical me-2 text-muted cursor-move"></i>📁 {{ cat.name }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('{{ cat.id }}', 'category', this)"><i class="fas fa-times-circle"></i></button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .cursor-move { cursor: grab; }
+    .cursor-move:active { cursor: grabbing; }
+    .shadow-xs { box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+
+    /* Sub Category Styling */
+    .menu-node.is-subcat {
+        margin-left: 24px !important;
+        background-color: #f8fafc !important;
+        border-left: 3px solid #0ea5e9 !important;
+    }
+    .menu-node.is-subcat .sub-prefix {
+        color: #0ea5e9;
+        font-weight: 800;
+        margin-right: 4px;
+    }
+
+    .cat-badge-tag {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+    .btn-xs {
+        padding: 2px 5px;
+        font-size: 11px;
+    }
+</style>
+
+<!-- SortableJS & jQuery -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const boxes = document.querySelectorAll('.sortable-box');
+
+        boxes.forEach(box => {
+            Sortable.create(box, {
+                group: 'shared-menus',
+                animation: 150,
+                handle: '.cursor-move',
+                onEnd: function (evt) {
+                    const targetGroup = evt.to.dataset.group;
+                    const draggedItem = $(evt.item);
+
+                    if (targetGroup === 'none') {
+                        draggedItem.removeClass('is-subcat').attr('data-is-sub', '0');
+                        draggedItem.find('.sub-prefix').empty();
+                        draggedItem.find('.cat-badge-tag').remove();
+                        draggedItem.find('button').remove();
+                        if (!draggedItem.find('.badge').length) {
+                            draggedItem.append('<span class="badge bg-light text-muted border">Unassigned</span>');
+                        }
+                    } else {
+                        draggedItem.find('.badge').remove();
+                        if (!draggedItem.find('button[title="Remove"]').length) {
+                            let id = draggedItem.data('id');
+                            let type = draggedItem.data('type');
+                            let isSub = draggedItem.attr('data-is-sub') === '1';
+
+                            let badgeHtml = `<span class="badge cat-badge-tag ms-2 ${isSub ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary'}">${isSub ? 'Sub' : 'Main'}</span>`;
+                            draggedItem.find('.d-flex.align-items-center').append(badgeHtml);
+
+                            let actionsHtml = `
+                                <div class="d-flex align-items-center gap-1">
+                                    <button type="button" class="btn btn-xs btn-outline-secondary border-0" title="Make Main Category" onclick="toggleCategoryLevel(this, 0)"><i class="fas fa-arrow-left"></i></button>
+                                    <button type="button" class="btn btn-xs btn-outline-primary border-0" title="Make Sub Category" onclick="toggleCategoryLevel(this, 1)"><i class="fas fa-arrow-right"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" title="Remove" onclick="removeFromMenu('${id}', '${type}', this)"><i class="fas fa-times-circle"></i></button>
+                                </div>
+                            `;
+                            draggedItem.append(actionsHtml);
+                        }
+                    }
+
+                    saveMenuHierarchy($(evt.to));
+                    updateBadges();
+                }
+            });
+        });
+    });
+
+    // ক্যাটাগরিকে Main অথবা Sub ক্যাটাগরিতে রূপান্তর করা
+    function toggleCategoryLevel(btnElem, makeSub) {
+        const li = $(btnElem).closest('li');
+        const ul = li.closest('ul');
+        const prevLi = li.prev('li');
+
+        if (makeSub === 1) {
+            if (!prevLi.length) {
+                alert('প্রথম ক্যাটাগরিটিকে সাব-ক্যাটাগরি বানানো যাবে না। এর ওপরে একটি মেইন ক্যাটাগরি থাকা আবশ্যক।');
+                return;
+            }
+            li.addClass('is-subcat').attr('data-is-sub', '1');
+            li.find('.sub-prefix').text('↳ ');
+            li.find('.cat-badge-tag').removeClass('bg-primary-subtle text-primary').addClass('bg-info-subtle text-info').text('Sub');
+        } else {
+            li.removeClass('is-subcat').attr('data-is-sub', '0');
+            li.find('.sub-prefix').empty();
+            li.find('.cat-badge-tag').removeClass('bg-info-subtle text-info').addClass('bg-primary-subtle text-primary').text('Main');
+        }
+
+        saveMenuHierarchy(ul);
+    }
+
+    // মেনুর হায়ারার্কি এবং প্যারেন্ট-চাইল্ড ডাটাবেজে সংরক্ষণ
+    function saveMenuHierarchy(ulElement) {
+        const targetGroup = ulElement.data('group');
+        let itemsData = [];
+        let currentParentId = null;
+
+        ulElement.find('li').each(function (index) {
+            const li = $(this);
+            const id = li.data('id');
+            const type = li.data('type');
+            const isSub = li.attr('data-is-sub') === '1';
+
+            if (!isSub) {
+                currentParentId = id;
+                itemsData.push({
+                    'id': id,
+                    'type': type,
+                    'order': index,
+                    'parent_id': null
+                });
+            } else {
+                // এটি সাব-ক্যাটাগরি
+                itemsData.push({
+                    'id': id,
+                    'type': type,
+                    'order': index,
+                    'parent_id': currentParentId
+                });
+            }
+        });
+
+        $.ajax({
+            url: "{% url 'menu_reorder' %}",
+            method: "POST",
+            data: {
+                'items_data': JSON.stringify(itemsData),
+                'menu_group': targetGroup,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function (res) {
+                console.log("Hierarchy saved:", res);
+            },
+            error: function (err) {
+                console.error("Error saving hierarchy:", err);
+            }
+        });
+    }
+
+    // রিমুভ ফাংশন (মেনু থেকে বাদ দেওয়া)
+    function removeFromMenu(itemId, itemType, btnElem) {
+        if (!confirm('আপনি কি নিশ্চিত এটি এই মেনু থেকে সরাতে চান? (মূল ক্যাটাগরি বা পেজ ডিলিট হবে না)')) {
+            return;
+        }
+
+        $.ajax({
+            url: "{% url 'remove_from_menu' %}",
+            method: "POST",
+            data: {
+                'item_id': itemId,
+                'item_type': itemType,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function (res) {
+                if (res.status === 'success') {
+                    const liItem = $(btnElem).closest('li');
+                    liItem.removeClass('is-subcat').attr('data-is-sub', '0');
+                    liItem.find('.sub-prefix').empty();
+                    liItem.find('.cat-badge-tag').remove();
+                    liItem.find('.btn-xs, button[title="Remove"]').remove();
+                    liItem.append('<span class="badge bg-light text-muted border">Unassigned</span>');
+
+                    liItem.fadeOut(200, function () {
+                        $('#unassigned_box').prepend(liItem);
+                        liItem.fadeIn(200);
+                        updateBadges();
+                    });
+                } else {
+                    alert(res.message || 'Error occurred');
+                }
+            },
+            error: function (err) {
+                alert('রিকোয়েস্ট ব্যর্থ হয়েছে।');
+                console.error(err);
+            }
+        });
+    }
+
+    function updateBadges() {
+        $('.card').each(function () {
+            let count = $(this).find('ul.sortable-box li').length;
+            $(this).find('.card-header .badge').text(count);
+        });
+    }
+</script>
+{% endblock %}

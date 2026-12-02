@@ -1,0 +1,34 @@
+{% extends layout_path %}
+
+{% block title %}{% if object %}সাইজ এডিট{% else %}নতুন সাইজ যোগ{% endif %} | ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card mb-4 shadow-sm border-0">
+      <div class="card-header d-flex justify-content-between align-items-center bg-transparent border-bottom">
+        <h5 class="mb-0 fw-bold">{% if object %}সাইজ আপডেট করুন{% else %}নতুন সাইজ যোগ করুন{% endif %}</h5>
+        <a href="{% url 'attribute_list' %}" class="btn btn-sm btn-outline-secondary">তালিকায় ফিরে যান</a>
+      </div>
+      <div class="card-body pt-3">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.name.id_for_label }}">সাইজের নাম <span class="text-danger">*</span></label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.order.id_for_label }}">ক্রম (Sort Order)</label>
+            {{ form.order }}
+            {% if form.order.errors %}<div class="text-danger small mt-1">{{ form.order.errors.0 }}</div>{% endif %}
+          </div>
+          <button type="submit" class="btn btn-primary w-100 fw-medium">
+            <i class="ti ti-device-floppy me-1"></i> সংরক্ষণ করুন
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

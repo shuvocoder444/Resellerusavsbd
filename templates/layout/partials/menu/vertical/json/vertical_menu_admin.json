@@ -1,0 +1,28 @@
+{
+  "menu": [
+    {
+      "url": "dashboard_redirect",
+      "name": "Dashboard",
+      "icon": "menu-icon tf-icons ti ti-smart-home",
+      "slug": "dashboard_redirect"
+    },
+    {
+      "name": "User Management",
+      "icon": "menu-icon tf-icons ti ti-users",
+      "slug": "user_management",
+      "submenu": [
+        {
+          "url": "admin_user_list",
+          "name": "All Users",
+          "slug": "admin_user_list"
+        },
+        {
+          "url": "admin_user_create",
+          "name": "Add New User",
+          "slug": "admin_user_create"
+        }
+      ]
+    }
+
+  ]
+}

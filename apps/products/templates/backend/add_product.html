@@ -1,0 +1,2023 @@
+<style>
+  /* Shipping Radio Styling */
+  .shipping-radio-wrapper label {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  .shipping-radio-wrapper label:hover {
+    background-color: #ffffff;
+  }
+  .shipping-radio-wrapper input[type="radio"] {
+    float: none !important;
+    position: static !important;
+    margin: 0 !important;
+    width: 18px;
+    height: 18px;
+    accent-color: #14a800;
+    cursor: pointer;
+  }
+
+  /* Form-Check Alignment & Spacing Fix */
+  .form-check {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding-left: 0 !important;
+    margin-bottom: 0.75rem;
+    min-height: auto;
+  }
+  .form-check .form-check-input {
+    float: none !important;
+    margin: 0 !important;
+    width: 1.15em !important;
+    height: 1.15em !important;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .form-check .form-check-label {
+    cursor: pointer;
+    margin-bottom: 0 !important;
+    user-select: none;
+  }
+
+  .variant-table th, .variant-table td {
+    vertical-align: middle;
+    padding: 0.5rem 0.5rem !important;
+  }
+  .variant-table .form-control-sm {
+    padding: 0.32rem 0.45rem;
+    font-size: 0.8rem;
+  }
+  .variant-table input::-webkit-outer-spin-button,
+  .variant-table input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .variant-table input[type=number] {
+    -moz-appearance: textfield;
+  }
+  .variant-color-picker {
+    border-radius: 4px;
+    transition: transform 0.15s ease;
+  }
+  .variant-color-picker:hover {
+    transform: scale(1.1);
+  }
+
+  /* Vendor Scoreboard Box */
+  .vendor-metric-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  /* Custom Searchable Dropdown Styling */
+  .custom-searchable-select {
+    position: relative;
+    user-select: none;
+  }
+  .searchable-select-btn {
+    min-height: 38px;
+    background-color: #fff;
+    border: 1px solid #dbdade;
+    border-radius: 0.375rem;
+    padding: 7px 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #4b465c;
+    transition: border-color 0.15s ease-in-out;
+  }
+  .searchable-select-btn:hover {
+    border-color: #c4c3c7;
+  }
+  .searchable-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 1px solid #dbdade;
+    border-radius: 0.375rem;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
+    z-index: 1050;
+    margin-top: 4px;
+    display: none;
+  }
+  .searchable-dropdown-menu.show {
+    display: block;
+  }
+  .searchable-input-wrapper {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+  }
+  .searchable-options-list {
+    max-height: 220px;
+    overflow-y: auto;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .searchable-option-item {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    color: #333;
+  }
+  .searchable-option-item:hover,
+  .searchable-option-item.selected {
+    background-color: #e8f5e9;
+    color: #14a800;
+    font-weight: 600;
+  }
+  .product-tag-editor {
+    position: relative;
+    border: 1px solid #dbdade;
+    border-radius: 0.375rem;
+    padding: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .product-tag-editor:focus-within {
+    border-color: #14a800;
+    box-shadow: 0 0 0 0.15rem rgba(20, 168, 0, 0.15);
+  }
+  .product-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #e8f5e9;
+    color: #176b0c;
+    font-size: 0.85rem;
+  }
+  .product-tag-chips {
+    display: contents;
+  }
+  .product-tag-chip button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    line-height: 1;
+  }
+  .product-tag-entry {
+    flex: 1 1 160px;
+    min-width: 120px;
+    border: 0;
+    outline: 0;
+    padding: 5px;
+  }
+  .product-tag-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1060;
+    display: none;
+    max-height: 220px;
+    overflow-y: auto;
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid #dbdade;
+    border-radius: 0.375rem;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
+  }
+  .product-tag-suggestions.show {
+    display: block;
+  }
+  .product-tag-suggestion {
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    text-align: left;
+  }
+  .product-tag-suggestion:hover,
+  .product-tag-suggestion:focus {
+    background: #e8f5e9;
+  }
+
+  /* Meta Keywords Chip Editor (Buttons / Tags) */
+  .meta-keyword-editor {
+    position: relative;
+    border: 1px solid #dbdade;
+    border-radius: 0.375rem;
+    padding: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    background-color: #fff;
+    cursor: text;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .meta-keyword-editor:focus-within {
+    border-color: #696cff;
+    box-shadow: 0 0 0 0.15rem rgba(105, 108, 255, 0.15);
+  }
+  .meta-keyword-chips {
+    display: contents;
+  }
+  .meta-keyword-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #f0f2ff 0%, #e6e9ff 100%);
+    color: #4b49ac;
+    border: 1px solid #d4d8fc;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(75, 73, 172, 0.08);
+    transition: all 0.15s ease;
+  }
+  .meta-keyword-chip:hover {
+    background: #e4e7ff;
+    border-color: #c0c6fc;
+  }
+  .meta-keyword-chip button {
+    border: none;
+    background: rgba(75, 73, 172, 0.15);
+    color: #4b49ac;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    transition: all 0.15s ease;
+  }
+  .meta-keyword-chip button:hover {
+    background: #ea5455;
+    color: #fff;
+  }
+  .meta-keyword-entry {
+    flex: 1 1 200px;
+    min-width: 150px;
+    border: 0;
+    outline: 0;
+    padding: 4px;
+    font-size: 0.88rem;
+    background: transparent;
+  }
+  .meta-keyword-entry::placeholder {
+    color: #a1acb8;
+    font-size: 0.82rem;
+  }
+</style>
+
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Product: {{ form.instance.title }}{% else %}Add New Product{% endif %} | Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Top Bar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">{% if form.instance.pk %}Edit Product{% else %}Add New Product{% endif %}</h4>
+      <p class="text-muted mb-0">Manage media gallery, dynamic variants, inventory, and specifications</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" form="productForm" class="btn btn-primary" style="background-color: #14a800; border-color: #14a800;">
+        <i class="ti ti-check me-1"></i> {% if form.instance.pk %}Save Changes{% else %}Publish Product{% endif %}
+      </button>
+    </div>
+  </div>
+
+  <!-- Form Errors -->
+  {% if form.errors %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <strong>Please correct the following errors:</strong>
+      <ul class="mb-0 mt-2">
+        {% for field in form %}
+          {% for error in field.errors %}
+            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+          {% endfor %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" id="productForm">
+    {% csrf_token %}
+
+    <div class="row">
+      <!-- Left Column (8 Columns): Main Content -->
+      <div class="col-12 col-lg-8">
+
+        <!-- 1. Basic Title, Slug & Description -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Product Information</h5>
+          </div>
+          <div class="card-body pt-3">
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">Product Title <span class="text-danger">*</span></label>
+              {{ form.title }}
+            </div>
+
+            <!-- Custom Slug Field -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.slug.id_for_label }}">Custom URL Slug</label>
+              {{ form.slug }}
+              <small class="text-muted">Leave blank to auto-generate from the title</small>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.sku.id_for_label }}">SKU</label>
+                {{ form.sku }}
+                <small class="text-muted">Leave blank to auto-generate a unique code</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.barcode.id_for_label }}">Barcode</label>
+                {{ form.barcode }}
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.color_family.id_for_label }}">Color Family</label>
+              {{ form.color_family }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.short_description.id_for_label }}">Short Description</label>
+              {{ form.short_description }}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">Full Description <span class="text-danger">*</span></label>
+              {{ form.description }}
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Main Image & Gallery -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Media & Gallery</h5>
+          </div>
+          <div class="card-body pt-3">
+            <!-- Thumbnail Image -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold" for="{{ form.image.id_for_label }}">
+                Featured Image (Thumbnail) <span class="text-danger">*</span>
+              </label>
+              {% if form.instance.pk and form.instance.image %}
+                <div class="mb-2">
+                  <img src="{{ form.instance.image.url }}" alt="Thumbnail Preview" style="max-height: 100px; border-radius: 8px; border: 1px solid #ddd;">
+                </div>
+              {% endif %}
+              {{ form.image }}
+            </div>
+
+            <hr class="my-3 opacity-25">
+
+            <!-- Multiple Gallery Images Upload -->
+            <div class="mb-2">
+              <label class="form-label fw-semibold">Product Gallery (Multiple Images)</label>
+              <input type="file" name="gallery_images" id="galleryImagesInput" class="form-control" multiple accept="image/*">
+              <small class="text-muted d-block mt-1">Hold <strong>Ctrl</strong> (or <strong>Cmd</strong> on Mac) to select multiple files</small>
+              <div id="newGalleryPreviewWrap" class="mt-3 d-none">
+                <label class="form-label small fw-bold text-success mb-2"><i class="ti ti-upload me-1"></i>New Gallery Uploads (নিচের ভ্যারিয়েন্টে লিঙ্ক করা যাবে):</label>
+                <div class="d-flex gap-2 flex-wrap" id="newGalleryPreviews"></div>
+              </div>
+            </div>
+
+            <!-- Existing Gallery Images -->
+            {% if form.instance.pk %}
+              {% with gallery_list=existing_gallery|default:form.instance.gallery_images.all %}
+                {% if gallery_list %}
+                  <div class="mt-4">
+                    <label class="form-label small fw-bold text-muted mb-2">Existing Gallery Images (Check to delete):</label>
+                    <div class="d-flex gap-3 flex-wrap" id="existingGalleryList">
+                      {% for g in gallery_list %}
+                        <div class="border p-2 rounded text-center bg-light shadow-sm existing-gallery-card" data-gallery-id="{{ g.id }}" data-gallery-url="{{ g.image.url }}" style="width: 100px;">
+                          <div class="badge bg-secondary mb-1" style="font-size: 0.68rem;">ছবি #{{ forloop.counter }}</div>
+                          <img src="{{ g.image.url }}" alt="Gallery" style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
+                          <div class="form-check mt-2 text-start d-flex justify-content-center">
+                            <input type="checkbox" name="delete_gallery_images[]" value="{{ g.id }}" class="form-check-input" id="del_img_{{ g.id }}">
+                            <label class="form-check-label small text-danger ms-1" for="del_img_{{ g.id }}">Delete</label>
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+              {% endwith %}
+            {% endif %}
+
+            <hr class="my-4 opacity-25">
+
+            <!-- Product Single Page Promo Banner -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold mb-0" for="{{ form.detail_banner.id_for_label }}">
+                  <i class="ti ti-ad-2 text-primary me-1"></i> Product Detail Page Banner (Pricing-Card এর নিচে)
+                </label>
+                <span class="badge bg-label-info text-info" style="font-size: 0.72rem;">Optional</span>
+              </div>
+              <div class="p-2 mb-2 rounded bg-light border" style="font-size: 0.82rem;">
+                <i class="ti ti-info-circle text-info me-1"></i>
+                <strong>Recommended Size: 850 × 130 px</strong> (or 1200 × 180 px). Aspect ratio ~6.5:1. Max size: 2MB (JPG, PNG, WebP).
+                <div class="text-muted small mt-1">This promotional banner appears directly underneath the pricing block on the product single page.</div>
+              </div>
+
+              {% if form.instance.pk and form.instance.detail_banner %}
+                <div class="mb-2 position-relative d-inline-block">
+                  <img src="{{ form.instance.detail_banner.url }}" alt="Detail Banner Preview" class="img-fluid rounded border shadow-sm" style="max-height: 90px; object-fit: cover;">
+                  <span class="badge bg-success position-absolute top-0 start-0 m-1" style="font-size: 0.65rem;">Active Banner</span>
+                </div>
+              {% endif %}
+              {{ form.detail_banner }}
+              {% if form.detail_banner.errors %}
+                <div class="text-danger small mt-1">{{ form.detail_banner.errors }}</div>
+              {% endif %}
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 3. Product Variants -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h5 class="card-title mb-0 fw-bold">
+                  <i class="ti ti-box-model-2 text-primary me-1"></i> Product Variants
+                </h5>
+                <a href="{% url 'attribute_list' %}" target="_blank" class="badge rounded-pill px-2 py-1 text-decoration-none" style="background-color: #e0e7ff; color: #4338ca; font-weight: 500;" title="Manage Sizes & Colors in new tab">
+                  <i class="ti ti-settings me-1"></i> Manage Attributes
+                </a>
+              </div>
+              <small class="text-muted">Configure colors, sizes, custom prices, inventory, SKU, and variant images</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" id="addVariantRowBtn">
+              <i class="ti ti-plus me-1"></i> Add Variant
+            </button>
+          </div>
+          <div class="card-body pt-3">
+            <div class="table-responsive">
+              <table class="table table-bordered align-middle variant-table mb-0" id="variantTable">
+                <thead class="table-light small text-center text-uppercase">
+                  <tr>
+                    <th style="min-width: 190px;">Color (Name & Code)</th>
+                    <th style="min-width: 175px;">Size (সাইজসমূহ)</th>
+                    <th style="min-width: 110px;">Price (৳) <span class="text-danger">*</span></th>
+                    <th style="min-width: 110px;">Old Price (৳)</th>
+                    <th style="min-width: 85px;">Stock <span class="text-danger">*</span></th>
+                    <th style="min-width: 115px;">Variant SKU</th>
+                    <th style="min-width: 195px;">Image (গ্যালারি বা আপলোড)</th>
+                    <th style="width: 45px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="variantContainer">
+                  {% if form.instance.pk and existing_variants %}
+                    {% for variant in existing_variants %}
+                      <tr class="variant-row">
+                        <input type="hidden" name="variant_id[]" value="{{ variant.id }}">
+                        <td>
+                          <div class="d-flex flex-column gap-1">
+                            <select class="form-select form-select-sm variant-color-select" title="Choose predefined color or custom">
+                              <option value="">-- Select Color --</option>
+                              {% for c in colors %}
+                                <option value="{{ c.name }}" data-hex="{{ c.hex_code }}" {% if variant.color_name|lower == c.name|lower %}selected{% endif %}>{{ c.name }}</option>
+                              {% endfor %}
+                              <option value="__custom__" {% if variant.color_name %}selected{% endif %}>+ Custom Color</option>
+                            </select>
+                            <div class="input-group input-group-sm">
+                              <span class="input-group-text p-1 bg-white">
+                                <input type="color" class="variant-color-picker" value="{{ variant.color_code|default:'#000000' }}" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
+                              </span>
+                              <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" value="{{ variant.color_name|default:'' }}" placeholder="Color Name">
+                              <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" value="{{ variant.color_code|default:'' }}" placeholder="#HEX" style="max-width: 85px;">
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1" style="max-width: 185px;">
+                            {% for s in sizes %}
+                              <label class="badge {% if s.pk in variant.selected_size_ids %}bg-primary text-white shadow-xs{% else %}bg-light text-secondary border{% endif %} p-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.72rem; font-weight: 500;">
+                                <input type="checkbox" name="variant_sizes_{{ forloop.parentloop.counter0 }}[]" value="{{ s.pk }}" class="d-none variant-size-checkbox" {% if s.pk in variant.selected_size_ids %}checked{% endif %}>
+                                {{ s.name }}
+                              </label>
+                            {% endfor %}
+                          </div>
+                          <small class="text-muted d-block mt-1" style="font-size: 0.65rem;">ক্লিক করে নির্বাচন করুন</small>
+                        </td>
+                        <td>
+                          <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm text-end" value="{{ variant.price }}" placeholder="0.00" required>
+                        </td>
+                        <td>
+                          <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm text-end" value="{{ variant.old_price|default:'' }}" placeholder="0.00">
+                        </td>
+                        <td>
+                          <input type="number" name="variant_stock[]" class="form-control form-control-sm text-center" value="{{ variant.stock|default_if_none:'' }}" placeholder="Unlimited" min="0">
+                        </td>
+                        <td>
+                          <input type="text" name="variant_sku[]" class="form-control form-control-sm" value="{{ variant.variant_sku|default:'' }}" placeholder="VAR-SKU">
+                        </td>
+                        <td>
+                          <div class="d-flex align-items-center gap-2 mb-1">
+                            <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0" style="width: 38px; height: 38px;">
+                              {% if variant.get_image_url %}
+                                <img src="{{ variant.get_image_url }}" style="width: 100%; height: 100%; object-fit: cover;" alt="Variant">
+                              {% else %}
+                                <i class="ti ti-photo text-muted"></i>
+                              {% endif %}
+                            </div>
+                            <div class="flex-grow-1">
+                              <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="গ্যালারির ছবি থেকে নির্বাচন করুন">
+                                <option value="">-- গ্যালারি ছবি --</option>
+                                {% if form.instance.pk %}
+                                  {% for g in existing_gallery|default:form.instance.gallery_images.all %}
+                                    <option value="{{ g.id }}" data-url="{{ g.image.url }}" {% if variant.gallery_image_id == g.id %}selected{% endif %}>ছবি #{{ forloop.counter }}</option>
+                                  {% endfor %}
+                                {% endif %}
+                              </select>
+                            </div>
+                          </div>
+                          <input type="file" name="variant_image_{{ forloop.counter0 }}" class="form-control form-control-sm variant-file-input" accept="image/*" title="অথবা সরাসরি নতুন ফাইল দিন">
+                        </td>
+                        <td class="text-center">
+                          <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn p-1 px-2" title="Remove variant">
+                            <i class="ti ti-trash"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  {% else %}
+                    <!-- Initial default row for new product or products without variants -->
+                    <tr class="variant-row">
+                      <input type="hidden" name="variant_id[]" value="">
+                      <td>
+                        <div class="d-flex flex-column gap-1">
+                          <select class="form-select form-select-sm variant-color-select" title="Choose predefined color or custom">
+                            <option value="">-- Select Color --</option>
+                            {% for c in colors %}
+                              <option value="{{ c.name }}" data-hex="{{ c.hex_code }}">{{ c.name }}</option>
+                            {% endfor %}
+                            <option value="__custom__">+ Custom Color</option>
+                          </select>
+                          <div class="input-group input-group-sm">
+                            <span class="input-group-text p-1 bg-white">
+                              <input type="color" class="variant-color-picker" value="#000000" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
+                            </span>
+                            <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" placeholder="Color Name">
+                            <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" placeholder="#HEX" style="max-width: 85px;">
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1" style="max-width: 185px;">
+                          {% for s in sizes %}
+                            <label class="badge bg-light text-secondary border p-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.72rem; font-weight: 500;">
+                              <input type="checkbox" name="variant_sizes_0[]" value="{{ s.pk }}" class="d-none variant-size-checkbox">
+                              {{ s.name }}
+                            </label>
+                          {% endfor %}
+                        </div>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.65rem;">ক্লিক করে নির্বাচন করুন</small>
+                      </td>
+                      <td>
+                        <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm text-end" placeholder="0.00">
+                      </td>
+                      <td>
+                        <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm text-end" placeholder="0.00">
+                      </td>
+                      <td>
+                        <input type="number" name="variant_stock[]" class="form-control form-control-sm text-center" placeholder="Unlimited" min="0">
+                      </td>
+                      <td>
+                        <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="SKU-001">
+                      </td>
+                      <td>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0" style="width: 38px; height: 38px;">
+                            <i class="ti ti-photo text-muted"></i>
+                          </div>
+                          <div class="flex-grow-1">
+                            <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="গ্যালারির ছবি থেকে নির্বাচন করুন">
+                              <option value="">-- গ্যালারি ছবি --</option>
+                              {% if form.instance.pk %}
+                                {% for g in existing_gallery|default:form.instance.gallery_images.all %}
+                                  <option value="{{ g.id }}" data-url="{{ g.image.url }}">ছবি #{{ forloop.counter }}</option>
+                                {% endfor %}
+                              {% endif %}
+                            </select>
+                          </div>
+                        </div>
+                        <input type="file" name="variant_image_0" class="form-control form-control-sm variant-file-input" accept="image/*" title="অথবা সরাসরি নতুন ফাইল দিন">
+                      </td>
+                      <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn p-1 px-2" title="Remove variant">
+                          <i class="ti ti-trash"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Base Pricing & Inventory -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Base Pricing & Inventory</h5>
+          </div>
+          <div class="card-body pt-3">
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.price.id_for_label }}">Base Selling Price (৳) <span class="text-danger">*</span></label>
+                {{ form.price }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.old_price.id_for_label }}">Regular Price / Discount (৳)</label>
+                {{ form.old_price }}
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.stock_qty.id_for_label }}">Stock Quantity (QTY)</label>
+                {{ form.stock_qty }}
+                <small class="text-muted">খালি রাখলে স্টক আনলিমিটেড থাকবে।</small>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.product_in_transit.id_for_label }}">In Transit Stock</label>
+                {{ form.product_in_transit }}
+              </div>
+              <div class="col-md-4 d-flex align-items-center pt-3">
+                <div class="form-check">
+                  {{ form.charge_tax }}
+                  <label class="form-check-label fw-semibold" for="{{ form.charge_tax.id_for_label }}">Charge Tax</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.product_id_type.id_for_label }}">Product ID Type (ISBN/UPC/EAN/GTIN)</label>
+                {{ form.product_id_type }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.product_id_number.id_for_label }}">Product ID Number</label>
+                {{ form.product_id_number }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Specifications & Warranty -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Specifications & Warranty</h5>
+          </div>
+          <div class="card-body pt-3">
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.wattage.id_for_label }}">Wattage</label>
+                {{ form.wattage }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.warranty_period.id_for_label }}">Warranty Period</label>
+                {{ form.warranty_period }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.warranty_type.id_for_label }}">Warranty Type</label>
+                {{ form.warranty_type }}
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.expiry_date.id_for_label }}">Expiry Date</label>
+                {{ form.expiry_date }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.tag_entries.id_for_label }}">Tags</label>
+                {{ form.tag_entries }}
+                {{ form.tags }}
+                <small class="form-text text-muted">Choose one or more tags. Manage tags from the Tags page.</small>
+                {% if form.tag_entries.errors %}<div class="text-danger small mt-1">{{ form.tag_entries.errors }}</div>{% endif %}
+                {% if form.tags.errors %}
+                  <div class="text-danger small mt-1">{{ form.tags.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Compliance & Trust Verification (BSTI & DeshiDoor) -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-shield-check text-success me-1"></i> Compliance & Trust Verification
+            </h5>
+            <span class="badge bg-label-success">Trust Badges</span>
+          </div>
+          <div class="card-body pt-3">
+            <div class="row g-3">
+              <!-- BSTI Verification Box -->
+              <div class="col-md-6">
+                <div class="p-3 border rounded h-100 bg-light">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0 text-dark">
+                      <i class="ti ti-certificate text-warning me-1"></i> BSTI Certification
+                    </h6>
+                    {% if form.instance.is_bsti_verified %}
+                      <span class="badge bg-success"><i class="ti ti-check me-1"></i>BSTI Verified</span>
+                    {% elif form.instance.bsti_document %}
+                      <span class="badge bg-warning text-dark"><i class="ti ti-clock me-1"></i>Pending Approval</span>
+                    {% else %}
+                      <span class="badge bg-secondary">No Document</span>
+                    {% endif %}
+                  </div>
+
+                  <p class="text-muted small mb-2">
+                    Upload official BSTI approval document/certificate (PDF, JPG, PNG). Admin will inspect and approve the BSTI Verified badge for this product.
+                  </p>
+
+                  {% if form.instance.pk and form.instance.bsti_document %}
+                    <div class="mb-2 p-2 bg-white rounded border d-flex align-items-center justify-content-between">
+                      <div class="d-flex align-items-center gap-2">
+                        <i class="ti ti-file-text fs-4 text-primary"></i>
+                        <span class="small fw-semibold text-truncate" style="max-width: 170px;">{{ form.instance.bsti_document.name|cut:"products/bsti_docs/" }}</span>
+                      </div>
+                      <a href="{{ form.instance.bsti_document.url }}" target="_blank" class="btn btn-xs btn-outline-primary">
+                        <i class="ti ti-external-link"></i> View
+                      </a>
+                    </div>
+                  {% endif %}
+
+                  <label class="form-label fw-semibold small" for="{{ form.bsti_document.id_for_label }}">
+                    {% if form.instance.bsti_document %}Replace Document{% else %}Upload BSTI Document{% endif %}
+                  </label>
+                  {{ form.bsti_document }}
+                  {% if form.bsti_document.errors %}
+                    <div class="text-danger small mt-1">{{ form.bsti_document.errors }}</div>
+                  {% endif %}
+
+                  <!-- Admin BSTI Approval Switch -->
+                  {% if is_admin %}
+                    <div class="mt-3 pt-3 border-top">
+                      <span class="badge bg-label-primary mb-2">Admin Control</span>
+                      <div class="form-check form-switch mb-2">
+                        {{ form.is_bsti_verified }}
+                        <label class="form-check-label fw-bold text-success" for="{{ form.is_bsti_verified.id_for_label }}">
+                          Approve BSTI Verification (Display BSTI Badge)
+                        </label>
+                      </div>
+                      <div class="mt-2">
+                        <label class="form-label small fw-semibold">Status:</label>
+                        {{ form.bsti_approval_status }}
+                      </div>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- DeshiDoor Platform Verification Box -->
+              <div class="col-md-6">
+                <div class="p-3 border rounded h-100 bg-light">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0 text-dark">
+                      <i class="ti ti-shield-lock text-primary me-1"></i> DeshiDoor Platform Verify
+                    </h6>
+                    {% if form.instance.has_paimart_verification %}
+                      <span class="badge bg-primary"><i class="ti ti-check me-1"></i>DeshiDoor Verified</span>
+                    {% else %}
+                      <span class="badge bg-secondary">Not Verified</span>
+                    {% endif %}
+                  </div>
+
+                  <p class="text-muted small mb-3">
+                    DeshiDoor Verified badge indicates authentic products from trusted/verified sellers. This badge is displayed on the product card and product page.
+                  </p>
+
+                  {% if form.instance.vendor and form.instance.vendor.is_paimart_verified %}
+                    <div class="alert alert-success py-2 px-3 small mb-2">
+                      <i class="ti ti-check me-1"></i> Seller <strong>{{ form.instance.vendor.get_full_name|default:form.instance.vendor.username }}</strong> is a DeshiDoor Verified Seller. All their products automatically receive the DeshiDoor badge.
+                    </div>
+                  {% endif %}
+
+                  <!-- Admin DeshiDoor Approval Switch -->
+                  {% if is_admin %}
+                    <div class="mt-3 pt-3 border-top">
+                      <span class="badge bg-label-primary mb-2">Admin Control</span>
+                      <div class="form-check form-switch">
+                        {{ form.is_paimart_verified }}
+                        <label class="form-check-label fw-bold text-primary" for="{{ form.is_paimart_verified.id_for_label }}">
+                          Grant DeshiDoor Verification to this product
+                        </label>
+                      </div>
+                      <small class="text-muted d-block mt-1">Admin can grant DeshiDoor verification individually to this product or across the entire vendor in the Users admin.</small>
+                    </div>
+                  {% else %}
+                    <div class="text-muted small">
+                      <i class="ti ti-info-circle me-1"></i> Granted exclusively by DeshiDoor Administration based on seller reliability and authenticity.
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Search Engine Optimization (SEO) -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-seo me-1 text-primary"></i> Search Engine Optimization (SEO)
+            </h5>
+            <small class="text-muted">Setup search engine metadata</small>
+          </div>
+          <div class="card-body pt-3">
+            <!-- Meta Title -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold mb-0" for="{{ form.meta_title.id_for_label }}">
+                  Meta Title
+                </label>
+                <small class="text-muted"><span id="metaTitleCount">0</span> / 70 characters</small>
+              </div>
+              {{ form.meta_title }}
+              {% if form.meta_title.errors %}
+                <div class="text-danger small mt-1">{{ form.meta_title.errors }}</div>
+              {% endif %}
+              <small class="text-muted">Leave empty to use product title by default.</small>
+            </div>
+
+            <!-- Meta Description -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold mb-0" for="{{ form.meta_description.id_for_label }}">
+                  Meta Description
+                </label>
+                <small class="text-muted"><span id="metaDescCount">0</span> / 160 characters</small>
+              </div>
+              {{ form.meta_description }}
+              {% if form.meta_description.errors %}
+                <div class="text-danger small mt-1">{{ form.meta_description.errors }}</div>
+              {% endif %}
+              <small class="text-muted">Recommended length: 150-160 characters.</small>
+            </div>
+
+            <!-- Meta Keywords (Interactive Tags / Button Chips) -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold mb-0" for="metaKeywordEntry">
+                  Meta Keywords
+                </label>
+                <button type="button" class="btn btn-xs btn-outline-danger d-none p-0 px-2" id="clearAllKeywordsBtn" style="font-size: 0.72rem; line-height: 1.8;">
+                  <i class="ti ti-trash me-1"></i>Clear All
+                </button>
+              </div>
+              <div class="meta-keyword-editor" id="metaKeywordEditor">
+                <div class="meta-keyword-chips" id="metaKeywordChips"></div>
+                <input type="text"
+                       class="meta-keyword-entry"
+                       id="metaKeywordEntry"
+                       placeholder="Paste keywords from Notepad, Excel, or type and press Enter/Comma"
+                       autocomplete="off"
+                       aria-label="Add meta keywords">
+                {{ form.meta_keywords }}
+              </div>
+              {% if form.meta_keywords.errors %}
+                <div class="text-danger small mt-1">{{ form.meta_keywords.errors }}</div>
+              {% endif %}
+              <small class="text-muted d-block mt-1">
+                <i class="ti ti-info-circle me-1"></i>কমা (,) বা এন্টার দিলে আলাদা বাটন হবে। নোটপ্যাড বা এক্সেল থেকে একাধিক কিওয়ার্ড কপি করে এখানে পেস্ট করলেই সব কিওয়ার্ড স্বয়ংক্রিয়ভাবে আলাদা বাটন হিসেবে তৈরি হয়ে যাবে।
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column (4 Columns): Organization, Shipping & Performance -->
+      <div class="col-12 col-lg-4">
+
+        <!-- Sold by Vendor Performance -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-building-store text-success me-1"></i> Sold by Seller
+            </h5>
+            <span class="badge bg-label-success">Verified</span>
+          </div>
+          <div class="card-body pt-3">
+            <!-- Vendor Selection -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.vendor.id_for_label }}">
+                Vendor Selection <span class="text-danger">*</span>
+              </label>
+
+              {% if is_admin %}
+                {{ form.vendor }}
+              {% else %}
+                <div class="input-group">
+                  <input type="text" class="form-control bg-light" value="{{ request.user.get_full_name|default:request.user.username }}" readonly>
+                  <span class="input-group-text bg-light text-success"><i class="ti ti-lock"></i></span>
+                </div>
+                <div style="display: none;">
+                  {{ form.vendor }}
+                </div>
+              {% endif %}
+              {% if form.vendor.errors %}
+                <div class="text-danger small mt-1">{{ form.vendor.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Dynamic Metrics -->
+            <div class="row g-2">
+              <div class="col-4">
+                <div class="vendor-metric-box">
+                  <div class="fw-bolder text-dark fs-6">
+                    {% if form.instance.total_reviews and form.instance.total_reviews > 0 %}
+                      {% widthratio form.instance.average_rating 5 100 %}%
+                    {% else %}
+                      97%
+                    {% endif %}
+                  </div>
+                  <div class="text-muted" style="font-size: 0.72rem;">Positive</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="vendor-metric-box">
+                  <div class="fw-bolder text-dark fs-6">99%</div>
+                  <div class="text-muted" style="font-size: 0.72rem;">On-Time</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="vendor-metric-box">
+                  <div class="fw-bolder text-dark fs-6">100%</div>
+                  <div class="text-muted" style="font-size: 0.72rem;">Response</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Organization -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Organization</h5>
+          </div>
+          <div class="card-body pt-3">
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.status.id_for_label }}">Status</label>
+              {{ form.status }}
+            </div>
+
+            <!-- Searchable Category Dropdown -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="customCategoryBtn">Category <span class="text-danger">*</span></label>
+
+              <!-- Hidden native Django category select -->
+              <div style="display: none;">
+                {{ form.category }}
+              </div>
+
+              <!-- Interactive Searchable UI -->
+              <div class="custom-searchable-select" id="searchableCategoryWrapper">
+                <div class="searchable-select-btn" id="customCategoryBtn">
+                  <span id="selectedCategoryText" class="text-muted">Select Category...</span>
+                  <i class="ti ti-chevron-down text-muted"></i>
+                </div>
+                <div class="searchable-dropdown-menu" id="categoryDropdownMenu">
+                  <div class="searchable-input-wrapper">
+                    <input type="text" id="categorySearchInput" class="form-control form-control-sm" placeholder="Search category..." autocomplete="off">
+                  </div>
+                  <ul class="searchable-options-list" id="categoryOptionsList">
+                    <!-- Javascript populated -->
+                  </ul>
+                </div>
+              </div>
+              {% if form.category.errors %}
+                <div class="text-danger small mt-1">{{ form.category.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Collection with Quick Modal Trigger -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold mb-0" for="{{ form.collection.id_for_label }}">Collection</label>
+                <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#quickAddCollectionModal">
+                  <i class="ti ti-plus"></i> + New
+                </button>
+              </div>
+              {{ form.collection }}
+            </div>
+
+            <!-- Brand with Quick Modal Trigger -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold mb-0" for="{{ form.brand.id_for_label }}">Brand</label>
+                <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#quickAddBrandModal">
+                  <i class="ti ti-plus"></i> + New
+                </button>
+              </div>
+              {{ form.brand }}
+            </div>
+
+            <hr class="my-3 opacity-25">
+
+            <div class="form-check mb-2">
+              {{ form.is_active }}
+              <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">Product is Active</label>
+            </div>
+
+            <div class="form-check">
+              {{ form.is_featured }}
+              <label class="form-check-label fw-semibold" for="{{ form.is_featured.id_for_label }}">Featured Product</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shipping & Delivery Information -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Shipping & Delivery</h5>
+          </div>
+          <div class="card-body pt-3">
+            <!-- Shipping Type -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold d-block mb-2">
+                Shipping Type <span class="text-danger">*</span>
+              </label>
+              <div class="shipping-radio-wrapper d-flex flex-column gap-2 p-2 border rounded bg-light">
+                {% for radio in form.shipping_type %}
+                  <label class="d-flex align-items-center gap-2 m-0 p-1 rounded hover-bg cursor-pointer" for="{{ radio.id_for_label }}">
+                    <span class="d-inline-flex align-items-center">{{ radio.tag }}</span>
+                    <span class="small fw-semibold text-dark">{{ radio.choice_label }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+              {% if form.shipping_type.errors %}
+                <div class="text-danger small mt-1">{{ form.shipping_type.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Delivery Charges -->
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold small" for="{{ form.delivery_charge_inside_dhaka.id_for_label }}">
+                  Inside Dhaka (৳)
+                </label>
+                {{ form.delivery_charge_inside_dhaka }}
+                <small class="form-text text-muted">{{ form.delivery_charge_inside_dhaka.help_text }}</small>
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold small" for="{{ form.delivery_charge_outside_dhaka.id_for_label }}">
+                  Outside Dhaka (৳)
+                </label>
+                {{ form.delivery_charge_outside_dhaka }}
+                <small class="form-text text-muted">{{ form.delivery_charge_outside_dhaka.help_text }}</small>
+              </div>
+            </div>
+
+            <!-- Product Free Delivery Options -->
+            <div class="p-3 mb-3 bg-light rounded border">
+              <div class="form-check form-switch mb-2">
+                {{ form.is_free_delivery }}
+                <label class="form-check-label fw-bold text-success" for="{{ form.is_free_delivery.id_for_label }}">
+                  <i class="ti ti-truck-delivery me-1"></i>প্রোডাক্ট-লেভেল ফ্রি ডেলিভারি
+                </label>
+              </div>
+              <small class="text-muted d-block mb-2">এই অপশন চালু থাকলে এই প্রোডাক্ট কিনলেই কাস্টমার ফ্রি ডেলিভারি পাবেন।</small>
+
+              <label class="form-label fw-semibold small mb-1" for="{{ form.free_delivery_threshold.id_for_label }}">
+                অথবা ফ্রি ডেলিভারি থ্রেশহোল্ড (৳)
+              </label>
+              {{ form.free_delivery_threshold }}
+              <small class="text-muted">যেমন: 200 লিখলে, এই প্রোডাক্টের মোট ক্রয়মূল্য ৳২০০ হলে ফ্রি ডেলিভারি হবে।</small>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.shipped_from.id_for_label }}">
+                Shipped From
+              </label>
+              {{ form.shipped_from }}
+              {% if form.shipped_from.errors %}
+                <div class="text-danger small mt-1">{{ form.shipped_from.errors }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.delivery_option.id_for_label }}">
+                Delivery Notes / Options
+              </label>
+              {{ form.delivery_option }}
+              {% if form.delivery_option.errors %}
+                <div class="text-danger small mt-1">{{ form.delivery_option.errors }}</div>
+              {% endif %}
+            </div>
+
+            <div class="form-check">
+              {{ form.is_global_delivery }}
+              <label class="form-check-label fw-semibold" for="{{ form.is_global_delivery.id_for_label }}">
+                Global Delivery Available
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Options -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Payment Options</h5>
+          </div>
+          <div class="card-body pt-3">
+            <div class="form-check mb-2">
+              {{ form.cash_on_delivery }}
+              <label class="form-check-label fw-semibold" for="{{ form.cash_on_delivery.id_for_label }}">
+                Cash on Delivery (COD)
+              </label>
+            </div>
+            <div class="form-check">
+              {{ form.online_payment }}
+              <label class="form-check-label fw-semibold" for="{{ form.online_payment.id_for_label }}">
+                Online Payment (Cards / MFS)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Special Attributes -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">Special Attributes</h5>
+          </div>
+          <div class="card-body pt-3">
+            <div class="form-check mb-2">
+              {{ form.is_fragile }}
+              <label class="form-check-label fw-semibold" for="{{ form.is_fragile.id_for_label }}">Fragile Item</label>
+            </div>
+            <div class="form-check mb-2">
+              {{ form.is_frozen }}
+              <label class="form-check-label fw-semibold" for="{{ form.is_frozen.id_for_label }}">Frozen / Perishable</label>
+            </div>
+            <div class="form-check">
+              {{ form.is_biodegradable }}
+              <label class="form-check-label fw-semibold" for="{{ form.is_biodegradable.id_for_label }}">Biodegradable</label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Quick Add Collection Modal -->
+<div class="modal fade" id="quickAddCollectionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form action="{% url 'collection_create' %}" method="post">
+        {% csrf_token %}
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold">Add New Collection</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-3">
+          <label class="form-label small fw-semibold">Collection Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Summer Collection" required>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Save Collection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Add Brand Modal -->
+<div class="modal fade" id="quickAddBrandModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form action="{% url 'brand_create' %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold">Add New Brand</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-3">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Brand Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Samsung" required>
+          </div>
+          <div class="mb-1">
+            <label class="form-label small fw-semibold">Brand Logo (Optional)</label>
+            <input type="file" name="logo" class="form-control form-control-sm" accept="image/*">
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Save Brand</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript for Searchable Category, Dynamic Variants & SEO -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const tagEditor = document.getElementById('productTagEditor');
+    const tagEntry = document.getElementById('productTagEntry');
+    const tagChips = document.getElementById('productTagChips');
+    const tagSuggestions = document.getElementById('productTagSuggestions');
+    const tagsField = document.getElementById('{{ form.tags.id_for_label }}');
+
+    if (tagEditor && tagEntry && tagChips && tagSuggestions && tagsField) {
+      const tags = [];
+      let suggestionTimer;
+      let suggestionRequest;
+
+      tagsField.classList.add('d-none');
+      tagsField.setAttribute('aria-hidden', 'true');
+
+      function updateTagsField() {
+        tagsField.value = tags.join(', ');
+      }
+
+      function renderTagChips() {
+        tagChips.replaceChildren();
+        tags.forEach(function(tag, index) {
+          const chip = document.createElement('span');
+          chip.className = 'product-tag-chip';
+          chip.append(document.createTextNode(tag));
+
+          const removeButton = document.createElement('button');
+          removeButton.type = 'button';
+          removeButton.setAttribute('aria-label', 'Remove ' + tag);
+          removeButton.textContent = '\u00d7';
+          removeButton.addEventListener('click', function() {
+            tags.splice(index, 1);
+            renderTagChips();
+            updateTagsField();
+          });
+          chip.append(removeButton);
+          tagChips.append(chip);
+        });
+      }
+
+      function hideTagSuggestions() {
+        tagSuggestions.replaceChildren();
+        tagSuggestions.classList.remove('show');
+      }
+
+      function addTag(value) {
+        const tag = value.trim().replace(/,/g, '');
+        if (!tag || tags.some(existing => existing.toLocaleLowerCase() === tag.toLocaleLowerCase())) {
+          return;
+        }
+        tags.push(tag);
+        renderTagChips();
+        updateTagsField();
+      }
+
+      function showTagSuggestions(suggestions) {
+        tagSuggestions.replaceChildren();
+        suggestions.forEach(function(suggestion) {
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'product-tag-suggestion';
+          option.setAttribute('role', 'option');
+          option.textContent = suggestion.name;
+          option.addEventListener('click', function() {
+            addTag(suggestion.name);
+            tagEntry.value = '';
+            hideTagSuggestions();
+            tagEntry.focus();
+          });
+          tagSuggestions.append(option);
+        });
+        tagSuggestions.classList.toggle('show', suggestions.length > 0);
+      }
+
+      splitExistingTags(tagsField.value).forEach(addTag);
+
+      function splitExistingTags(value) {
+        return value.split(',').map(tag => tag.trim()).filter(Boolean);
+      }
+
+      tagEntry.addEventListener('input', function() {
+        const query = this.value.trim();
+        clearTimeout(suggestionTimer);
+        if (suggestionRequest) suggestionRequest.abort();
+        if (!query) {
+          hideTagSuggestions();
+          return;
+        }
+
+        suggestionTimer = setTimeout(async function() {
+          suggestionRequest = new AbortController();
+          try {
+            const response = await fetch(
+              tagEditor.dataset.suggestionsUrl + '?q=' + encodeURIComponent(query),
+              {signal: suggestionRequest.signal, headers: {'X-Requested-With': 'XMLHttpRequest'}}
+            );
+            if (!response.ok) throw new Error('Tag suggestions request failed');
+            const data = await response.json();
+            const availableTags = data.tags.filter(
+              suggestion => !tags.some(tag => tag.toLocaleLowerCase() === suggestion.name.toLocaleLowerCase())
+            );
+            showTagSuggestions(availableTags);
+          } catch (error) {
+            if (error.name !== 'AbortError') console.error(error);
+          }
+        }, 180);
+      });
+
+      tagEntry.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter' || event.key === ',') {
+          event.preventDefault();
+          addTag(this.value);
+          this.value = '';
+          hideTagSuggestions();
+        } else if (event.key === 'Backspace' && !this.value && tags.length) {
+          tags.pop();
+          renderTagChips();
+          updateTagsField();
+        } else if (event.key === 'Escape') {
+          hideTagSuggestions();
+        }
+      });
+
+      tagEntry.addEventListener('blur', function() {
+        window.setTimeout(hideTagSuggestions, 150);
+      });
+      tagEditor.addEventListener('click', function(event) {
+        if (event.target === tagEditor || event.target === tagChips) tagEntry.focus();
+      });
+      renderTagChips();
+      updateTagsField();
+    }
+
+    // -------------------------------------------------------------
+    // Meta Keywords Interactive Chips / Button Generator
+    // -------------------------------------------------------------
+    const metaKwEditor = document.getElementById('metaKeywordEditor');
+    const metaKwEntry = document.getElementById('metaKeywordEntry');
+    const metaKwChips = document.getElementById('metaKeywordChips');
+    const metaKwHidden = document.getElementById('{{ form.meta_keywords.id_for_label }}');
+    const metaKwClearBtn = document.getElementById('clearAllKeywordsBtn');
+
+    if (metaKwEditor && metaKwEntry && metaKwChips && metaKwHidden) {
+      let keywords = [];
+
+      metaKwHidden.classList.add('d-none');
+      metaKwHidden.setAttribute('aria-hidden', 'true');
+
+      function syncMetaKwField() {
+        metaKwHidden.value = keywords.join(', ');
+        if (metaKwClearBtn) {
+          metaKwClearBtn.classList.toggle('d-none', keywords.length === 0);
+        }
+      }
+
+      function renderMetaKwChips() {
+        metaKwChips.replaceChildren();
+        keywords.forEach(function(kw, index) {
+          const chip = document.createElement('span');
+          chip.className = 'meta-keyword-chip';
+          chip.textContent = kw;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.innerHTML = '&times;';
+          removeBtn.title = 'Remove ' + kw;
+          removeBtn.setAttribute('aria-label', 'Remove ' + kw);
+          removeBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            keywords.splice(index, 1);
+            renderMetaKwChips();
+            syncMetaKwField();
+            metaKwEntry.focus();
+          });
+
+          chip.appendChild(removeBtn);
+          metaKwChips.appendChild(chip);
+        });
+        syncMetaKwField();
+      }
+
+      function addKeywords(rawText) {
+        if (!rawText) return;
+        // Split by comma, semicolon, tab, newline
+        const tokens = rawText.split(/[,;\t\r\n]+/);
+        let added = false;
+        tokens.forEach(function(token) {
+          const clean = token.trim();
+          if (clean && !keywords.some(k => k.toLowerCase() === clean.toLowerCase())) {
+            keywords.push(clean);
+            added = true;
+          }
+        });
+        if (added) {
+          renderMetaKwChips();
+        }
+      }
+
+      // Initial load
+      if (metaKwHidden.value) {
+        addKeywords(metaKwHidden.value);
+      }
+
+      metaKwEditor.addEventListener('click', function(e) {
+        if (e.target !== metaKwEntry && !e.target.closest('.meta-keyword-chip')) {
+          metaKwEntry.focus();
+        }
+      });
+
+      metaKwEntry.addEventListener('paste', function(e) {
+        e.preventDefault();
+        const pasteData = (e.clipboardData || window.clipboardData).getData('text');
+        if (pasteData) {
+          addKeywords(pasteData);
+          metaKwEntry.value = '';
+        }
+      });
+
+      metaKwEntry.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ',') {
+          e.preventDefault();
+          const val = metaKwEntry.value.trim().replace(/,/g, '');
+          if (val) {
+            addKeywords(val);
+            metaKwEntry.value = '';
+          }
+        } else if (e.key === 'Backspace' && metaKwEntry.value === '' && keywords.length > 0) {
+          keywords.pop();
+          renderMetaKwChips();
+        }
+      });
+
+      metaKwEntry.addEventListener('blur', function() {
+        const val = metaKwEntry.value.trim().replace(/,/g, '');
+        if (val) {
+          addKeywords(val);
+          metaKwEntry.value = '';
+        }
+      });
+
+      if (metaKwClearBtn) {
+        metaKwClearBtn.addEventListener('click', function() {
+          keywords = [];
+          renderMetaKwChips();
+          metaKwEntry.value = '';
+          metaKwEntry.focus();
+        });
+      }
+    }
+
+    // -------------------------------------------------------------
+    // 1. Interactive Searchable Category Dropdown Logic
+    // -------------------------------------------------------------
+    const nativeCategorySelect = document.getElementById('id_category');
+    const customCategoryBtn = document.getElementById('customCategoryBtn');
+    const selectedCategoryText = document.getElementById('selectedCategoryText');
+    const categoryDropdownMenu = document.getElementById('categoryDropdownMenu');
+    const categorySearchInput = document.getElementById('categorySearchInput');
+    const categoryOptionsList = document.getElementById('categoryOptionsList');
+
+    let userManuallyChangedCategory = false;
+
+    if (nativeCategorySelect && customCategoryBtn && categoryDropdownMenu) {
+      // populate custom dropdown from Django form select options
+      function buildCategoryList() {
+        categoryOptionsList.innerHTML = '';
+        const options = Array.from(nativeCategorySelect.options);
+
+        options.forEach(opt => {
+          if (!opt.value) return; // skip empty placeholder
+          const li = document.createElement('li');
+          li.className = 'searchable-option-item';
+          li.dataset.value = opt.value;
+          li.textContent = opt.text;
+
+          if (nativeCategorySelect.value === opt.value) {
+            li.classList.add('selected');
+            selectedCategoryText.textContent = opt.text;
+            selectedCategoryText.classList.remove('text-muted');
+          }
+
+          li.addEventListener('click', function(e) {
+            e.stopPropagation();
+            setCategoryValue(opt.value, opt.text);
+            userManuallyChangedCategory = true;
+            categoryDropdownMenu.classList.remove('show');
+          });
+
+          categoryOptionsList.appendChild(li);
+        });
+      }
+
+      function setCategoryValue(val, text) {
+        nativeCategorySelect.value = val;
+        selectedCategoryText.textContent = text;
+        selectedCategoryText.classList.remove('text-muted');
+
+        // highlight selected in list
+        const items = categoryOptionsList.querySelectorAll('.searchable-option-item');
+        items.forEach(item => {
+          if (item.dataset.value === val) {
+            item.classList.add('selected');
+          } else {
+            item.classList.remove('selected');
+          }
+        });
+      }
+
+      // Initial Build
+      buildCategoryList();
+
+      // Toggle dropdown open/close
+      customCategoryBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const isOpen = categoryDropdownMenu.classList.contains('show');
+        if (!isOpen) {
+          categoryDropdownMenu.classList.add('show');
+          categorySearchInput.value = '';
+          filterCategoryOptions('');
+          setTimeout(() => categorySearchInput.focus(), 50);
+        } else {
+          categoryDropdownMenu.classList.remove('show');
+        }
+      });
+
+      // Filter options on search input
+      function filterCategoryOptions(query) {
+        const filter = query.trim().toLowerCase();
+        const items = categoryOptionsList.querySelectorAll('.searchable-option-item');
+        items.forEach(item => {
+          const text = item.textContent.toLowerCase();
+          if (text.includes(filter)) {
+            item.style.display = '';
+          } else {
+            item.style.display = 'none';
+          }
+        });
+      }
+
+      categorySearchInput.addEventListener('input', function(e) {
+        filterCategoryOptions(this.value);
+      });
+
+      // Close dropdown when clicking outside
+      document.addEventListener('click', function(e) {
+        if (!e.target.closest('#searchableCategoryWrapper')) {
+          categoryDropdownMenu.classList.remove('show');
+        }
+      });
+
+      // Expose setter for Auto Category match
+      window.selectCategoryProgrammatically = function(val) {
+        const option = nativeCategorySelect.querySelector(`option[value="${val}"]`);
+        if (option) {
+          setCategoryValue(val, option.text);
+        }
+      };
+    }
+
+    // -------------------------------------------------------------
+    // 2. SEO Fields Auto-fill & Character Counters
+    // -------------------------------------------------------------
+    const titleInput = document.getElementById('id_title');
+    const metaTitleInput = document.getElementById('id_meta_title');
+    const metaDescInput = document.getElementById('id_meta_description');
+    const metaTitleCount = document.getElementById('metaTitleCount');
+    const metaDescCount = document.getElementById('metaDescCount');
+
+    let userManuallyChangedMetaTitle = false;
+    if (metaTitleInput) {
+      metaTitleInput.addEventListener('input', function() {
+        userManuallyChangedMetaTitle = true;
+        if (metaTitleCount) metaTitleCount.textContent = this.value.length;
+      });
+      if (metaTitleCount) metaTitleCount.textContent = metaTitleInput.value.length;
+    }
+
+    if (metaDescInput && metaDescCount) {
+      metaDescCount.textContent = metaDescInput.value.length;
+      metaDescInput.addEventListener('input', function() {
+        metaDescCount.textContent = this.value.length;
+      });
+    }
+
+    // -------------------------------------------------------------
+    // 3. Title Input: Auto Category Match + Auto Meta Title
+    // -------------------------------------------------------------
+    if (titleInput) {
+      titleInput.addEventListener('input', function() {
+        const rawTitle = this.value;
+        const titleText = rawTitle.trim().toLowerCase();
+
+        // Auto-fill Meta Title if not edited manually
+        if (metaTitleInput && !userManuallyChangedMetaTitle) {
+          metaTitleInput.value = rawTitle.substring(0, 70);
+          if (metaTitleCount) metaTitleCount.textContent = metaTitleInput.value.length;
+        }
+
+        // Auto Match Category
+        if (!nativeCategorySelect || userManuallyChangedCategory || titleText.length < 2) return;
+
+        const options = Array.from(nativeCategorySelect.options);
+        let bestMatchValue = null;
+        let highestMatchScore = 0;
+
+        const titleWords = titleText.split(/[\s,._\-/]+/).filter(w => w.length > 1);
+
+        for (let i = 0; i < options.length; i++) {
+          const opt = options[i];
+          if (!opt.value) continue;
+
+          const catName = opt.text.trim().toLowerCase();
+          const catWords = catName.split(/[\s,._\-/]+/).filter(w => w.length > 1);
+
+          if (titleText.includes(catName)) {
+            bestMatchValue = opt.value;
+            break;
+          }
+
+          let score = 0;
+          for (let word of titleWords) {
+            if (catName.includes(word)) score += 2;
+          }
+          for (let cWord of catWords) {
+            if (titleText.includes(cWord)) score += 3;
+          }
+
+          if (score > highestMatchScore) {
+            highestMatchScore = score;
+            bestMatchValue = opt.value;
+          }
+        }
+
+        if (bestMatchValue && window.selectCategoryProgrammatically) {
+          window.selectCategoryProgrammatically(bestMatchValue);
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // 4. Dynamic Variant Rows (Add / Remove / Color Sync)
+    // -------------------------------------------------------------
+    const variantContainer = document.getElementById('variantContainer');
+    const addVariantRowBtn = document.getElementById('addVariantRowBtn');
+
+    // Standard Color Name to Hex Mapping for instant auto-color sync
+    const COLOR_NAME_MAP = {
+      'white': '#FFFFFF',
+      'black': '#000000',
+      'red': '#EF4444',
+      'blue': '#2563EB',
+      'navy': '#000080',
+      'navy blue': '#000080',
+      'green': '#10B981',
+      'dark green': '#065F46',
+      'yellow': '#F59E0B',
+      'orange': '#F97316',
+      'pink': '#EC4899',
+      'purple': '#8B5CF6',
+      'gray': '#6B7280',
+      'grey': '#6B7280',
+      'silver': '#CBD5E1',
+      'gold': '#EAB308',
+      'maroon': '#800000',
+      'teal': '#14B8A6',
+      'brown': '#78350F',
+      'cyan': '#06B6D4',
+      'violet': '#7C3AED',
+      'olive': '#808000',
+      'magenta': '#FF00FF',
+      'beige': '#F5F5DC',
+      'ash': '#B0B0B0',
+      'cream': '#FFFDD0'
+    };
+
+    {% for color in colors %}
+    COLOR_NAME_MAP['{{ color.name|lower|escapejs }}'] = '{{ color.hex_code|escapejs }}';
+    {% endfor %}
+
+    function initVariantRow(row) {
+      if (!row) return;
+      const colorPicker = row.querySelector('.variant-color-picker');
+      const colorCodeInput = row.querySelector('.variant-color-code');
+      const colorNameInput = row.querySelector('.variant-color-name');
+      const colorSelect = row.querySelector('.variant-color-select');
+      const gallerySelect = row.querySelector('.variant-gallery-select');
+      const previewBox = row.querySelector('.variant-img-preview');
+      const fileInput = row.querySelector('.variant-file-input') || row.querySelector('input[type="file"]');
+
+      if (gallerySelect && previewBox) {
+        gallerySelect.addEventListener('change', function() {
+          const selectedOpt = this.options[this.selectedIndex];
+          const url = selectedOpt ? selectedOpt.dataset.url : '';
+          if (url) {
+            previewBox.innerHTML = `<img src="${url}" style="width:100%; height:100%; object-fit:cover;" alt="Variant">`;
+            if (fileInput) fileInput.value = '';
+          } else if (fileInput && fileInput.files && fileInput.files[0]) {
+            // Keep uploaded preview
+          } else {
+            previewBox.innerHTML = `<i class="ti ti-photo text-muted"></i>`;
+          }
+        });
+      }
+
+      if (fileInput && previewBox) {
+        fileInput.addEventListener('change', function() {
+          if (this.files && this.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+              previewBox.innerHTML = `<img src="${e.target.result}" style="width:100%; height:100%; object-fit:cover;" alt="Variant">`;
+            };
+            reader.readAsDataURL(this.files[0]);
+            if (gallerySelect) gallerySelect.value = '';
+          }
+        });
+      }
+
+      if (colorSelect && colorNameInput && colorCodeInput && colorPicker) {
+        colorSelect.addEventListener('change', function() {
+          const selectedOpt = this.options[this.selectedIndex];
+          if (this.value === '__custom__') {
+            colorNameInput.focus();
+          } else if (this.value) {
+            const hex = selectedOpt.dataset.hex || '#000000';
+            colorNameInput.value = this.value;
+            colorCodeInput.value = hex.toUpperCase();
+            colorPicker.value = hex;
+          }
+        });
+      }
+
+      if (colorPicker && colorCodeInput) {
+        // Initial smart color fix on load (e.g., if White had default #000000 black picker)
+        const nameVal = colorNameInput ? colorNameInput.value.trim().toLowerCase() : '';
+        if (nameVal && COLOR_NAME_MAP[nameVal] && (!colorCodeInput.value || colorCodeInput.value === '#000000')) {
+          colorPicker.value = COLOR_NAME_MAP[nameVal];
+          colorCodeInput.value = COLOR_NAME_MAP[nameVal];
+        } else if (colorCodeInput.value && /^#[0-9A-Fa-f]{6}$/.test(colorCodeInput.value.trim())) {
+          colorPicker.value = colorCodeInput.value.trim();
+        }
+
+        // A. Color Picker Input -> Updates Hex Text
+        colorPicker.addEventListener('input', function() {
+          colorCodeInput.value = this.value.toUpperCase();
+        });
+
+        // B. Hex Text Input -> Updates Color Picker Swatch
+        colorCodeInput.addEventListener('input', function() {
+          let val = this.value.trim();
+          if (val && !val.startsWith('#')) {
+            val = '#' + val;
+            this.value = val;
+          }
+          if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+            colorPicker.value = val;
+          }
+        });
+      }
+
+      // C. Color Name Input -> Auto-suggests and sets hex & swatch if standard color
+      if (colorNameInput && colorPicker && colorCodeInput) {
+        colorNameInput.addEventListener('input', function() {
+          const val = this.value.trim().toLowerCase();
+          if (COLOR_NAME_MAP[val]) {
+            const hex = COLOR_NAME_MAP[val];
+            colorPicker.value = hex;
+            colorCodeInput.value = hex;
+          }
+        });
+      }
+
+      // D. Multiple Sizes Pill Click Handler
+      row.querySelectorAll('.variant-size-pill').forEach(pill => {
+        pill.addEventListener('click', function(e) {
+          e.preventDefault();
+          const cb = this.querySelector('.variant-size-checkbox');
+          if (cb) {
+            cb.checked = !cb.checked;
+            if (cb.checked) {
+              this.classList.remove('bg-light', 'text-secondary', 'border');
+              this.classList.add('bg-primary', 'text-white', 'shadow-xs');
+            } else {
+              this.classList.remove('bg-primary', 'text-white', 'shadow-xs');
+              this.classList.add('bg-light', 'text-secondary', 'border');
+            }
+          }
+        });
+      });
+    }
+
+    // Dynamic Gallery image sync between top multi-file input and variant dropdowns
+    let newGalleryBlobs = [];
+    const galleryInput = document.getElementById('galleryImagesInput');
+    const newPreviewWrap = document.getElementById('newGalleryPreviewWrap');
+    const newPreviews = document.getElementById('newGalleryPreviews');
+
+    function getGalleryOptionsHtml() {
+      const existingCards = document.querySelectorAll('.existing-gallery-card');
+      let baseOptions = '<option value="">-- গ্যালারি ছবি --</option>';
+
+      existingCards.forEach((card, idx) => {
+        const id = card.dataset.galleryId;
+        const url = card.dataset.galleryUrl;
+        baseOptions += `<option value="${id}" data-url="${url}">ছবি #${idx + 1}</option>`;
+      });
+
+      if (newGalleryBlobs.length > 0) {
+        baseOptions += '<optgroup label="নতুন আপলোডকৃত">';
+        newGalleryBlobs.forEach((blob, idx) => {
+          baseOptions += `<option value="new_gal_${idx}" data-url="${blob.url}">নতুন ছবি #${idx + 1}</option>`;
+        });
+        baseOptions += '</optgroup>';
+      }
+      return baseOptions;
+    }
+
+    function syncGalleryOptions() {
+      const optionsHtml = getGalleryOptionsHtml();
+      document.querySelectorAll('.variant-gallery-select').forEach(sel => {
+        const curVal = sel.value;
+        sel.innerHTML = optionsHtml;
+        if (curVal) sel.value = curVal;
+      });
+    }
+
+    if (galleryInput) {
+      galleryInput.addEventListener('change', function() {
+        newGalleryBlobs = [];
+        if (newPreviews) newPreviews.innerHTML = '';
+        if (this.files && this.files.length > 0) {
+          if (newPreviewWrap) newPreviewWrap.classList.remove('d-none');
+          Array.from(this.files).forEach((file, idx) => {
+            const url = URL.createObjectURL(file);
+            newGalleryBlobs.push({ file, url });
+            if (newPreviews) {
+              const div = document.createElement('div');
+              div.className = 'border p-1 rounded text-center bg-white shadow-xs';
+              div.style.width = '70px';
+              div.innerHTML = `
+                <div class="badge bg-success mb-1" style="font-size:0.6rem;">নতুন #${idx+1}</div>
+                <img src="${url}" style="width:58px; height:58px; object-fit:cover; border-radius:4px;">
+              `;
+              newPreviews.appendChild(div);
+            }
+          });
+        } else {
+          if (newPreviewWrap) newPreviewWrap.classList.add('d-none');
+        }
+        syncGalleryOptions();
+      });
+    }
+
+    // Re-index variant rows (to guarantee image file input names and size checkboxes match backend loop)
+    function reindexVariantRows() {
+      if (!variantContainer) return;
+      const rows = variantContainer.querySelectorAll('.variant-row');
+      rows.forEach((row, index) => {
+        const fileInput = row.querySelector('.variant-file-input') || row.querySelector('input[type="file"]');
+        if (fileInput) {
+          fileInput.name = `variant_image_${index}`;
+        }
+        const sizeCheckboxes = row.querySelectorAll('.variant-size-checkbox');
+        sizeCheckboxes.forEach(cb => {
+          cb.name = `variant_sizes_${index}[]`;
+        });
+      });
+    }
+
+    if (variantContainer) {
+      // Initialize existing rows
+      variantContainer.querySelectorAll('.variant-row').forEach(row => initVariantRow(row));
+
+      if (addVariantRowBtn) {
+        addVariantRowBtn.addEventListener('click', function() {
+          const rowIndex = variantContainer.querySelectorAll('.variant-row').length;
+          const newRow = document.createElement('tr');
+          newRow.className = 'variant-row';
+          newRow.innerHTML = `
+            <input type="hidden" name="variant_id[]" value="">
+            <td>
+              <div class="d-flex flex-column gap-1">
+                <select class="form-select form-select-sm variant-color-select" title="Choose color or custom">
+                  <option value="">-- Select Color --</option>
+                  {% for c in colors %}
+                    <option value="{{ c.name }}" data-hex="{{ c.hex_code }}">{{ c.name }}</option>
+                  {% endfor %}
+                  <option value="__custom__">+ Custom Color</option>
+                </select>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text p-1 bg-white">
+                    <input type="color" class="variant-color-picker" value="#000000" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
+                  </span>
+                  <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" placeholder="Color Name">
+                  <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" placeholder="#HEX" style="max-width: 85px;">
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1" style="max-width: 185px;">
+                {% for s in sizes %}
+                  <label class="badge bg-light text-secondary border p-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.72rem; font-weight: 500;">
+                    <input type="checkbox" name="variant_sizes_${rowIndex}[]" value="{{ s.pk }}" class="d-none variant-size-checkbox">
+                    {{ s.name }}
+                  </label>
+                {% endfor %}
+              </div>
+              <small class="text-muted d-block mt-1" style="font-size: 0.65rem;">ক্লিক করে নির্বাচন করুন</small>
+            </td>
+            <td>
+              <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm text-end" placeholder="0.00" required>
+            </td>
+            <td>
+              <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm text-end" placeholder="0.00">
+            </td>
+            <td>
+              <input type="number" name="variant_stock[]" class="form-control form-control-sm text-center" placeholder="Unlimited" min="0">
+            </td>
+            <td>
+              <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="VAR-SKU">
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0" style="width: 38px; height: 38px;">
+                  <i class="ti ti-photo text-muted"></i>
+                </div>
+                <div class="flex-grow-1">
+                  <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="গ্যালারির ছবি থেকে নির্বাচন করুন">
+                    ${getGalleryOptionsHtml()}
+                  </select>
+                </div>
+              </div>
+              <input type="file" name="variant_image_${rowIndex}" class="form-control form-control-sm variant-file-input" accept="image/*" title="অথবা সরাসরি নতুন ফাইল দিন">
+            </td>
+            <td class="text-center">
+              <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn p-1 px-2" title="Remove variant">
+                <i class="ti ti-trash"></i>
+              </button>
+            </td>
+          `;
+          variantContainer.appendChild(newRow);
+          initVariantRow(newRow);
+          reindexVariantRows();
+        });
+      }
+
+      variantContainer.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-variant-btn')) {
+          const row = e.target.closest('.variant-row');
+          if (variantContainer.querySelectorAll('.variant-row').length > 1) {
+            row.remove();
+            reindexVariantRows();
+          } else {
+            row.querySelectorAll('input').forEach(input => {
+              if (input.type !== 'hidden') input.value = '';
+            });
+            const picker = row.querySelector('.variant-color-picker');
+            if (picker) picker.value = '#000000';
+          }
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

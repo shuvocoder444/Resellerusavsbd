@@ -1,0 +1,61 @@
+{% extends layout_path %}
+
+{% block title %}{% if object %}কালার এডিট{% else %}নতুন কালার যোগ{% endif %} | ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card mb-4 shadow-sm border-0">
+      <div class="card-header d-flex justify-content-between align-items-center bg-transparent border-bottom">
+        <h5 class="mb-0 fw-bold">{% if object %}কালার আপডেট করুন{% else %}নতুন কালার যোগ করুন{% endif %}</h5>
+        <a href="{% url 'attribute_list' %}" class="btn btn-sm btn-outline-secondary">তালিকায় ফিরে যান</a>
+      </div>
+      <div class="card-body pt-3">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.name.id_for_label }}">কালারের নাম <span class="text-danger">*</span></label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.hex_code.id_for_label }}">হেক্স কোড (HEX Code)</label>
+            <div class="input-group">
+              <span class="input-group-text p-1 bg-white">
+                <input type="color" id="editColorPicker" value="{{ object.hex_code|default:'#000000' }}" style="width: 32px; height: 28px; border:none; padding:0; background:none; cursor:pointer;">
+              </span>
+              {{ form.hex_code }}
+            </div>
+            {% if form.hex_code.errors %}<div class="text-danger small mt-1">{{ form.hex_code.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.order.id_for_label }}">ক্রম (Sort Order)</label>
+            {{ form.order }}
+            {% if form.order.errors %}<div class="text-danger small mt-1">{{ form.order.errors.0 }}</div>{% endif %}
+          </div>
+          <button type="submit" class="btn btn-warning text-white w-100 fw-medium">
+            <i class="ti ti-device-floppy me-1"></i> সংরক্ষণ করুন
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const picker = document.getElementById('editColorPicker');
+    const hexInput = document.getElementById('{{ form.hex_code.id_for_label }}');
+    if (picker && hexInput) {
+      picker.addEventListener('input', function() {
+        hexInput.value = this.value.toUpperCase();
+      });
+      hexInput.addEventListener('input', function() {
+        if (/^#[0-9A-F]{6}$/i.test(this.value.trim())) {
+          picker.value = this.value.trim();
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

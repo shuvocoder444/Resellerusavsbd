@@ -1,0 +1,36 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}ক্যাম্পেইন মুছুন | ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4 text-center">
+          <div class="avatar avatar-xl bg-label-danger mx-auto mb-3">
+            <i class="ti ti-trash fs-2 text-danger"></i>
+          </div>
+          <h4 class="fw-bold mb-2">আপনি কি নিশ্চিত?</h4>
+          <p class="text-muted mb-4">
+            আপনি কি সত্যি <strong>"{{ object.name }}"</strong> ক্যাম্পেইনটি মুছে ফেলতে চান? এটি মুছে ফেললে এর সমস্ত কনফিগারেশন মুছে যাবে।
+          </p>
+
+          <form method="post">
+            {% csrf_token %}
+            <div class="d-flex justify-content-center gap-2">
+              <a href="{% url 'campaign_list' %}" class="btn btn-outline-secondary rounded-pill px-4">
+                বাতিল করুন
+              </a>
+              <button type="submit" class="btn btn-danger rounded-pill px-4">
+                <i class="ti ti-trash me-1"></i> হ্যাঁ, মুছে ফেলুন
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

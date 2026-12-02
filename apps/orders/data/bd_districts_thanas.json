@@ -1,0 +1,2802 @@
+[
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Dhaka",
+    "district_bn": "ঢাকা",
+    "thanas": [
+      {
+        "name": "Adabor",
+        "bn_name": "আদাবর"
+      },
+      {
+        "name": "Badda",
+        "bn_name": "বাড্ডা"
+      },
+      {
+        "name": "Bangshal",
+        "bn_name": "বংশাল"
+      },
+      {
+        "name": "Biman Bandar",
+        "bn_name": "বিমানবন্দর"
+      },
+      {
+        "name": "Cantonment",
+        "bn_name": "ক্যান্টনমেন্ট"
+      },
+      {
+        "name": "Chowkbazar",
+        "bn_name": "চকবাজার"
+      },
+      {
+        "name": "Dakshinkhan",
+        "bn_name": "দক্ষিণখান"
+      },
+      {
+        "name": "Darus Salam",
+        "bn_name": "দারুস সালাম"
+      },
+      {
+        "name": "Demra",
+        "bn_name": "ডেমরা"
+      },
+      {
+        "name": "Dhamrai",
+        "bn_name": "ধামরাই"
+      },
+      {
+        "name": "Dhanmondi",
+        "bn_name": "ধানমন্ডি"
+      },
+      {
+        "name": "Dohar",
+        "bn_name": "দোহার"
+      },
+      {
+        "name": "Gendaria",
+        "bn_name": "গেন্ডারিয়া"
+      },
+      {
+        "name": "Gulshan",
+        "bn_name": "গুলশান"
+      },
+      {
+        "name": "Hazaribagh",
+        "bn_name": "হাজারীবাগ"
+      },
+      {
+        "name": "Jatrabari",
+        "bn_name": "যাত্রাবাড়ী"
+      },
+      {
+        "name": "Kadamtali",
+        "bn_name": "কদমতলী"
+      },
+      {
+        "name": "Kafrul",
+        "bn_name": "কাফরুল"
+      },
+      {
+        "name": "Kalabagan",
+        "bn_name": "কলাবাগান"
+      },
+      {
+        "name": "Kamrangirchar",
+        "bn_name": "কামরাঙ্গীরচর"
+      },
+      {
+        "name": "Keraniganj",
+        "bn_name": "কেরানীগঞ্জ"
+      },
+      {
+        "name": "Khilgaon",
+        "bn_name": "খিলগাঁও"
+      },
+      {
+        "name": "Khilkhet",
+        "bn_name": "খিলক্ষেত"
+      },
+      {
+        "name": "Kotwali",
+        "bn_name": "কোতোয়ালী"
+      },
+      {
+        "name": "Lalbagh",
+        "bn_name": "লালবাগ"
+      },
+      {
+        "name": "Mirpur",
+        "bn_name": "মিরপুর"
+      },
+      {
+        "name": "Mohammadpur",
+        "bn_name": "মোহাম্মদপুর"
+      },
+      {
+        "name": "Motijheel",
+        "bn_name": "মতিঝিল"
+      },
+      {
+        "name": "Nawabganj",
+        "bn_name": "নবাবগঞ্জ"
+      },
+      {
+        "name": "New Market",
+        "bn_name": "নিউ মার্কেট"
+      },
+      {
+        "name": "Pallabi",
+        "bn_name": "পল্লবী"
+      },
+      {
+        "name": "Paltan",
+        "bn_name": "পল্টন"
+      },
+      {
+        "name": "Ramna",
+        "bn_name": "রমনা"
+      },
+      {
+        "name": "Rampura",
+        "bn_name": "রামপুরা"
+      },
+      {
+        "name": "Sabujbagh",
+        "bn_name": "সবুজবাগ"
+      },
+      {
+        "name": "Savar",
+        "bn_name": "সাভার"
+      },
+      {
+        "name": "Shah Ali",
+        "bn_name": "শাহ আলী"
+      },
+      {
+        "name": "Shahbagh",
+        "bn_name": "শাহবাগ"
+      },
+      {
+        "name": "Sher-e-Bangla Nagar",
+        "bn_name": "শেরেবাংলা নগর"
+      },
+      {
+        "name": "Shyampur",
+        "bn_name": "শ্যামপুর"
+      },
+      {
+        "name": "Sutrapur",
+        "bn_name": "সূত্রাপুর"
+      },
+      {
+        "name": "Tejgaon",
+        "bn_name": "তেজগাঁও"
+      },
+      {
+        "name": "Tejgaon Industrial Area",
+        "bn_name": "তেজগাঁও শিল্পাঞ্চল"
+      },
+      {
+        "name": "Turag",
+        "bn_name": "তুরাগ"
+      },
+      {
+        "name": "Uttara",
+        "bn_name": "উত্তরা"
+      },
+      {
+        "name": "Uttar Khan",
+        "bn_name": "উত্তরখান"
+      },
+      {
+        "name": "Vatara",
+        "bn_name": "ভাটারা"
+      },
+      {
+        "name": "Wari",
+        "bn_name": "ওয়ারী"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Gazipur",
+    "district_bn": "গাজীপুর",
+    "thanas": [
+      {
+        "name": "Gazipur Sadar",
+        "bn_name": "গাজীপুর সদর"
+      },
+      {
+        "name": "Kaliakair",
+        "bn_name": "কালিয়াকৈর"
+      },
+      {
+        "name": "Kaliganj",
+        "bn_name": "কালীগঞ্জ"
+      },
+      {
+        "name": "Kapasia",
+        "bn_name": "কাপাসিয়া"
+      },
+      {
+        "name": "Sreepur",
+        "bn_name": "শ্রীপুর"
+      },
+      {
+        "name": "Tongi",
+        "bn_name": "টঙ্গী"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Narayanganj",
+    "district_bn": "নারায়ণগঞ্জ",
+    "thanas": [
+      {
+        "name": "Narayanganj Sadar",
+        "bn_name": "নারায়ণগঞ্জ সদর"
+      },
+      {
+        "name": "Araihazar",
+        "bn_name": "আড়াইহাজার"
+      },
+      {
+        "name": "Bandar",
+        "bn_name": "বন্দর"
+      },
+      {
+        "name": "Rupganj",
+        "bn_name": "রূপগঞ্জ"
+      },
+      {
+        "name": "Sonargaon",
+        "bn_name": "সোনারগাঁও"
+      },
+      {
+        "name": "Siddhirganj",
+        "bn_name": "সিদ্ধিরগঞ্জ"
+      },
+      {
+        "name": "Fatullah",
+        "bn_name": "ফতুল্লা"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Tangail",
+    "district_bn": "টাঙ্গাইল",
+    "thanas": [
+      {
+        "name": "Tangail Sadar",
+        "bn_name": "টাঙ্গাইল সদর"
+      },
+      {
+        "name": "Basail",
+        "bn_name": "বাসাইল"
+      },
+      {
+        "name": "Bhuapur",
+        "bn_name": "ভুয়াপুর"
+      },
+      {
+        "name": "Delduar",
+        "bn_name": "দেলদুয়ার"
+      },
+      {
+        "name": "Dhanbari",
+        "bn_name": "ধনবাড়ী"
+      },
+      {
+        "name": "Ghatail",
+        "bn_name": "ঘাটাইল"
+      },
+      {
+        "name": "Gopalpur",
+        "bn_name": "গোপালপুর"
+      },
+      {
+        "name": "Kalihati",
+        "bn_name": "কালিহাতী"
+      },
+      {
+        "name": "Madhupur",
+        "bn_name": "মধুপুর"
+      },
+      {
+        "name": "Mirzapur",
+        "bn_name": "মির্জাপুর"
+      },
+      {
+        "name": "Nagarpur",
+        "bn_name": "নাগরপুর"
+      },
+      {
+        "name": "Sakhipur",
+        "bn_name": "সখিপুর"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Faridpur",
+    "district_bn": "ফরিদপুর",
+    "thanas": [
+      {
+        "name": "Faridpur Sadar",
+        "bn_name": "ফরিদপুর সদর"
+      },
+      {
+        "name": "Alfadanga",
+        "bn_name": "আলফাডাঙ্গা"
+      },
+      {
+        "name": "Bhanga",
+        "bn_name": "ভাঙ্গা"
+      },
+      {
+        "name": "Boalmari",
+        "bn_name": "বোয়ালমারী"
+      },
+      {
+        "name": "Charbhadrasan",
+        "bn_name": "চরভদ্রাসন"
+      },
+      {
+        "name": "Madhukhali",
+        "bn_name": "মধুখালী"
+      },
+      {
+        "name": "Nagarkanda",
+        "bn_name": "নগরকান্দা"
+      },
+      {
+        "name": "Sadarpur",
+        "bn_name": "সদরপুর"
+      },
+      {
+        "name": "Saltha",
+        "bn_name": "সালথা"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Manikganj",
+    "district_bn": "মানিকগঞ্জ",
+    "thanas": [
+      {
+        "name": "Manikganj Sadar",
+        "bn_name": "মানিকগঞ্জ সদর"
+      },
+      {
+        "name": "Daulatpur",
+        "bn_name": "দৌলতপুর"
+      },
+      {
+        "name": "Ghior",
+        "bn_name": "ঘিওর"
+      },
+      {
+        "name": "Harirampur",
+        "bn_name": "হরিরামপুর"
+      },
+      {
+        "name": "Saturia",
+        "bn_name": "সাটুরিয়া"
+      },
+      {
+        "name": "Shibalaya",
+        "bn_name": "শিবালয়"
+      },
+      {
+        "name": "Singair",
+        "bn_name": "সিংগাইর"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Munshiganj",
+    "district_bn": "মুন্সীগঞ্জ",
+    "thanas": [
+      {
+        "name": "Munshiganj Sadar",
+        "bn_name": "মুন্সীগঞ্জ সদর"
+      },
+      {
+        "name": "Gazaria",
+        "bn_name": "গজারিয়া"
+      },
+      {
+        "name": "Lohajang",
+        "bn_name": "লৌহজং"
+      },
+      {
+        "name": "Sirajdikhan",
+        "bn_name": "সিরাজদিখান"
+      },
+      {
+        "name": "Sreenagar",
+        "bn_name": "শ্রীনগর"
+      },
+      {
+        "name": "Tongibari",
+        "bn_name": "টঙ্গীবাড়ী"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Narsingdi",
+    "district_bn": "নরসিংদী",
+    "thanas": [
+      {
+        "name": "Narsingdi Sadar",
+        "bn_name": "নরসিংদী সদর"
+      },
+      {
+        "name": "Belabo",
+        "bn_name": "বেলাবো"
+      },
+      {
+        "name": "Monohardi",
+        "bn_name": "মনোহরদী"
+      },
+      {
+        "name": "Palash",
+        "bn_name": "পলাশ"
+      },
+      {
+        "name": "Raipura",
+        "bn_name": "রায়পুরা"
+      },
+      {
+        "name": "Shibpur",
+        "bn_name": "শিবপুর"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Gopalganj",
+    "district_bn": "গোপালগঞ্জ",
+    "thanas": [
+      {
+        "name": "Gopalganj Sadar",
+        "bn_name": "গোপালগঞ্জ সদর"
+      },
+      {
+        "name": "Kashiani",
+        "bn_name": "কাশিয়ানী"
+      },
+      {
+        "name": "Kotalipara",
+        "bn_name": "কোটালীপাড়া"
+      },
+      {
+        "name": "Muksudpur",
+        "bn_name": "মুকসুদপুর"
+      },
+      {
+        "name": "Tungipara",
+        "bn_name": "টুঙ্গিপাড়া"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Madaripur",
+    "district_bn": "মাদারীপুর",
+    "thanas": [
+      {
+        "name": "Madaripur Sadar",
+        "bn_name": "মাদারীপুর সদর"
+      },
+      {
+        "name": "Kalkini",
+        "bn_name": "কালকিনি"
+      },
+      {
+        "name": "Rajoir",
+        "bn_name": "রাজৈর"
+      },
+      {
+        "name": "Shibchar",
+        "bn_name": "শিবচর"
+      },
+      {
+        "name": "Dasar",
+        "bn_name": "ডাসার"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Rajbari",
+    "district_bn": "রাজবাড়ী",
+    "thanas": [
+      {
+        "name": "Rajbari Sadar",
+        "bn_name": "রাজবাড়ী সদর"
+      },
+      {
+        "name": "Baliakandi",
+        "bn_name": "বালিয়াকান্দি"
+      },
+      {
+        "name": "Goalandaghat",
+        "bn_name": "গোয়ালন্দ ঘাট"
+      },
+      {
+        "name": "Pangsha",
+        "bn_name": "পাংশা"
+      },
+      {
+        "name": "Kalukhali",
+        "bn_name": "কালুখালী"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Shariatpur",
+    "district_bn": "শরীয়তপুর",
+    "thanas": [
+      {
+        "name": "Shariatpur Sadar",
+        "bn_name": "শরীয়তপুর সদর"
+      },
+      {
+        "name": "Bhedarganj",
+        "bn_name": "ভেদরগঞ্জ"
+      },
+      {
+        "name": "Damudya",
+        "bn_name": "ডামুড্যা"
+      },
+      {
+        "name": "Gosairhat",
+        "bn_name": "গোসাইরহাট"
+      },
+      {
+        "name": "Naria",
+        "bn_name": "নড়িয়া"
+      },
+      {
+        "name": "Zajira",
+        "bn_name": "জাজিরা"
+      }
+    ]
+  },
+  {
+    "division": "Dhaka",
+    "division_bn": "ঢাকা",
+    "district": "Kishoreganj",
+    "district_bn": "কিশোরগঞ্জ",
+    "thanas": [
+      {
+        "name": "Kishoreganj Sadar",
+        "bn_name": "কিশোরগঞ্জ সদর"
+      },
+      {
+        "name": "Austagram",
+        "bn_name": "অষ্টগ্রাম"
+      },
+      {
+        "name": "Bajitpur",
+        "bn_name": "বাজিতপুর"
+      },
+      {
+        "name": "Bhairab",
+        "bn_name": "ভৈরব"
+      },
+      {
+        "name": "Hossainpur",
+        "bn_name": "হোসেনপুর"
+      },
+      {
+        "name": "Itna",
+        "bn_name": "ইটনা"
+      },
+      {
+        "name": "Karimganj",
+        "bn_name": "করিমগঞ্জ"
+      },
+      {
+        "name": "Katiadi",
+        "bn_name": "কটিয়াদী"
+      },
+      {
+        "name": "Kuliarchar",
+        "bn_name": "কুলিয়ারচর"
+      },
+      {
+        "name": "Mithamain",
+        "bn_name": "মিঠামইন"
+      },
+      {
+        "name": "Nikli",
+        "bn_name": "নিকলী"
+      },
+      {
+        "name": "Pakundia",
+        "bn_name": "পাকুন্দিয়া"
+      },
+      {
+        "name": "Tarail",
+        "bn_name": "তাড়াইল"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Rajshahi",
+    "district_bn": "রাজশাহী",
+    "thanas": [
+      {
+        "name": "Boalia",
+        "bn_name": "বোয়ালিয়া"
+      },
+      {
+        "name": "Rajpara",
+        "bn_name": "রাজপাড়া"
+      },
+      {
+        "name": "Motihar",
+        "bn_name": "মতিহার"
+      },
+      {
+        "name": "Shah Makhdum",
+        "bn_name": "শাহ মখদুম"
+      },
+      {
+        "name": "Chandrima",
+        "bn_name": "চন্দ্রিমা"
+      },
+      {
+        "name": "Kasiadanga",
+        "bn_name": "কাশিয়াডাঙ্গা"
+      },
+      {
+        "name": "Katakhali",
+        "bn_name": "কাটাখালী"
+      },
+      {
+        "name": "Belpukur",
+        "bn_name": "বেলপুকুর"
+      },
+      {
+        "name": "Airport",
+        "bn_name": "বিমানবন্দর"
+      },
+      {
+        "name": "Paba",
+        "bn_name": "পবা"
+      },
+      {
+        "name": "Durgapur",
+        "bn_name": "দুর্গাপুর"
+      },
+      {
+        "name": "Godagari",
+        "bn_name": "গোদাগাড়ী"
+      },
+      {
+        "name": "Charghat",
+        "bn_name": "চারঘাট"
+      },
+      {
+        "name": "Bagha",
+        "bn_name": "বাঘা"
+      },
+      {
+        "name": "Bagmara",
+        "bn_name": "বাগমারা"
+      },
+      {
+        "name": "Mohanpur",
+        "bn_name": "মোহনপুর"
+      },
+      {
+        "name": "Puthia",
+        "bn_name": "পুঠিয়া"
+      },
+      {
+        "name": "Tanore",
+        "bn_name": "তানোর"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Bogura",
+    "district_bn": "বগুড়া",
+    "thanas": [
+      {
+        "name": "Bogura Sadar",
+        "bn_name": "বগুড়া সদর"
+      },
+      {
+        "name": "Adamdighi",
+        "bn_name": "আদমদিঘী"
+      },
+      {
+        "name": "Dhunat",
+        "bn_name": "ধুনট"
+      },
+      {
+        "name": "Dhupchanchia",
+        "bn_name": "দুপচাঁচিয়া"
+      },
+      {
+        "name": "Gabtali",
+        "bn_name": "গাবতলী"
+      },
+      {
+        "name": "Kahaloo",
+        "bn_name": "কাহালু"
+      },
+      {
+        "name": "Nandigram",
+        "bn_name": "নন্দীগ্রাম"
+      },
+      {
+        "name": "Sariakandi",
+        "bn_name": "সারিয়াকান্দি"
+      },
+      {
+        "name": "Shajahanpur",
+        "bn_name": "শাজাহানপুর"
+      },
+      {
+        "name": "Sherpur",
+        "bn_name": "শেরপুর"
+      },
+      {
+        "name": "Shibganj",
+        "bn_name": "শিবগঞ্জ"
+      },
+      {
+        "name": "Sonatala",
+        "bn_name": "সোনাতলা"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Pabna",
+    "district_bn": "পাবনা",
+    "thanas": [
+      {
+        "name": "Pabna Sadar",
+        "bn_name": "পাবনা সদর"
+      },
+      {
+        "name": "Atgharia",
+        "bn_name": "আটঘরিয়া"
+      },
+      {
+        "name": "Bera",
+        "bn_name": "বেড়া"
+      },
+      {
+        "name": "Bhangura",
+        "bn_name": "ভাঙ্গুড়া"
+      },
+      {
+        "name": "Chatmohar",
+        "bn_name": "চাটমোহর"
+      },
+      {
+        "name": "Faridpur",
+        "bn_name": "ফরিদপুর"
+      },
+      {
+        "name": "Ishwardi",
+        "bn_name": "ঈশ্বরদী"
+      },
+      {
+        "name": "Santhia",
+        "bn_name": "সাঁথিয়া"
+      },
+      {
+        "name": "Sujanagar",
+        "bn_name": "সুজানগর"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Sirajganj",
+    "district_bn": "সিরাজগঞ্জ",
+    "thanas": [
+      {
+        "name": "Sirajganj Sadar",
+        "bn_name": "সিরাজগঞ্জ সদর"
+      },
+      {
+        "name": "Belkuchi",
+        "bn_name": "বেলকুচি"
+      },
+      {
+        "name": "Chauhali",
+        "bn_name": "চৌহালী"
+      },
+      {
+        "name": "Kamarkhanda",
+        "bn_name": "কামারখন্দ"
+      },
+      {
+        "name": "Kazipur",
+        "bn_name": "কাজীপুর"
+      },
+      {
+        "name": "Raiganj",
+        "bn_name": "রায়গঞ্জ"
+      },
+      {
+        "name": "Shahjadpur",
+        "bn_name": "শাহজাদপুর"
+      },
+      {
+        "name": "Tarash",
+        "bn_name": "তাড়াশ"
+      },
+      {
+        "name": "Ullapara",
+        "bn_name": "উল্লাপাড়া"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Naogaon",
+    "district_bn": "নওগাঁ",
+    "thanas": [
+      {
+        "name": "Naogaon Sadar",
+        "bn_name": "নওগাঁ সদর"
+      },
+      {
+        "name": "Atrai",
+        "bn_name": "আত্রাই"
+      },
+      {
+        "name": "Badalgachhi",
+        "bn_name": "বদলগাছী"
+      },
+      {
+        "name": "Dhamoirhat",
+        "bn_name": "ধামইরহাট"
+      },
+      {
+        "name": "Manda",
+        "bn_name": "মান্দা"
+      },
+      {
+        "name": "Mohadevpur",
+        "bn_name": "মহাদেবপুর"
+      },
+      {
+        "name": "Niamatpur",
+        "bn_name": "নিয়ামতপুর"
+      },
+      {
+        "name": "Patnitala",
+        "bn_name": "পত্নীতলা"
+      },
+      {
+        "name": "Porsha",
+        "bn_name": "পোরশা"
+      },
+      {
+        "name": "Raninagar",
+        "bn_name": "রানীনগর"
+      },
+      {
+        "name": "Sapahar",
+        "bn_name": "সাপাহার"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Natore",
+    "district_bn": "নাটোর",
+    "thanas": [
+      {
+        "name": "Natore Sadar",
+        "bn_name": "নাটোর সদর"
+      },
+      {
+        "name": "Bagatipara",
+        "bn_name": "বাগাতিপাড়া"
+      },
+      {
+        "name": "Baraigram",
+        "bn_name": "বড়াইগ্রাম"
+      },
+      {
+        "name": "Gurudaspur",
+        "bn_name": "গুরুদাসপুর"
+      },
+      {
+        "name": "Lalpur",
+        "bn_name": "লালপুর"
+      },
+      {
+        "name": "Singra",
+        "bn_name": "সিংড়া"
+      },
+      {
+        "name": "Naldanga",
+        "bn_name": "নলডাঙ্গা"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Chapai Nawabganj",
+    "district_bn": "চাঁপাইনবাবগঞ্জ",
+    "thanas": [
+      {
+        "name": "Chapai Nawabganj Sadar",
+        "bn_name": "চাঁপাইনবাবগঞ্জ সদর"
+      },
+      {
+        "name": "Bholahat",
+        "bn_name": "ভোলাহাট"
+      },
+      {
+        "name": "Gomastapur",
+        "bn_name": "গোমস্তাপুর"
+      },
+      {
+        "name": "Nachole",
+        "bn_name": "নাচোল"
+      },
+      {
+        "name": "Shibganj",
+        "bn_name": "শিবগঞ্জ"
+      }
+    ]
+  },
+  {
+    "division": "Rajshahi",
+    "division_bn": "রাজশাহী",
+    "district": "Joypurhat",
+    "district_bn": "জয়পুরহাট",
+    "thanas": [
+      {
+        "name": "Joypurhat Sadar",
+        "bn_name": "জয়পুরহাট সদর"
+      },
+      {
+        "name": "Akkelpur",
+        "bn_name": "আক্কেলপুর"
+      },
+      {
+        "name": "Kalai",
+        "bn_name": "কালাই"
+      },
+      {
+        "name": "Khetlal",
+        "bn_name": "ক্ষেতলাল"
+      },
+      {
+        "name": "Panchbibi",
+        "bn_name": "পাঁচবিবি"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Chattogram",
+    "district_bn": "চট্টগ্রাম",
+    "thanas": [
+      {
+        "name": "Kotwali",
+        "bn_name": "কোতোয়ালী"
+      },
+      {
+        "name": "Bakalia",
+        "bn_name": "বাকলিয়া"
+      },
+      {
+        "name": "Bayazid",
+        "bn_name": "বায়োজিদ"
+      },
+      {
+        "name": "Chandgaon",
+        "bn_name": "চাঁদগাঁও"
+      },
+      {
+        "name": "Double Mooring",
+        "bn_name": "ডবলমুরিং"
+      },
+      {
+        "name": "Halishahar",
+        "bn_name": "হালিশহর"
+      },
+      {
+        "name": "Khulshi",
+        "bn_name": "খুলশী"
+      },
+      {
+        "name": "Pahartali",
+        "bn_name": "পাহাড়তলী"
+      },
+      {
+        "name": "Panchlaish",
+        "bn_name": "পাঁচলাইশ"
+      },
+      {
+        "name": "Patenga",
+        "bn_name": "পতেঙ্গা"
+      },
+      {
+        "name": "Akbar Shah",
+        "bn_name": "আকবর শাহ"
+      },
+      {
+        "name": "Chawkbazar",
+        "bn_name": "চকবাজার"
+      },
+      {
+        "name": "EPZ",
+        "bn_name": "ইপিজেড"
+      },
+      {
+        "name": "Karnaphuli",
+        "bn_name": "কর্ণফুলী"
+      },
+      {
+        "name": "Anwara",
+        "bn_name": "আনোয়ারা"
+      },
+      {
+        "name": "Banshkhali",
+        "bn_name": "বাঁশখালী"
+      },
+      {
+        "name": "Boalkhali",
+        "bn_name": "বোয়ালখালী"
+      },
+      {
+        "name": "Chandanaish",
+        "bn_name": "চন্দনাইশ"
+      },
+      {
+        "name": "Fatikchhari",
+        "bn_name": "ফটিকছড়ি"
+      },
+      {
+        "name": "Hathazari",
+        "bn_name": "হাটহাজারী"
+      },
+      {
+        "name": "Lohagara",
+        "bn_name": "লোহাগাড়া"
+      },
+      {
+        "name": "Mirsharai",
+        "bn_name": "মীরসরাই"
+      },
+      {
+        "name": "Patiya",
+        "bn_name": "পটিয়া"
+      },
+      {
+        "name": "Rangunia",
+        "bn_name": "রাঙ্গুনিয়া"
+      },
+      {
+        "name": "Raozan",
+        "bn_name": "রাউজান"
+      },
+      {
+        "name": "Sandwip",
+        "bn_name": "সন্দ্বীপ"
+      },
+      {
+        "name": "Satkania",
+        "bn_name": "সাতকানিয়া"
+      },
+      {
+        "name": "Sitakunda",
+        "bn_name": "সীতাকুণ্ড"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Cox's Bazar",
+    "district_bn": "কক্সবাজার",
+    "thanas": [
+      {
+        "name": "Cox's Bazar Sadar",
+        "bn_name": "কক্সবাজার সদর"
+      },
+      {
+        "name": "Chakaria",
+        "bn_name": "চকোরিয়া"
+      },
+      {
+        "name": "Kutubdia",
+        "bn_name": "কুতুবদিয়া"
+      },
+      {
+        "name": "Maheshkhali",
+        "bn_name": "মহেশখালী"
+      },
+      {
+        "name": "Ramu",
+        "bn_name": "রামু"
+      },
+      {
+        "name": "Teknaf",
+        "bn_name": "টেকনাফ"
+      },
+      {
+        "name": "Ukhia",
+        "bn_name": "উখিয়া"
+      },
+      {
+        "name": "Pekua",
+        "bn_name": "পেকুয়া"
+      },
+      {
+        "name": "Eidgaon",
+        "bn_name": "ঈদগাঁও"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Cumilla",
+    "district_bn": "কুমিল্লা",
+    "thanas": [
+      {
+        "name": "Cumilla Adarsha Sadar",
+        "bn_name": "কুমিল্লা আদর্শ সদর"
+      },
+      {
+        "name": "Cumilla Sadar Dakshin",
+        "bn_name": "কুমিল্লা সদর দক্ষিণ"
+      },
+      {
+        "name": "Barura",
+        "bn_name": "বরুড়া"
+      },
+      {
+        "name": "Brahmanpara",
+        "bn_name": "ব্রাহ্মণপাড়া"
+      },
+      {
+        "name": "Burichang",
+        "bn_name": "বুড়িচং"
+      },
+      {
+        "name": "Chandina",
+        "bn_name": "চান্দিনা"
+      },
+      {
+        "name": "Chauddagram",
+        "bn_name": "চৌদ্দগ্রাম"
+      },
+      {
+        "name": "Daudkandi",
+        "bn_name": "দাউদকান্দি"
+      },
+      {
+        "name": "Debidwar",
+        "bn_name": "দেবিদ্বার"
+      },
+      {
+        "name": "Homna",
+        "bn_name": "হোমনা"
+      },
+      {
+        "name": "Laksam",
+        "bn_name": "লাকসাম"
+      },
+      {
+        "name": "Monohargonj",
+        "bn_name": "মনোহরগঞ্জ"
+      },
+      {
+        "name": "Meghna",
+        "bn_name": "মেঘনা"
+      },
+      {
+        "name": "Muradnagar",
+        "bn_name": "মুরাদনগর"
+      },
+      {
+        "name": "Nangalkot",
+        "bn_name": "নাঙ্গলকোট"
+      },
+      {
+        "name": "Titas",
+        "bn_name": "তিতাস"
+      },
+      {
+        "name": "Lalmai",
+        "bn_name": "লালমাই"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Brahmanbaria",
+    "district_bn": "ব্রাহ্মণবাড়িয়া",
+    "thanas": [
+      {
+        "name": "Brahmanbaria Sadar",
+        "bn_name": "ব্রাহ্মণবাড়িয়া সদর"
+      },
+      {
+        "name": "Akhaura",
+        "bn_name": "আখাউড়া"
+      },
+      {
+        "name": "Ashuganj",
+        "bn_name": "আশুগঞ্জ"
+      },
+      {
+        "name": "Bancharampur",
+        "bn_name": "বাঞ্ছারামপুর"
+      },
+      {
+        "name": "Bijoynagar",
+        "bn_name": "বিজয়নগর"
+      },
+      {
+        "name": "Kasba",
+        "bn_name": "কসবা"
+      },
+      {
+        "name": "Nabinagar",
+        "bn_name": "নবীনগর"
+      },
+      {
+        "name": "Nasirnagar",
+        "bn_name": "নাসিরনগর"
+      },
+      {
+        "name": "Sarail",
+        "bn_name": "সরাইল"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Chandpur",
+    "district_bn": "চাঁদপুর",
+    "thanas": [
+      {
+        "name": "Chandpur Sadar",
+        "bn_name": "চাঁদপুর সদর"
+      },
+      {
+        "name": "Faridganj",
+        "bn_name": "ফরিদগঞ্জ"
+      },
+      {
+        "name": "Haimchar",
+        "bn_name": "হাইমচর"
+      },
+      {
+        "name": "Haziganj",
+        "bn_name": "হাজীগঞ্জ"
+      },
+      {
+        "name": "Kachua",
+        "bn_name": "কচুয়া"
+      },
+      {
+        "name": "Matlab Dakshin",
+        "bn_name": "মতলব দক্ষিণ"
+      },
+      {
+        "name": "Matlab Uttar",
+        "bn_name": "মতলব উত্তর"
+      },
+      {
+        "name": "Shahrasti",
+        "bn_name": "শাহরাস্তি"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Feni",
+    "district_bn": "ফেনী",
+    "thanas": [
+      {
+        "name": "Feni Sadar",
+        "bn_name": "ফেনী সদর"
+      },
+      {
+        "name": "Chhagalnaiya",
+        "bn_name": "ছাগলনাইয়া"
+      },
+      {
+        "name": "Daganbhuiyan",
+        "bn_name": "দাগনভূঞা"
+      },
+      {
+        "name": "Parshuram",
+        "bn_name": "পরশুরাম"
+      },
+      {
+        "name": "Fulgazi",
+        "bn_name": "ফুলগাজী"
+      },
+      {
+        "name": "Sonagazi",
+        "bn_name": "সোনাগাজী"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Noakhali",
+    "district_bn": "নোয়াখালী",
+    "thanas": [
+      {
+        "name": "Noakhali Sadar",
+        "bn_name": "নোয়াখালী সদর"
+      },
+      {
+        "name": "Begumganj",
+        "bn_name": "বেগমগঞ্জ"
+      },
+      {
+        "name": "Chatkhil",
+        "bn_name": "চাটখিল"
+      },
+      {
+        "name": "Companiganj",
+        "bn_name": "কোম্পানীগঞ্জ"
+      },
+      {
+        "name": "Hatiya",
+        "bn_name": "হাতিয়া"
+      },
+      {
+        "name": "Senbagh",
+        "bn_name": "সেনবাগ"
+      },
+      {
+        "name": "Sonaimuri",
+        "bn_name": "সোনাইমুড়ী"
+      },
+      {
+        "name": "Subarnachar",
+        "bn_name": "সুবর্ণচর"
+      },
+      {
+        "name": "Kabirhat",
+        "bn_name": "কবিরহাট"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Lakshmipur",
+    "district_bn": "লক্ষ্মীপুর",
+    "thanas": [
+      {
+        "name": "Lakshmipur Sadar",
+        "bn_name": "লক্ষ্মীপুর সদর"
+      },
+      {
+        "name": "Raipur",
+        "bn_name": "রায়পুর"
+      },
+      {
+        "name": "Ramganj",
+        "bn_name": "রামগঞ্জ"
+      },
+      {
+        "name": "Ramgati",
+        "bn_name": "রামগতি"
+      },
+      {
+        "name": "Kamalnagar",
+        "bn_name": "কমলনগর"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Bandarban",
+    "district_bn": "বান্দরবান",
+    "thanas": [
+      {
+        "name": "Bandarban Sadar",
+        "bn_name": "বান্দরবান সদর"
+      },
+      {
+        "name": "Ali Kadam",
+        "bn_name": "আলীকদম"
+      },
+      {
+        "name": "Lama",
+        "bn_name": "লামা"
+      },
+      {
+        "name": "Naikhongchhari",
+        "bn_name": "নাইক্ষ্যংছড়ি"
+      },
+      {
+        "name": "Rowangchhari",
+        "bn_name": "রোয়াংছড়ি"
+      },
+      {
+        "name": "Ruma",
+        "bn_name": "রুমা"
+      },
+      {
+        "name": "Thanchi",
+        "bn_name": "থানচি"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Khagrachhari",
+    "district_bn": "খাগড়াছড়ি",
+    "thanas": [
+      {
+        "name": "Khagrachhari Sadar",
+        "bn_name": "খাগড়াছড়ি সদর"
+      },
+      {
+        "name": "Dighinala",
+        "bn_name": "দিঘীনালা"
+      },
+      {
+        "name": "Lakshmichhari",
+        "bn_name": "লক্ষ্মীছড়ি"
+      },
+      {
+        "name": "Mahalchhari",
+        "bn_name": "মহালছড়ি"
+      },
+      {
+        "name": "Manikchhari",
+        "bn_name": "মানিকছড়ি"
+      },
+      {
+        "name": "Matiranga",
+        "bn_name": "মাটিরাঙ্গা"
+      },
+      {
+        "name": "Panchhari",
+        "bn_name": "পানছড়ি"
+      },
+      {
+        "name": "Ramgarh",
+        "bn_name": "রামগড়"
+      },
+      {
+        "name": "Guimara",
+        "bn_name": "গুইমারা"
+      }
+    ]
+  },
+  {
+    "division": "Chattogram",
+    "division_bn": "চট্টগ্রাম",
+    "district": "Rangamati",
+    "district_bn": "রাঙ্গামাটি",
+    "thanas": [
+      {
+        "name": "Rangamati Sadar",
+        "bn_name": "রাঙ্গামাটি সদর"
+      },
+      {
+        "name": "Bagaichhari",
+        "bn_name": "বাঘাইছড়ি"
+      },
+      {
+        "name": "Barkal",
+        "bn_name": "বরকল"
+      },
+      {
+        "name": "Belaichhari",
+        "bn_name": "বিলাইছড়ি"
+      },
+      {
+        "name": "Juraichhari",
+        "bn_name": "জুরাইছড়ি"
+      },
+      {
+        "name": "Kaptai",
+        "bn_name": "কাপ্তাই"
+      },
+      {
+        "name": "Kawkhali",
+        "bn_name": "কাউখালী"
+      },
+      {
+        "name": "Langadu",
+        "bn_name": "লংগদু"
+      },
+      {
+        "name": "Naniyachar",
+        "bn_name": "নানিয়ারচর"
+      },
+      {
+        "name": "Rajasthali",
+        "bn_name": "রাজস্থলী"
+      }
+    ]
+  },
+  {
+    "division": "Sylhet",
+    "division_bn": "সিলেট",
+    "district": "Sylhet",
+    "district_bn": "সিলেট",
+    "thanas": [
+      {
+        "name": "Sylhet Sadar",
+        "bn_name": "সিলেট সদর"
+      },
+      {
+        "name": "Balaganj",
+        "bn_name": "বালাগঞ্জ"
+      },
+      {
+        "name": "Beanibazar",
+        "bn_name": "বিয়ানীবাজার"
+      },
+      {
+        "name": "Bishwanath",
+        "bn_name": "বিশ্বনাথ"
+      },
+      {
+        "name": "Companiganj",
+        "bn_name": "কোম্পানীগঞ্জ"
+      },
+      {
+        "name": "Fenchuganj",
+        "bn_name": "ফেঞ্চুগঞ্জ"
+      },
+      {
+        "name": "Golapganj",
+        "bn_name": "গোলাপগঞ্জ"
+      },
+      {
+        "name": "Gowainghat",
+        "bn_name": "গোয়াইনঘাট"
+      },
+      {
+        "name": "Jaintiapur",
+        "bn_name": "জৈন্তাপুর"
+      },
+      {
+        "name": "Kanaighat",
+        "bn_name": "কানাইঘাট"
+      },
+      {
+        "name": "Zakiganj",
+        "bn_name": "জকিগঞ্জ"
+      },
+      {
+        "name": "Dakshin Surma",
+        "bn_name": "দক্ষিণ সুরমা"
+      },
+      {
+        "name": "Osmani Nagar",
+        "bn_name": "ওসমানী নগর"
+      }
+    ]
+  },
+  {
+    "division": "Sylhet",
+    "division_bn": "সিলেট",
+    "district": "Moulvibazar",
+    "district_bn": "মৌলভীবাজার",
+    "thanas": [
+      {
+        "name": "Moulvibazar Sadar",
+        "bn_name": "মৌলভীবাজার সদর"
+      },
+      {
+        "name": "Barlekha",
+        "bn_name": "বড়লেখা"
+      },
+      {
+        "name": "Kamalganj",
+        "bn_name": "কমলগঞ্জ"
+      },
+      {
+        "name": "Kulaura",
+        "bn_name": "কুলাউড়া"
+      },
+      {
+        "name": "Rajnagar",
+        "bn_name": "রাজনগর"
+      },
+      {
+        "name": "Sreemangal",
+        "bn_name": "শ্রীমঙ্গল"
+      },
+      {
+        "name": "Juri",
+        "bn_name": "জুড়ী"
+      }
+    ]
+  },
+  {
+    "division": "Sylhet",
+    "division_bn": "সিলেট",
+    "district": "Habiganj",
+    "district_bn": "হবিগঞ্জ",
+    "thanas": [
+      {
+        "name": "Habiganj Sadar",
+        "bn_name": "হবিগঞ্জ সদর"
+      },
+      {
+        "name": "Ajmiriganj",
+        "bn_name": "আজমিরীগঞ্জ"
+      },
+      {
+        "name": "Bahubal",
+        "bn_name": "বাহুবল"
+      },
+      {
+        "name": "Baniachong",
+        "bn_name": "বানিয়াচং"
+      },
+      {
+        "name": "Chunarughat",
+        "bn_name": "চুনারুঘাট"
+      },
+      {
+        "name": "Lakhai",
+        "bn_name": "লাখাই"
+      },
+      {
+        "name": "Madhabpur",
+        "bn_name": "মাধবপুর"
+      },
+      {
+        "name": "Nabiganj",
+        "bn_name": "নবীগঞ্জ"
+      },
+      {
+        "name": "Sayestaganj",
+        "bn_name": "শায়েস্তাগঞ্জ"
+      }
+    ]
+  },
+  {
+    "division": "Sylhet",
+    "division_bn": "সিলেট",
+    "district": "Sunamganj",
+    "district_bn": "সুনামগঞ্জ",
+    "thanas": [
+      {
+        "name": "Sunamganj Sadar",
+        "bn_name": "সুনামগঞ্জ সদর"
+      },
+      {
+        "name": "Bishwamvarpur",
+        "bn_name": "বিশ্বম্ভরপুর"
+      },
+      {
+        "name": "Chhatak",
+        "bn_name": "ছাতক"
+      },
+      {
+        "name": "Derai",
+        "bn_name": "দিরাই"
+      },
+      {
+        "name": "Dharampasha",
+        "bn_name": "ধর্মপাশা"
+      },
+      {
+        "name": "Dowarabazar",
+        "bn_name": "দোয়ারাবাজার"
+      },
+      {
+        "name": "Jagannathpur",
+        "bn_name": "জগন্নাথপুর"
+      },
+      {
+        "name": "Jamalganj",
+        "bn_name": "জামালগঞ্জ"
+      },
+      {
+        "name": "Sullah",
+        "bn_name": "শাল্লা"
+      },
+      {
+        "name": "Tahirpur",
+        "bn_name": "তাহিরপুর"
+      },
+      {
+        "name": "Shantiganj",
+        "bn_name": "শান্তিগঞ্জ"
+      },
+      {
+        "name": "Madhyanagar",
+        "bn_name": "মধ্যনগর"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Khulna",
+    "district_bn": "খুলনা",
+    "thanas": [
+      {
+        "name": "Khulna Sadar",
+        "bn_name": "খুলনা সদর"
+      },
+      {
+        "name": "Sonadanga",
+        "bn_name": "সোনাডাঙ্গা"
+      },
+      {
+        "name": "Khalishpur",
+        "bn_name": "খালিশপুর"
+      },
+      {
+        "name": "Daulatpur",
+        "bn_name": "দৌলতপুর"
+      },
+      {
+        "name": "Khan Jahan Ali",
+        "bn_name": "খান জাহান আলী"
+      },
+      {
+        "name": "Batiaghata",
+        "bn_name": "বটিয়াঘাটা"
+      },
+      {
+        "name": "Dacope",
+        "bn_name": "দাকোপ"
+      },
+      {
+        "name": "Dumuria",
+        "bn_name": "ডুমুরিয়া"
+      },
+      {
+        "name": "Dighalia",
+        "bn_name": "দিঘলিয়া"
+      },
+      {
+        "name": "Koyra",
+        "bn_name": "কয়রা"
+      },
+      {
+        "name": "Paikgachha",
+        "bn_name": "পাইকগাছা"
+      },
+      {
+        "name": "Phultala",
+        "bn_name": "ফুলতলা"
+      },
+      {
+        "name": "Rupsha",
+        "bn_name": "রূপসা"
+      },
+      {
+        "name": "Terokhada",
+        "bn_name": "তেরখাদা"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Jashore",
+    "district_bn": "যশোর",
+    "thanas": [
+      {
+        "name": "Jashore Sadar",
+        "bn_name": "যশোর সদর"
+      },
+      {
+        "name": "Abhaynagar",
+        "bn_name": "অভয়নগর"
+      },
+      {
+        "name": "Bagherpara",
+        "bn_name": "বাঘারপাড়া"
+      },
+      {
+        "name": "Chaugachha",
+        "bn_name": "চৌগাছা"
+      },
+      {
+        "name": "Jhikargachha",
+        "bn_name": "ঝিকরগাছা"
+      },
+      {
+        "name": "Keshabpur",
+        "bn_name": "কেশবপুর"
+      },
+      {
+        "name": "Manirampur",
+        "bn_name": "মণিরামপুর"
+      },
+      {
+        "name": "Sharsha",
+        "bn_name": "শার্শা"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Satkhira",
+    "district_bn": "সাতক্ষীরা",
+    "thanas": [
+      {
+        "name": "Satkhira Sadar",
+        "bn_name": "সাতক্ষীরা সদর"
+      },
+      {
+        "name": "Assasuni",
+        "bn_name": "আশাশুনি"
+      },
+      {
+        "name": "Debhata",
+        "bn_name": "দেবহাটা"
+      },
+      {
+        "name": "Kalaroa",
+        "bn_name": "কলারোয়া"
+      },
+      {
+        "name": "Kaliganj",
+        "bn_name": "কালীগঞ্জ"
+      },
+      {
+        "name": "Shyamnagar",
+        "bn_name": "শ্যামনগর"
+      },
+      {
+        "name": "Tala",
+        "bn_name": "তালা"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Kushtia",
+    "district_bn": "কুষ্টিয়া",
+    "thanas": [
+      {
+        "name": "Kushtia Sadar",
+        "bn_name": "কুষ্টিয়া সদর"
+      },
+      {
+        "name": "Bheramara",
+        "bn_name": "ভেড়ামারা"
+      },
+      {
+        "name": "Daulatpur",
+        "bn_name": "দৌলতপুর"
+      },
+      {
+        "name": "Khoksa",
+        "bn_name": "খোকসা"
+      },
+      {
+        "name": "Kumarkhali",
+        "bn_name": "কুমারখালী"
+      },
+      {
+        "name": "Mirpur",
+        "bn_name": "মিরপুর"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Jhenaidah",
+    "district_bn": "ঝিনাইদহ",
+    "thanas": [
+      {
+        "name": "Jhenaidah Sadar",
+        "bn_name": "ঝিনাইদহ সদর"
+      },
+      {
+        "name": "Harinakundu",
+        "bn_name": "হরিণাকুণ্ডু"
+      },
+      {
+        "name": "Kaliganj",
+        "bn_name": "কালীগঞ্জ"
+      },
+      {
+        "name": "Kotchandpur",
+        "bn_name": "কোটচাঁদপুর"
+      },
+      {
+        "name": "Maheshpur",
+        "bn_name": "মহেশপুর"
+      },
+      {
+        "name": "Shailkupa",
+        "bn_name": "শৈলকুপা"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Bagerhat",
+    "district_bn": "বাগেরহাট",
+    "thanas": [
+      {
+        "name": "Bagerhat Sadar",
+        "bn_name": "বাগেরহাট সদর"
+      },
+      {
+        "name": "Chitalmari",
+        "bn_name": "চিতলমারী"
+      },
+      {
+        "name": "Fakirhat",
+        "bn_name": "ফকিরহাট"
+      },
+      {
+        "name": "Kachua",
+        "bn_name": "কচুয়া"
+      },
+      {
+        "name": "Mollahat",
+        "bn_name": "মোল্লাহাট"
+      },
+      {
+        "name": "Mongla",
+        "bn_name": "মোংলা"
+      },
+      {
+        "name": "Morrelganj",
+        "bn_name": "মোরেলগঞ্জ"
+      },
+      {
+        "name": "Rampal",
+        "bn_name": "রামপাল"
+      },
+      {
+        "name": "Sarankhola",
+        "bn_name": "শরণখোলা"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Chuadanga",
+    "district_bn": "চুয়াডাঙ্গা",
+    "thanas": [
+      {
+        "name": "Chuadanga Sadar",
+        "bn_name": "চুয়াডাঙ্গা সদর"
+      },
+      {
+        "name": "Alamdanga",
+        "bn_name": "আলমডাঙ্গা"
+      },
+      {
+        "name": "Damurhuda",
+        "bn_name": "দামুড়হুদা"
+      },
+      {
+        "name": "Jibannagar",
+        "bn_name": "জীবননগর"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Meherpur",
+    "district_bn": "মেহেরপুর",
+    "thanas": [
+      {
+        "name": "Meherpur Sadar",
+        "bn_name": "মেহেরপুর সদর"
+      },
+      {
+        "name": "Gangni",
+        "bn_name": "গাংনী"
+      },
+      {
+        "name": "Mujibnagar",
+        "bn_name": "মুজিবনগর"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Magura",
+    "district_bn": "মাগুরা",
+    "thanas": [
+      {
+        "name": "Magura Sadar",
+        "bn_name": "মাগুরা সদর"
+      },
+      {
+        "name": "Mohammadpur",
+        "bn_name": "মহম্মদপুর"
+      },
+      {
+        "name": "Shalikha",
+        "bn_name": "শালিখা"
+      },
+      {
+        "name": "Sreepur",
+        "bn_name": "শ্রীপুর"
+      }
+    ]
+  },
+  {
+    "division": "Khulna",
+    "division_bn": "খুলনা",
+    "district": "Narail",
+    "district_bn": "নড়াইল",
+    "thanas": [
+      {
+        "name": "Narail Sadar",
+        "bn_name": "নড়াইল সদর"
+      },
+      {
+        "name": "Kalia",
+        "bn_name": "কালিয়া"
+      },
+      {
+        "name": "Lohagara",
+        "bn_name": "লোহাগাড়া"
+      }
+    ]
+  },
+  {
+    "division": "Barishal",
+    "division_bn": "বরিশাল",
+    "district": "Barishal",
+    "district_bn": "বরিশাল",
+    "thanas": [
+      {
+        "name": "Barishal Sadar (Kotwali)",
+        "bn_name": "বরিশাল সদর (কোতোয়ালী)"
+      },
+      {
+        "name": "Agailjhara",
+        "bn_name": "আগৈলঝাড়া"
+      },
+      {
+        "name": "Babuganj",
+        "bn_name": "বাবুগঞ্জ"
+      },
+      {
+        "name": "Bakerganj",
+        "bn_name": "বাকেরগঞ্জ"
+      },
+      {
+        "name": "Banaripara",
+        "bn_name": "বানারীপাড়া"
+      },
+      {
+        "name": "Gaurnadi",
+        "bn_name": "গৌরনদী"
+      },
+      {
+        "name": "Hizla",
+        "bn_name": "হিজলা"
+      },
+      {
+        "name": "Mehendiganj",
+        "bn_name": "মেহেন্দিগঞ্জ"
+      },
+      {
+        "name": "Muladi",
+        "bn_name": "মুলাদী"
+      },
+      {
+        "name": "Wazirpur",
+        "bn_name": "উজিরপুর"
+      }
+    ]
+  },
+  {
+    "division": "Barishal",
+    "division_bn": "বরিশাল",
+    "district": "Bhola",
+    "district_bn": "ভোলা",
+    "thanas": [
+      {
+        "name": "Bhola Sadar",
+        "bn_name": "ভোলা সদর"
+      },
+      {
+        "name": "Burhanuddin",
+        "bn_name": "বোরহানউদ্দিন"
+      },
+      {
+        "name": "Char Fasson",
+        "bn_name": "চরফ্যাশন"
+      },
+      {
+        "name": "Daulatkhan",
+        "bn_name": "দৌলতখান"
+      },
+      {
+        "name": "Lalmohan",
+        "bn_name": "লালমোহন"
+      },
+      {
+        "name": "Manpura",
+        "bn_name": "মনপুরা"
+      },
+      {
+        "name": "Tazumuddin",
+        "bn_name": "তজুমদ্দিন"
+      }
+    ]
+  },
+  {
+    "division": "Barishal",
+    "division_bn": "বরিশাল",
+    "district": "Patuakhali",
+    "district_bn": "পটুয়াখালী",
+    "thanas": [
+      {
+        "name": "Patuakhali Sadar",
+        "bn_name": "পটুয়াখালী সদর"
+      },
+      {
+        "name": "Bauphal",
+        "bn_name": "বাউফল"
+      },
+      {
+        "name": "Dashmina",
+        "bn_name": "দশমিনা"
+      },
+      {
+        "name": "Galachipa",
+        "bn_name": "গলাচিপা"
+      },
+      {
+        "name": "Kalapara",
+        "bn_name": "কলাপাড়া"
+      },
+      {
+        "name": "Mirzaganj",
+        "bn_name": "মির্জাগঞ্জ"
+      },
+      {
+        "name": "Rangabali",
+        "bn_name": "রাঙ্গাবালী"
+      },
+      {
+        "name": "Dumki",
+        "bn_name": "দুমকি"
+      }
+    ]
+  },
+  {
+    "division": "Barishal",
+    "division_bn": "বরিশাল",
+    "district": "Pirojpur",
+    "district_bn": "পিরোজপুর",
+    "thanas": [
+      {
+        "name": "Pirojpur Sadar",
+        "bn_name": "পিরোজপুর সদর"
+      },
+      {
+        "name": "Bhandaria",
+        "bn_name": "ভাণ্ডারিয়া"
+      },
+      {
+        "name": "Kawkhali",
+        "bn_name": "কাউখালী"
+      },
+      {
+        "name": "Mathbaria",
+        "bn_name": "মঠবাড়িয়া"
+      },
+      {
+        "name": "Nazirpur",
+        "bn_name": "নাজিরপুর"
+      },
+      {
+        "name": "Nesarabad (Swarupkati)",
+        "bn_name": "নেছারাবাদ (স্বরূপকাঠি)"
+      },
+      {
+        "name": "Zianagar (Indurkani)",
+        "bn_name": "ইন্দুরকানী"
+      }
+    ]
+  },
+  {
+    "division": "Barishal",
+    "division_bn": "বরিশাল",
+    "district": "Barguna",
+    "district_bn": "বরগুনা",
+    "thanas": [
+      {
+        "name": "Barguna Sadar",
+        "bn_name": "বরগুনা সদর"
+      },
+      {
+        "name": "Amtali",
+        "bn_name": "আমতলী"
+      },
+      {
+        "name": "Bamna",
+        "bn_name": "বামনা"
+      },
+      {
+        "name": "Betagi",
+        "bn_name": "বেতাগী"
+      },
+      {
+        "name": "Patharghata",
+        "bn_name": "পাথরঘাটা"
+      },
+      {
+        "name": "Taltali",
+        "bn_name": "তালতলী"
+      }
+    ]
+  },
+  {
+    "division": "Barishal",
+    "division_bn": "বরিশাল",
+    "district": "Jhalokati",
+    "district_bn": "ঝালকাঠি",
+    "thanas": [
+      {
+        "name": "Jhalokati Sadar",
+        "bn_name": "ঝালকাঠি সদর"
+      },
+      {
+        "name": "Kathalia",
+        "bn_name": "কাঠালিয়া"
+      },
+      {
+        "name": "Nalchity",
+        "bn_name": "নলছিটি"
+      },
+      {
+        "name": "Rajapur",
+        "bn_name": "রাজাপুর"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Rangpur",
+    "district_bn": "রংপুর",
+    "thanas": [
+      {
+        "name": "Kotwali",
+        "bn_name": "কোতোয়ালী"
+      },
+      {
+        "name": "Tajhat",
+        "bn_name": "তাজহাট"
+      },
+      {
+        "name": "Mahiganj",
+        "bn_name": "মাহিগঞ্জ"
+      },
+      {
+        "name": "Parashuram",
+        "bn_name": "পরশুরাম"
+      },
+      {
+        "name": "Haragach",
+        "bn_name": "হারাগাছ"
+      },
+      {
+        "name": "Badarganj",
+        "bn_name": "বদরগঞ্জ"
+      },
+      {
+        "name": "Gangachhara",
+        "bn_name": "গংগাচড়া"
+      },
+      {
+        "name": "Kaunia",
+        "bn_name": "কাউনিয়া"
+      },
+      {
+        "name": "Mithapukur",
+        "bn_name": "মিঠাপুকুর"
+      },
+      {
+        "name": "Pirgachha",
+        "bn_name": "পীরগাছা"
+      },
+      {
+        "name": "Pirganj",
+        "bn_name": "পীরগঞ্জ"
+      },
+      {
+        "name": "Taraganj",
+        "bn_name": "তারাগঞ্জ"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Dinajpur",
+    "district_bn": "দিনাজপুর",
+    "thanas": [
+      {
+        "name": "Dinajpur Sadar",
+        "bn_name": "দিনাজপুর সদর"
+      },
+      {
+        "name": "Birampur",
+        "bn_name": "বিরামপুর"
+      },
+      {
+        "name": "Birganj",
+        "bn_name": "বীরগঞ্জ"
+      },
+      {
+        "name": "Biral",
+        "bn_name": "বিরল"
+      },
+      {
+        "name": "Bochaganj",
+        "bn_name": "বোচাগঞ্জ"
+      },
+      {
+        "name": "Chirirbandar",
+        "bn_name": "চিরিরবন্দর"
+      },
+      {
+        "name": "Fulbari",
+        "bn_name": "ফুলবাড়ী"
+      },
+      {
+        "name": "Ghoraghat",
+        "bn_name": "ঘোড়াঘাট"
+      },
+      {
+        "name": "Hakimpur",
+        "bn_name": "হাকিমপুর"
+      },
+      {
+        "name": "Kaharole",
+        "bn_name": "কাহারোল"
+      },
+      {
+        "name": "Khansama",
+        "bn_name": "খানসামা"
+      },
+      {
+        "name": "Nawabganj",
+        "bn_name": "নবাবগঞ্জ"
+      },
+      {
+        "name": "Parbatipur",
+        "bn_name": "পার্বতীপুর"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Gaibandha",
+    "district_bn": "গাইবান্ধা",
+    "thanas": [
+      {
+        "name": "Gaibandha Sadar",
+        "bn_name": "গাইবান্ধা সদর"
+      },
+      {
+        "name": "Fulchhari",
+        "bn_name": "ফুলছড়ি"
+      },
+      {
+        "name": "Gobindaganj",
+        "bn_name": "গোবিন্দগঞ্জ"
+      },
+      {
+        "name": "Palashbari",
+        "bn_name": "পলাশবাড়ী"
+      },
+      {
+        "name": "Sadullapur",
+        "bn_name": "সাদুল্লাপুর"
+      },
+      {
+        "name": "Saghata",
+        "bn_name": "সাঘাটা"
+      },
+      {
+        "name": "Sundarganj",
+        "bn_name": "সুন্দরগঞ্জ"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Kurigram",
+    "district_bn": "কুড়িগ্রাম",
+    "thanas": [
+      {
+        "name": "Kurigram Sadar",
+        "bn_name": "কুড়িগ্রাম সদর"
+      },
+      {
+        "name": "Bhurungamari",
+        "bn_name": "ভুরুঙ্গামারী"
+      },
+      {
+        "name": "Char Rajibpur",
+        "bn_name": "চর রাজিবপুর"
+      },
+      {
+        "name": "Chilmari",
+        "bn_name": "চিলমারী"
+      },
+      {
+        "name": "Nageshwari",
+        "bn_name": "নাগেশ্বরী"
+      },
+      {
+        "name": "Phulbari",
+        "bn_name": "ফুলবাড়ী"
+      },
+      {
+        "name": "Rajarhat",
+        "bn_name": "রাজারহাট"
+      },
+      {
+        "name": "Rowmari",
+        "bn_name": "রৌমারী"
+      },
+      {
+        "name": "Ulipur",
+        "bn_name": "উলিপুর"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Nilphamari",
+    "district_bn": "নীলফামারী",
+    "thanas": [
+      {
+        "name": "Nilphamari Sadar",
+        "bn_name": "নীলফামারী সদর"
+      },
+      {
+        "name": "Dimla",
+        "bn_name": "ডিমলা"
+      },
+      {
+        "name": "Domar",
+        "bn_name": "ডোমার"
+      },
+      {
+        "name": "Jaldhaka",
+        "bn_name": "জলঢাকা"
+      },
+      {
+        "name": "Kishoreganj",
+        "bn_name": "কিশোরগঞ্জ"
+      },
+      {
+        "name": "Saidpur",
+        "bn_name": "সৈয়দপুর"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Panchagarh",
+    "district_bn": "পঞ্চগড়",
+    "thanas": [
+      {
+        "name": "Panchagarh Sadar",
+        "bn_name": "পঞ্চগড় সদর"
+      },
+      {
+        "name": "Atwari",
+        "bn_name": "আটোয়ারী"
+      },
+      {
+        "name": "Boda",
+        "bn_name": "বোদা"
+      },
+      {
+        "name": "Debiganj",
+        "bn_name": "দেবীগঞ্জ"
+      },
+      {
+        "name": "Tetulia",
+        "bn_name": "তেঁতুলিয়া"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Thakurgaon",
+    "district_bn": "ঠাকুরগাঁও",
+    "thanas": [
+      {
+        "name": "Thakurgaon Sadar",
+        "bn_name": "ঠাকুরগাঁও সদর"
+      },
+      {
+        "name": "Baliadangi",
+        "bn_name": "বালিয়াডাঙ্গী"
+      },
+      {
+        "name": "Haripur",
+        "bn_name": "হরিপুর"
+      },
+      {
+        "name": "Pirganj",
+        "bn_name": "পীরগঞ্জ"
+      },
+      {
+        "name": "Ranisankail",
+        "bn_name": "রাণীশংকৈল"
+      }
+    ]
+  },
+  {
+    "division": "Rangpur",
+    "division_bn": "রংপুর",
+    "district": "Lalmonirhat",
+    "district_bn": "লালমনিরহাট",
+    "thanas": [
+      {
+        "name": "Lalmonirhat Sadar",
+        "bn_name": "লালমনিরহাট সদর"
+      },
+      {
+        "name": "Aditmari",
+        "bn_name": "আদিতমারী"
+      },
+      {
+        "name": "Hatibandha",
+        "bn_name": "হাতীবান্ধা"
+      },
+      {
+        "name": "Kaliganj",
+        "bn_name": "কালীগঞ্জ"
+      },
+      {
+        "name": "Patgram",
+        "bn_name": "পাটগ্রাম"
+      }
+    ]
+  },
+  {
+    "division": "Mymensingh",
+    "division_bn": "ময়মনসিংহ",
+    "district": "Mymensingh",
+    "district_bn": "ময়মনসিংহ",
+    "thanas": [
+      {
+        "name": "Kotwali",
+        "bn_name": "কোতোয়ালী"
+      },
+      {
+        "name": "Bhaluka",
+        "bn_name": "ভালুকা"
+      },
+      {
+        "name": "Dhobaura",
+        "bn_name": "ধোবাউড়া"
+      },
+      {
+        "name": "Fulbaria",
+        "bn_name": "ফুলবাড়ীয়া"
+      },
+      {
+        "name": "Gafargaon",
+        "bn_name": "গফরগাঁও"
+      },
+      {
+        "name": "Gauripur",
+        "bn_name": "গৌরীপুর"
+      },
+      {
+        "name": "Haluaghat",
+        "bn_name": "হালুয়াঘাট"
+      },
+      {
+        "name": "Ishwarganj",
+        "bn_name": "ঈশ্বরগঞ্জ"
+      },
+      {
+        "name": "Muktagachha",
+        "bn_name": "মুক্তাগাছা"
+      },
+      {
+        "name": "Nandail",
+        "bn_name": "নান্দাইল"
+      },
+      {
+        "name": "Phulpur",
+        "bn_name": "ফুলপুর"
+      },
+      {
+        "name": "Trishal",
+        "bn_name": "ত্রিশাল"
+      },
+      {
+        "name": "Tara Khanda",
+        "bn_name": "তারাকান্দা"
+      }
+    ]
+  },
+  {
+    "division": "Mymensingh",
+    "division_bn": "ময়মনসিংহ",
+    "district": "Jamalpur",
+    "district_bn": "জামালপুর",
+    "thanas": [
+      {
+        "name": "Jamalpur Sadar",
+        "bn_name": "জামালপুর সদর"
+      },
+      {
+        "name": "Baksiganj",
+        "bn_name": "বকশীগঞ্জ"
+      },
+      {
+        "name": "Dewanganj",
+        "bn_name": "দেওয়ানগঞ্জ"
+      },
+      {
+        "name": "Islampur",
+        "bn_name": "ইসলামপুর"
+      },
+      {
+        "name": "Madarganj",
+        "bn_name": "মাদারগঞ্জ"
+      },
+      {
+        "name": "Melandaha",
+        "bn_name": "মেলান্দহ"
+      },
+      {
+        "name": "Sarishabari",
+        "bn_name": "সরিষাবাড়ী"
+      }
+    ]
+  },
+  {
+    "division": "Mymensingh",
+    "division_bn": "ময়মনসিংহ",
+    "district": "Netrokona",
+    "district_bn": "নেত্রকোণা",
+    "thanas": [
+      {
+        "name": "Netrokona Sadar",
+        "bn_name": "নেত্রকোণা সদর"
+      },
+      {
+        "name": "Atpara",
+        "bn_name": "আটপাড়া"
+      },
+      {
+        "name": "Barhatta",
+        "bn_name": "বারহাট্টা"
+      },
+      {
+        "name": "Durgapur",
+        "bn_name": "দুর্গাপুর"
+      },
+      {
+        "name": "Khaliajuri",
+        "bn_name": "খালিয়াজুরী"
+      },
+      {
+        "name": "Kalmakanda",
+        "bn_name": "কলমাকান্দা"
+      },
+      {
+        "name": "Kendua",
+        "bn_name": "কেন্দুয়া"
+      },
+      {
+        "name": "Madan",
+        "bn_name": "মদন"
+      },
+      {
+        "name": "Mohanganj",
+        "bn_name": "মোহনগঞ্জ"
+      },
+      {
+        "name": "Purbadhala",
+        "bn_name": "পূর্বধলা"
+      }
+    ]
+  },
+  {
+    "division": "Mymensingh",
+    "division_bn": "ময়মনসিংহ",
+    "district": "Sherpur",
+    "district_bn": "শেরপুর",
+    "thanas": [
+      {
+        "name": "Sherpur Sadar",
+        "bn_name": "শেরপুর সদর"
+      },
+      {
+        "name": "Jhenaigati",
+        "bn_name": "ঝিনাইগাতী"
+      },
+      {
+        "name": "Nakla",
+        "bn_name": "নকলা"
+      },
+      {
+        "name": "Nalitabari",
+        "bn_name": "নালিতাবাড়ী"
+      },
+      {
+        "name": "Sreebardi",
+        "bn_name": "শ্রীবরদী"
+      }
+    ]
+  }
+]

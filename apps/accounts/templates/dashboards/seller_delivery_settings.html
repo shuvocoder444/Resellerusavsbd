@@ -1,0 +1,189 @@
+{% extends layout_path %}
+{% load i18n %}
+
+{% block title %}{% trans "Delivery Settings" %} | Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-truck-delivery text-primary me-2"></i>{% trans "ফ্রি ডেলিভারি সেটিংস" %}
+      </h4>
+      <p class="text-muted mb-0">{% trans "আপনার স্টোরের জন্য শর্তসাপেক্ষ ফ্রি ডেলিভারি সুবিধা চালু করুন" %}</p>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if is_admin %}
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3">
+          <h5 class="card-title mb-1 fw-bold">
+            <i class="ti ti-world text-primary me-2"></i>গ্লোবাল ডেলিভারি চার্জ
+          </h5>
+          <small class="text-muted">প্রোডাক্টে আলাদা চার্জ না থাকলে এই চার্জ সব প্রোডাক্টে প্রযোজ্য হবে।</small>
+        </div>
+        <div class="card-body p-4">
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="save_global_delivery" value="1">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ global_delivery_form.inside_dhaka_charge.id_for_label }}">
+                  ঢাকার ভেতরে (৳)
+                </label>
+                {{ global_delivery_form.inside_dhaka_charge }}
+                {% if global_delivery_form.inside_dhaka_charge.errors %}
+                  <div class="text-danger small mt-1">{{ global_delivery_form.inside_dhaka_charge.errors.0 }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ global_delivery_form.outside_dhaka_charge.id_for_label }}">
+                  ঢাকার বাইরে (৳)
+                </label>
+                {{ global_delivery_form.outside_dhaka_charge }}
+                {% if global_delivery_form.outside_dhaka_charge.errors %}
+                  <div class="text-danger small mt-1">{{ global_delivery_form.outside_dhaka_charge.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 mt-3">
+              <i class="ti ti-check me-1"></i>গ্লোবাল চার্জ সংরক্ষণ করুন
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0 fw-bold">
+            <i class="ti ti-settings text-primary me-2"></i>স্টোর ডেলিভারি কনফিগারেশন
+          </h5>
+          <span class="badge bg-label-info">{{ store.name }}</span>
+        </div>
+
+        <div class="card-body p-4">
+          {% if is_admin and stores %}
+          <div class="mb-4 p-3 bg-light rounded-3">
+            <label class="form-label fw-bold small text-uppercase text-muted">সেলার / স্টোর নির্বাচন করুন (অ্যাডমিন মোড):</label>
+            <select class="form-select" onchange="if(this.value) window.location.href='{% url 'seller_delivery_settings' %}?seller_id=' + this.value;">
+              {% for s in stores %}
+                <option value="{{ s.owner_id }}" {% if s.id == store.id %}selected{% endif %}>
+                  {{ s.name }} (সেলার: {{ s.owner.username }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger p-2 small mb-3">
+                {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="mb-4">
+              <div class="form-check form-switch form-check-lg d-flex align-items-center gap-3">
+                {{ form.free_delivery_enabled }}
+                <div>
+                  <label class="form-check-label fw-bold text-dark fs-6" for="{{ form.free_delivery_enabled.id_for_label }}">
+                    সেলার-লেভেল ফ্রি ডেলিভারি চালু করুন
+                  </label>
+                  <p class="text-muted small mb-0">গ্রাহক আপনার স্টোর থেকে নির্দিষ্ট মূল্যের পণ্য কিনলে স্বয়ংক্রিয়ভাবে ডেলিভারি ফ্রি হয়ে যাবে।</p>
+                </div>
+              </div>
+              {% if form.free_delivery_enabled.errors %}
+                <div class="text-danger small mt-1">{{ form.free_delivery_enabled.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-dark">
+                ন্যূনতম অর্ডারের পরিমাণ (টাকায়) <span class="text-danger">*</span>
+              </label>
+              <div class="input-group input-group-merge">
+                <span class="input-group-text fw-bold">৳</span>
+                {{ form.free_delivery_min_order_amount }}
+              </div>
+              <small class="text-muted mt-1 d-block">
+                উদাহরণস্বরূপ: <strong>200.00</strong> লিখলে, কোনো গ্রাহক আপনার স্টোর থেকে ৳২০০ বা তদূর্ধ্ব পণ্য কিনলেই ডেলিভারি ফ্রি পাবে।
+              </small>
+              {% if form.free_delivery_min_order_amount.errors %}
+                <div class="text-danger small mt-1">{{ form.free_delivery_min_order_amount.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="pt-2 border-top d-flex gap-2">
+              <button type="submit" class="btn btn-primary rounded-pill px-4">
+                <i class="ti ti-check me-1"></i> সেটিংস সংরক্ষণ করুন
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Explanation Box -->
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 mb-4 bg-label-success">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3 text-success">
+            <i class="ti ti-help me-2"></i>২ স্তরের ফ্রি ডেলিভারি কীভাবে কাজ করে?
+          </h5>
+
+          <div class="mb-3">
+            <h6 class="fw-bold text-dark mb-1">
+              <i class="ti ti-package text-primary me-1"></i> ১. প্রোডাক্ট-লেভেল ফ্রি ডেলিভারি:
+            </h6>
+            <p class="small text-muted mb-0">
+              যেকোনো নির্দিষ্ট প্রোডাক্ট যোগ বা এডিট করার সময় আপনি <strong>'ফ্রি ডেলিভারি'</strong> অপশন চালু করতে পারেন। কাস্টমার সেই প্রোডাক্ট কিনলেই উক্ত পণ্যের জন্য ডেলিভারি ফি মওকুফ হবে।
+            </p>
+          </div>
+
+          <hr class="my-3 opacity-25">
+
+          <div>
+            <h6 class="fw-bold text-dark mb-1">
+              <i class="ti ti-building-store text-success me-1"></i> ২. সেলার/স্টোর-লেভেল ফ্রি ডেলিভারি:
+            </h6>
+            <p class="small text-muted mb-0">
+              আপনার স্টোরের জন্য মোট কার্ট অ্যামাউন্টের সীমা (যেমন: <strong>৳২০০</strong>) নির্ধারণ করতে পারেন। কাস্টমার আপনার স্টোরের এক বা একাধিক পণ্য মিলিয়ে ৳২০০ বা তার বেশি অর্ডার করলে তিনি ডেলিভারি ফ্রি পাবেন!
+            </p>
+          </div>
+
+          <div class="mt-4 p-3 bg-white rounded-3 border border-success-subtle shadow-xs">
+            <div class="d-flex align-items-center gap-2 text-success fw-bold small mb-1">
+              <i class="ti ti-sparkles"></i> স্বয়ংক্রিয় গণনা
+            </div>
+            <p class="text-muted small mb-0">
+              কার্ট এবং চেকআউট পাতায় গ্রাহক দেখতে পারবেন আর কত টাকার পণ্য কিনলে ফ্রি ডেলিভারি পাওয়া যাবে।
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

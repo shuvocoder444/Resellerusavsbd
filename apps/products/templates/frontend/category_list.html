@@ -1,0 +1,326 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}সব ক্যাটাগরি | DeshiDoor{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --brand-primary: #f85606;
+    --brand-primary-hover: #d94800;
+    --card-border: #ececec;
+    --text-main: #212529;
+    --text-muted: #6c757d;
+  }
+
+  .category-page {
+    background: #f8f9fa;
+    min-height: 80vh;
+    padding: 24px 0 60px;
+  }
+
+  .category-page .page-wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 14px;
+  }
+
+  /* Header Bar */
+  .category-header-wrap {
+    background: #ffffff;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  }
+
+  .category-header-wrap h1 {
+    color: var(--text-main);
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin-bottom: 0;
+    letter-spacing: -0.3px;
+  }
+
+  .category-header-wrap span {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  /* 8 Column Responsive Grid */
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* Category Card */
+  .category-card {
+    background: #ffffff;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    padding: 10px 8px;
+    animation: fadeIn 0.35s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .category-card:hover {
+    border-color: var(--brand-primary);
+    box-shadow: 0 6px 16px rgba(248, 86, 6, 0.12);
+    transform: translateY(-3px);
+  }
+
+  .category-image-wrap {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fbfbfb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+    position: relative;
+  }
+
+  .category-image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+    display: block;
+  }
+
+  .category-card:hover .category-image-wrap img {
+    transform: scale(1.08);
+  }
+
+  .category-placeholder-box {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fdf5ef;
+    color: var(--brand-primary);
+  }
+
+  .category-placeholder-box i {
+    font-size: 28px;
+  }
+
+  .category-name {
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: 2px;
+    height: 32px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.15s ease;
+  }
+
+  .category-card:hover .category-name {
+    color: var(--brand-primary);
+  }
+
+  .category-item-count {
+    color: #8c8c8c;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  /* Load More Button Wrapper */
+  .load-more-wrap {
+    margin-top: 36px;
+    text-align: center;
+  }
+
+  .btn-load-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1.5px solid var(--brand-primary);
+    color: var(--brand-primary);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 10px 32px;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(248, 86, 6, 0.08);
+  }
+
+  .btn-load-more:hover {
+    background: var(--brand-primary);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(248, 86, 6, 0.25);
+  }
+
+  .btn-load-more:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  /* Breakpoints */
+  @media (min-width: 1200px) {
+    .category-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
+  }
+  @media (max-width: 1199px) and (min-width: 992px) {
+    .category-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 991px) and (min-width: 768px) {
+    .category-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 767px) and (min-width: 500px) {
+    .category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  }
+  @media (max-width: 499px) {
+    .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .category-name { font-size: 11px; height: 28px; }
+  }
+</style>
+
+<section class="category-page">
+  <div class="page-wrap">
+
+    <div class="category-header-wrap">
+      <h1>সব ক্যাটাগরি</h1>
+      <span>মোট ক্যাটাগরি: {{ total_count }}টি</span>
+    </div>
+
+    <!-- Category Grid (Initial 32 Items) -->
+    <div class="category-grid" id="categoryGrid">
+      {% for category in categories %}
+        <a href="{% url 'public_product_list' %}?category={{ category.slug }}" class="category-card" title="{{ category.name }}">
+          <div class="category-image-wrap">
+            {% if category.cover_image %}
+              <img src="{{ category.cover_image.url }}" alt="{{ category.name }}" loading="lazy">
+            {% elif category.banner %}
+              <img src="{{ category.banner.url }}" alt="{{ category.name }}" loading="lazy">
+            {% elif category.icon %}
+              <div class="category-placeholder-box">
+                <img src="{{ category.icon.url }}" alt="{{ category.name }}" style="max-height: 38px; width: auto; object-fit: contain;">
+              </div>
+            {% else %}
+              <div class="category-placeholder-box">
+                <i class="ti ti-layout-grid"></i>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="category-name">{{ category.name }}</div>
+          <div class="category-item-count">{{ category.product_count|default:"0" }} পণ্য</div>
+        </a>
+      {% empty %}
+        <div class="bg-white rounded-3 border p-5 text-center text-muted col-12" style="grid-column: 1 / -1;">
+          <i class="ti ti-folder-off fs-1 d-block mb-2"></i>
+          বর্তমানে কোনো ক্যাটাগরি পাওয়া যায়নি।
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Load More Button -->
+    {% if has_more %}
+      <div class="load-more-wrap" id="loadMoreSection">
+        <button type="button" class="btn-load-more" id="loadMoreBtn">
+          <span>Load More (১৬টি আরও দেখুন)</span>
+          <i class="fas fa-chevron-down ms-1" style="font-size: 11px;"></i>
+        </button>
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+<!-- AJAX Script for Load More -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    let currentPage = 1;
+    const loadMoreBtn = document.getElementById('loadMoreBtn');
+    const loadMoreSection = document.getElementById('loadMoreSection');
+    const categoryGrid = document.getElementById('categoryGrid');
+
+    if (!loadMoreBtn) return;
+
+    loadMoreBtn.addEventListener('click', function () {
+      currentPage += 1;
+
+      const originalText = loadMoreBtn.innerHTML;
+      loadMoreBtn.disabled = true;
+      loadMoreBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> লোড হচ্ছে...`;
+
+      fetch(`?page=${currentPage}&ajax=1`, {
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.categories && data.categories.length > 0) {
+          data.categories.forEach(cat => {
+            const card = document.createElement('a');
+            card.href = `{% url 'public_product_list' %}?category=${cat.slug}`;
+            card.className = 'category-card';
+            card.title = cat.name;
+
+            let imageHtml = '';
+            if (cat.image) {
+              imageHtml = `<img src="${cat.image}" alt="${cat.name}" loading="lazy">`;
+            } else {
+              imageHtml = `
+                <div class="category-placeholder-box">
+                  <i class="ti ti-layout-grid"></i>
+                </div>
+              `;
+            }
+
+            card.innerHTML = `
+              <div class="category-image-wrap">
+                ${imageHtml}
+              </div>
+              <div class="category-name">${cat.name}</div>
+              <div class="category-item-count">${cat.product_count || 0} পণ্য</div>
+            `;
+            categoryGrid.appendChild(card);
+          });
+        }
+
+        if (!data.has_more) {
+          if (loadMoreSection) loadMoreSection.remove();
+        } else {
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.innerHTML = originalText;
+        }
+      })
+      .catch(error => {
+        console.error('Error loading categories:', error);
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.innerHTML = originalText;
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{% if object %}কালেকশন এডিট{% else %}নতুন কালেকশন যোগ{% endif %} | ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">{% if object %}কালেকশন আপডেট করুন{% else %}নতুন কালেকশন যোগ করুন{% endif %}</h5>
+        <a href="{% url 'collection_list' %}" class="btn btn-sm btn-outline-secondary">তালিকায় ফিরে যান</a>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label">কালেকশনের নাম <span class="text-danger">*</span></label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fa-solid fa-save me-1"></i> সংরক্ষণ করুন
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

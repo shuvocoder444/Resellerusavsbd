@@ -1,0 +1,112 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}স্লাইডার লিস্ট{% endblock %}
+
+{% block content %}
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">স্লাইডার তালিকা</h5>
+      <a href="{% url 'slider_create' %}" class="btn btn-primary">নতুন স্লাইডার যোগ করুন</a>
+    </div>
+    <div class="table-responsive text-nowrap">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th width="50">#</th>
+            <th>ছবি</th>
+            <th>টাইটেল</th>
+            <th>স্ট্যাটাস</th>
+            <th>অ্যাকশন</th>
+          </tr>
+        </thead>
+        <tbody class="table-border-bottom-0">
+          {% for slider in sliders %}
+          <tr>
+            <td><strong>{{ forloop.counter }}</strong></td>
+            <td>
+              {% if slider.image %}
+                <img src="{{ slider.image.url }}" alt="Slider Image" width="80" class="rounded">
+              {% else %}
+                <span class="text-muted">ছবি নেই</span>
+              {% endif %}
+            </td>
+            <td><strong>{{ slider.title }}</strong></td>
+            <td>
+              {% if slider.is_active %}
+                <span class="badge bg-label-success me-1">সক্রিয়</span>
+              {% else %}
+                <span class="badge bg-label-danger me-1">নিষ্ক্রিয়</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'slider_edit' slider.pk %}" class="btn btn-sm btn-primary me-1">
+                <i class="bx bx-edit-alt me-1"></i> এডিট
+              </a>
+              <!-- পপআপ ট্রিগার করার জন্য ডেটা অ্যাট্রিবিউটসহ ডিলিট বাটন -->
+              <button type="button" class="btn btn-sm btn-danger"
+                      data-bs-toggle="modal"
+                      data-bs-target="#deleteModal"
+                      data-delete-url="{% url 'slider_delete' slider.pk %}">
+                <i class="bx bx-trash me-1"></i> ডিলিট
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-4">কোনো স্লাইডার পাওয়া যায়নি।</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ডিলিট কনফার্মেশন মডাল (Popup) -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="deleteForm" method="POST">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title" id="deleteModalLabel">স্লাইডার ডিলিট নিশ্চিত করুন</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          আপনি কি নিশ্চিতভাবে এই স্লাইডারটি ডিলিট করতে চান?
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">বাতিল</button>
+          <button type="submit" class="btn btn-danger">হ্যাঁ, ডিলিট করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ডিলিট ইউআরএল ডায়নামিকভাবে পাস করার জন্য জাভাস্ক্রিপ্ট -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var deleteModal = document.getElementById('deleteModal');
+    if (deleteModal) {
+      deleteModal.addEventListener('show.bs.modal', function (event) {
+        var button = event.relatedTarget;
+        var deleteUrl = button.getAttribute('data-delete-url');
+        var form = document.getElementById('deleteForm');
+        form.action = deleteUrl;
+      });
+    }
+  });
+</script>
+{% endblock %}

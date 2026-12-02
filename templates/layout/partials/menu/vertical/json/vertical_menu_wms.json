@@ -1,0 +1,10 @@
+{
+  "menu": [
+    {
+      "url": "wms_dashboard",
+      "name": "Warehouse Management",
+      "icon": "menu-icon tf-icons ti ti-building-warehouse",
+      "slug": "wms_dashboard"
+    }
+  ]
+}

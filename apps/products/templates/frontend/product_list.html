@@ -1,0 +1,894 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{{ page_title|default:"Shop All Products" }} | DeshiDoor{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --brand-primary: #14a800;
+    --brand-primary-hover: #118c00;
+    --brand-accent: #f85606;
+    --brand-accent-hover: #e04d05;
+    --dark: #212529;
+    --muted: #6c757d;
+    --line: #e9ecef;
+    --border: #dee2e6;
+    --bg-page: #f8fafc;
+    --star-color: #faca51;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    font-family: 'Public Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  .shop-wrapper {
+    padding: 18px 0 50px;
+  }
+
+  .wrap {
+    max-width: 1368px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* Breadcrumb & Header Banner */
+  .shop-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .shop-breadcrumb a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .shop-breadcrumb a:hover {
+    color: var(--brand-primary);
+  }
+
+.shop-banner {
+
+    border-radius: 14px;
+    padding: 24px 28px;
+    color: #000000;
+    margin-bottom: 22px;
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+}
+  .shop-banner::after {
+    content: '';
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 220px;
+    height: 220px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .shop-banner h1 {
+    font-size: clamp(1.4rem, 2.5vw, 2rem);
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .shop-banner p {
+    font-size: 0.88rem;
+    opacity: 0.92;
+    margin: 0;
+  }
+
+  /* Layout */
+  .shop-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* Filter Sidebar (Desktop) */
+  .filter-sidebar {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 16px 14px;
+    position: sticky;
+    top: 85px;
+  }
+  .filter-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 12px;
+  }
+  .filter-head h6 {
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--dark);
+    margin: 0;
+  }
+  .clear-all-link {
+    font-size: 0.75rem;
+    color: #dc3545;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .clear-all-link:hover {
+    text-decoration: underline;
+  }
+
+  .filter-group {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .filter-group:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .filter-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .filter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 170px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .filter-list::-webkit-scrollbar {
+    width: 4px;
+  }
+  .filter-list::-webkit-scrollbar-thumb {
+    background: #ced4da;
+    border-radius: 4px;
+  }
+
+  .filter-item-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: #495057;
+    cursor: pointer;
+    margin: 0;
+    user-select: none;
+  }
+  .filter-item-label input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--brand-primary);
+    cursor: pointer;
+    margin: 0;
+  }
+  .filter-item-label:hover {
+    color: var(--brand-primary);
+  }
+
+  .price-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .price-input {
+    width: 100%;
+    height: 32px;
+    font-size: 0.82rem;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    outline: none;
+  }
+  .price-input:focus {
+    border-color: var(--brand-primary);
+  }
+  .btn-price-apply {
+    background: var(--brand-primary);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    width: 36px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .btn-price-apply:hover {
+    background: var(--brand-primary-hover);
+  }
+
+  /* Catalog Content */
+  .catalog-content {
+    min-width: 0;
+  }
+
+  /* Toolbar */
+  .catalog-toolbar {
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .toolbar-count {
+    font-size: 0.88rem;
+    color: var(--dark);
+  }
+  .toolbar-count strong {
+    color: var(--brand-primary);
+  }
+  .sort-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .sort-select {
+    height: 34px;
+    font-size: 0.82rem;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    outline: none;
+    background: #fff;
+    cursor: pointer;
+  }
+  .sort-select:focus {
+    border-color: var(--brand-primary);
+  }
+
+  /* Product Grid */
+  .shop-product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  /* Product Card */
+  .shop-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .shop-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    border-color: rgba(20, 168, 0, 0.4);
+  }
+
+  .card-img-box {
+    position: relative;
+    width: 100%;
+    padding-top: 100%;
+    background: #f8fafc;
+    overflow: hidden;
+    display: block;
+  }
+  .card-img-box img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+  .shop-card:hover .card-img-box img {
+    transform: scale(1.04);
+  }
+
+  .badge-sale {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: var(--brand-accent);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .card-body-content {
+    padding: 10px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+
+  .card-category {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--brand-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+  }
+
+  .card-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--dark);
+    line-height: 1.35;
+    height: 36px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin-bottom: 6px;
+    text-decoration: none;
+  }
+  .card-title:hover {
+    color: var(--brand-primary);
+  }
+  .badge-paimart-card {
+    background: linear-gradient(135deg, #14a800 0%, #0d7300 100%);
+    color: #ffffff !important;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    display: inline-block;
+    vertical-align: 1px;
+    margin-right: 4px;
+    letter-spacing: 0.2px;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .badge-bsti-card {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    color: #ffffff !important;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    display: inline-block;
+    vertical-align: 1px;
+    margin-right: 4px;
+    letter-spacing: 0.2px;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .card-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .price-main {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--brand-accent);
+  }
+  .price-old {
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  /* Dynamic Star Ratings */
+  .card-rating {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.68rem;
+    margin-bottom: 10px;
+  }
+  .card-rating span {
+    color: var(--muted);
+    font-size: 0.72rem;
+    margin-left: 4px;
+  }
+
+  .btn-cart-sm {
+    width: 100%;
+    background: var(--brand-primary);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-cart-sm:hover {
+    background: var(--brand-primary-hover);
+  }
+  .btn-cart-sm:disabled {
+    background: #e9ecef;
+    color: #adb5bd;
+    cursor: not-allowed;
+  }
+
+  /* Empty State */
+  .empty-state-box {
+    grid-column: 1 / -1;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 60px 20px;
+    text-align: center;
+  }
+  .empty-state-box i {
+    font-size: 3rem;
+    color: #adb5bd;
+    margin-bottom: 12px;
+  }
+
+  /* Pagination */
+  .pagination-wrap {
+    margin-top: 30px;
+    display: flex;
+    justify-content: center;
+  }
+  .pagination-list {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .page-link-custom {
+    min-width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--dark);
+    font-size: 0.82rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .page-link-custom.active {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #fff;
+  }
+  .page-link-custom:hover:not(.active) {
+    border-color: var(--brand-primary);
+    color: var(--brand-primary);
+  }
+
+  /* Mobile Filter Trigger Button */
+  .mobile-filter-btn {
+    display: none;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Responsive Rules */
+  @media (max-width: 1200px) {
+    .shop-product-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 991px) {
+    .shop-layout {
+      grid-template-columns: 1fr;
+    }
+    .filter-sidebar {
+      display: none;
+    }
+    .mobile-filter-btn {
+      display: inline-flex;
+    }
+    .shop-product-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 576px) {
+    .shop-banner {
+      padding: 16px 18px;
+    }
+    .shop-product-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .card-body-content {
+      padding: 8px;
+    }
+    .card-title {
+      font-size: 0.78rem;
+      height: 32px;
+    }
+    .price-main {
+      font-size: 0.92rem;
+    }
+    .btn-cart-sm {
+      font-size: 0.74rem;
+      padding: 5px;
+    }
+    .catalog-toolbar {
+      flex-wrap: wrap;
+      padding: 8px 12px;
+    }
+  }
+</style>
+
+<div class="shop-wrapper">
+  <div class="wrap">
+
+    <!-- Breadcrumb -->
+    <div class="shop-breadcrumb">
+      <a href="/">Home</a>
+      <span>&gt;</span>
+      {% if tag %}
+        <span>Tags</span>
+        <span>&gt;</span>
+        <span class="text-dark fw-semibold">{{ tag.name }}</span>
+      {% else %}
+        <span class="text-dark fw-semibold">{{ page_title|default:"Shop All Products" }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Banner -->
+
+
+    <div class="shop-layout">
+
+      <!-- ================= 1. Desktop Filter Sidebar ================= -->
+      <aside class="filter-sidebar d-none d-lg-block">
+        <form method="get" action="" id="desktopFilterForm">
+          {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+          {% if current_sort %}<input type="hidden" name="sort" value="{{ current_sort }}">{% endif %}
+
+          <div class="filter-head">
+            <h6>Filters</h6>
+            <a href="?" class="clear-all-link">Clear All</a>
+          </div>
+
+          <!-- Categories -->
+          <div class="filter-group">
+            <div class="filter-title">Categories</div>
+            <div class="filter-list">
+              {% for cat in categories %}
+                <label class="filter-item-label">
+                  <input type="checkbox" name="category" value="{{ cat.pk }}" onchange="document.getElementById('desktopFilterForm').submit();" {% if cat.pk in selected_categories %}checked{% endif %}>
+                  <span>{{ cat.name }}</span>
+                </label>
+              {% empty %}
+                <span class="text-muted small">No categories</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Brands -->
+          <div class="filter-group">
+            <div class="filter-title">Brands</div>
+            <div class="filter-list">
+              {% for b in available_brands %}
+                <label class="filter-item-label">
+                  <input type="checkbox" name="brand" value="{{ b }}" onchange="document.getElementById('desktopFilterForm').submit();" {% if b in selected_brands %}checked{% endif %}>
+                  <span>{{ b }}</span>
+                </label>
+              {% empty %}
+                <span class="text-muted small">No brands</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Price Range -->
+          <div class="filter-group">
+            <div class="filter-title">Price Range (৳)</div>
+            <div class="price-filter-row">
+              <input type="number" name="min_price" value="{{ min_price|default:'' }}" class="price-input" placeholder="Min">
+              <span class="text-muted">-</span>
+              <input type="number" name="max_price" value="{{ max_price|default:'' }}" class="price-input" placeholder="Max">
+              <button type="submit" class="btn-price-apply" title="Apply Price Filter">
+                <i class="fa-solid fa-play fa-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Vendors / Stores -->
+          <div class="filter-group">
+            <div class="filter-title">Sellers</div>
+            <div class="filter-list">
+              {% for store_name, store_slug in available_stores %}
+                <label class="filter-item-label">
+                  <input type="checkbox" name="store" value="{{ store_slug }}" onchange="document.getElementById('desktopFilterForm').submit();" {% if store_slug in selected_stores %}checked{% endif %}>
+                  <span>{{ store_name }}</span>
+                </label>
+              {% empty %}
+                <span class="text-muted small">No sellers</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Color Family -->
+          <div class="filter-group">
+            <div class="filter-title">Color</div>
+            <div class="filter-list">
+              {% for col in available_colors %}
+                <label class="filter-item-label">
+                  <input type="checkbox" name="color" value="{{ col }}" onchange="document.getElementById('desktopFilterForm').submit();" {% if col in selected_colors %}checked{% endif %}>
+                  <span>{{ col }}</span>
+                </label>
+              {% empty %}
+                <span class="text-muted small">No colors</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Shipped From -->
+          <div class="filter-group">
+            <div class="filter-title">Shipped From</div>
+            <div class="filter-list">
+              {% for sf in available_shipped_from %}
+                <label class="filter-item-label">
+                  <input type="checkbox" name="shipped_from" value="{{ sf }}" onchange="document.getElementById('desktopFilterForm').submit();" {% if sf in selected_shipped_from %}checked{% endif %}>
+                  <span>{{ sf }}</span>
+                </label>
+              {% empty %}
+                <span class="text-muted small">Not specified</span>
+              {% endfor %}
+            </div>
+          </div>
+
+        </form>
+      </aside>
+
+      <!-- ================= 2. Products Content ================= -->
+      <main class="catalog-content">
+
+        <!-- Toolbar -->
+        <div class="catalog-toolbar">
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="mobile-filter-btn" data-bs-toggle="offcanvas" data-bs-target="#mobileShopFilter">
+              <i class="fa-solid fa-sliders"></i> Filters
+            </button>
+            <div class="toolbar-count">
+              <span>Showing <strong>{{ paginator.count|default:products.count }}</strong> products</span>
+            </div>
+          </div>
+
+          <div class="sort-select-wrap">
+            <span>Sort:</span>
+            <form method="get" id="sortForm">
+              {% for key, val in request.GET.items %}
+                {% if key != 'sort' %}<input type="hidden" name="{{ key }}" value="{{ val }}">{% endif %}
+              {% endfor %}
+              <select name="sort" class="sort-select" onchange="document.getElementById('sortForm').submit();">
+                <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Newest Arrivals</option>
+                <option value="price_low_high" {% if current_sort == 'price_low_high' %}selected{% endif %}>Price: Low to High</option>
+                <option value="price_high_low" {% if current_sort == 'price_high_low' %}selected{% endif %}>Price: High to Low</option>
+              </select>
+            </form>
+          </div>
+        </div>
+
+        <!-- Product Grid (4 Columns Desktop / 2 Columns Mobile) -->
+        <div class="shop-product-grid">
+          {% for product in products %}
+            <div class="shop-card">
+              <div>
+                <a href="{{ product.get_absolute_url }}" class="card-img-box">
+                  {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.title }}">
+                  {% else %}
+                    <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80" alt="{{ product.title }}">
+                  {% endif %}
+
+                  {% if product.old_price and product.old_price > product.price %}
+                    <span class="badge-sale">Sale</span>
+                  {% endif %}
+                  {% if product.is_free_delivery %}
+                    <span class="badge bg-success position-absolute bottom-0 start-0 m-2 px-2 py-1 text-white shadow-xs" style="font-size: 0.65rem; border-radius: 4px;">
+                      <i class="fa-solid fa-truck-fast me-1"></i>Free Delivery
+                    </span>
+                  {% endif %}
+                </a>
+
+                <div class="card-body-content">
+                  <div class="card-category">{{ product.category.name|default:"General" }}</div>
+
+                  <a href="{{ product.get_absolute_url }}" class="card-title">
+                    {% if product.has_paimart_verification %}
+                      <span class="badge-paimart-card" title="DeshiDoor Verified">DeshiDoor</span>
+                    {% endif %}
+                    {% if product.is_bsti_verified %}
+                      <span class="badge-bsti-card" title="BSTI Certified">BSTI</span>
+                    {% endif %}
+                    {{ product.title }}
+                  </a>
+
+                  <div class="card-price-row">
+                    <span class="price-main">৳ {{ product.price }}</span>
+                    {% if product.old_price and product.old_price > product.price %}
+                      <span class="price-old">৳ {{ product.old_price }}</span>
+                    {% endif %}
+                  </div>
+
+                  <!-- ডাইনামিক রেটিং (সরাসরি Product মডেল থেকে) -->
+                  <div class="card-rating">
+                    <!-- Star 1 -->
+                    {% if product.average_rating >= 1 %}
+                      <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
+                    {% elif product.average_rating >= 0.5 %}
+                      <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
+                    {% else %}
+                      <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
+                    {% endif %}
+
+                    <!-- Star 2 -->
+                    {% if product.average_rating >= 2 %}
+                      <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
+                    {% elif product.average_rating >= 1.5 %}
+                      <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
+                    {% else %}
+                      <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
+                    {% endif %}
+
+                    <!-- Star 3 -->
+                    {% if product.average_rating >= 3 %}
+                      <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
+                    {% elif product.average_rating >= 2.5 %}
+                      <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
+                    {% else %}
+                      <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
+                    {% endif %}
+
+                    <!-- Star 4 -->
+                    {% if product.average_rating >= 4 %}
+                      <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
+                    {% elif product.average_rating >= 3.5 %}
+                      <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
+                    {% else %}
+                      <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
+                    {% endif %}
+
+                    <!-- Star 5 -->
+                    {% if product.average_rating >= 5 %}
+                      <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
+                    {% elif product.average_rating >= 4.5 %}
+                      <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
+                    {% else %}
+                      <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
+                    {% endif %}
+
+                    <span>({{ product.display_review_count }})</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-2 pt-0">
+                <form method="post" action="{% url 'add_to_cart' product.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button type="submit" class="btn-cart-sm" {% if not product.is_in_stock %}disabled{% endif %}>
+                    <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty-state-box">
+              <i class="fa-solid fa-box-open"></i>
+              <h5 class="fw-bold">No Products Found</h5>
+              <p class="text-muted small">Try changing or clearing some filters to see products.</p>
+              <a href="{% url 'public_product_list' %}" class="btn btn-sm text-white mt-1" style="background: var(--brand-primary);">Reset All Filters</a>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+          <div class="pagination-wrap">
+            <div class="pagination-list">
+              {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% for key, val in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ val }}{% endif %}{% endfor %}" class="page-link-custom">
+                  <i class="fa-solid fa-chevron-left fa-xs"></i>
+                </a>
+              {% endif %}
+
+              {% for num in paginator.page_range %}
+                {% if page_obj.number == num %}
+                  <span class="page-link-custom active">{{ num }}</span>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                  <a href="?page={{ num }}{% for key, val in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ val }}{% endif %}{% endfor %}" class="page-link-custom">{{ num }}</a>
+                {% endif %}
+              {% endfor %}
+
+              {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% for key, val in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ val }}{% endif %}{% endfor %}" class="page-link-custom">
+                  <i class="fa-solid fa-chevron-right fa-xs"></i>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+      </main>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================= 3. Mobile Offcanvas Filter Drawer ================= -->
+<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileShopFilter" style="width: 280px;">
+  <div class="offcanvas-header border-bottom py-3">
+    <h5 class="offcanvas-title fw-bold fs-6">Filter Products</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body p-3">
+    <form method="get" action="">
+      {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+
+      <div class="filter-group">
+        <div class="filter-title">Price Range</div>
+        <div class="price-filter-row">
+          <input type="number" name="min_price" value="{{ min_price|default:'' }}" class="price-input" placeholder="Min">
+          <input type="number" name="max_price" value="{{ max_price|default:'' }}" class="price-input" placeholder="Max">
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-title">Categories</div>
+        <div class="filter-list">
+          {% for cat in categories %}
+            <label class="filter-item-label">
+              <input type="checkbox" name="category" value="{{ cat.pk }}" {% if cat.pk in selected_categories %}checked{% endif %}>
+              <span>{{ cat.name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-title">Brands</div>
+        <div class="filter-list">
+          {% for b in available_brands %}
+            <label class="filter-item-label">
+              <input type="checkbox" name="brand" value="{{ b }}" {% if b in selected_brands %}checked{% endif %}>
+              <span>{{ b }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn text-white w-100 mt-4 fw-bold" style="background: var(--brand-primary);">
+        Apply Filters
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

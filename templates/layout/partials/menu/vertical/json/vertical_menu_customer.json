@@ -1,0 +1,56 @@
+{
+  "menu": [
+    {
+      "url": "customer_dashboard",
+      "name": "Dashboard",
+      "icon": "menu-icon tf-icons ti ti-layout-dashboard",
+      "slug": "customer_dashboard"
+    },
+ {
+      "name": "My Orders & Shopping",
+      "icon": "menu-icon tf-icons ti ti-shopping-bag",
+      "slug": "customer-shopping",
+      "submenu": [
+        {
+          "url": "customer_orders",
+          "name": "My Orders",
+          "slug": "customer-orders"
+        },
+        {
+          "url": "customer_returns",
+          "name": "Returns & Cancellations",
+          "slug": "customer-returns"
+        },
+        {
+          "url": "customer_wishlist",
+          "name": "My Wishlist",
+          "slug": "customer-wishlist"
+        },
+        {
+          "url": "customer_reviews",
+          "name": "My Reviews",
+          "slug": "customer-reviews"
+        }
+
+      ]
+    },
+
+    {
+      "name": "My Account",
+      "icon": "menu-icon tf-icons ti ti-user-circle",
+      "slug": "customer-account",
+      "submenu": [
+        {
+          "url": "customer_profile",
+          "name": "Profile Information",
+          "slug": "customer-profile"
+        },
+        {
+          "url": "customer_addresses",
+          "name": "Address Book",
+          "slug": "customer-addresses"
+        }
+      ]
+    }
+  ]
+}

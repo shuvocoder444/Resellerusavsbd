@@ -1,0 +1,145 @@
+
+from django.db import models
+
+
+class AttendenceSetting(models.Model):
+    website_name = models.CharField(max_length=255, default="My Institute Portal Layout", null=True, blank=True)
+    send_id_token = models.CharField(max_length=255, null=True, blank=True)
+
+    reg_sms = models.TextField(
+        null=True,
+        blank=True,
+        default="প্রিয় [name], স্বাগতম! পোর্টালে লগইন করতে ব্যবহার করুন Username: [phone] এবং Password: [phone]",
+        verbose_name="Registration SMS",
+    )
+    login_sms = models.TextField(
+        null=True,
+        blank=True,
+        default="প্রিয় [name], আপনার লগইন ওটিপি কোড হলো [otp]",
+        verbose_name="Login SMS Template",
+    )
+    order_sms = models.TextField(
+        null=True,
+        blank=True,
+        default="প্রিয় [name], আপনার অর্ডার #[order_id] সফলভাবে কনফার্ম হয়েছে। ধন্যবাদ!",
+        verbose_name="Order Confirm SMS",
+    )
+
+    def __str__(self):
+        return self.website_name or "SMS Settings"
+
+
+
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
+
+    def __str__(self):
+        return self.website_name or "Attendance Setting"
+
+
+
+
+
+# apps/setting/models.py (অথবা আপনার সুবিধাজনক কোনো অ্যাপের models.py তে)
+from django.db import models
+
+
+class SMSLog(models.Model):
+    SMS_TYPES = [
+        ('registration', 'Registration Welcome'),
+        ('approval', 'Admission Approval'),
+    ]
+
+    student_name = models.CharField(max_length=255, blank=True, null=True)
+    phone = models.CharField(max_length=20)
+    message = models.TextField()
+    sms_type = models.CharField(max_length=20, choices=SMS_TYPES, default='registration')
+    status = models.CharField(max_length=20, default='success') # success, failed
+    error_message = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at'] # নতুন এসএমএসগুলো সবার উপরে দেখাবে
+
+    def __str__(self):
+        return f"{self.student_name} - {self.phone} ({self.get_sms_type_display()})"
+
+
+
+
+
+from django.db import models
+
+
+class SiteSetting(models.Model):
+    # --- Institution Information ---
+    institution_name = models.CharField(max_length=250, blank=True, null=True, default="JBDIT")
+    email = models.EmailField(max_length=105, blank=True, null=True, default="JBDIT@gmail.com")
+    post_office = models.CharField(max_length=101, blank=True, null=True, default="JBDIT")
+    location_address = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name="Location Address"
+    )
+    upozila = models.CharField(max_length=100, blank=True, null=True, default="JBDIT")
+    district = models.CharField(max_length=100, blank=True, null=True, default="Rajshahi")
+    eiin = models.CharField(max_length=20, blank=True, null=True)
+    school_code = models.CharField(max_length=50, blank=True, null=True)
+    established_at = models.CharField(max_length=10, blank=True, null=True)
+    phone_number = models.CharField(max_length=20, blank=True, null=True)
+    map_link = models.URLField(max_length=500, blank=True, null=True)
+
+    # --- Extra Institution Details ---
+    description = models.TextField(blank=True, null=True, verbose_name="Institution Description")
+    copyright_text = models.CharField(max_length=255, blank=True, null=True, verbose_name="Copyright Text")
+
+    # --- Weekend & Status ---
+    friday = models.BooleanField(default=True,blank=True, null=True, verbose_name="Friday")
+    saturday = models.BooleanField(default=True,blank=True, null=True, verbose_name="Saturday")
+    sunday = models.BooleanField(default=False, blank=True, null=True,verbose_name="Sunday")
+    monday = models.BooleanField(default=False,blank=True, null=True, verbose_name="Monday")
+    tuesday = models.BooleanField(default=False, blank=True, null=True, verbose_name="Tuesday")
+    wednesday = models.BooleanField(default=False, blank=True, null=True, verbose_name="Wednesday")
+    thursday = models.BooleanField(default=False, blank=True, null=True, verbose_name="Thursday")
+
+
+
+# --- Media Elements ---
+    banner = models.ImageField(upload_to='site_settings/', blank=True, null=True)
+
+    left_banner = models.ImageField(upload_to='site_settings/banners/', blank=True, null=True, verbose_name="Left Banner")
+    left_banner_url = models.URLField(max_length=500, blank=True, null=True, verbose_name="Left Banner Link")
+
+    right_banner = models.ImageField(upload_to='site_settings/banners/', blank=True, null=True, verbose_name="Right Banner")
+    right_banner_url = models.URLField(max_length=500, blank=True, null=True, verbose_name="Right Banner Link")
+
+    logo = models.ImageField(upload_to='site_settings/logo_fav/', blank=True, null=True)
+    favicon = models.ImageField(upload_to='site_settings/logo_fav/', blank=True, null=True)
+
+    # --- Payment & App Images ---
+    payment_image = models.ImageField(upload_to='site_settings/payment/', blank=True, null=True, verbose_name="Payment Gateway/Methods Image")
+    android_app_image = models.ImageField(upload_to='site_settings/apps/', blank=True, null=True, verbose_name="Android App QR/Badge Image")
+    apple_app_image = models.ImageField(upload_to='site_settings/apps/', blank=True, null=True, verbose_name="Apple App QR/Badge Image")
+
+    # --- Social Media Links ---
+    facebook_url = models.URLField(blank=True, null=True, verbose_name="Facebook Link")
+    twitter_url = models.URLField(blank=True, null=True, verbose_name="Twitter Link")
+    linkedin_url = models.URLField(blank=True, null=True, verbose_name="LinkedIn Link")
+    instagram_url = models.URLField(blank=True, null=True, verbose_name="Instagram Link")
+    youtube_url = models.URLField(blank=True, null=True, verbose_name="YouTube Link")
+
+    # --- Custom Button Field ---
+    button_text = models.CharField(max_length=50, blank=True, null=True, verbose_name="Button Text")
+    button_url = models.URLField(blank=True, null=True, verbose_name="Button URL/Link")
+
+    # --- PDF Banners ---
+    student_admission_pdf_banner = models.ImageField(upload_to="pdf/banners/", blank=True, null=True)
+    invoice_pdf_banner = models.ImageField(upload_to="pdf/banners/", blank=True, null=True)
+
+    def __str__(self):
+        return str(self.institution_name)
+
+    class Meta:
+        verbose_name = "Site Setting"
+        verbose_name_plural = "Site Settings"

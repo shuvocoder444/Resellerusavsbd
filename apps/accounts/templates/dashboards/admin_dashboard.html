@@ -1,0 +1,1142 @@
+{% extends layout_path %} {% load static %} {% block title %}{{ title|default:"Marketplace Admin Control Center" }}{% endblock %} {% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<style>
+  :root {
+    --mv-primary: #6366f1;
+    --mv-primary-dark: #4f46e5;
+    --mv-secondary: #0ea5e9;
+    --mv-success: #10b981;
+    --mv-warning: #f59e0b;
+    --mv-danger: #ef4444;
+    --mv-dark: #0f172a;
+  }
+
+  .mv-dashboard-shell {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    padding: 20px 0 45px;
+  }
+
+  /* Hero Section */
+  .mv-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%);
+    border-radius: 26px;
+    color: #fff;
+    padding: 32px 36px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .mv-hero::after {
+    content: '';
+    position: absolute;
+    right: -40px;
+    bottom: -60px;
+    width: 280px;
+    height: 280px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, rgba(99, 102, 241, 0) 70%);
+    pointer-events: none;
+  }
+  .mv-hero-badge {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e0e7ff;
+    border-radius: 50px;
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mv-chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mv-chip strong {
+    color: #fff;
+  }
+
+  /* Metric KPI Cards */
+  .mv-kpi-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 22px;
+    padding: 22px 20px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.03);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    text-decoration: none;
+    display: block;
+    color: inherit;
+    position: relative;
+    overflow: hidden;
+  }
+  .mv-kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 35px rgba(15, 23, 42, 0.08);
+    color: inherit;
+    border-color: #cbd5e1;
+  }
+  .mv-kpi-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    flex-shrink: 0;
+  }
+  .mv-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .mv-kpi-val {
+    font-size: clamp(1.6rem, 2vw, 2.2rem);
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .mv-kpi-sub {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .mv-hero-aside { position: relative; z-index: 1; max-width: 350px; margin-left: auto; padding: 22px; border: 1px solid rgba(255,255,255,.16); border-radius: 22px; background: rgba(255,255,255,.08); backdrop-filter: blur(12px); }
+  .mv-hero-aside-number { color: #fff; font-size: 2rem; line-height: 1; font-weight: 800; }
+  .mv-hero-aside-label { color: #c7d2fe; font-size: .8rem; font-weight: 600; }
+  .mv-access-card { height: 100%; padding: 20px; border: 1px solid #e6eaf2; border-radius: 20px; background: #fff; box-shadow: 0 10px 28px rgba(15,23,42,.035); transition: transform .2s ease, box-shadow .2s ease; }
+  .mv-access-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(15,23,42,.075); }
+  .mv-access-icon { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 14px; font-size: 1.25rem; }
+  .mv-access-count { color: #111827; font-size: 1.55rem; line-height: 1; font-weight: 800; }
+  .mv-access-scope { min-height: 40px; color: #64748b; font-size: .78rem; }
+  .mv-access-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mv-access-chip { padding: 4px 9px; border: 1px solid #e9edf4; border-radius: 999px; background: #f8fafc; color: #475569; font-size: .68rem; font-weight: 700; }
+  .mv-tone-violet { color: #6d4aff; background: #f0ebff; }
+  .mv-tone-blue { color: #2563eb; background: #eaf2ff; }
+  .mv-tone-green { color: #059669; background: #e8fbf2; }
+  .mv-tone-cyan { color: #0891b2; background: #e6faff; }
+  .mv-tone-orange { color: #ea580c; background: #fff2e8; }
+  .mv-tone-rose { color: #e11d48; background: #fff0f3; }
+
+  @keyframes mv-enter {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes mv-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  .mv-hero { animation: mv-enter .55s ease-out both; }
+  .mv-hero-aside { animation: mv-float 5s ease-in-out 1s infinite; }
+  .mv-kpi-card, .mv-pipeline-card, .mv-card { animation: mv-enter .5s ease-out both; }
+  .mv-kpi-card:nth-child(2) { animation-delay: .05s; }
+  .mv-kpi-card:nth-child(3) { animation-delay: .1s; }
+  .mv-kpi-card:nth-child(4) { animation-delay: .15s; }
+  .mv-kpi-card:nth-child(5) { animation-delay: .2s; }
+  .mv-kpi-card:nth-child(6) { animation-delay: .25s; }
+  .mv-access-card { animation: mv-enter .45s ease-out both; }
+  .mv-access-card:nth-child(2) { animation-delay: .04s; }
+  .mv-access-card:nth-child(3) { animation-delay: .08s; }
+  .mv-access-card:nth-child(4) { animation-delay: .12s; }
+  .mv-access-card:nth-child(5) { animation-delay: .16s; }
+  .mv-access-card:nth-child(6) { animation-delay: .2s; }
+  .mv-access-card:nth-child(7) { animation-delay: .24s; }
+  @media (prefers-reduced-motion: reduce) {
+    .mv-dashboard-shell *, .mv-dashboard-shell *::before, .mv-dashboard-shell *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: .01ms !important;
+    }
+  }
+
+  /* Order Pipeline Strip */
+  .mv-pipeline-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 18px 24px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.02);
+    margin-bottom: 28px;
+  }
+  .mv-pipe-step {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1px solid #eef2f6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+  }
+  .mv-pipe-step:hover {
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+  }
+
+  /* Table Container */
+  .mv-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 22px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.03);
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .mv-card-header {
+    padding: 20px 24px;
+    background: #fff;
+    border-bottom: 1px solid #edf2f7;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .table > :not(caption) > * > * {
+    padding: 1rem 1.25rem;
+    vertical-align: middle;
+  }
+  .avatar-sq {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  /* Action Buttons */
+  .btn-action-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    border: none;
+    transition: all 0.15s ease;
+    text-decoration: none;
+  }
+  .btn-soft-primary {
+    background: #e0e7ff;
+    color: #4338ca;
+  }
+  .btn-soft-primary:hover {
+    background: #6366f1;
+    color: #fff;
+  }
+  .btn-soft-success {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .btn-soft-success:hover {
+    background: #22c55e;
+    color: #fff;
+  }
+  .btn-soft-danger {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+  .btn-soft-danger:hover {
+    background: #ef4444;
+    color: #fff;
+  }
+
+  /* Pulsating Badge */
+  .pulse-badge {
+    position: relative;
+    padding-left: 20px !important;
+  }
+  .pulse-badge::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: currentColor;
+    animation: pulse-ring 1.8s infinite;
+  }
+  @keyframes pulse-ring {
+    0% {
+      transform: translateY(-50%) scale(0.9);
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    }
+    70% {
+      transform: translateY(-50%) scale(1.1);
+      box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
+    }
+    100% {
+      transform: translateY(-50%) scale(0.9);
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    }
+  }
+</style>
+
+<div class="mv-dashboard-shell">
+  <div class="container-xxl flex-grow-1 container-p-y">
+    <!-- 1. TOP MULTI-VENDOR OPERATIONS BANNER -->
+    <div class="mv-hero">
+      <div class="row align-items-center">
+        <div class="col-lg-8">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <span class="mv-hero-badge"> <i class="ti ti-building-store"></i> Seller & Marketplace Operations </span>
+            <span class="mv-hero-badge bg-success-subtle text-success border-success-subtle">
+              <i class="ti ti-circle-check"></i> System Operational
+            </span>
+          </div>
+
+          <h2 class="fw-bold text-white mb-2">Marketplace Control Center</h2>
+          <p class="text-light opacity-75 mb-4" style="max-width: 650px">
+            Oversee seller onboarding, order distribution across stores, live product catalogs, and platform
+            transactions in real time.
+          </p>
+
+          <!-- Quick Metrics Chips -->
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <div class="mv-chip">
+              <i class="ti ti-building-store text-info"></i>
+              <span>Active Stores: <strong>{{ approved_vendors_count }}</strong></span>
+            </div>
+            <div class="mv-chip">
+              <i class="ti ti-package text-warning"></i>
+              <span>Live Products: <strong>{{ total_products_count }}</strong></span>
+            </div>
+            <div class="mv-chip">
+              <i class="ti ti-shopping-cart text-success"></i>
+              <span>Total Orders: <strong>{{ total_orders_count }}</strong></span>
+            </div>
+            <div class="mv-chip">
+              <i class="ti ti-wallet text-primary"></i>
+              <span>Platform GMV: <strong>৳ {{ total_revenue|floatformat:0 }}</strong></span>
+            </div>
+          </div>
+
+          <!-- Shortcuts -->
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'admin_user_list' %}" class="btn btn-light rounded-pill px-4 fw-bold">
+              <i class="ti ti-users me-1 text-primary"></i> Users & Roles
+            </a>
+            <a href="{% url 'admin_user_create' %}" class="btn btn-outline-light rounded-pill px-4">
+              <i class="ti ti-user-plus me-1"></i> Add User / Seller
+            </a>
+            <a href="{% url 'product_list' %}" class="btn btn-outline-light rounded-pill px-4">
+              <i class="ti ti-package me-1"></i> Products Catalog
+            </a>
+            <a href="{% url 'admin_subscription_plans' %}" class="btn btn-outline-light rounded-pill px-4">
+              <i class="ti ti-crown me-1 text-warning"></i> Subscriptions
+            </a>
+            <a href="{% url 'admin_commission_settings' %}" class="btn btn-outline-light rounded-pill px-4">
+              <i class="ti ti-percentage me-1 text-info"></i> Commission Control
+            </a>
+            {% if pending_vendors_count > 0 %}
+            <a href="#pending-approvals-desk" class="btn btn-warning rounded-pill px-4 fw-bold shadow">
+              <i class="ti ti-clock-check me-1"></i> Review {{ pending_vendors_count }} Pending Seller{{ pending_vendors_count|pluralize }}
+            </a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-lg-4 d-none d-lg-block">
+          <div class="mv-hero-aside">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+              <span class="mv-hero-aside-label text-uppercase">Access control</span>
+              <i class="ti ti-lock-check fs-3 text-info"></i>
+            </div>
+            <div class="d-flex align-items-end gap-2 mb-2">
+              <span class="mv-hero-aside-number">{{ access_roles|length }}</span>
+              <span class="mv-hero-aside-label pb-1">active role types</span>
+            </div>
+            <div class="progress bg-white bg-opacity-10" style="height: 7px">
+              <div class="progress-bar bg-info" role="progressbar" style="width: 100%"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-3 mv-hero-aside-label">
+              <span>Role-based access</span><span><i class="ti ti-circle-check text-success me-1"></i>Enabled</span>
+            </div>
+            <a href="#role-access-overview" class="btn btn-sm btn-light rounded-pill mt-4 w-100 fw-bold">
+              <i class="ti ti-key me-1"></i>Review roles & users
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. SIX-GRID PERFORMANCE KPI CARDS -->
+    <div class="row g-4 mb-4">
+      <!-- Card 1: Gross Platform Revenue -->
+      <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <a href="{% url 'admin_dashboard' %}" class="mv-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="mv-kpi-label">Platform GMV</div>
+              <div class="mv-kpi-val text-primary">৳ {{ total_revenue|floatformat:0 }}</div>
+            </div>
+            <div class="mv-kpi-icon bg-primary-subtle text-primary">
+              <i class="ti ti-wallet"></i>
+            </div>
+          </div>
+          <div class="mv-kpi-sub"><i class="ti ti-trending-up text-success"></i> All-time Gross Sales</div>
+        </a>
+      </div>
+
+      <!-- Card 2: Total Orders -->
+      <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <a href="{% url 'admin_dashboard' %}" class="mv-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="mv-kpi-label">Total Orders</div>
+              <div class="mv-kpi-val">{{ total_orders_count }}</div>
+            </div>
+            <div class="mv-kpi-icon bg-success-subtle text-success">
+              <i class="ti ti-shopping-bag"></i>
+            </div>
+          </div>
+          <div class="mv-kpi-sub">
+            <span class="text-success fw-bold">{{ delivered_orders_count }}</span> delivered,
+            <span class="text-warning fw-bold">{{ pending_orders_count }}</span> pending
+          </div>
+        </a>
+      </div>
+
+      <!-- Card 3: Active Stores -->
+      <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <a href="{% url 'admin_user_list' %}?role=SELLER" class="mv-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="mv-kpi-label">Marketplace Stores</div>
+              <div class="mv-kpi-val text-info">{{ vendor_count }}</div>
+            </div>
+            <div class="mv-kpi-icon bg-info-subtle text-info">
+              <i class="ti ti-building-store"></i>
+            </div>
+          </div>
+          <div class="mv-kpi-sub">
+            <span class="text-info fw-bold">{{ approved_vendors_count }}</span> active & approved
+          </div>
+        </a>
+      </div>
+
+      <!-- Card 4: Pending Seller Approvals -->
+      <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <a
+          href="#pending-approvals-desk"
+          class="mv-kpi-card h-100 {% if pending_vendors_count > 0 %}border-warning bg-warning-subtle bg-opacity-25{% endif %}"
+        >
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="mv-kpi-label text-warning">Pending Approvals</div>
+              <div class="mv-kpi-val text-warning">{{ pending_vendors_count }}</div>
+            </div>
+            <div class="mv-kpi-icon bg-warning-subtle text-warning">
+              <i class="ti ti-clock-check"></i>
+            </div>
+          </div>
+          <div class="mv-kpi-sub">
+            {% if pending_vendors_count > 0 %}
+            <span class="text-danger fw-bold"><i class="ti ti-alert-triangle me-1"></i>Action required</span>
+            {% else %}
+            <span class="text-success"><i class="ti ti-check me-1"></i>All stores reviewed</span>
+            {% endif %}
+          </div>
+        </a>
+      </div>
+
+      <!-- Card 5: Catalog Products -->
+      <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <a href="{% url 'product_list' %}" class="mv-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="mv-kpi-label">Catalog Products</div>
+              <div class="mv-kpi-val">{{ total_products_count }}</div>
+            </div>
+            <div class="mv-kpi-icon bg-secondary-subtle text-secondary">
+              <i class="ti ti-package"></i>
+            </div>
+          </div>
+          <div class="mv-kpi-sub">In {{ total_categories_count }} categories, {{ total_brands_count }} brands</div>
+        </a>
+      </div>
+
+      <!-- Card 6: Customers -->
+      <div class="col-sm-6 col-xl-4 col-xxl-2">
+        <a href="{% url 'admin_user_list' %}?role=CUSTOMER" class="mv-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="mv-kpi-label">Registered Buyers</div>
+              <div class="mv-kpi-val">{{ customer_count }}</div>
+            </div>
+            <div class="mv-kpi-icon bg-danger-subtle text-danger">
+              <i class="ti ti-users"></i>
+            </div>
+          </div>
+          <div class="mv-kpi-sub">Active customer base</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- 3. ORDER FULFILLMENT PIPELINE STRIP -->
+    <div class="mv-pipeline-card">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="ti ti-truck-delivery text-primary fs-5"></i>
+          <span class="fw-bold text-dark fs-6">Order Fulfillment Pipeline</span>
+        </div>
+        <small class="text-muted">Live marketplace order progression</small>
+      </div>
+      <div class="row g-2">
+        <div class="col">
+          <div class="mv-pipe-step border-warning-subtle">
+            <div>
+              <small class="text-muted d-block" style="font-size: 0.72rem">PENDING</small>
+              <strong class="text-warning fs-5">{{ pending_orders_count }}</strong>
+            </div>
+            <i class="ti ti-clock text-warning fs-4"></i>
+          </div>
+        </div>
+        <div class="col">
+          <div class="mv-pipe-step border-info-subtle">
+            <div>
+              <small class="text-muted d-block" style="font-size: 0.72rem">PROCESSING</small>
+              <strong class="text-info fs-5">{{ processing_orders_count }}</strong>
+            </div>
+            <i class="ti ti-settings text-info fs-4"></i>
+          </div>
+        </div>
+        <div class="col">
+          <div class="mv-pipe-step border-primary-subtle">
+            <div>
+              <small class="text-muted d-block" style="font-size: 0.72rem">SHIPPED</small>
+              <strong class="text-primary fs-5">{{ shipped_orders_count }}</strong>
+            </div>
+            <i class="ti ti-truck text-primary fs-4"></i>
+          </div>
+        </div>
+        <div class="col">
+          <div class="mv-pipe-step border-success-subtle">
+            <div>
+              <small class="text-muted d-block" style="font-size: 0.72rem">DELIVERED</small>
+              <strong class="text-success fs-5">{{ delivered_orders_count }}</strong>
+            </div>
+            <i class="ti ti-circle-check text-success fs-4"></i>
+          </div>
+        </div>
+        <div class="col">
+          <div class="mv-pipe-step border-danger-subtle">
+            <div>
+              <small class="text-muted d-block" style="font-size: 0.72rem">CANCELLED</small>
+              <strong class="text-danger fs-5">{{ cancelled_orders_count }}</strong>
+            </div>
+            <i class="ti ti-x text-danger fs-4"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role and permission overview -->
+    <section id="role-access-overview" class="mv-card p-4 p-lg-5 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 mb-2">
+            <i class="ti ti-lock-check me-1"></i> RBAC overview
+          </span>
+          <h4 class="fw-bold text-dark mb-1">Users, roles & access</h4>
+          <p class="text-muted mb-0">Review each account type's access, then open its user list to inspect or update role assignments.</p>
+        </div>
+        <a href="{% url 'admin_user_list' %}" class="btn btn-primary rounded-pill px-4">
+          <i class="ti ti-users me-1"></i> Manage all users
+        </a>
+      </div>
+      <div class="row g-3">
+        {% for role in access_roles %}
+        <div class="col-md-6 col-xl-4">
+          <article class="mv-access-card">
+            <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+              <div class="d-flex align-items-center gap-3">
+                <span class="mv-access-icon mv-tone-{{ role.tone }}"><i class="{{ role.icon }}"></i></span>
+                <div>
+                  <h6 class="fw-bold text-dark mb-1">{{ role.label }}</h6>
+                  <small class="text-muted">{{ role.description }}</small>
+                </div>
+              </div>
+              <div class="text-end">
+                <div class="mv-access-count">{{ role.count }}</div>
+                <small class="text-muted">users</small>
+              </div>
+            </div>
+            <div class="mv-access-scope mb-3">{{ role.scope }}</div>
+            <div class="mv-access-chips mb-3">
+              {% for capability in role.capabilities %}<span class="mv-access-chip">{{ capability }}</span>{% endfor %}
+            </div>
+            {% if role.filterable %}
+            <a href="{% url 'admin_user_list' %}?role={{ role.key }}" class="small fw-bold text-primary text-decoration-none">
+              Review {{ role.label }} users <i class="ti ti-arrow-right ms-1"></i>
+            </a>
+            {% else %}
+            <span class="small text-muted"><i class="ti ti-shield-lock me-1"></i>Protected system role</span>
+            {% endif %}
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 4. PENDING SELLER ONBOARDING DESK -->
+    <div
+      id="pending-approvals-desk"
+      class="mv-card {% if pending_vendors_count > 0 %}border-warning shadow-sm{% endif %}"
+    >
+      <div class="mv-card-header bg-white">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sq bg-warning-subtle text-warning fs-4">
+            <i class="ti ti-user-exclamation"></i>
+          </div>
+          <div>
+            <h5 class="mb-0 fw-bold text-dark">Pending Seller Applications</h5>
+            <small class="text-muted"
+              >Applications submitted by sellers waiting for administrative review & store activation</small
+            >
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span
+            class="badge {% if pending_vendors_count > 0 %}bg-warning text-dark pulse-badge{% else %}bg-secondary-subtle text-muted{% endif %} rounded-pill px-3 py-2 fw-bold"
+          >
+            {{ pending_vendors_count }} Application{{ pending_vendors_count|pluralize }} Pending
+          </span>
+          <a
+            href="{% url 'admin_user_list' %}?status=pending"
+            class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+          >
+            <i class="ti ti-list me-1"></i> Open All Users
+          </a>
+        </div>
+      </div>
+
+      {% if pending_vendors %}
+      <div class="table-responsive text-nowrap">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Store / Shop</th>
+              <th>Applicant</th>
+              <th>Contact Details</th>
+              <th>Banking / Payment Info</th>
+              <th>Applied Date</th>
+              <th class="text-center">Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for vendor in pending_vendors %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <div class="avatar-sq bg-warning-subtle text-warning fw-bold">
+                    {{ vendor.store.name|default:vendor.username|slice:":2"|upper }}
+                  </div>
+                  <div>
+                    <strong class="text-dark d-block fs-6">{{ vendor.store.name|default:"Untitled Store" }}</strong>
+                    <span class="badge bg-light text-muted border py-0 px-2 small"
+                      >{{ vendor.store.slug|default:'no-slug' }}</span
+                    >
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="fw-semibold text-dark">{{ vendor.get_full_name|default:vendor.username }}</div>
+                <small class="text-muted">@{{ vendor.username }}</small>
+              </td>
+              <td>
+                <div><i class="ti ti-phone me-1 text-muted"></i>{{ vendor.phone_number|default:"-" }}</div>
+                <small class="text-muted"><i class="ti ti-mail me-1"></i>{{ vendor.email|default:"-" }}</small>
+              </td>
+              <td>
+                {% if vendor.store %} {% if vendor.store.bank_name %}
+                <span class="badge bg-info-subtle text-info border">
+                  <i class="ti ti-building-bank me-1"></i>{{ vendor.store.bank_name|truncatechars:18 }}
+                </span>
+                {% elif vendor.store.mobile_banking_provider %}
+                <span class="badge bg-success-subtle text-success border">
+                  <i class="ti ti-device-mobile me-1"></i>{{ vendor.store.mobile_banking_provider }}: {{ vendor.store.mobile_banking_number }}
+                </span>
+                {% else %}
+                <span class="text-muted small">Not provided</span>
+                {% endif %}
+                <button
+                  type="button"
+                  class="btn btn-link btn-xs text-primary p-0 ms-1 fw-bold"
+                  data-bs-toggle="modal"
+                  data-bs-target="#sellerModal{{ vendor.id }}"
+                >
+                  <i class="ti ti-eye"></i> Details
+                </button>
+                {% else %}
+                <span class="text-muted small">No store profile</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="small fw-semibold">{{ vendor.date_joined|date:"M d, Y" }}</div>
+                <small class="text-muted">{{ vendor.date_joined|time:"h:i A" }}</small>
+              </td>
+              <td class="text-center">
+                <span
+                  class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-3 py-1 pulse-badge"
+                >
+                  Pending
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-2">
+                  <form method="post" action="{% url 'vendor_approval' vendor.id 'approve' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button
+                      class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm"
+                      type="submit"
+                      onclick="return confirm('Approve store application for {{ vendor.store.name|default:vendor.username }}?');"
+                    >
+                      <i class="ti ti-check me-1"></i> Approve Store
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'vendor_approval' vendor.id 'reject' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button
+                      class="btn btn-outline-danger btn-sm rounded-pill px-3"
+                      type="submit"
+                      onclick="return confirm('Reject application for {{ vendor.store.name|default:vendor.username }}?');"
+                    >
+                      <i class="ti ti-x me-1"></i> Reject
+                    </button>
+                  </form>
+                  <a
+                    href="{% url 'admin_user_edit' vendor.id %}"
+                    class="btn btn-action-icon btn-soft-primary"
+                    title="Edit Profile"
+                  >
+                    <i class="ti ti-pencil"></i>
+                  </a>
+                </div>
+
+                <!-- Detail Modal -->
+                {% if vendor.store %}
+                <div class="modal fade text-start" id="sellerModal{{ vendor.id }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content rounded-4 border-0 shadow-lg">
+                      <div class="modal-header border-bottom bg-light rounded-top-4 p-4">
+                        <div class="d-flex align-items-center gap-3">
+                          <div class="avatar-sq bg-primary text-white fs-4">
+                            {{ vendor.store.name|slice:":2"|upper }}
+                          </div>
+                          <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0">{{ vendor.store.name }}</h5>
+                            <small class="text-muted"
+                              >Applicant: {{ vendor.get_full_name|default:vendor.username }} (@{{ vendor.username }})</small
+                            >
+                          </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body p-4">
+                        <h6 class="fw-bold text-primary mb-3">
+                          <i class="ti ti-info-circle me-1"></i> Store & Applicant Contact
+                        </h6>
+                        <div class="row g-2 mb-4">
+                          <div class="col-6">
+                            <small class="text-muted d-block">Phone Number</small>
+                            <strong>{{ vendor.phone_number|default:"-" }}</strong>
+                          </div>
+                          <div class="col-6">
+                            <small class="text-muted d-block">Email Address</small>
+                            <strong>{{ vendor.email|default:"-" }}</strong>
+                          </div>
+                          <div class="col-12 mt-2">
+                            <small class="text-muted d-block">Store URL Slug</small>
+                            <code>{{ vendor.store.slug }}</code>
+                          </div>
+                        </div>
+
+                        <h6 class="fw-bold text-primary mb-3">
+                          <i class="ti ti-building-bank me-1"></i> Bank Account Information
+                        </h6>
+                        <div class="row g-2 mb-4 bg-light p-3 rounded-3">
+                          <div class="col-6">
+                            <small class="text-muted d-block">Account Holder</small>
+                            <strong>{{ vendor.store.account_holder_name|default:"-" }}</strong>
+                          </div>
+                          <div class="col-6">
+                            <small class="text-muted d-block">Bank Name</small>
+                            <strong>{{ vendor.store.bank_name|default:"-" }}</strong>
+                          </div>
+                          <div class="col-6 mt-2">
+                            <small class="text-muted d-block">Account Number</small>
+                            <strong>{{ vendor.store.bank_account_number|default:"-" }}</strong>
+                          </div>
+                          <div class="col-6 mt-2">
+                            <small class="text-muted d-block">Branch & Routing</small>
+                            <strong
+                              >{{ vendor.store.bank_branch_name|default:"-" }} ({{ vendor.store.bank_routing_number|default:"-" }})</strong
+                            >
+                          </div>
+                        </div>
+
+                        <h6 class="fw-bold text-primary mb-3">
+                          <i class="ti ti-device-mobile me-1"></i> Mobile Banking
+                        </h6>
+                        <div class="row g-2 bg-light p-3 rounded-3">
+                          <div class="col-6">
+                            <small class="text-muted d-block">Provider</small>
+                            <strong>{{ vendor.store.mobile_banking_provider|default:"-" }}</strong>
+                          </div>
+                          <div class="col-6">
+                            <small class="text-muted d-block">Mobile Number</small>
+                            <strong>{{ vendor.store.mobile_banking_number|default:"-" }}</strong>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-footer border-top p-3 bg-white rounded-bottom-4 justify-content-between">
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary rounded-pill px-4"
+                          data-bs-dismiss="modal"
+                        >
+                          Close
+                        </button>
+                        <div class="d-flex gap-2">
+                          <form method="post" action="{% url 'vendor_approval' vendor.id 'reject' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <button class="btn btn-outline-danger rounded-pill px-3" type="submit">Reject</button>
+                          </form>
+                          <form method="post" action="{% url 'vendor_approval' vendor.id 'approve' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                            <button class="btn btn-success rounded-pill px-4" type="submit">Approve Store</button>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="p-5 text-center">
+        <div class="mb-3">
+          <span
+            class="avatar-sq bg-success-subtle text-success mx-auto"
+            style="width: 64px; height: 64px; font-size: 2rem"
+          >
+            <i class="ti ti-circle-check"></i>
+          </span>
+        </div>
+        <h5 class="fw-bold text-dark mb-1">All Caught Up! No Pending Applications</h5>
+        <p class="text-muted mb-4">
+          All seller store registrations have been reviewed and approved. When new sellers register, they will appear
+          here automatically.
+        </p>
+        <div class="d-inline-flex gap-2">
+          <a href="{% url 'admin_user_list' %}?role=SELLER" class="btn btn-outline-primary rounded-pill px-4">
+            <i class="ti ti-building-store me-1"></i> View All Active Stores
+          </a>
+          <a href="{% url 'admin_user_create' %}" class="btn btn-primary rounded-pill px-4">
+            <i class="ti ti-user-plus me-1"></i> Onboard New Seller
+          </a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- 5. MULTI-VENDOR OPERATIONAL DUAL SECTION -->
+    <div class="row g-4">
+      <!-- Left: Recent Multi-Vendor Orders -->
+      <div class="col-lg-7">
+        <div class="mv-card h-100 mb-0">
+          <div class="mv-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <i class="ti ti-shopping-cart text-primary fs-5"></i>
+              <h5 class="mb-0 fw-bold text-dark">Recent Seller Orders</h5>
+            </div>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold">Live Stream</span>
+          </div>
+          <div class="table-responsive text-nowrap">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Fulfilled By</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for o in recent_orders %}
+                <tr>
+                  <td>
+                    <strong class="text-dark font-monospace">{{ o.order_id|truncatechars:15 }}</strong>
+                    <small class="text-muted d-block">{{ o.created_at|date:"M d, H:i" }}</small>
+                  </td>
+                  <td>
+                    <div class="fw-semibold text-dark">
+                      {% if o.full_name %}{{ o.full_name }}{% elif o.user %}{{ o.user.username }}{% else %}Guest
+                      Customer{% endif %}
+                    </div>
+                    <small class="text-muted">{{ o.phone_number|default:"-" }}</small>
+                  </td>
+                  <td>
+                    {% for item in o.items.all|slice:":2" %} {% if item.product and item.product.vendor %}
+                    <span class="badge bg-light text-dark border py-1 px-2 d-inline-block mb-1">
+                      <i class="ti ti-building-store text-info me-1"></i>
+                      {% if item.product.vendor.store %}{{ item.product.vendor.store.name|truncatechars:16 }}{% else %}{{ item.product.vendor.username|truncatechars:16 }}{% endif %}
+                    </span>
+                    {% endif %} {% empty %}
+                    <span class="text-muted small">Direct</span>
+                    {% endfor %}
+                  </td>
+                  <td>
+                    <strong class="text-primary">৳ {{ o.total_amount|floatformat:2 }}</strong>
+                  </td>
+                  <td>
+                    {% if o.status == 'delivered' %}
+                    <span class="badge bg-success-subtle text-success rounded-pill px-2">Delivered</span>
+                    {% elif o.status == 'processing' or o.status == 'confirmed' %}
+                    <span class="badge bg-info-subtle text-info rounded-pill px-2">Processing</span>
+                    {% elif o.status == 'shipped' %}
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2">Shipped</span>
+                    {% elif o.status == 'cancelled' %}
+                    <span class="badge bg-danger-subtle text-danger rounded-pill px-2">Cancelled</span>
+                    {% else %}
+                    <span class="badge bg-warning-subtle text-warning rounded-pill px-2">Pending</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">No orders found.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Top Performing Stores & Marketplace Overview -->
+      <div class="col-lg-5">
+        <!-- Top Performing Stores -->
+        <div class="mv-card mb-4">
+          <div class="mv-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <i class="ti ti-award text-warning fs-5"></i>
+              <h5 class="mb-0 fw-bold text-dark">Top Stores by Catalog</h5>
+            </div>
+            <a href="{% url 'admin_user_list' %}?role=SELLER" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+              All Stores <i class="ti ti-arrow-right ms-1"></i>
+            </a>
+          </div>
+          <div class="p-3">
+            {% for s in top_sellers %}
+            <div class="d-flex align-items-center justify-content-between p-2 rounded-3 hover-bg mb-2">
+              <div class="d-flex align-items-center gap-3">
+                <div
+                  class="avatar-sq bg-info-subtle text-info fw-bold"
+                  style="width: 38px; height: 38px; font-size: 0.85rem"
+                >
+                  {{ s.store.name|default:s.username|slice:":2"|upper }}
+                </div>
+                <div>
+                  <strong class="text-dark d-block" style="font-size: 0.9rem">
+                    {{ s.store.name|default:s.username }} {% if s.is_paimart_verified %}
+                    <i class="ti ti-badge-check text-success" title="Verified Seller"></i>
+                    {% endif %}
+                  </strong>
+                  <small class="text-muted">@{{ s.username }}</small>
+                </div>
+              </div>
+              <div class="text-end">
+                <span class="badge bg-light text-primary border rounded-pill px-2 py-1 fw-bold">
+                  {{ s.product_count }} Product{{ s.product_count|pluralize }}
+                </span>
+                <a href="{% url 'admin_user_edit' s.id %}" class="btn btn-link btn-xs text-secondary p-0 d-block mt-1">
+                  Manage
+                </a>
+              </div>
+            </div>
+            {% empty %}
+            <div class="text-center text-muted py-3">No active stores found.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Marketplace Catalog Snapshot -->
+        <div class="mv-card mb-0">
+          <div class="mv-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <i class="ti ti-category text-info fs-5"></i>
+              <h5 class="mb-0 fw-bold text-dark">Catalog Snapshot</h5>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="row g-3 text-center">
+              <div class="col-4">
+                <div class="p-3 bg-light rounded-3">
+                  <div class="fs-4 fw-bold text-dark">{{ total_categories_count }}</div>
+                  <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.7rem">Categories</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-3 bg-light rounded-3">
+                  <div class="fs-4 fw-bold text-dark">{{ total_brands_count }}</div>
+                  <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.7rem">Brands</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-3 bg-light rounded-3">
+                  <div class="fs-4 fw-bold text-dark">{{ total_products_count }}</div>
+                  <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.7rem">Products</small>
+                </div>
+              </div>
+            </div>
+            <div class="d-grid mt-3">
+              <a href="{% url 'product_list' %}" class="btn btn-outline-secondary rounded-pill btn-sm">
+                <i class="ti ti-box me-1"></i> Browse Full Product Inventory
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. NEWLY REGISTERED USERS FEED (EXCLUDING SUPER ADMINS) -->
+    <div class="mv-card mt-4 mb-0">
+      <div class="mv-card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="ti ti-users text-primary fs-5"></i>
+          <div>
+            <h5 class="mb-0 fw-bold text-dark">Recent Platform Users & Sellers</h5>
+            <small class="text-muted">Newly onboarded customer accounts and sellers (Super Admins hidden)</small>
+          </div>
+        </div>
+        <a href="{% url 'admin_user_list' %}" class="btn btn-sm btn-primary rounded-pill px-4">
+          <i class="ti ti-users me-1"></i> Open All Users Directory
+        </a>
+      </div>
+      <div class="table-responsive text-nowrap">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>User</th>
+              <th>Contact</th>
+              <th>Role</th>
+              <th>Store / Business</th>
+              <th>Account Status</th>
+              <th>Joined Date</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in recent_users %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <div
+                    class="avatar-sq {% if u.role == 'ADMIN' %}bg-primary text-white{% elif u.role == 'SELLER' or u.role == 'VENDOR' %}bg-info text-white{% else %}bg-secondary text-white{% endif %}"
+                    style="width: 38px; height: 38px; font-size: 0.85rem"
+                  >
+                    {{ u.username|slice:":2"|upper }}
+                  </div>
+                  <div>
+                    <strong class="text-dark d-block">{{ u.get_full_name|default:u.username }}</strong>
+                    <small class="text-muted">@{{ u.username }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div><i class="ti ti-phone me-1 text-muted"></i>{{ u.phone_number|default:"-" }}</div>
+                <small class="text-muted"><i class="ti ti-mail me-1"></i>{{ u.email|default:"-" }}</small>
+              </td>
+              <td>
+                {% if u.role == 'ADMIN' %}
+                <span class="badge bg-primary rounded-pill px-3 py-1">Admin</span>
+                {% elif u.role == 'SELLER' or u.role == 'VENDOR' %}
+                <span class="badge bg-info rounded-pill px-3 py-1">Seller</span>
+                {% else %}
+                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1">Customer</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.store %}
+                <strong>{{ u.store.name }}</strong>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.is_active %}
+                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
+                  <i class="ti ti-check me-1"></i> Active
+                </span>
+                {% else %}
+                <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1">
+                  <i class="ti ti-x me-1"></i> Inactive
+                </span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="small fw-semibold">{{ u.date_joined|date:"M d, Y" }}</div>
+                <small class="text-muted">{{ u.date_joined|time:"h:i A" }}</small>
+              </td>
+              <td class="text-end">
+                <a
+                  href="{% url 'admin_user_edit' u.id %}"
+                  class="btn btn-action-icon btn-soft-primary"
+                  title="Edit User"
+                >
+                  <i class="ti ti-pencil"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">No recent users found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

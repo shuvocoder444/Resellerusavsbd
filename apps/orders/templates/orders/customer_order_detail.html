@@ -1,0 +1,586 @@
+{% extends layout_path %}
+{% load i18n static %}
+
+{% block title %}{% trans "Order Tracking & Details" %}{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible shadow-sm rounded-3 fade show mb-4" role="alert">
+        <div class="d-flex align-items-center">
+          <i class="ti ti-info-circle me-2 fs-5"></i>
+          <div>{{ message }}</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h4 class="fw-bold mb-0 text-dark">Order #{{ order.order_id }}</h4>
+        {% if order.status == 'pending' %}
+          <span class="badge bg-warning-subtle text-warning px-3 py-1 rounded-pill"><i class="ti ti-clock me-1"></i>Pending</span>
+        {% elif order.status == 'confirmed' %}
+          <span class="badge bg-info-subtle text-info px-3 py-1 rounded-pill"><i class="ti ti-check me-1"></i>Admin Confirmed</span>
+        {% elif order.status == 'processing' %}
+          <span class="badge bg-primary-subtle text-primary px-3 py-1 rounded-pill"><i class="ti ti-box me-1"></i>Processing</span>
+        {% elif order.status == 'packaging' %}
+          <span class="badge bg-primary-subtle text-primary px-3 py-1 rounded-pill">Seller Packaging</span>
+        {% elif order.status == 'ready_for_admin' %}
+          <span class="badge bg-warning-subtle text-warning px-3 py-1 rounded-pill">Sent to Admin</span>
+        {% elif order.status == 'pickup' %}
+          <span class="badge bg-info-subtle text-info px-3 py-1 rounded-pill">Pickup</span>
+        {% elif order.status == 'shipped' %}
+          <span class="badge bg-info-subtle text-info px-3 py-1 rounded-pill"><i class="ti ti-truck-delivery me-1"></i>Shipped</span>
+        {% elif order.status == 'delivered' %}
+          <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill"><i class="ti ti-circle-check me-1"></i>Delivered</span>
+        {% elif order.status == 'cancelled' %}
+          <span class="badge bg-danger-subtle text-danger px-3 py-1 rounded-pill"><i class="ti ti-x me-1"></i>Cancelled</span>
+        {% elif order.status == 'returned' %}
+          <span class="badge bg-secondary-subtle text-secondary px-3 py-1 rounded-pill"><i class="ti ti-refresh me-1"></i>Returned</span>
+        {% endif %}
+      </div>
+      <p class="text-muted small mb-0">Placed on: {{ order.created_at|date:"d M, Y - h:i A" }}</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <a href="{% url 'customer_order_invoice' order.pk %}" target="_blank" rel="noopener" class="btn btn-outline-secondary rounded-pill px-3 shadow-sm">
+        <i class="ti ti-printer me-1"></i>Print Invoice
+      </a>
+      <a href="{% url 'customer_orders' %}" class="btn btn-outline-primary rounded-pill px-3">
+        <i class="ti ti-arrow-left me-1"></i>Back to Orders
+      </a>
+    </div>
+  </div>
+
+  <!-- 1. Visual Step-by-Step Tracking Timeline -->
+  {% if is_cancelled %}
+    <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 p-4">
+      <div class="d-flex align-items-center gap-3">
+        <div class="avatar-sq bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+          <i class="ti ti-circle-x fs-2"></i>
+        </div>
+        <div>
+          <h5 class="fw-bold text-danger mb-1">This Order Has Been Cancelled</h5>
+          {% if order.cancel_reason %}
+            <p class="mb-1 text-dark"><strong>Reason:</strong> {{ order.cancel_reason }}</p>
+          {% endif %}
+          {% if order.cancel_note %}
+            <p class="mb-1 text-muted small"><strong>Note:</strong> {{ order.cancel_note }}</p>
+          {% endif %}
+          {% if order.cancelled_at %}
+            <div class="text-muted small"><i class="ti ti-clock me-1"></i>Cancelled on: {{ order.cancelled_at|date:"d M, Y - h:i A" }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% elif is_returned %}
+    <div class="alert alert-secondary border-0 shadow-sm rounded-4 mb-4 p-4">
+      <div class="d-flex align-items-center gap-3">
+        <div class="avatar-sq bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+          <i class="ti ti-refresh fs-2"></i>
+        </div>
+        <div>
+          <h5 class="fw-bold text-dark mb-1">Return & Refund Request Submitted</h5>
+          <p class="mb-0 text-muted small">Our support team is reviewing your return submission. You can track progress on your <a href="{% url 'customer_returns' %}" class="fw-bold text-primary">Returns & Refunds page</a>.</p>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+      <div class="card-header bg-white border-bottom py-3 px-4">
+        <h6 class="fw-bold mb-0 text-dark"><i class="ti ti-truck-delivery me-2 text-primary"></i>Live Package Tracking Progress</h6>
+      </div>
+      <div class="card-body p-4">
+        <div class="tracking-timeline-container">
+          <div class="tracking-steps">
+            <!-- Step 1: Placed -->
+            <div class="tracking-step {% if step1_done %}completed{% endif %}">
+              <div class="step-icon">
+                <i class="ti ti-receipt"></i>
+              </div>
+              <div class="step-label fw-bold text-dark">Order Placed</div>
+              <div class="step-sub text-muted small">{{ order.created_at|date:"d M, h:i A" }}</div>
+            </div>
+
+            <!-- Step 2: Confirmed -->
+            <div class="tracking-step {% if step2_done %}completed{% elif current_stage == 1 %}active{% endif %}">
+              <div class="step-icon">
+                <i class="ti ti-check"></i>
+              </div>
+              <div class="step-label fw-bold text-dark">Processing</div>
+              <div class="step-sub text-muted small">Sent to Seller</div>
+            </div>
+
+            <!-- Step 3: Packed -->
+            <div class="tracking-step {% if step3_done %}completed{% elif current_stage == 2 %}active{% endif %}">
+              <div class="step-icon">
+                <i class="ti ti-box"></i>
+              </div>
+              <div class="step-label fw-bold text-dark">Seller Packaging</div>
+              <div class="step-sub text-muted small">Seller prepares order</div>
+            </div>
+
+            <!-- Step 4: Shipped -->
+            <div class="tracking-step {% if step4_done %}completed{% elif current_stage == 3 %}active{% endif %}">
+              <div class="step-icon">
+                <i class="ti ti-truck"></i>
+              </div>
+              <div class="step-label fw-bold text-dark">Sent to Admin</div>
+              <div class="step-sub text-muted small">Seller completed fulfillment</div>
+            </div>
+
+            <!-- Step 5: Delivered -->
+            <div class="tracking-step {% if step5_done %}completed{% elif current_stage == 4 %}active{% endif %}">
+              <div class="step-icon">
+                <i class="ti ti-home-check"></i>
+              </div>
+              <div class="step-label fw-bold text-dark">Admin Confirmed</div>
+              <div class="step-sub text-muted small">Order verified by admin</div>
+            </div>
+            <div class="tracking-step {% if step6_done %}completed{% elif current_stage == 5 %}active{% endif %}"><div class="step-icon"><i class="ti ti-package"></i></div><div class="step-label fw-bold text-dark">Pickup</div><div class="step-sub text-muted small">Ready for courier pickup</div></div>
+            <div class="tracking-step {% if step7_done %}completed{% elif current_stage == 6 %}active{% endif %}"><div class="step-icon"><i class="ti ti-truck"></i></div><div class="step-label fw-bold text-dark">Delivery</div><div class="step-sub text-muted small">Out for delivery</div></div>
+            <div class="tracking-step {% if step8_done %}completed{% elif current_stage == 7 %}active{% endif %}"><div class="step-icon"><i class="ti ti-home-check"></i></div><div class="step-label fw-bold text-dark">Delivered</div><div class="step-sub text-muted small">Package received</div></div>
+          </div>
+        </div>
+
+        {% if order.courier_name or order.tracking_number or order.estimated_delivery_date %}
+          <div class="row g-3 mt-3 pt-3 border-top bg-light p-3 rounded-3">
+            {% if order.courier_name %}
+              <div class="col-md-4 col-12">
+                <span class="text-muted small d-block">Courier Service:</span>
+                <span class="fw-bold text-dark">{{ order.courier_name }}</span>
+              </div>
+            {% endif %}
+            {% if order.tracking_number %}
+              <div class="col-md-4 col-12">
+                <span class="text-muted small d-block">Tracking Code:</span>
+                <span class="fw-bold text-primary">{{ order.tracking_number }}</span>
+              </div>
+            {% endif %}
+            {% if order.estimated_delivery_date %}
+              <div class="col-md-4 col-12">
+                <span class="text-muted small d-block">Estimated Delivery:</span>
+                <span class="fw-bold text-success">{{ order.estimated_delivery_date|date:"d M, Y" }}</span>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- 2. Order Details Grid -->
+  <div class="row g-4">
+    <!-- Left Column: Items Breakdown -->
+    <div class="col-lg-8 col-12">
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+          <h5 class="fw-bold mb-0 text-dark"><i class="ti ti-list-check me-2 text-primary"></i>Items in this Order</h5>
+          <span class="badge bg-light text-dark fw-bold">{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
+        </div>
+        <div class="card-body p-4">
+          <div class="d-flex flex-column gap-3">
+            {% for item in order.items.all %}
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
+                <div class="d-flex align-items-center gap-3">
+                  {% if item.display_image_url %}
+                    <img src="{{ item.display_image_url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 75px; height: 75px; object-fit: cover;">
+                  {% elif item.product and item.product.thumbnail_image %}
+                    <img src="{{ item.product.thumbnail_image.url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 75px; height: 75px; object-fit: cover;">
+                  {% else %}
+                    <div class="bg-light rounded-3 border d-flex align-items-center justify-content-center text-muted" style="width: 75px; height: 75px;">
+                      <i class="ti ti-photo fs-3"></i>
+                    </div>
+                  {% endif %}
+                  <div>
+                    <h6 class="fw-bold text-dark mb-1">
+                      {% if item.product %}
+                        <a href="{{ item.product.get_absolute_url }}" class="text-dark text-decoration-none" target="_blank">
+                          {{ item.product.title }}
+                        </a>
+                      {% else %}
+                        {{ item.product.title|default:"Deleted Product" }}
+                      {% endif %}
+                    </h6>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                      {% if item.color_name or item.variant.color_name %}
+                        <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
+                          {% if item.color_code or item.variant.color_code %}
+                            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color: {{ item.color_code|default:item.variant.color_code }}; border:1px solid #ccc;"></span>
+                          {% endif %}
+                          Color: <strong>{{ item.color_name|default:item.variant.color_name }}</strong>
+                        </span>
+                      {% endif %}
+                      {% if item.size_name or item.variant.size %}
+                        <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">
+                          Size: <strong>{{ item.size_name|default:item.variant.size.name|default:item.variant.size }}</strong>
+                        </span>
+                      {% endif %}
+                    </div>
+                    <div class="text-muted small mb-1">
+                      Unit Price: ৳{{ item.price|floatformat:2 }} &times; Qty: {{ item.quantity }}
+                      {% if item.offer_original_price %}
+                        <span class="text-decoration-line-through ms-1">৳{{ item.offer_original_price|floatformat:2 }}</span>
+                      {% endif %}
+                    </div>
+                    {% if item.offer_display_name %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-2">
+                        <i class="ti ti-tag me-1"></i>{{ item.offer_display_name }} — Offer item
+                      </span>
+                    {% endif %}
+                    {% if item.product and item.product.vendor %}
+                      <div class="text-muted" style="font-size: 11px;">
+                        <i class="ti ti-building-store me-1"></i>Seller: <strong>{{ item.product.vendor.username }}</strong>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                  <div class="text-end">
+                    <span class="text-muted small d-block">Item Total</span>
+                    <span class="fw-bold text-dark fs-6">৳{{ item.total_price|floatformat:2 }}</span>
+                  </div>
+
+                  {% if order.status == 'delivered' and item.product %}
+                    <button type="button" class="btn btn-sm btn-warning rounded-pill px-3 write-review-btn"
+                      data-bs-toggle="modal"
+                      data-bs-target="#detailReviewModal"
+                      data-id="{{ item.product.id }}"
+                      data-title="{{ item.product.title }}">
+                      <i class="ti ti-star me-1"></i>Write Review
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Action Footer -->
+        <div class="card-footer bg-light border-top p-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2">
+            {% if order.can_cancel %}
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#detailCancelModal">
+                <i class="ti ti-x me-1"></i>Cancel Order
+              </button>
+            {% endif %}
+
+            {% if order.can_return %}
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#detailReturnModal">
+                <i class="ti ti-arrow-back-up me-1"></i>Request Return / Refund
+              </button>
+            {% endif %}
+          </div>
+
+          <form method="post" action="{% url 'customer_order_reorder' order.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">
+              <i class="ti ti-refresh me-1"></i>Buy Again (Reorder)
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Shipping & Financial Summary -->
+    <div class="col-lg-4 col-12">
+      <!-- Shipping Address Box -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="fw-bold mb-0 text-dark"><i class="ti ti-map-pin me-2 text-primary"></i>Delivery & Contact Details</h6>
+        </div>
+        <div class="card-body p-4">
+          <h6 class="fw-bold text-dark mb-1">{{ order.full_name }}</h6>
+          <div class="text-muted small mb-2"><i class="ti ti-phone me-1"></i>{{ order.phone_number }}</div>
+          {% if order.email %}
+            <div class="text-muted small mb-2"><i class="ti ti-mail me-1"></i>{{ order.email }}</div>
+          {% endif %}
+
+          <div class="p-3 bg-light rounded-3 mt-3">
+            <div class="fw-semibold text-dark small mb-1">
+              {{ order.district }} &raquo; {{ order.thana }}
+            </div>
+            <div class="text-secondary small">
+              {{ order.shipping_address }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment & Financial Summary -->
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="fw-bold mb-0 text-dark"><i class="ti ti-receipt-2 me-2 text-primary"></i>Payment & Financial Summary</h6>
+        </div>
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-muted">Subtotal:</span>
+            <span class="fw-semibold text-dark">৳{{ order.subtotal|floatformat:2 }}</span>
+          </div>
+
+          <div class="d-flex justify-content-between py-2 border-bottom">
+            <span class="text-muted">Delivery Fee:</span>
+            <span class="fw-semibold text-dark">৳{{ order.delivery_charge|floatformat:2 }}</span>
+          </div>
+
+          {% if order.discount_amount > 0 %}
+            <div class="d-flex justify-content-between py-2 border-bottom text-success">
+              <span>Coupon Discount ({{ order.coupon_code|default:"COUPON" }}):</span>
+              <span class="fw-bold">-৳{{ order.discount_amount|floatformat:2 }}</span>
+            </div>
+          {% endif %}
+
+          <div class="d-flex justify-content-between py-3 border-bottom">
+            <span class="fw-bold text-dark fs-5">Grand Total:</span>
+            <span class="fw-bolder text-primary fs-5">৳{{ order.total_amount|floatformat:2 }}</span>
+          </div>
+
+          <div class="mt-3 p-3 bg-light rounded-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-muted">Payment Method:</span>
+              <span class="fw-bold text-dark">Cash on Delivery (COD)</span>
+            </div>
+            <div class="d-flex justify-content-between small">
+              <span class="text-muted">Payment Status:</span>
+              <span class="badge {% if order.payment_status == 'paid' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %}">
+                {{ order.get_payment_status_display }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 1: Cancel Order -->
+<div class="modal fade" id="detailCancelModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom py-3">
+        <h5 class="modal-title fw-bold text-danger"><i class="ti ti-alert-triangle me-2"></i>Cancel Order</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'customer_order_cancel' order.pk %}">
+        {% csrf_token %}
+        <div class="modal-body p-4">
+          <div class="alert alert-warning-subtle border-0 rounded-3 mb-3 p-3 text-warning">
+            <small>Are you sure you want to cancel order <strong>#{{ order.order_id }}</strong>? This action cannot be undone.</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Cancellation Reason *</label>
+            {{ cancel_form.cancel_reason }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Additional Comments (Optional)</label>
+            {{ cancel_form.cancel_note }}
+          </div>
+        </div>
+        <div class="modal-footer border-top py-3">
+          <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Keep Order</button>
+          <button type="submit" class="btn btn-danger rounded-pill px-4">Confirm Cancellation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: Return / Refund -->
+<div class="modal fade" id="detailReturnModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom py-3">
+        <h5 class="modal-title fw-bold text-danger"><i class="ti ti-arrow-back-up me-2"></i>Return & Refund Request</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'customer_order_return' order.pk %}">
+        {% csrf_token %}
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Reason for Return *</label>
+              {{ return_form.reason }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Refund Method *</label>
+              {{ return_form.refund_method }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Refund Account / Mobile Banking Number *</label>
+              {{ return_form.refund_account }}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Detailed Description of Issue *</label>
+              {{ return_form.details }}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-3">
+          <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger rounded-pill px-4">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 3: Write Review Modal -->
+<div class="modal fade" id="detailReviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom py-3">
+        <h5 class="modal-title fw-bold"><i class="ti ti-star-filled me-2 text-warning"></i>Write Product Review</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'customer_reviews' %}">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" id="detail-modal-product-id">
+        <div class="modal-body p-4">
+          <h6 class="fw-bold text-dark mb-3" id="detail-modal-product-title"></h6>
+
+          <div class="mb-3 text-center py-2 bg-light rounded-3">
+            <label class="form-label fw-bold d-block mb-2 text-dark">Select Rating</label>
+            <div class="d-flex justify-content-center gap-2 fs-2 star-rating-select" id="detail-star-container">
+              <i class="ti ti-star-filled text-warning cursor-pointer" data-val="1"></i>
+              <i class="ti ti-star-filled text-warning cursor-pointer" data-val="2"></i>
+              <i class="ti ti-star-filled text-warning cursor-pointer" data-val="3"></i>
+              <i class="ti ti-star-filled text-warning cursor-pointer" data-val="4"></i>
+              <i class="ti ti-star-filled text-warning cursor-pointer" data-val="5"></i>
+            </div>
+            <input type="hidden" name="rating" id="detail-rating-value" value="5">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Your Review *</label>
+            <textarea name="comment" class="form-control" rows="4" placeholder="Share your honest feedback regarding product quality and service..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-3">
+          <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning rounded-pill px-4 fw-bold">Submit Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.write-review-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.getElementById('detail-modal-product-id').value = this.dataset.id;
+      document.getElementById('detail-modal-product-title').textContent = this.dataset.title;
+    });
+  });
+
+  const stars = document.querySelectorAll('#detail-star-container i');
+  const ratingInput = document.getElementById('detail-rating-value');
+  stars.forEach(star => {
+    star.addEventListener('click', function() {
+      const val = parseInt(this.dataset.val);
+      ratingInput.value = val;
+      stars.forEach(s => {
+        const sVal = parseInt(s.dataset.val);
+        if (sVal <= val) {
+          s.className = 'ti ti-star-filled text-warning cursor-pointer';
+        } else {
+          s.className = 'ti ti-star text-muted cursor-pointer';
+        }
+      });
+    });
+  });
+});
+</script>
+
+<style>
+.cursor-pointer { cursor: pointer; }
+.tracking-timeline-container {
+  padding: 15px 0;
+}
+.tracking-steps {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+}
+.tracking-steps::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 30px;
+  right: 30px;
+  height: 4px;
+  background-color: #e9ecef;
+  z-index: 1;
+}
+.tracking-step {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  flex: 1;
+}
+.tracking-step .step-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: #fff;
+  border: 3px solid #e9ecef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+  font-size: 20px;
+  color: #adb5bd;
+  transition: all 0.3s ease;
+}
+.tracking-step.completed .step-icon {
+  background-color: #198754;
+  border-color: #198754;
+  color: #fff;
+  box-shadow: 0 0.25rem 0.5rem rgba(25, 135, 84, 0.25);
+}
+.tracking-step.active .step-icon {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+  color: #fff;
+  box-shadow: 0 0.25rem 0.5rem rgba(13, 110, 253, 0.25);
+  animation: pulse 1.5s infinite;
+}
+.step-label {
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+.step-sub {
+  font-size: 11px;
+}
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@media (max-width: 576px) {
+  .tracking-steps {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .tracking-steps::before {
+    display: none;
+  }
+  .tracking-step {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    text-align: left;
+  }
+  .tracking-step .step-icon {
+    margin: 0;
+  }
+}
+</style>
+{% endblock %}

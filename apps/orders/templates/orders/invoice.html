@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice PDF - {{ order.order_id }}</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; color: #1f2937; }
+    body { margin: 0; background: #f3f4f6; }
+    .invoice { max-width: 860px; margin: 32px auto; padding: 40px; background: #fff; }
+    .header, .meta, .customer, .total { display: flex; justify-content: space-between; gap: 24px; }
+    .brand { color: #0f766e; font-size: 28px; font-weight: 800; letter-spacing: 1px; }
+    h1 { margin: 4px 0 0; font-size: 22px; }
+    h2 { margin: 28px 0 10px; font-size: 16px; color: #0f766e; }
+    p { margin: 5px 0; line-height: 1.5; }
+    .muted { color: #6b7280; }
+    .meta { margin: 28px 0; padding: 16px 0; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+    .customer { justify-content: flex-start; margin-bottom: 28px; }
+    .customer > div { min-width: 260px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+
+    /* ব্যাকগ্রাউন্ড কালার নিশ্চিত করার জন্য */
+    th {
+      background-color: #0f766e !important;
+      color: #ffffff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    th:not(:first-child), td:not(:first-child) { text-align: right; }
+    .total { justify-content: flex-end; margin-top: 20px; font-size: 18px; font-weight: 700; }
+    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+    .print-button { border: 0; border-radius: 6px; padding: 10px 16px; background: #0f766e; color: #fff; cursor: pointer; font-weight: 700; }
+    .footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid #e5e7eb; text-align: center; color: #6b7280; }
+
+    /* প্রিন্টের জন্য রুল */
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;   /* Chrome, Safari, Edge */
+        print-color-adjust: exact !important;          /* Firefox ও আধুনিক ব্রাউজার */
+      }
+      body { background: #fff; }
+      .invoice { margin: 0; max-width: none; padding: 0; }
+      .toolbar { display: none; } /* বাটন প্রিন্টে দেখাবে না */
+    }
+    @media (max-width: 600px) {
+      .invoice { margin: 0; padding: 20px; }
+      .header, .meta, .customer { display: block; }
+      .meta > div, .customer > div { margin-bottom: 12px; }
+      th, td { padding: 8px 4px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="invoice">
+    <div class="toolbar">
+      <button type="button" class="print-button" onclick="window.print()">
+        Invoice PDF
+      </button>
+    </div>
+
+    <header class="header">
+      <div>
+        <div class="brand">DESHIDOOR</div>
+        <h1>Invoice PDF</h1>
+      </div>
+      <div>
+        <p><strong>Order ID:</strong> {{ order.order_id }}</p>
+        <p><strong>Date:</strong> {{ order.created_at|date:"d M Y, h:i A" }}</p>
+        <p><strong>Status:</strong> {{ order.get_status_display }}</p>
+      </div>
+    </header>
+
+    <section class="meta">
+      <div>
+        <strong>Customer</strong>
+        <p>{{ order.customer_name }}</p>
+        <p class="muted">{{ order.email|default:"-" }}</p>
+        <p class="muted">{{ order.phone_number|default:"-" }}</p>
+      </div>
+      <div>
+        <strong>Shipping Address</strong>
+        <p>{{ order.shipping_address|default:"-"|linebreaksbr }}</p>
+      </div>
+    </section>
+
+    <h2>Order Items</h2>
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr>
+      </thead>
+      <tbody>
+        {% for item in order.items.all %}
+        <tr>
+          <td>
+            {{ item.product.title|default:"Deleted Product" }}
+            {% if item.offer_display_name %}<br><span style="display:inline-block;margin-top:6px;padding:6px 12px;border:1px solid #a9d8b5;border-radius:6px;background:#e8f5ec;color:#146c43;font-weight:600;">Campaign offer: {{ item.offer_display_name }}</span>{% endif %}
+          </td>
+          <td>{{ item.quantity }}</td>
+          <td>BDT {{ item.price|floatformat:2 }}</td>
+          <td>BDT {{ item.total_price|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="total">Grand Total: &nbsp; BDT {{ order.total_amount|floatformat:2 }}</div>
+    <footer class="footer">Thank you for shopping with DeshiDoor.</footer>
+  </main>
+</body>
+</html>

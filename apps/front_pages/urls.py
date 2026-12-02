@@ -1,0 +1,70 @@
+from django.urls import path
+from apps.products import views as product_views
+
+from . import views
+from .views import (
+    FrontPagesView,
+    MenuSetupView,
+    PageCreateView,
+    PageDetailView,
+    PageListView,
+    PageUpdateView,
+    load_more_just_for_you,
+    menu_reorder_view,
+    page_delete_view,
+)
+
+urlpatterns = [
+    # Top-level Campaign & Deals Routes
+    path("campaign/<slug:slug>/", product_views.DealCampaignLandingView.as_view(), name="deal_campaign_detail"),
+    path("campaign/<slug:slug>/deals/", product_views.DealCampaignDealsView.as_view(), name="deal_campaign_deals"),
+    path("campaign/<slug:slug>/category/<slug:cat_slug>/", product_views.DealCampaignDealsView.as_view(), name="deal_campaign_category"),
+    path("mega-deals/", product_views.MegaDealsRedirectView.as_view(), name="mega_deals_page"),
+    path("flash-sale/", product_views.FlashSaleRedirectView.as_view(), name="flash_sale_page"),
+
+    path(
+        "",
+        FrontPagesView.as_view(template_name="landing_page.html"),
+        name="landing-page",
+    ),
+    path(
+        "front/pricing/",
+        FrontPagesView.as_view(template_name="pricing_page.html"),
+        name="pricing-page",
+    ),
+    path(
+        "front/payment/",
+        FrontPagesView.as_view(template_name="payment_page.html"),
+        name="payment-page",
+    ),
+    path(
+        "front/checkout/",
+        FrontPagesView.as_view(template_name="checkout_page.html"),
+        name="checkout-page",
+    ),
+    path(
+        "front/help_center/",
+        FrontPagesView.as_view(template_name="help_center_landing.html"),
+        name="help-center-landing",
+    ),
+    path(
+        "front/help_center/article/",
+        FrontPagesView.as_view(template_name="help_center_article.html"),
+        name="help-center-article",
+    ),
+
+    path('sliders/', views.SliderListView.as_view(), name='slider_list'),
+    path('sliders/create/', views.SliderCreateView.as_view(), name='slider_create'),
+    path('sliders/edit/<int:pk>/', views.SliderUpdateView.as_view(), name='slider_edit'),
+    path('sliders/delete/<int:pk>/', views.SliderDeleteView.as_view(), name='slider_delete'),
+
+    path('pages/', PageListView.as_view(), name='page_list'),
+    path('menu-setup/', MenuSetupView.as_view(), name='menu_setup'),
+    path('menu/remove/', views.remove_from_menu_view, name='remove_from_menu'),
+    path('menu-setup/reorder/', menu_reorder_view, name='menu_reorder'),
+    path('pages/create/', PageCreateView.as_view(), name='page_create'),
+    path('pages/update/<slug:slug>/', PageUpdateView.as_view(), name='page_update'),
+    path('pages/delete/<slug:slug>/', page_delete_view, name='page_delete'),
+    path('page/<slug:slug>/', PageDetailView.as_view(), name='page_detail'),
+    path('ajax/load-more-products/', load_more_just_for_you, name='load_more_products'),
+]

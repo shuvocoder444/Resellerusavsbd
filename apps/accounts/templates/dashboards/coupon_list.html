@@ -1,0 +1,161 @@
+{% extends layout_path %}
+{% load i18n %}
+
+{% block title %}{% trans "Coupons" %} | Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-ticket text-primary me-2"></i>{% trans "কুপন ব্যবস্থাপনা" %}
+      </h4>
+      <p class="text-muted mb-0">{% trans "সেলার ও গ্লোবাল ডিসকাউন্ট কুপন তৈরি ও পরিচালনা করুন" %}</p>
+    </div>
+    <a href="{% url 'coupon_create' %}" class="btn btn-primary rounded-pill px-4">
+      <i class="ti ti-plus me-1"></i> {% trans "নতুন কুপন তৈরি করুন" %}
+    </a>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>কুপন কোড</th>
+            {% if is_admin %}
+              <th>প্রযোজ্য সেলার</th>
+            {% endif %}
+            <th>ডিসকাউন্ট</th>
+            <th>ন্যূনতম ক্রয়</th>
+            <th>মেয়াদকাল</th>
+            <th>ব্যবহার</th>
+            <th>অবস্থা</th>
+            <th class="text-end">অ্যাকশন</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for coupon in coupons %}
+            <tr>
+              <td>
+                <span class="badge bg-label-primary fs-6 px-3 py-2 fw-bold text-uppercase">
+                  <i class="ti ti-tag me-1"></i>{{ coupon.code }}
+                </span>
+              </td>
+              {% if is_admin %}
+                <td>
+                  {% if coupon.seller %}
+                    <span class="badge bg-label-info">
+                      <i class="ti ti-building-store me-1"></i>{{ coupon.seller.store.name|default:coupon.seller.username }}
+                    </span>
+                  {% else %}
+                    <span class="badge bg-label-success">
+                      <i class="ti ti-world me-1"></i>গ্লোবাল (সকল সেলার)
+                    </span>
+                  {% endif %}
+                </td>
+              {% endif %}
+              <td>
+                <div class="fw-bold text-dark">
+                  {% if coupon.discount_type == 'percentage' %}
+                    {{ coupon.discount_value }}% ছাড়
+                    {% if coupon.max_discount_amount %}
+                      <small class="text-muted d-block">(সর্বোচ্চ ৳{{ coupon.max_discount_amount }})</small>
+                    {% endif %}
+                  {% else %}
+                    ৳{{ coupon.discount_value }} ফিক্সড ছাড়
+                  {% endif %}
+                </div>
+              </td>
+              <td>৳{{ coupon.min_purchase_amount }}</td>
+              <td>
+                <div class="small">
+                  {% if coupon.end_date %}
+                    <span>{{ coupon.end_date|date:"d M, Y" }} পর্যন্ত</span>
+                  {% else %}
+                    <span class="text-success">সীমাহীন মেয়াদ</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <span class="badge bg-label-secondary">
+                  {{ coupon.used_count }} / {% if coupon.usage_limit %}{{ coupon.usage_limit }}{% else %}∞{% endif %}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="{% url 'coupon_toggle_active' coupon.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm {% if coupon.is_active %}btn-label-success{% else %}btn-label-danger{% endif %} rounded-pill px-3" title="ক্লিক করে স্ট্যাটাস পরিবর্তন করুন">
+                    {% if coupon.is_active %}
+                      <i class="ti ti-check me-1"></i>সক্রিয়
+                    {% else %}
+                      <i class="ti ti-x me-1"></i>নিষ্ক্রিয়
+                    {% endif %}
+                  </button>
+                </form>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a href="{% url 'coupon_update' coupon.pk %}" class="btn btn-sm btn-icon btn-label-warning" title="সম্পাদনা">
+                    <i class="ti ti-edit"></i>
+                  </a>
+                  <form method="post" action="{% url 'coupon_delete' coupon.pk %}" class="d-inline" onsubmit="return confirm('আপনি কি নিশ্চিত যে কুপন \'{{ coupon.code }}\' মুছে ফেলতে চান?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-icon btn-label-danger" title="মুছে ফেলুন">
+                      <i class="ti ti-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="{% if is_admin %}8{% else %}7{% endif %}" class="text-center py-5">
+                <div class="my-4">
+                  <i class="ti ti-ticket-off fs-1 text-muted d-block mb-3"></i>
+                  <h5 class="text-muted">কোনো কুপন তৈরি করা হয়নি</h5>
+                  <p class="text-muted small">গ্রাহকদের আকৃষ্ট করতে নতুন ডিসকাউন্ট কুপন তৈরি করুন।</p>
+                  <a href="{% url 'coupon_create' %}" class="btn btn-primary btn-sm rounded-pill mt-2">
+                    <i class="ti ti-plus me-1"></i> প্রথম কুপন তৈরি করুন
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="card-footer d-flex justify-content-between align-items-center py-3">
+      <span class="text-muted small">পৃষ্ঠা {{ page_obj.number }} / {{ paginator.num_pages }}</span>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">পূর্ববর্তী</a></li>
+        {% endif %}
+        {% for num in paginator.page_range %}
+          <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+          </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">পরবর্তী</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

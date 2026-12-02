@@ -1,0 +1,208 @@
+{% extends layout_path %} {% load i18n %} {% block title %}{% trans "Seller Profile & Payout Settings" %}{% endblock %}
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-user-circle text-primary me-2"></i>{% trans "সেলার প্রোফাইল ও পেমেন্ট সেটিংস" %}
+      </h4>
+      <p class="text-muted mb-0">
+        {% trans "আপনার শপের তথ্য এবং ব্যাংক ও মোবাইল ব্যাংকিং পেমেন্ট অ্যাকাউন্ট পরিচালনা করুন।" %}
+      </p>
+    </div>
+    <div>
+      <span class="badge bg-label-success px-3 py-2 fs-6">
+        <i class="ti ti-shield-check me-1"></i>{{ user.get_vendor_status_display }}
+      </span>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div class="mb-4">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="POST" novalidate>
+    {% csrf_token %} {% if form.non_field_errors %}
+    <div class="alert alert-danger p-3 mb-4 rounded-3">{% for err in form.non_field_errors %}{{ err }}{% endfor %}</div>
+    {% endif %}
+
+    <div class="row g-4">
+      <!-- 1. Store & Seller Profile -->
+      <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-building-store text-primary me-2"></i>১. সেলার ও শপ তথ্য
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">ইউজারনেম</label>
+                <input type="text" class="form-control bg-light" value="{{ user.username }}" readonly />
+                <div class="form-text">ইউজারনেম পরিবর্তনযোগ্য নয়।</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">যাচাইকৃত ফোন নাম্বার</label>
+                <input type="text" class="form-control bg-light" value="{{ user.phone_number }}" readonly />
+                <div class="form-text text-success"><i class="ti ti-check me-1"></i>OTP যাচাইকৃত</div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.shop_name.id_for_label }}"
+                  >{{ form.shop_name.label }} <span class="text-danger">*</span></label
+                >
+                {{ form.shop_name }} {% if form.shop_name.errors %}
+                <div class="text-danger small mt-1">{{ form.shop_name.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.first_name.id_for_label }}"
+                  >{{ form.first_name.label }}</label
+                >
+                {{ form.first_name }} {% if form.first_name.errors %}
+                <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.last_name.id_for_label }}"
+                  >{{ form.last_name.label }}</label
+                >
+                {{ form.last_name }} {% if form.last_name.errors %}
+                <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                {{ form.email }} {% if form.email.errors %}
+                <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Mobile Banking / MFS Payout -->
+      <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-device-mobile text-primary me-2"></i>২. মোবাইল ব্যাংকিং (MFS)
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="alert alert-light border small mb-3">
+              <i class="ti ti-info-circle text-primary me-1"></i>
+              বিকাশ, নগদ বা রকেট এর মাধ্যমে দ্রুত বিক্রয় লভ্যাংশ পেতে আপনার মোবাইল ব্যাংকিং তথ্য দিন।
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.mobile_banking_provider.id_for_label }}"
+                  >{{ form.mobile_banking_provider.label }}</label
+                >
+                {{ form.mobile_banking_provider }} {% if form.mobile_banking_provider.errors %}
+                <div class="text-danger small mt-1">{{ form.mobile_banking_provider.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.mobile_banking_number.id_for_label }}"
+                  >{{ form.mobile_banking_number.label }}</label
+                >
+                {{ form.mobile_banking_number }} {% if form.mobile_banking_number.errors %}
+                <div class="text-danger small mt-1">{{ form.mobile_banking_number.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Bank Account Details -->
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-building-bank text-primary me-2"></i>৩. ব্যাংক অ্যাকাউন্ট তথ্য (Bank Payout)
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="alert alert-light border small mb-3">
+              <i class="ti ti-lock text-success me-1"></i>
+              আপনার ব্যাংক বিবরণ নিরাপদ রাখা হয় এবং শুধুমাত্র পে-আউট ও ভেরিফিকেশনের জন্য ব্যবহার করা হবে।
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.account_holder_name.id_for_label }}"
+                  >{{ form.account_holder_name.label }}</label
+                >
+                {{ form.account_holder_name }} {% if form.account_holder_name.errors %}
+                <div class="text-danger small mt-1">{{ form.account_holder_name.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.bank_name.id_for_label }}"
+                  >{{ form.bank_name.label }}</label
+                >
+                {{ form.bank_name }} {% if form.bank_name.errors %}
+                <div class="text-danger small mt-1">{{ form.bank_name.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.bank_account_number.id_for_label }}"
+                  >{{ form.bank_account_number.label }}</label
+                >
+                {{ form.bank_account_number }} {% if form.bank_account_number.errors %}
+                <div class="text-danger small mt-1">{{ form.bank_account_number.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.bank_branch_name.id_for_label }}"
+                  >{{ form.bank_branch_name.label }}</label
+                >
+                {{ form.bank_branch_name }} {% if form.bank_branch_name.errors %}
+                <div class="text-danger small mt-1">{{ form.bank_branch_name.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.bank_routing_number.id_for_label }}"
+                  >{{ form.bank_routing_number.label }}</label
+                >
+                {{ form.bank_routing_number }} {% if form.bank_routing_number.errors %}
+                <div class="text-danger small mt-1">{{ form.bank_routing_number.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="col-12 text-end">
+        <button type="submit" class="btn btn-primary btn-lg px-5 rounded-pill shadow-sm">
+          <i class="ti ti-check me-2"></i>{% trans "তথ্য সংরক্ষণ করুন" %}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

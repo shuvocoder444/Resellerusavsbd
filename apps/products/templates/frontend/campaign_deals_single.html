@@ -1,0 +1,667 @@
+ {% extends layout_path %}
+{% load static %}
+
+{% block title %}{{ campaign.title|default:campaign.name }} - Deals You Will Love | DeshiDoor{% endblock %}
+
+{% block content %}
+<style>
+  /* ==========================================================
+     CAMPAIGN SINGLE / CATEGORY DEALS PAGE (MATCHING IMAGE 2)
+     Background: Soft Lilac/Lavender (#eae6fb)
+     Theme: Royal Purple (#3f07a7)
+     Grid: Exactly 5-Columns on Desktop
+     ========================================================== */
+  :root {
+    --camp-bg: #eae6fb;
+    --camp-purple: #3f07a7;
+    --camp-purple-dark: #2f0482;
+    --camp-red: #ff233d;
+    --camp-price: #e60023;
+    --camp-orange: #ff6d00;
+    --camp-neon: #d8ff00;
+    --camp-neon-text: #115e1b;
+  }
+
+  .campaign-page-shell {
+    background-color: #f856060d;
+    min-height: 100vh;
+    padding: 20px 0 70px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  .campaign-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* Breadcrumb Back Link */
+  .camp-back-bar {
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .camp-back-link {
+    color: var(--camp-purple);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    padding: 6px 16px;
+    border-radius: 20px;
+    box-shadow: 0 2px 6px rgba(63, 7, 167, 0.1);
+    transition: all 0.2s;
+  }
+  .camp-back-link:hover {
+    background: var(--camp-purple);
+    color: #ffffff;
+    transform: translateX(-3px);
+  }
+
+  /* ---------------- 1. CIRCULAR CATEGORY NAV ICONS ---------------- */
+  .camp-category-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 8px;
+  }
+  .camp-category-row::-webkit-scrollbar { display: none; }
+
+  .camp-cat-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: #2b2b2b;
+    cursor: pointer;
+    min-width: 74px;
+    transition: transform 0.2s ease;
+    user-select: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+  .camp-cat-pill:hover {
+    transform: translateY(-2px);
+  }
+
+  .camp-cat-circle {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2.5px solid var(--camp-purple);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--camp-purple);
+    font-size: 24px;
+    box-shadow: 0 4px 12px rgba(63, 7, 167, 0.12);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .camp-cat-circle img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+  }
+
+  .camp-cat-pill:hover .camp-cat-circle,
+  .camp-cat-pill.active .camp-cat-circle {
+    background: var(--camp-purple);
+    color: #ffffff;
+    transform: scale(1.06);
+    box-shadow: 0 6px 16px rgba(63, 7, 167, 0.35);
+  }
+
+  .camp-cat-name {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2e1065;
+    text-align: center;
+    line-height: 1.2;
+    transition: color 0.2s;
+  }
+  .camp-cat-pill:hover .camp-cat-name,
+  .camp-cat-pill.active .camp-cat-name {
+    color: var(--camp-purple);
+    font-weight: 800;
+  }
+
+  /* ---------------- 2. PURPLE BANNER BAR ---------------- */
+  .camp-deals-banner-bar {
+    background-color: var(--camp-purple);
+    color: #ffffff;
+    border-radius: 4px;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 4px 14px rgba(63, 7, 167, 0.25);
+    margin-bottom: 10px;
+  }
+
+  .camp-deals-banner-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin: 0;
+    color: #ffffff;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .camp-countdown-pill {
+    position: absolute;
+    right: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .camp-countdown-pill .cd-num {
+    background: #111827;
+    color: #ffeb3b;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-weight: 800;
+  }
+
+  @media (max-width: 768px) {
+    .camp-deals-banner-bar {
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 14px;
+    }
+    .camp-countdown-pill {
+      position: static;
+      margin-top: 4px;
+    }
+    .camp-deals-banner-title {
+      font-size: 16px;
+    }
+  }
+
+  /* ---------------- 3. EXACT 5-COLUMN PRODUCT GRID (MATCHING IMAGE 2) ---------------- */
+  .camp-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+
+  @media (max-width: 1120px) {
+    .camp-grid-5 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  @media (max-width: 860px) {
+    .camp-grid-5 {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+  }
+  @media (max-width: 580px) {
+    .camp-grid-5 {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+  }
+
+  /* ---------------- 4. PRODUCT CARD (MATCHING IMAGE 2) ---------------- */
+  .deal-product-card {
+    background: #ffffff;
+    border-radius: 4px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    position: relative;
+    border: 1px solid #f2edf8;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  }
+  .deal-product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(63, 7, 167, 0.16);
+    color: inherit;
+  }
+
+  /* Square Image Wrap (1:1) */
+  .deal-card-img-box {
+    position: relative;
+    width: 100%;
+    padding-top: 100%; /* 1:1 Aspect Ratio */
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .deal-card-img-box img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 6px;
+    transition: transform 0.3s ease;
+  }
+  .deal-product-card:hover .deal-card-img-box img {
+    transform: scale(1.05);
+  }
+
+  /* Red Top-Right Discount Badge */
+  .badge-tag-discount {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: var(--camp-red);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-bottom-left-radius: 6px;
+    z-index: 2;
+    line-height: 1.2;
+    box-shadow: 0 1px 4px rgba(255, 35, 61, 0.35);
+  }
+
+  /* Top-Left Free Delivery Strip */
+  .badge-tag-delivery {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: linear-gradient(90deg, #ff5722, #f59e0b);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-bottom-right-radius: 6px;
+    z-index: 2;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  /* Amber/Orange Sold Count at Bottom-Left of Image */
+  .badge-tag-sold {
+    position: absolute;
+    bottom: 4px;
+    left: 6px;
+    color: var(--camp-orange);
+    font-size: 11px;
+    font-weight: 700;
+    z-index: 2;
+    line-height: 1.2;
+    text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff, 0 0 4px #ffffff;
+  }
+
+  /* Card Body */
+  .deal-card-content {
+    padding: 8px 8px 10px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    background: #ffffff;
+  }
+
+  /* Neon Lime Tag */
+  .tag-neon-deal {
+    display: inline-block;
+    align-self: flex-start;
+    background: var(--camp-neon);
+    color: var(--camp-neon-text);
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 5px;
+    line-height: 1.3;
+  }
+
+  /* 2-Line Product Title */
+  .deal-prod-title {
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 500;
+    color: #1f2937;
+    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    height: 32px;
+  }
+  .deal-product-card:hover .deal-prod-title {
+    color: var(--camp-purple);
+  }
+
+  /* Price Area */
+  .deal-price-line {
+    margin-top: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+
+  .price-curr-red {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--camp-price);
+    line-height: 1;
+  }
+
+  .price-old-gray {
+    font-size: 11px;
+    color: #9ca3af;
+    text-decoration: line-through;
+    line-height: 1;
+  }
+
+  /* Star Ratings */
+  .deal-rating-line {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: #f59e0b;
+  }
+  .deal-review-num {
+    font-size: 10px;
+    color: #6b7280;
+    margin-left: 2px;
+  }
+
+  /* Empty State */
+  .deal-empty-state {
+    grid-column: 1 / -1;
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 48px 20px;
+    text-align: center;
+    color: #4b5563;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    display: none;
+  }
+  .deal-empty-btn {
+    background: var(--camp-purple);
+    color: #ffffff;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .deal-empty-btn:hover {
+    background: var(--camp-purple-dark);
+  }
+</style>
+
+<div class="campaign-page-shell">
+  <div class="campaign-container">
+
+    <!-- Breadcrumb: Return to Main Campaign -->
+    <div class="camp-back-bar">
+      <a href="{% url 'deal_campaign_detail' campaign.slug %}" class="camp-back-link">
+        <i class="fa-solid fa-arrow-left"></i> ফিরে যান মূল ক্যাম্পেইনে
+      </a>
+      <span class="text-muted small d-none d-sm-inline">{{ campaign.name }} — বিশেষ ডিলসমূহ</span>
+    </div>
+
+    <!-- ================= 1. CIRCULAR CATEGORY NAV ICONS ================= -->
+    <div class="camp-category-row" id="campCatNav">
+      {% for pill in cat_pills %}
+        <button type="button"
+                class="camp-cat-pill {% if pill.slug == selected_category or forloop.first and selected_category == 'all' %}active{% endif %}"
+                data-filter="{{ pill.slug }}"
+                title="{{ pill.name }}">
+          <div class="camp-cat-circle">
+            {% if pill.cat_obj.icon %}
+              <img src="{{ pill.cat_obj.icon.url }}" alt="{{ pill.name }}">
+            {% else %}
+              <i class="{{ pill.icon_class }}"></i>
+            {% endif %}
+          </div>
+          <span class="camp-cat-name">{{ pill.name|truncatechars:14 }}</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <!-- ================= 2. PURPLE BANNER BAR ================= -->
+    <div class="camp-deals-banner-bar">
+      <h2 class="camp-deals-banner-title">
+        {{ campaign.ribbon_title|default:"Deals You Will Love" }}
+      </h2>
+
+      {% if has_countdown and countdown_seconds %}
+        <div class="camp-countdown-pill" id="campCountdownBox">
+          <i class="fa-solid fa-clock text-warning"></i>
+          <span>ENDS IN:</span>
+          <span class="cd-num" id="cdDays">00</span>d :
+          <span class="cd-num" id="cdHours">00</span>h :
+          <span class="cd-num" id="cdMins">00</span>m :
+          <span class="cd-num" id="cdSecs">00</span>s
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- ================= 3. 5-COLUMN PRODUCT GRID ================= -->
+    <div class="camp-grid-5" id="campProductsGrid">
+      {% for product in deal_products %}
+        <a href="{{ product.get_absolute_url }}"
+           class="deal-product-card"
+           data-category="{{ product.cat_slug }}"
+           title="{{ product.title }}">
+
+          <!-- Image Container with Badges -->
+          <div class="deal-card-img-box">
+            {% if product.image %}
+              <img src="{{ product.image.url }}" alt="{{ product.title }}" loading="lazy">
+            {% else %}
+              <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80" alt="{{ product.title }}" loading="lazy">
+            {% endif %}
+
+            <!-- Top Right Red Discount Badge -->
+            {% if product.discount_percent %}
+              <span class="badge-tag-discount">-{{ product.discount_percent }}%</span>
+            {% endif %}
+
+            <!-- Optional Free Delivery Tag -->
+            {% if product.is_free_delivery %}
+              <span class="badge-tag-delivery"><i class="fa-solid fa-truck-fast me-1"></i>FREE</span>
+            {% endif %}
+
+            <!-- Bottom Left Sold Count -->
+            <span class="badge-tag-sold">{{ product.sold_count }} Sold</span>
+          </div>
+
+          <!-- Card Content Body -->
+          <div class="deal-card-content">
+            <!-- Neon Yellow/Lime Deal Tag -->
+            <div class="tag-neon-deal">
+              {{ campaign.product_badge|default:campaign.badge_text|default:campaign.title|default:"MEGA SALE" }}
+            </div>
+
+            <!-- Product Title (2-Lines) -->
+            <div class="deal-prod-title">
+              {{ product.title }}
+            </div>
+
+            <!-- Price Line -->
+            <div class="deal-price-line">
+              <span class="price-curr-red">৳{{ product.price|floatformat:0 }}</span>
+              {% if product.old_price %}
+                <span class="price-old-gray">৳{{ product.old_price|floatformat:0 }}</span>
+              {% endif %}
+            </div>
+
+            <!-- Ratings Line -->
+            <div class="deal-rating-line">
+              {% for s in "12345" %}
+                {% if product.custom_rating >= forloop.counter %}
+                  <i class="fa-solid fa-star"></i>
+                {% elif product.custom_rating >= forloop.counter|add:"-0.5" %}
+                  <i class="fa-solid fa-star-half-stroke"></i>
+                {% else %}
+                  <i class="fa-solid fa-star" style="color: #e5e7eb;"></i>
+                {% endif %}
+              {% endfor %}
+              <span class="deal-review-num">({{ product.custom_review_count }})</span>
+            </div>
+          </div>
+        </a>
+      {% empty %}
+        <div class="deal-empty-state" style="display: block;">
+          <i class="fa-solid fa-box-open fs-1 text-muted mb-3"></i>
+          <h5>এই ক্যাম্পেইনে কোনো পণ্য পাওয়া যায়নি।</h5>
+        </div>
+      {% endfor %}
+
+      <!-- Dynamic Empty State for Client Filter -->
+      <div class="deal-empty-state" id="dealEmptyState">
+        <i class="fa-solid fa-bag-shopping fs-1 text-muted mb-2"></i>
+        <h5 class="fw-bold mb-1">এই ক্যাটাগরিতে এই মুহূর্তে কোনো পণ্য পাওয়া যায়নি</h5>
+        <p class="small text-muted mb-3">অন্যান্য ক্যাটাগরি অথবা সব ডিল দেখতে নিচের বাটনে ক্লিক করুন।</p>
+        <button type="button" class="deal-empty-btn" id="btnResetFilter">
+          <i class="fa-solid fa-sparkles me-1"></i> সব ডিল দেখুন
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= 4. JAVASCRIPT: CATEGORY FILTERING & COUNTDOWN ================= -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const navButtons = document.querySelectorAll('.camp-cat-pill');
+    const cards = document.querySelectorAll('.deal-product-card');
+    const emptyState = document.getElementById('dealEmptyState');
+    const resetBtn = document.getElementById('btnResetFilter');
+
+    function applyFilter(filterSlug, updateUrl = true) {
+      // 1. Update active button
+      navButtons.forEach(btn => {
+        if (btn.getAttribute('data-filter') === filterSlug) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      // 2. Filter products
+      let visibleCount = 0;
+      cards.forEach(card => {
+        const cat = card.getAttribute('data-category');
+        if (filterSlug === 'all' || filterSlug === 'top-deals' || cat === filterSlug) {
+          card.style.display = 'flex';
+          visibleCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      // 3. Toggle empty state
+      if (emptyState) {
+        if (visibleCount === 0 && cards.length > 0) {
+          emptyState.style.display = 'block';
+        } else {
+          emptyState.style.display = 'none';
+        }
+      }
+
+      // 4. Update URL without reload
+      if (updateUrl && window.history.pushState) {
+        const url = new URL(window.location);
+        if (filterSlug === 'all') {
+          url.searchParams.delete('category');
+        } else {
+          url.searchParams.set('category', filterSlug);
+        }
+        window.history.pushState({ category: filterSlug }, '', url);
+      }
+    }
+
+    // Attach click events to category buttons
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', function () {
+        const filterSlug = this.getAttribute('data-filter');
+        applyFilter(filterSlug, true);
+      });
+    });
+
+    // Reset button inside empty state
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        applyFilter('all', true);
+      });
+    }
+
+    // Check initial filter from URL or pre-selected category
+    const initialCategory = "{{ selected_category|default:'all' }}";
+    if (initialCategory && initialCategory !== 'all') {
+      applyFilter(initialCategory, false);
+    }
+
+    // ================= COUNTDOWN TIMER =================
+    {% if has_countdown and countdown_seconds %}
+      let remainingSeconds = {{ countdown_seconds }};
+      const daysEl = document.getElementById('cdDays');
+      const hoursEl = document.getElementById('cdHours');
+      const minsEl = document.getElementById('cdMins');
+      const secsEl = document.getElementById('cdSecs');
+
+      function updateCountdown() {
+        if (remainingSeconds <= 0) {
+          if (daysEl) daysEl.textContent = '00';
+          if (hoursEl) hoursEl.textContent = '00';
+          if (minsEl) minsEl.textContent = '00';
+          if (secsEl) secsEl.textContent = '00';
+          return;
+        }
+
+        const days = Math.floor(remainingSeconds / 86400);
+        const hours = Math.floor((remainingSeconds % 86400) / 3600);
+        const mins = Math.floor((remainingSeconds % 3600) / 60);
+        const secs = Math.floor(remainingSeconds % 60);
+
+        if (daysEl) daysEl.textContent = String(days).padStart(2, '0');
+        if (hoursEl) hoursEl.textContent = String(hours).padStart(2, '0');
+        if (minsEl) minsEl.textContent = String(mins).padStart(2, '0');
+        if (secsEl) secsEl.textContent = String(secs).padStart(2, '0');
+
+        remainingSeconds--;
+      }
+
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    {% endif %}
+  });
+</script>
+{% endblock %}

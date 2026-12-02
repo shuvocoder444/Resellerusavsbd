@@ -1,0 +1,215 @@
+{% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "My Subscription" %} | Seller Center{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="ti ti-crown me-2"></i>{% trans "আমার সাবস্ক্রিপশন প্ল্যান" %}
+      </h4>
+      <p class="text-muted mb-0">{% trans "আপনার বর্তমান প্যাকেজের বিবরণ, পণ্যের আপলোড কোটা ও মেয়াদ পর্যবেক্ষণ করুন" %}</p>
+    </div>
+    <a href="{% url 'product_add' %}" class="btn btn-primary rounded-pill">
+      <i class="ti ti-plus me-1"></i> {% trans "নতুন পণ্য যুক্ত করুন" %}
+    </a>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Current Active Subscription Status Card -->
+  <div class="card shadow-sm border-0 mb-4 bg-primary text-white" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;">
+    <div class="card-body p-4">
+      <div class="row align-items-center">
+        <div class="col-md-8">
+          <div class="d-flex align-items-center mb-3">
+            <span class="badge bg-white text-primary fs-6 px-3 py-1 rounded-pill fw-bold me-2">
+              <i class="ti ti-award me-1"></i>বর্তমান প্ল্যান
+            </span>
+            {% if subscription %}
+              {% if subscription.status == 'active' %}
+                <span class="badge bg-success rounded-pill px-3 py-1"><i class="ti ti-check me-1"></i>সক্রিয় (Active)</span>
+              {% else %}
+                <span class="badge bg-danger rounded-pill px-3 py-1">{{ subscription.get_status_display }}</span>
+              {% endif %}
+            {% else %}
+              <span class="badge bg-warning text-dark rounded-pill px-3 py-1">ফ্রি ট্রায়াল / ডিফল্ট প্ল্যান</span>
+            {% endif %}
+          </div>
+
+          <h2 class="text-white fw-bold mb-2">
+            {% if subscription and subscription.plan %}
+              {{ subscription.plan.name }}
+            {% else %}
+              স্ট্যান্ডার্ড ফ্রি সেলার প্যাকেজ
+            {% endif %}
+          </h2>
+
+          <p class="text-white-50 mb-3" style="max-width: 650px;">
+            {% if subscription and subscription.plan and subscription.plan.description %}
+              {{ subscription.plan.description }}
+            {% else %}
+              আপনার সেলার অ্যাকাউন্টের মাধ্যমে সর্বোচ্চ পণ্য আপলোড ও বিক্রয় সুবিধা উপভোগ করুন।
+            {% endif %}
+          </p>
+
+          <div class="d-flex flex-wrap gap-4 text-white">
+            <div>
+              <span class="text-white-50 d-block small">প্ল্যান ফি:</span>
+              <strong class="fs-5">
+                {% if subscription and subscription.plan and subscription.plan.price > 0 %}
+                  ৳{{ subscription.plan.price }} / {{ subscription.plan.get_billing_cycle_display }}
+                {% else %}
+                  ফ্রি (৳০.০০)
+                {% endif %}
+              </strong>
+            </div>
+            <div>
+              <span class="text-white-50 d-block small">প্ল্যাটফর্ম কমিশন রেট:</span>
+              <strong class="fs-5">
+                {% if subscription and subscription.plan %}
+                  {{ subscription.plan.commission_rate }}%
+                {% else %}
+                  ১০.০০% (ডিফল্ট)
+                {% endif %}
+              </strong>
+            </div>
+            <div>
+              <span class="text-white-50 d-block small">মেয়াদ শেষ:</span>
+              <strong class="fs-5">
+                {% if subscription and subscription.end_date %}
+                  {{ subscription.end_date|date:"d M, Y" }}
+                  {% if subscription.days_remaining > 0 %}
+                    <small class="badge bg-white text-dark ms-1">({{ subscription.days_remaining }} দিন বাকি)</small>
+                  {% endif %}
+                {% else %}
+                  আজীবন (Lifetime)
+                {% endif %}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Upload Quota Meter -->
+        <div class="col-md-4 mt-4 mt-md-0">
+          <div class="card bg-white text-dark border-0 shadow-sm p-4 rounded-4">
+            <h6 class="fw-bold mb-3 d-flex justify-content-between align-items-center">
+              <span><i class="ti ti-box me-1 text-primary"></i>পণ্য আপলোড কোটা</span>
+              <span class="badge bg-label-primary">{{ current_product_count }} / {% if product_limit == 0 %}∞{% else %}{{ product_limit }}{% endif %}</span>
+            </h6>
+
+            <div class="progress mb-2" style="height: 12px;">
+              <div class="progress-bar {% if usage_percentage >= 90 %}bg-danger{% elif usage_percentage >= 70 %}bg-warning{% else %}bg-primary{% endif %}" role="progressbar" style="width: {{ usage_percentage }}%;" aria-valuenow="{{ usage_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+
+            <div class="d-flex justify-content-between text-muted small mb-3">
+              <span>ব্যবহৃত: {{ current_product_count }}টি</span>
+              <span>
+                {% if product_limit == 0 %}
+                  আনলিমিটেড
+                {% else %}
+                  সর্বোচ্চ: {{ product_limit }}টি
+                {% endif %}
+              </span>
+            </div>
+
+            {% if not is_allowed_to_upload %}
+              <div class="alert alert-danger py-2 px-3 small mb-0 rounded-3">
+                <i class="ti ti-alert-circle me-1"></i> কোটা পূর্ণ হয়েছে! নতুন পণ্য আপলোড করতে প্ল্যান আপগ্রেড করুন।
+              </div>
+            {% else %}
+              <div class="text-success small fw-semibold">
+                <i class="ti ti-check me-1"></i> {{ limit_msg }}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Available Plans Comparison Section -->
+  <div class="mb-4 text-center mt-5">
+    <h4 class="fw-bold text-dark mb-1">উপলব্ধ সাবস্ক্রিপশন প্যাকেজসমূহ</h4>
+    <p class="text-muted">আপনার ব্যবসার প্রয়োজন অনুযায়ী সেরা প্ল্যানটি বেছে নিন</p>
+  </div>
+
+  <div class="row g-4 justify-content-center">
+    {% for plan in available_plans %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm border-0 position-relative {% if plan.is_featured %}border border-primary border-2 shadow{% endif %} rounded-4">
+        {% if plan.badge_text %}
+          <div class="position-absolute top-0 end-0 m-3">
+            <span class="badge bg-primary rounded-pill px-3 py-1 font-monospace">{{ plan.badge_text }}</span>
+          </div>
+        {% endif %}
+
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="mb-3">
+            <h5 class="fw-bold mb-1">{{ plan.name }}</h5>
+            <small class="text-muted">{{ plan.description|default:"অনলাইন ব্যবসার জন্য কার্যকরী প্যাকেজ" }}</small>
+          </div>
+
+          <div class="my-3">
+            <h2 class="fw-bold text-primary mb-0">
+              {% if plan.price == 0 %}
+                ফ্রি
+              {% else %}
+                ৳{{ plan.price|floatformat:0 }}
+              {% endif %}
+              <span class="text-muted fs-6 fw-normal">/ {% if plan.duration_days == 0 %}আজীবন{% else %}{{ plan.duration_days }} দিন{% endif %}</span>
+            </h2>
+          </div>
+
+          <hr class="my-3" />
+
+          <!-- Plan Features -->
+          <ul class="list-unstyled mb-4 flex-grow-1">
+            <li class="mb-2 d-flex align-items-center">
+              <i class="ti ti-check text-success fs-5 me-2"></i>
+              <span>সর্বোচ্চ পণ্য আপলোড: <strong>{% if plan.product_limit == 0 %}আনলিমিটেড{% else %}{{ plan.product_limit }}টি পণ্য{% endif %}</strong></span>
+            </li>
+            <li class="mb-2 d-flex align-items-center">
+              <i class="ti ti-check text-success fs-5 me-2"></i>
+              <span>প্ল্যাটফর্ম কমিশন: <strong>{{ plan.commission_rate }}%</strong></span>
+            </li>
+            <li class="mb-2 d-flex align-items-center">
+              <i class="ti ti-check text-success fs-5 me-2"></i>
+              <span>মেয়াদকাল: <strong>{% if plan.duration_days == 0 %}আজীবন{% else %}{{ plan.duration_days }} দিন{% endif %}</strong></span>
+            </li>
+            {% for feat in plan.feature_list %}
+            <li class="mb-2 d-flex align-items-center">
+              <i class="ti ti-check text-success fs-5 me-2"></i>
+              <span>{{ feat }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+
+          {% if subscription and subscription.plan == plan %}
+            <button class="btn btn-outline-success w-100 rounded-pill py-2" disabled>
+              <i class="ti ti-check me-1"></i> আপনার বর্তমান প্ল্যান
+            </button>
+          {% else %}
+            <a href="mailto:support@deshidoor.com?subject=Subscription%20Plan%20Upgrade%20Request%20-%20{{ plan.name }}" class="btn btn-primary w-100 rounded-pill py-2">
+              <i class="ti ti-arrow-up-right me-1"></i> এই প্ল্যানটি গ্রহণ করুন
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

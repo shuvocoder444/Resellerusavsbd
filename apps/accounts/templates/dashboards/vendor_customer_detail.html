@@ -1,0 +1,86 @@
+{% extends layout_path %}
+{% load i18n %}
+
+{% block title %}{% trans "Customer Details" %}{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Customer Details</h4>
+    <a href="{% url 'vendor_customers' %}" class="btn btn-outline-secondary">
+      <i class="ti ti-arrow-left me-1"></i> Back to Customers
+    </a>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <h5 class="mb-0">Customer Information</h5>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <small class="text-muted d-block">Full name</small>
+          <span>{{ customer.get_full_name|default:customer.username }}</span>
+        </div>
+        <div class="col-md-6">
+          <small class="text-muted d-block">Username</small>
+          <span>{{ customer.username }}</span>
+        </div>
+        <div class="col-md-6">
+          <small class="text-muted d-block">Email</small>
+          <span>{{ customer.email|default:"-" }}</span>
+        </div>
+        <div class="col-md-6">
+          <small class="text-muted d-block">Phone</small>
+          <span>{{ customer.phone_number|default:"-" }}</span>
+        </div>
+        <div class="col-md-6">
+          <small class="text-muted d-block">Joined</small>
+          <span>{{ customer.date_joined|date:"M d, Y" }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Orders for Your Products</h5>
+      <span class="badge bg-primary">{{ orders|length }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Products</th>
+            <th class="text-end">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td>{{ order.order_id }}</td>
+              <td>{{ order.created_at|date:"M d, Y h:i A" }}</td>
+              <td><span class="badge bg-primary">{{ order.get_status_display }}</span></td>
+              <td>
+                {% for item in order.items.all %}
+                  {% if item.product.vendor_id == request.user.id %}
+                    <div>{{ item.product.title|default:"Deleted Product" }} x {{ item.quantity }}</div>
+                  {% endif %}
+                {% endfor %}
+              </td>
+              <td class="text-end">BDT {{ order.total_amount|floatformat:2 }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="text-center text-muted py-5">No orders found.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

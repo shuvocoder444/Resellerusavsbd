@@ -1,0 +1,263 @@
+{% extends layout_path %}
+
+{% load static %}
+{% load i18n %}
+
+{% block title %} {% translate "DeshiDoor Settings" %} {% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">{% translate "Update DeshiDoor & Site Settings" %}</h4>
+        </div>
+        <div class="card-body">
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- ১. DeshiDoor Information -->
+                <h5 class="text-secondary border-bottom pb-2">1. DeshiDoor Information</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">DeshiDoor Name</label>
+                        {{ form.institution_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">DeshiDoor {{ form.email.label }}</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">DeshiDoor {{ form.post_office.label }}</label>
+                        {{ form.post_office }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">DeshiDoor {{ form.upozila.label }}</label>
+                        {{ form.upozila }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">DeshiDoor {{ form.district.label }}</label>
+                        {{ form.district }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">DeshiDoor {{ form.location_address.label }}</label>
+                        {{ form.location_address }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">DeshiDoor {{ form.phone_number.label }}</label>
+                        {{ form.phone_number }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">DeshiDoor {{ form.map_link.label }}</label>
+                        {{ form.map_link }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">DeshiDoor {{ form.description.label }}</label>
+                        {{ form.description }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">DeshiDoor {{ form.copyright_text.label }}</label>
+                        {{ form.copyright_text }}
+                    </div>
+                </div>
+
+<!-- ৪. মিডিয়া ও ব্র্যান্ডিং -->
+                <h5 class="text-secondary border-bottom pb-2">4. DeshiDoor Media & Branding</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.logo.label }}</label>
+                        {{ form.logo }}
+                        {% if form.instance.logo %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Logo:</small><br>
+                                <img src="{{ form.instance.logo.url }}" alt="Current Logo" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.favicon.label }}</label>
+                        {{ form.favicon }}
+                        {% if form.instance.favicon %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Favicon:</small><br>
+                                <img src="{{ form.instance.favicon.url }}" alt="Current Favicon" class="img-thumbnail" style="max-height: 30px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.banner.label }}</label>
+                        {{ form.banner }}
+                        {% if form.instance.banner %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Banner:</small><br>
+                                <img src="{{ form.instance.banner.url }}" alt="Current Banner" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Left Banner & Link -->
+                    <div class="col-md-6 border-end pe-md-4">
+                        <label class="form-label fw-bold text-dark">{{ form.left_banner.label }}</label>
+                        {{ form.left_banner }}
+                        {% if form.instance.left_banner %}
+                            <div class="mt-2 mb-2">
+                                <small class="text-muted">Current Left Banner:</small><br>
+                                <img src="{{ form.instance.left_banner.url }}" alt="Left Banner" class="img-thumbnail" style="max-height: 70px;">
+                            </div>
+                        {% endif %}
+                        <div class="mt-2">
+                            <label class="form-label small text-muted">Left Banner Redirect URL</label>
+                            {{ form.left_banner_url }}
+                        </div>
+                    </div>
+
+                    <!-- Right Banner & Link -->
+                    <div class="col-md-6 ps-md-4">
+                        <label class="form-label fw-bold text-dark">{{ form.right_banner.label }}</label>
+                        {{ form.right_banner }}
+                        {% if form.instance.right_banner %}
+                            <div class="mt-2 mb-2">
+                                <small class="text-muted">Current Right Banner:</small><br>
+                                <img src="{{ form.instance.right_banner.url }}" alt="Right Banner" class="img-thumbnail" style="max-height: 70px;">
+                            </div>
+                        {% endif %}
+                        <div class="mt-2">
+                            <label class="form-label small text-muted">Right Banner Redirect URL</label>
+                            {{ form.right_banner_url }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ৩. কাস্টম বাটন সেটআপ -->
+                <h5 class="text-secondary border-bottom pb-2">3. DeshiDoor Custom Action Button</h5>
+                <div class="row g-3 mb-4 pt-2">
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.button_text.label }}</label>
+                        {{ form.button_text }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.button_url.label }}</label>
+                        {{ form.button_url }}
+                    </div>
+                </div>
+
+                <!-- ৪. মিডিয়া ও ব্র্যান্ডিং -->
+                <h5 class="text-secondary border-bottom pb-2">4. DeshiDoor Media & Branding</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.logo.label }}</label>
+                        {{ form.logo }}
+                        {% if form.instance.logo %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Logo:</small><br>
+                                <img src="{{ form.instance.logo.url }}" alt="Current Logo" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.favicon.label }}</label>
+                        {{ form.favicon }}
+                        {% if form.instance.favicon %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Favicon:</small><br>
+                                <img src="{{ form.instance.favicon.url }}" alt="Current Favicon" class="img-thumbnail" style="max-height: 30px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.banner.label }}</label>
+                        {{ form.banner }}
+                        {% if form.instance.banner %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Banner:</small><br>
+                                <img src="{{ form.instance.banner.url }}" alt="Current Banner" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Left Banner -->
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.left_banner.label }}</label>
+                        {{ form.left_banner }}
+                        {% if form.instance.left_banner %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Left Banner:</small><br>
+                                <img src="{{ form.instance.left_banner.url }}" alt="Current Left Banner" class="img-thumbnail" style="max-height: 80px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Right Banner -->
+                    <div class="col-md-6">
+                        <label class="form-label">{{ form.right_banner.label }}</label>
+                        {{ form.right_banner }}
+                        {% if form.instance.right_banner %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Right Banner:</small><br>
+                                <img src="{{ form.instance.right_banner.url }}" alt="Current Right Banner" class="img-thumbnail" style="max-height: 80px;">
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ৫. পেমেন্ট ও অ্যাপ ইমেজসমূহ -->
+                <h5 class="text-secondary border-bottom pb-2">5. DeshiDoor Payment & App Images</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.payment_image.label }}</label>
+                        {{ form.payment_image }}
+                        {% if form.instance.payment_image %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Payment Image:</small><br>
+                                <img src="{{ form.instance.payment_image.url }}" alt="Payment Image" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.android_app_image.label }}</label>
+                        {{ form.android_app_image }}
+                        {% if form.instance.android_app_image %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Android App Image:</small><br>
+                                <img src="{{ form.instance.android_app_image.url }}" alt="Android App Image" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">{{ form.apple_app_image.label }}</label>
+                        {{ form.apple_app_image }}
+                        {% if form.instance.apple_app_image %}
+                            <div class="mt-2">
+                                <small class="text-muted">Current Apple App Image:</small><br>
+                                <img src="{{ form.instance.apple_app_image.url }}" alt="Apple App Image" class="img-thumbnail" style="max-height: 60px;">
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <button type="submit" class="btn btn-success btn-lg px-5">
+                        <i class="fas fa-save"></i> {% translate "Save DeshiDoor Settings" %}
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

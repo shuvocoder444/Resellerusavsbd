@@ -1,0 +1,629 @@
+{% extends layout_path %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{{ title|default:"Order Details" }}{% endblock %}
+
+{% block vendor_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'vendor/libs/select2/select2.css' %}" />
+{% endblock vendor_css %}
+
+{% block vendor_js %}
+{{ block.super }}
+<script src="{% static 'vendor/libs/select2/select2.js' %}"></script>
+{% endblock vendor_js %}
+
+{% block page_js %}
+{{ block.super }}
+<script>
+
+
+
+
+
+
+
+  $(function () {
+    $('#order-product-select').select2({
+      width: '100%',
+      placeholder: 'Search products by name...',
+      allowClear: true,
+      minimumResultsForSearch: 0
+    });
+  });
+</script>
+{% endblock page_js %}
+
+{% block content %}
+<style>
+/* Tracking Stepper */
+.tracking-steps {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  margin: 1.5rem 0;
+}
+.tracking-steps::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 30px;
+  right: 30px;
+  height: 4px;
+  background-color: #e9ecef;
+  z-index: 1;
+}
+.tracking-step {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  flex: 1;
+}
+.tracking-step .step-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: #f8f9fa;
+  border: 3px solid #dee2e6;
+  color: #6c757d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+  font-size: 1.25rem;
+  transition: all 0.3s ease;
+}
+.tracking-step.completed .step-icon {
+  background-color: #7367f0;
+  border-color: #7367f0;
+  color: #fff;
+  box-shadow: 0 0 15px rgba(115, 103, 240, 0.4);
+}
+.tracking-step.active .step-icon {
+  background-color: #fff;
+  border-color: #7367f0;
+  color: #7367f0;
+  box-shadow: 0 0 15px rgba(115, 103, 240, 0.3);
+  animation: pulse-border 1.5s infinite;
+}
+@keyframes pulse-border {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@media (max-width: 768px) {
+  .tracking-steps {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .tracking-steps::before {
+    top: 20px;
+    bottom: 20px;
+    left: 24px;
+    width: 4px;
+    height: auto;
+    right: auto;
+  }
+  .tracking-step {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 1rem;
+  }
+  .tracking-step .step-icon {
+    margin: 0;
+  }
+}
+</style>
+
+<div class="container-xxl flex-grow-1 container-p-y">
+
+  <!-- 1. Header & Actions Bar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <a href="{% url 'admin_order_list' %}" class="btn btn-sm btn-outline-secondary mb-2">
+        <i class="ti ti-arrow-left me-1"></i> Back to All Orders
+      </a>
+      <h4 class="fw-bold mb-1">
+        Order <span class="text-primary">#{{ order.order_id }}</span>
+        {% if order.status == 'pending' %}
+          <span class="badge bg-warning text-dark ms-2"><i class="ti ti-receipt me-1"></i>Order Placed</span>
+        {% elif order.status == 'confirmed' %}
+          <span class="badge bg-primary ms-2"><i class="ti ti-check me-1"></i>Admin Confirmed</span>
+        {% elif order.status == 'processing' %}
+          <span class="badge bg-info text-white ms-2">Processing</span>
+        {% elif order.status == 'packaging' %}
+          <span class="badge bg-info text-white ms-2">Seller Packaging</span>
+        {% elif order.status == 'ready_for_admin' %}
+          <span class="badge bg-warning text-dark ms-2">Sent to Admin</span>
+        {% elif order.status == 'pickup' %}
+          <span class="badge bg-primary ms-2">Pickup</span>
+        {% elif order.status == 'shipped' %}
+          <span class="badge bg-info text-white ms-2"><i class="ti ti-truck me-1"></i>Delivery
+          </span>
+        {% elif order.status == 'delivered' %}
+          <span class="badge bg-success ms-2"><i class="ti ti-home-check me-1"></i>Delivered</span>
+        {% elif order.status == 'cancelled' %}
+          <span class="badge bg-danger ms-2"><i class="ti ti-x me-1"></i>Cancelled</span>
+        {% elif order.status == 'returned' %}
+          <span class="badge bg-secondary ms-2"><i class="ti ti-refresh me-1"></i>Returned</span>
+        {% endif %}
+      </h4>
+      <span class="text-muted small">Placed on: {{ order.created_at|date:"d M, Y - h:i A" }}</span>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'customer_order_invoice' order.pk %}" target="_blank" class="btn btn-outline-danger">
+        <i class="ti ti-printer me-1"></i> Print Invoice PDF
+      </a>
+    </div>
+  </div>
+
+  <!-- 2. Interactive Tracking Pipeline Card -->
+  {% if is_cancelled or is_returned %}
+    <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 p-4">
+      <div class="d-flex align-items-center gap-3">
+        <div class="avatar avatar-lg bg-danger text-white rounded-circle d-flex align-items-center justify-content-center">
+          <i class="ti ti-ban fs-1"></i>
+        </div>
+        <div>
+          <h5 class="fw-bold text-danger mb-1">{% if is_returned %}Order Was Returned{% else %}Order Has Been Cancelled{% endif %}</h5>
+          {% if order.cancel_reason %}
+            <p class="mb-1 text-dark"><strong>Reason:</strong> {{ order.cancel_reason }}</p>
+          {% endif %}
+          {% if order.cancel_note %}
+            <p class="mb-1 text-muted small"><strong>Note:</strong> {{ order.cancel_note }}</p>
+          {% endif %}
+          {% if order.cancelled_at %}
+            <div class="text-muted small"><i class="ti ti-clock me-1"></i>Cancelled at: {{ order.cancelled_at|date:"d M, Y - h:i A" }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+      <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark"><i class="ti ti-truck-delivery me-2 text-primary"></i>Live Package Tracking Stages</h6>
+        <span class="text-muted small">Current Stage: <strong class="text-primary text-capitalize">{{ order.get_status_display }}</strong></span>
+      </div>
+      <div class="card-body p-4">
+        <div class="tracking-steps">
+          <!-- Step 1: Placed -->
+          <div class="tracking-step {% if step1_done %}completed{% endif %}">
+            <div class="step-icon">
+              <i class="ti ti-receipt"></i>
+            </div>
+            <div class="step-label fw-bold text-dark">Order Placed</div>
+            <div class="step-sub text-muted small">{{ order.created_at|date:"d M, h:i A" }}</div>
+          </div>
+
+          <!-- Step 2: Confirmed / Verified -->
+          <div class="tracking-step {% if step2_done %}completed{% elif current_stage == 1 %}active{% endif %}">
+            <div class="step-icon">
+              <i class="ti ti-box"></i>
+            </div>
+            <div class="step-label fw-bold text-dark">Processing</div>
+            <div class="step-sub text-muted small">Sent to Seller</div>
+          </div>
+
+          <!-- Step 3: Packed -->
+          <div class="tracking-step {% if step3_done %}completed{% elif current_stage == 2 %}active{% endif %}">
+            <div class="step-icon">
+              <i class="ti ti-box"></i>
+            </div>
+            <div class="step-label fw-bold text-dark">Seller Packaging</div>
+            <div class="step-sub text-muted small">Seller prepares products</div>
+          </div>
+
+          <!-- Step 4: Shipped / In Transit -->
+          <div class="tracking-step {% if step4_done %}completed{% elif current_stage == 3 %}active{% endif %}">
+            <div class="step-icon">
+              <i class="ti ti-truck"></i>
+            </div>
+            <div class="step-label fw-bold text-dark">Sent to Admin</div>
+            <div class="step-sub text-muted small">Seller completed fulfillment</div>
+          </div>
+
+          <!-- Step 5: Delivered -->
+          <div class="tracking-step {% if step5_done %}completed{% elif current_stage == 4 %}active{% endif %}">
+            <div class="step-icon">
+              <i class="ti ti-check"></i>
+            </div>
+            <div class="step-label fw-bold text-dark">Admin Confirmed</div>
+            <div class="step-sub text-muted small">Order verified by admin</div>
+          </div>
+          <div class="tracking-step {% if step6_done %}completed{% elif current_stage == 5 %}active{% endif %}"><div class="step-icon"><i class="ti ti-package"></i></div><div class="step-label fw-bold text-dark">Pickup</div><div class="step-sub text-muted small">Ready for courier pickup</div></div>
+          <div class="tracking-step {% if step7_done %}completed{% elif current_stage == 6 %}active{% endif %}"><div class="step-icon"><i class="ti ti-truck"></i></div><div class="step-label fw-bold text-dark">Delivery</div><div class="step-sub text-muted small">Out for delivery</div></div>
+          <div class="tracking-step {% if step8_done %}completed{% elif current_stage == 7 %}active{% endif %}"><div class="step-icon"><i class="ti ti-home-check"></i></div><div class="step-label fw-bold text-dark">Delivered</div><div class="step-sub text-muted small">Package received</div></div>
+        </div>
+
+        {% if order.courier_name or order.tracking_number or order.estimated_delivery_date %}
+          <div class="row g-3 mt-3 pt-3 border-top bg-light p-3 rounded-3">
+            {% if order.courier_name %}
+              <div class="col-md-4 col-12">
+                <span class="text-muted small d-block">Courier Service:</span>
+                <span class="fw-bold text-dark fs-6">{{ order.courier_name }}</span>
+              </div>
+            {% endif %}
+            {% if order.tracking_number %}
+              <div class="col-md-4 col-12">
+                <span class="text-muted small d-block">Tracking Code:</span>
+                <span class="fw-bold text-primary fs-6 font-monospace">{{ order.tracking_number }}</span>
+              </div>
+            {% endif %}
+            {% if order.estimated_delivery_date %}
+              <div class="col-md-4 col-12">
+                <span class="text-muted small d-block">Estimated Delivery Date:</span>
+                <span class="fw-bold text-success fs-6">{{ order.estimated_delivery_date|date:"d M, Y" }}</span>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- 3. Main Content: Status Controller + Details Grid -->
+  <div class="row g-4">
+    <!-- Left Column: Status Management Controller & Order Items -->
+    <div class="col-lg-8 col-12">
+
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4"><h5 class="fw-bold mb-0">Edit Order & Customer Details</h5></div>
+        <div class="card-body p-4">
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="save_order">
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label">Customer name</label><input class="form-control" name="full_name" value="{{ order.full_name|default:'' }}"></div>
+              <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" name="phone_number" value="{{ order.phone_number|default:'' }}"></div>
+              <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ order.email|default:'' }}"></div>
+              <div class="col-md-6"><label class="form-label">Payment method</label><input class="form-control" name="payment_method" value="{{ order.payment_method }}"></div>
+              <div class="col-md-6"><label class="form-label">District</label><input class="form-control" name="district" value="{{ order.district|default:'' }}"></div>
+              <div class="col-md-6"><label class="form-label">Thana</label><input class="form-control" name="thana" value="{{ order.thana|default:'' }}"></div>
+              <div class="col-12"><label class="form-label">Shipping address</label><textarea class="form-control" name="shipping_address" rows="2">{{ order.shipping_address|default:'' }}</textarea></div>
+              <div class="col-md-4"><label class="form-label">Delivery charge</label><input class="form-control" type="number" min="0" step="0.01" name="delivery_charge" value="{{ order.delivery_charge }}"></div>
+              <div class="col-md-4"><label class="form-label">Discount</label><input class="form-control" type="number" min="0" step="0.01" name="discount_amount" value="{{ order.discount_amount }}"></div>
+              <div class="col-md-4"><label class="form-label">Payment status</label><select class="form-select" name="payment_status">{% for value,label in payment_choices %}<option value="{{ value }}" {% if order.payment_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+              <div class="col-md-6"><label class="form-label">Courier</label><input class="form-control" name="courier_name" value="{{ order.courier_name|default:'' }}"></div>
+              <div class="col-md-6"><label class="form-label">Tracking number</label><input class="form-control" name="tracking_number" value="{{ order.tracking_number|default:'' }}"></div>
+              <div class="col-md-6"><label class="form-label">Estimated delivery</label><input class="form-control" type="date" name="estimated_delivery_date" value="{{ order.estimated_delivery_date|date:'Y-m-d'|default:'' }}"></div>
+              <div class="col-md-6"><label class="form-label">Cancellation reason</label><input class="form-control" name="cancel_reason" value="{{ order.cancel_reason|default:'' }}"></div>
+              <div class="col-12"><label class="form-label">Admin note</label><textarea class="form-control" name="cancel_note" rows="2">{{ order.cancel_note|default:'' }}</textarea></div>
+              <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Save Order Details</button></div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Fast Stage Action Bar -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4 bg-primary bg-opacity-10 border border-primary">
+        <div class="card-body p-4">
+          <h5 class="fw-bold text-primary mb-2"><i class="ti ti-bolt me-2"></i>Quick Order Stage Controller</h5>
+          <p class="text-muted small mb-3">Advance this order to the next milestone with 1-click:</p>
+          <div class="d-flex flex-wrap gap-2">
+            {% if order.status == 'pending' %}
+              <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="processing">
+                <button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;">
+                  <i class="ti ti-send me-1"></i> 1. Send Order to Seller
+                </button>
+              </form>
+            {% elif order.status == 'ready_for_admin' %}
+              <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="confirmed">
+                <button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;">
+                  <i class="ti ti-check me-1"></i> Confirm Seller Fulfillment
+                </button>
+              </form>
+            {% elif order.status == 'confirmed' %}
+              <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="pickup">
+                <button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;">
+                  <i class="ti ti-package me-1"></i> Mark for Pickup
+                </button>
+              </form>
+            {% elif order.status == 'pickup' %}
+              <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="status" value="shipped"><button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;"><i class="ti ti-truck me-1"></i> Start Delivery</button></form>
+            {% elif order.status == 'shipped' %}
+              <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="delivered">
+                <input type="hidden" name="payment_status" value="paid">
+                <button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;">
+                  <i class="ti ti-home-check me-1"></i> 4. Mark as Delivered & Paid
+                </button>
+              </form>
+            {% endif %}
+
+            {% if order.status == 'pending' or order.status == 'processing' or order.status == 'packaging' or order.status == 'ready_for_admin' or order.status == 'confirmed' %}
+              <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline" onsubmit="return confirm('Cancel this order?');">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="cancelled">
+                <input type="hidden" name="cancel_reason" value="Cancelled by Admin">
+                <button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;">
+                  <i class="ti ti-x me-1"></i> Cancel Order
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Status & Courier Update Form Card -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h5 class="fw-bold mb-0 text-dark"><i class="ti ti-adjustments me-2 text-primary"></i>Update Status & Tracking Information</h5>
+        </div>
+        <div class="card-body p-4">
+          <form action="{% url 'update_order_status' order.pk %}" method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-md-6 col-12">
+                <label class="form-label fw-bold">Order Tracking Status <span class="text-danger">*</span></label>
+                {{ status_form.status }}
+              </div>
+
+              <div class="col-md-6 col-12">
+                <label class="form-label fw-bold">Payment Status <span class="text-danger">*</span></label>
+                {{ status_form.payment_status }}
+              </div>
+
+              <div class="col-md-6 col-12">
+                <label class="form-label fw-bold">Courier Service</label>
+                <input type="text" name="courier_name" value="{{ order.courier_name|default:'' }}" class="form-control" placeholder="e.g. Steadfast, Pathao, RedX, Paperfly, etc." list="courier_list">
+                <datalist id="courier_list">
+                  <option value="Steadfast Courier">
+                  <option value="Pathao Courier">
+                  <option value="RedX Delivery">
+                  <option value="Paperfly">
+                  <option value="eCourier">
+                  <option value="Sundarban Courier">
+                  <option value="SA Paribahan">
+                  <option value="In-house Delivery">
+                </datalist>
+              </div>
+
+              <div class="col-md-6 col-12">
+                <label class="form-label fw-bold">Tracking Code / Consignment ID</label>
+                <input type="text" name="tracking_number" value="{{ order.tracking_number|default:'' }}" class="form-control font-monospace" placeholder="e.g. ST894372923BD">
+              </div>
+
+              <div class="col-md-6 col-12">
+                <label class="form-label fw-bold">Estimated Delivery Date</label>
+                <input type="date" name="estimated_delivery_date" value="{{ order.estimated_delivery_date|date:'Y-m-d'|default:'' }}" class="form-control">
+              </div>
+
+              <div class="col-md-6 col-12">
+                <label class="form-label fw-bold">Cancellation Reason (if cancelled)</label>
+                <input type="text" name="cancel_reason" value="{{ order.cancel_reason|default:'' }}" class="form-control" placeholder="Optional cancellation reason">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-bold">Admin Internal Note</label>
+                <textarea name="cancel_note" class="form-control" rows="2" placeholder="Internal remarks or customer notes...">{{ order.cancel_note|default:'' }}</textarea>
+              </div>
+
+              <div class="col-12 text-end mt-3">
+                <button type="submit" class="btn btn-primary px-4 fw-bold">
+                  <i class="ti ti-device-floppy me-1"></i> Save Changes
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Items List Card -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+          <h5 class="fw-bold mb-0 text-dark"><i class="ti ti-list-check me-2 text-primary"></i>Ordered Items</h5>
+          <span class="badge bg-light text-dark fw-bold">{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Product Details</th>
+                  <th>Seller / Store</th>
+                  <th>Price</th>
+                  <th>Quantity</th>
+                  <th>Total</th><th class="text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in order.items.all %}
+                  <tr>
+                    <td class="ps-4">
+                      <div class="d-flex align-items-center gap-3">
+                        {% if item.display_image_url %}
+                          <img src="{{ item.display_image_url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
+                        {% elif item.product and item.product.thumbnail_image %}
+                          <img src="{{ item.product.thumbnail_image.url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
+                        {% else %}
+                          <div class="bg-light rounded-3 border d-flex align-items-center justify-content-center text-muted" style="width: 50px; height: 50px;">
+                            <i class="ti ti-photo fs-4"></i>
+                          </div>
+                        {% endif %}
+                        <div>
+                          <div class="fw-bold text-dark">
+                            {% if item.product %}
+                              <a href="{{ item.product.get_absolute_url }}" target="_blank" class="text-dark text-decoration-none">
+                                {{ item.product.title }}
+                              </a>
+                            {% else %}
+                              {{ item.product.title|default:"Deleted Product" }}
+                            {% endif %}
+                          </div>
+                          <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+                            {% if item.variant_sku or item.product.sku %}
+                              <span class="text-muted small">SKU: {{ item.variant_sku|default:item.product.sku }}</span>
+                            {% endif %}
+                            {% if item.color_name or item.variant.color_name %}
+                              <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
+                                {% if item.color_code or item.variant.color_code %}
+                                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color: {{ item.color_code|default:item.variant.color_code }}; border:1px solid #ccc;"></span>
+                                {% endif %}
+                                Color: <strong>{{ item.color_name|default:item.variant.color_name }}</strong>
+                              </span>
+                            {% endif %}
+                            {% if item.size_name or item.variant.size %}
+                              <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">
+                                Size: <strong>{{ item.size_name|default:item.variant.size.name|default:item.variant.size }}</strong>
+                              </span>
+                            {% endif %}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {% if item.product and item.product.vendor %}
+                        <span class="badge bg-light text-dark fw-semibold">
+                          <i class="ti ti-building-store me-1 text-primary"></i>
+                          {{ item.product.vendor.store.name|default:item.product.vendor.username }}
+                        </span>
+                      {% else %}
+                        <span class="text-muted small">In-house / Admin</span>
+                      {% endif %}
+                    </td>
+                    <td>৳{{ item.price|floatformat:2 }}</td>
+                    <td><span class="badge bg-secondary rounded-pill px-2 py-1">{{ item.quantity }}</span></td>
+                    <td class="fw-bold text-dark">৳{{ item.total_price|floatformat:2 }}</td>
+                    <td class="text-end pe-4">
+                      <form method="post" class="d-flex gap-1 justify-content-end align-items-center mb-1">{% csrf_token %}<input type="hidden" name="action" value="update_item"><input type="hidden" name="item_id" value="{{ item.pk }}"><input class="form-control form-control-sm" style="width:75px" type="number" min="1" name="quantity" value="{{ item.quantity }}" aria-label="Quantity"><input class="form-control form-control-sm" style="width:100px" type="number" min="0" step="0.01" name="price" value="{{ item.price }}" aria-label="Unit price"><button class="btn btn-sm btn-primary" type="submit">Save</button></form>
+                      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_item"><input type="hidden" name="item_id" value="{{ item.pk }}"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 mb-4"><div class="card-header bg-white"><h5 class="fw-bold mb-0">Add Product to Order</h5></div><div class="card-body">
+        <form method="post" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="action" value="add_item">
+          <div class="col-md-6"><label class="form-label">Product</label><select id="order-product-select" class="form-select" name="product_id" data-placeholder="Search products by name..." required><option value=""></option>{% for product in products %}<option value="{{ product.pk }}">{{ product.title }} — ৳{{ product.price }}</option>{% endfor %}</select></div>
+          <div class="col-md-2"><label class="form-label">Quantity</label><input class="form-control" type="number" min="1" value="1" name="quantity" required></div>
+          <div class="col-md-2"><label class="form-label">Unit price</label><input class="form-control" type="number" min="0" step="0.01" name="price" placeholder="Product price"></div>
+          <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Add Product</button></div>
+        </form>
+      </div></div>
+
+    </div>
+
+    <!-- Right Column: Customer Info & Financial Breakdown -->
+    <div class="col-lg-4 col-12">
+
+      <!-- Customer Details Card -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="fw-bold mb-0 text-dark"><i class="ti ti-user me-2 text-primary"></i>Customer & Shipping</h6>
+        </div>
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+            <div class="avatar avatar-md bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center">
+              <i class="ti ti-user fs-3"></i>
+            </div>
+            <div>
+              <h6 class="fw-bold text-dark mb-0">{{ order.customer_name }}</h6>
+              {% if order.user %}
+                <span class="badge bg-light text-primary">Registered Customer</span>
+              {% else %}
+                <span class="badge bg-light text-muted">Guest Checkout</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex flex-column gap-3">
+            {% if order.phone_number %}
+              <div>
+                <span class="text-muted small d-block">Phone Number:</span>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <strong class="text-dark">{{ order.phone_number }}</strong>
+                  <a href="tel:{{ order.phone_number }}" class="btn btn-xs btn-outline-primary py-0 px-2" title="Call"><i class="ti ti-phone"></i></a>
+                  <a href="https://wa.me/88{{ order.phone_number }}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-2" title="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>
+                </div>
+              </div>
+            {% endif %}
+
+            {% if order.email %}
+              <div>
+                <span class="text-muted small d-block">Email Address:</span>
+                <a href="mailto:{{ order.email }}" class="text-dark fw-bold text-decoration-none">{{ order.email }}</a>
+              </div>
+            {% endif %}
+
+            <div class="pt-2 border-top">
+              <span class="text-muted small d-block">Delivery Address:</span>
+              <p class="text-dark fw-semibold mb-1">{{ order.shipping_address|default:"-" }}</p>
+              {% if order.district %}
+                <span class="badge bg-light text-dark"><i class="ti ti-map-pin me-1 text-primary"></i>{{ order.district }}{% if order.thana %}, {{ order.thana }}{% endif %}</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Summary Card -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+          <h6 class="fw-bold mb-0 text-dark"><i class="ti ti-receipt me-2 text-primary"></i>Payment & Financials</h6>
+        </div>
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Subtotal:</span>
+            <span class="fw-bold text-dark">৳{{ order.subtotal|floatformat:2 }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Delivery Fee:</span>
+            <span class="fw-bold text-dark">
+              {% if order.delivery_charge == 0 %}
+                <span class="badge bg-success bg-opacity-10 text-success">FREE</span>
+              {% else %}
+                ৳{{ order.delivery_charge|floatformat:2 }}
+              {% endif %}
+            </span>
+          </div>
+
+          {% if order.discount_amount > 0 %}
+            <div class="d-flex justify-content-between mb-2 text-success">
+              <span>Coupon Discount {% if order.coupon_code %}({{ order.coupon_code }}){% endif %}:</span>
+              <span class="fw-bold">-৳{{ order.discount_amount|floatformat:2 }}</span>
+            </div>
+          {% endif %}
+
+          <hr>
+
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="fs-6 fw-bold text-dark">Grand Total:</span>
+            <span class="fs-4 fw-bold text-primary">৳{{ order.total_amount|floatformat:2 }}</span>
+          </div>
+
+          <div class="p-3 bg-light rounded-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="text-muted small">Payment Method:</span>
+              <span class="fw-bold text-dark text-capitalize">{{ order.payment_method }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-muted small">Payment Status:</span>
+              {% if order.payment_status == 'paid' %}
+                <span class="badge bg-success">PAID</span>
+              {% elif order.payment_status == 'refunded' %}
+                <span class="badge bg-secondary">REFUNDED</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">UNPAID</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

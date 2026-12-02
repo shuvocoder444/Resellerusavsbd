@@ -1,0 +1,170 @@
+{% extends layout_path %}
+{% load i18n %}
+
+{% block title %}{{ title }} | Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-ticket text-primary me-2"></i>{{ title }}
+      </h4>
+      <p class="text-muted mb-0">কুপনের শর্তাবলী ও ডিসকাউন্টের পরিমাণ নির্ধারণ করুন</p>
+    </div>
+    <a href="{% url 'coupon_list' %}" class="btn btn-outline-secondary rounded-pill">
+      <i class="ti ti-arrow-left me-1"></i> কুপন তালিকায় ফিরে যান
+    </a>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+          <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger p-2 small mb-3">
+                {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="row g-3">
+              <!-- Coupon Code -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">কুপন কোড <span class="text-danger">*</span></label>
+                {{ form.code }}
+                <small class="text-muted">যেমন: EID2026, SUMMER50 (ইংরেজি বড় হাতের অক্ষও)</small>
+                {% if form.code.errors %}<div class="text-danger small mt-1">{{ form.code.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Seller (if admin) -->
+              {% if is_admin and form.seller %}
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">প্রযোজ্য সেলার</label>
+                {{ form.seller }}
+                <small class="text-muted">নির্দিষ্ট সেলার বা পুরো ওয়েবসাইটের জন্য খালি রাখুন</small>
+                {% if form.seller.errors %}<div class="text-danger small mt-1">{{ form.seller.errors.0 }}</div>{% endif %}
+              </div>
+              {% else %}
+              <div class="col-md-6 d-flex align-items-center">
+                <div class="alert alert-info py-2 px-3 small w-100 mb-0">
+                  <i class="ti ti-info-circle me-1"></i> এই কুপনটি শুধুমাত্র আপনার স্টোরের পণ্যে প্রযোজ্য হবে।
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- Discount Type -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">ডিসকাউন্টের ধরন <span class="text-danger">*</span></label>
+                {{ form.discount_type }}
+                {% if form.discount_type.errors %}<div class="text-danger small mt-1">{{ form.discount_type.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Discount Value -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">ডিসকাউন্টের মান <span class="text-danger">*</span></label>
+                {{ form.discount_value }}
+                <small class="text-muted">শতাংশ হলে যেমন ১০%, ফিক্সড হলে যেমন ৫০ টাকা</small>
+                {% if form.discount_value.errors %}<div class="text-danger small mt-1">{{ form.discount_value.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Min Purchase Amount -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">ন্যূনতম ক্রয়ের পরিমাণ (৳)</label>
+                {{ form.min_purchase_amount }}
+                <small class="text-muted">কত টাকার পণ্য কিনলে এই কুপন ব্যবহার করা যাবে (যেমন: 500)</small>
+                {% if form.min_purchase_amount.errors %}<div class="text-danger small mt-1">{{ form.min_purchase_amount.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Max Discount Amount -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">সর্বোচ্চ ছাড়ের সীমা (৳)</label>
+                {{ form.max_discount_amount }}
+                <small class="text-muted">শতাংশ ছাড়ের ক্ষেত্রে সর্বোচ্চ কত টাকা ছাড় পাবে (খালি রাখলে সীমাহীন)</small>
+                {% if form.max_discount_amount.errors %}<div class="text-danger small mt-1">{{ form.max_discount_amount.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Dates -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">শুরুর তারিখ</label>
+                {{ form.start_date }}
+                {% if form.start_date.errors %}<div class="text-danger small mt-1">{{ form.start_date.errors.0 }}</div>{% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">মেয়াদ শেষের তারিখ</label>
+                {{ form.end_date }}
+                <small class="text-muted">খালি রাখলে আজীবন কার্যকর থাকবে</small>
+                {% if form.end_date.errors %}<div class="text-danger small mt-1">{{ form.end_date.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Usage Limit -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">সর্বমোট ব্যবহারের সীমা</label>
+                {{ form.usage_limit }}
+                <small class="text-muted">কতজন গ্রাহক ব্যবহার করতে পারবে (খালি রাখলে আনলিমিটেড)</small>
+                {% if form.usage_limit.errors %}<div class="text-danger small mt-1">{{ form.usage_limit.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Active Status -->
+              <div class="col-md-6 d-flex align-items-center">
+                <div class="form-check form-switch mt-3">
+                  {{ form.is_active }}
+                  <label class="form-check-label fw-semibold ms-2" for="{{ form.is_active.id_for_label }}">
+                    কুপন সক্রিয় রাখুন (Active)
+                  </label>
+                </div>
+                {% if form.is_active.errors %}<div class="text-danger small mt-1">{{ form.is_active.errors.0 }}</div>{% endif %}
+              </div>
+
+              <div class="col-12 mt-4 pt-2 border-top d-flex gap-2">
+                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                  <i class="ti ti-check me-1"></i> কুপন সংরক্ষণ করুন
+                </button>
+                <a href="{% url 'coupon_list' %}" class="btn btn-outline-secondary rounded-pill px-4">
+                  বাতিল
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Helpful Tips Sidebar -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 mb-4 bg-label-primary">
+        <div class="card-body">
+          <h5 class="fw-bold mb-3 text-primary">
+            <i class="ti ti-bulb me-2"></i>কুপন ব্যবহারের নিয়মাবলী
+          </h5>
+          <ul class="list-unstyled mb-0 small text-dark space-y-2">
+            <li class="mb-2">
+              <i class="ti ti-check text-success me-1"></i> <strong>সেলার-লেভেল কুপন:</strong> সেলার তার নিজস্ব পণ্যের বিক্রয় বাড়াতে কুপন দিতে পারেন। এটি কেবল সেই সেলারের পণ্যের মোট মূল্যের উপর কার্যকর হবে।
+            </li>
+            <li class="mb-2">
+              <i class="ti ti-check text-success me-1"></i> <strong>গ্লোবাল কুপন:</strong> অ্যাডমিন যেকোনো সময় পুরো ওয়েবসাইটের সব অর্ডারের উপর গ্লোবাল কুপন তৈরি করতে পারেন।
+            </li>
+            <li class="mb-2">
+              <i class="ti ti-check text-success me-1"></i> <strong>ন্যূনতম ক্রয়:</strong> কাস্টমারের কার্টে ন্যূনতম শর্ত অনুযায়ী পণ্য থাকলে তবেই কুপন কোড প্রয়োগ হবে।
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

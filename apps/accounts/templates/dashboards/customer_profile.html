@@ -1,0 +1,218 @@
+{% extends layout_path %}
+{% load i18n static %}
+
+{% block title %}{% trans "My Profile & Security" %}{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible shadow-sm rounded-3 fade show mb-4" role="alert">
+        <div class="d-flex align-items-center">
+          <i class="ti ti-info-circle me-2 fs-5"></i>
+          <div>{{ message }}</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="ti ti-user-circle me-2 text-primary"></i>My Profile & Security</h4>
+      <p class="text-muted mb-0">Manage your personal information, profile photo, and password security</p>
+    </div>
+    <a href="{% url 'customer_dashboard' %}" class="btn btn-outline-secondary rounded-pill">
+      <i class="ti ti-arrow-left me-1"></i>Back to Dashboard
+    </a>
+  </div>
+
+  <div class="row">
+    <!-- Left User Summary Card -->
+    <div class="col-xl-4 col-lg-5 col-md-5 mb-4">
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body text-center p-4">
+          <div class="position-relative d-inline-block mb-3">
+            {% if user.avatar %}
+              <img id="avatar-preview" src="{{ user.avatar.url }}" alt="{{ user.get_full_name|default:user.username }}" class="rounded-circle border border-3 border-primary shadow-sm" style="width: 120px; height: 120px; object-fit: cover;">
+            {% else %}
+              <div id="avatar-preview-fallback" class="rounded-circle border border-3 border-primary shadow-sm bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-1 mx-auto" style="width: 120px; height: 120px;">
+                {{ user.username|make_list|first|upper }}
+              </div>
+            {% endif %}
+          </div>
+
+          <h5 class="fw-bold text-dark mb-1">{{ user.get_full_name|default:user.username }}</h5>
+          <span class="badge bg-primary-subtle text-primary mb-3"><i class="ti ti-user me-1"></i>Customer Account</span>
+
+          <div class="border-top pt-3 text-start">
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted small"><i class="ti ti-user me-1"></i>Username:</span>
+              <span class="fw-semibold text-dark small">{{ user.username }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted small"><i class="ti ti-phone me-1"></i>Phone:</span>
+              <span class="fw-semibold text-dark small">{{ user.phone_number|default:"Not provided" }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted small"><i class="ti ti-mail me-1"></i>Email:</span>
+              <span class="fw-semibold text-dark small text-truncate" style="max-width: 160px;" title="{{ user.email }}">{{ user.email|default:"Not provided" }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted small"><i class="ti ti-gender-bigender me-1"></i>Gender:</span>
+              <span class="fw-semibold text-dark small">{{ user.get_gender_display|default:"Not specified" }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2">
+              <span class="text-muted small"><i class="ti ti-calendar me-1"></i>Joined:</span>
+              <span class="fw-semibold text-dark small">{{ user.date_joined|date:"d M, Y" }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Profile Update Tabs -->
+    <div class="col-xl-8 col-lg-7 col-md-7">
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white border-bottom p-0">
+          <ul class="nav nav-tabs card-header-tabs m-0 px-3" role="tablist">
+            <li class="nav-item">
+              <button class="nav-link {% if active_tab == 'profile' %}active{% endif %} py-3 fw-semibold text-primary" data-bs-toggle="tab" data-bs-target="#tab-profile" type="button" role="tab">
+                <i class="ti ti-user-edit me-2"></i>Profile Information
+              </button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link {% if active_tab == 'password' %}active{% endif %} py-3 fw-semibold text-danger" data-bs-toggle="tab" data-bs-target="#tab-password" type="button" role="tab">
+                <i class="ti ti-key me-2"></i>Change Password
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-body p-4">
+          <div class="tab-content p-0">
+            <!-- Tab 1: Profile Information -->
+            <div class="tab-pane fade {% if active_tab == 'profile' %}show active{% endif %}" id="tab-profile" role="tabpanel">
+              <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_profile">
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">First Name</label>
+                    <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}" placeholder="First Name">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Last Name</label>
+                    <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}" placeholder="Last Name">
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Phone Number</label>
+                    <input type="text" name="phone_number" class="form-control" value="{{ user.phone_number|default:'' }}" placeholder="01XXXXXXXXX">
+                    <div class="form-text">Used for order tracking and SMS notifications.</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Email Address</label>
+                    <input type="email" name="email" class="form-control" value="{{ user.email|default:'' }}" placeholder="example@gmail.com">
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Gender</label>
+                    <select name="gender" class="form-select">
+                      <option value="">Select Gender...</option>
+                      <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Male</option>
+                      <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Female</option>
+                      <option value="other" {% if user.gender == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Date of Birth</label>
+                    <input type="date" name="date_of_birth" class="form-control" value="{{ user.date_of_birth|date:'Y-m-d' }}">
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Upload Profile Photo (Avatar)</label>
+                    <input type="file" name="avatar" class="form-control" id="avatar-input" accept="image/*">
+                    <div class="form-text">Supported formats: JPG, PNG, WEBP (Max 2MB).</div>
+                  </div>
+
+                  <div class="col-12 mt-4 pt-2 border-top">
+                    <button type="submit" class="btn btn-primary px-4 rounded-pill">
+                      <i class="ti ti-device-floppy me-1"></i>Save Profile Changes
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tab 2: Change Password -->
+            <div class="tab-pane fade {% if active_tab == 'password' %}show active{% endif %}" id="tab-password" role="tabpanel">
+              <div class="alert alert-info-subtle border-0 rounded-3 mb-4 p-3 text-info d-flex align-items-center">
+                <i class="ti ti-shield-lock me-2 fs-4"></i>
+                <small>To protect your account, make sure your password is at least 6 characters and do not share it with anyone.</small>
+              </div>
+
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="change_password">
+
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">Current Password</label>
+                  <input type="password" name="old_password" class="form-control" placeholder="Enter current password" required>
+                </div>
+
+                <div class="row g-3 mb-3">
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">New Password</label>
+                    <input type="password" name="new_password" class="form-control" placeholder="Minimum 6 characters" minlength="6" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-semibold">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control" placeholder="Re-enter new password" minlength="6" required>
+                  </div>
+                </div>
+
+                <div class="mt-4 pt-2 border-top">
+                  <button type="submit" class="btn btn-danger px-4 rounded-pill">
+                    <i class="ti ti-lock-check me-1"></i>Update Password
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const avatarInput = document.getElementById('avatar-input');
+  const avatarPreview = document.getElementById('avatar-preview');
+
+  if (avatarInput) {
+    avatarInput.addEventListener('change', function(e) {
+      if (e.target.files && e.target.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          if (avatarPreview) {
+            avatarPreview.src = event.target.result;
+          } else {
+            const fallback = document.getElementById('avatar-preview-fallback');
+            if (fallback) {
+              fallback.outerHTML = `<img id="avatar-preview" src="${event.target.result}" class="rounded-circle border border-3 border-primary shadow-sm" style="width: 120px; height: 120px; object-fit: cover;">`;
+            }
+          }
+        }
+        reader.readAsDataURL(e.target.files[0]);
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

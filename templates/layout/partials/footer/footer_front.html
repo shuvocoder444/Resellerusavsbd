@@ -1,0 +1,266 @@
+<style>
+footer {
+  background-color: #ffffff !important;
+  color: #222222 !important;
+  padding-top: 40px;
+  font-family: 'Public Sans', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  width: 100%;
+  box-sizing: border-box;
+  border-top: 1px solid #eaeaea;
+  padding-bottom: 10px;
+}
+
+.footer-flex-container {
+  max-width: 1368px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 30px;
+}
+
+.footer-column {
+  flex: 1;
+  min-width: 180px;
+}
+
+.footer-column h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111111;
+  margin-bottom: 16px;
+}
+
+.footer-column ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.footer-column ul li {
+  margin-bottom: 10px;
+}
+
+.footer-column ul li a {
+  color: #555555;
+  text-decoration: none;
+  font-size: 13px;
+  transition: color 0.2s ease;
+}
+
+.footer-column ul li a:hover {
+  color: #f85606;
+}
+
+/* Pay with & App Images specific styling */
+.pay-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+.pay-badge-item {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+}
+
+.app-images-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.social-icons-row {
+  display: flex;
+  gap: 12px;
+}
+
+.social-icons-row a {
+  color: #222222;
+  font-size: 18px;
+  transition: color 0.2s ease;
+  text-decoration: none;
+}
+
+.social-icons-row a:hover {
+  color: #f85606;
+}
+
+/* Footer Bottom Copyright row */
+.footer-bottom-row {
+  max-width: 1368px;
+  margin: 30px auto 0 auto;
+  padding: 20px 20px 14px 20px;
+  text-align: center;
+  font-size: 12px;
+  color: #777777;
+  border-top: 1px solid #f2f2f2;
+}
+</style>
+
+<footer>
+  <div class="footer-flex-container">
+
+    <!-- Section 1: About us (Footer 1) -->
+    <div class="footer-column">
+      <h4>About us</h4>
+      <ul class="mb-3">
+        {# 1. Pages #}
+        {% for page in footer_1_pages %}
+          <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
+        {% endfor %}
+
+        {# 2. Categories #}
+        {% for cat in footer_1_categories %}
+          <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+        {% endfor %}
+
+        {# 3. Fallback (বক্স পুরোপুরি খালি থাকলে এটি দেখাবে) #}
+        {% if not footer_1_pages and not footer_1_categories %}
+          <li><a href="/about-us/">About DeshiDoor</a></li>
+          <li><a href="#">Contact Us</a></li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Section 2: Customer service (Footer 2) -->
+    <div class="footer-column">
+      <h4>Customer service</h4>
+      <ul class="mb-3">
+        {# Pages #}
+        {% for page in footer_2_pages %}
+          <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
+        {% endfor %}
+
+        {# Categories #}
+        {% for cat in footer_2_categories %}
+          <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+        {% endfor %}
+
+        {# Fallback #}
+        {% if not footer_2_pages and not footer_2_categories %}
+          <li><a href="#">Help & Support</a></li>
+          <li><a href="#">Delivery options</a></li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Section 3: Guidelines (Footer 3) -->
+    <div class="footer-column">
+      <h4>Guidelines</h4>
+      <ul class="mb-3">
+        {# Pages #}
+        {% for page in footer_3_pages %}
+          <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
+        {% endfor %}
+
+        {# Categories #}
+        {% for cat in footer_3_categories %}
+          <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+        {% endfor %}
+
+        {# Fallback #}
+        {% if not footer_3_pages and not footer_3_categories %}
+          <li><a href="#">Terms & Conditions</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Section 4: More Info (Footer 4) & Pay with -->
+    <div class="footer-column">
+      <div>
+        <h4>More Info</h4>
+        <ul class="mb-3">
+          {# Pages #}
+          {% for page in footer_4_pages %}
+            <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
+          {% endfor %}
+
+          {# Categories #}
+          {% for cat in footer_4_categories %}
+            <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Pay with -->
+      {% if show_pay_with_menu|default:True %}
+      <div class="mt-3">
+        <h4>Pay with</h4>
+        <div class="pay-badges">
+          {% if global_settings.payment_image %}
+            <img src="{{ global_settings.payment_image.url }}" alt="Payment Methods" style="max-height: 22px;">
+          {% else %}
+            <span class="pay-badge-item"><i class="fa-brands fa-cc-visa" style="color: #1434cb; font-size: 18px;"></i></span>
+            <span class="pay-badge-item"><i class="fa-brands fa-cc-mastercard" style="color: #eb001b; font-size: 18px;"></i></span>
+            <span class="pay-badge-item"><i class="fa-solid fa-credit-card" style="color: #0079c1; font-size: 15px;"></i></span>
+            <span class="pay-badge-item"><i class="fa-brands fa-cc-amex" style="color: #016fd0; font-size: 15px;"></i></span>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Section 5: Stay connected & App Download -->
+    <div class="footer-column">
+      <h4>Stay connected</h4>
+      <div class="social-icons-row mb-4">
+        {% if global_settings.facebook_url %}
+          <a href="{{ global_settings.facebook_url }}" target="_blank"><i class="fab fa-facebook-f"></i></a>
+        {% else %}
+          <a href="#" target="_blank"><i class="fab fa-facebook-f"></i></a>
+        {% endif %}
+
+        {% if global_settings.twitter_url %}
+          <a href="{{ global_settings.twitter_url }}" target="_blank"><i class="fab fa-twitter"></i></a>
+        {% else %}
+          <a href="#" target="_blank"><i class="fab fa-twitter"></i></a>
+        {% endif %}
+
+        {% if global_settings.instagram_url %}
+          <a href="{{ global_settings.instagram_url }}" target="_blank"><i class="fab fa-instagram"></i></a>
+        {% else %}
+          <a href="#" target="_blank"><i class="fab fa-instagram"></i></a>
+        {% endif %}
+
+        {% if global_settings.youtube_url %}
+          <a href="{{ global_settings.youtube_url }}" target="_blank"><i class="fab fa-youtube"></i></a>
+        {% else %}
+          <a href="#" target="_blank"><i class="fab fa-whatsapp"></i></a>
+        {% endif %}
+      </div>
+
+      <!-- App Download -->
+      {% if global_settings.android_app_image or global_settings.apple_app_image %}
+      <h4>App Download</h4>
+      <div class="app-images-container">
+        {% if global_settings.android_app_image %}
+          <img src="{{ global_settings.android_app_image.url }}" alt="Android App" style="max-height: 35px; width: auto;">
+        {% endif %}
+        {% if global_settings.apple_app_image %}
+          <img src="{{ global_settings.apple_app_image.url }}" alt="Apple App" style="max-height: 35px; width: auto;">
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Copyright Bottom Line -->
+  <div class="footer-bottom-row">
+    {% if global_settings.copyright_text %}
+      {{ global_settings.copyright_text }}
+    {% else %}
+      © 2026 DeshiDoor. All rights reserved.
+    {% endif %}
+  </div>
+</footer>

@@ -1,0 +1,229 @@
+{% extends layout_path %}
+{% load i18n %}
+
+{% block title %}{{ title|default:"Seller Orders" }}{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="ti ti-shopping-cart me-2 text-primary"></i>Seller Orders & Fulfillment</h4>
+      <p class="text-muted mb-0">Manage and fulfill orders containing your store's products.</p>
+    </div>
+    <div>
+      <a href="{% url 'vendor_orders' %}" class="btn btn-outline-secondary">
+        <i class="ti ti-refresh me-1"></i> Refresh
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Tabs & Search -->
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-header bg-white border-bottom p-0">
+      <div class="d-flex flex-wrap align-items-center justify-content-between p-3 gap-3">
+        <!-- Status Tabs -->
+        <ul class="nav nav-pills card-header-pills flex-grow-1" style="gap: 6px;">
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'all' or not current_status %}active{% endif %}" href="?status=all{% if search_query %}&q={{ search_query }}{% endif %}">
+              All <span class="badge bg-secondary ms-1">{{ count_all }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'confirmed' %}active bg-primary{% endif %}" href="?status=confirmed{% if search_query %}&q={{ search_query }}{% endif %}">
+              Admin Confirmed <span class="badge bg-white bg-opacity-25 ms-1">{{ count_confirmed }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'processing' %}active bg-info text-white{% endif %}" href="?status=processing{% if search_query %}&q={{ search_query }}{% endif %}">
+              Processing <span class="badge bg-white bg-opacity-25 ms-1">{{ count_processing }}</span>
+            </a>
+          </li>
+          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'packaging' %}active bg-info text-white{% endif %}" href="?status=packaging{% if search_query %}&q={{ search_query }}{% endif %}">Packaging <span class="badge bg-white bg-opacity-25 ms-1">{{ count_packaging }}</span></a></li>
+          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'ready_for_admin' %}active bg-warning text-dark{% endif %}" href="?status=ready_for_admin{% if search_query %}&q={{ search_query }}{% endif %}">Sent to Admin <span class="badge bg-white bg-opacity-25 ms-1">{{ count_ready_for_admin }}</span></a></li>
+          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'pickup' %}active bg-primary{% endif %}" href="?status=pickup{% if search_query %}&q={{ search_query }}{% endif %}">Pickup <span class="badge bg-white bg-opacity-25 ms-1">{{ count_pickup }}</span></a></li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'shipped' %}active bg-info text-white{% endif %}" href="?status=shipped{% if search_query %}&q={{ search_query }}{% endif %}">
+              Delivery <span class="badge bg-white bg-opacity-25 ms-1">{{ count_shipped }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'delivered' %}active bg-success{% endif %}" href="?status=delivered{% if search_query %}&q={{ search_query }}{% endif %}">
+              Delivered <span class="badge bg-white bg-opacity-25 ms-1">{{ count_delivered }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'cancelled' %}active bg-danger{% endif %}" href="?status=cancelled{% if search_query %}&q={{ search_query }}{% endif %}">
+              Cancelled <span class="badge bg-white bg-opacity-25 ms-1">{{ count_cancelled }}</span>
+            </a>
+          </li>
+        </ul>
+
+        <!-- Search Bar -->
+        <form method="get" class="d-flex align-items-center gap-2" style="min-width: 260px;">
+          {% if current_status %}
+            <input type="hidden" name="status" value="{{ current_status }}">
+          {% endif %}
+          <div class="input-group">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search order ID or product...">
+            <button type="submit" class="btn btn-primary"><i class="ti ti-search"></i></button>
+          </div>
+          {% if search_query %}
+            <a href="?status={{ current_status|default:'all' }}" class="btn btn-outline-secondary"><i class="ti ti-x"></i></a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="card-body p-0">
+      {% if orders %}
+        <div class="table-responsive text-nowrap">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Order ID & Date</th>
+                <th>My Items in Order</th>
+                <th>Tracking Status</th>
+                <th>Courier & Tracking</th>
+                <th class="text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in orders %}
+                <tr>
+                  <!-- Order ID -->
+                  <td class="ps-4">
+                    <a href="{% url 'vendor_order_detail' order.pk %}" class="fw-bold text-primary text-decoration-none d-block">
+                      #{{ order.order_id }}
+                    </a>
+                    <span class="text-muted small"><i class="ti ti-calendar me-1"></i>{{ order.created_at|date:"d M, Y h:i A" }}</span>
+                  </td>
+
+                  <!-- Vendor Items -->
+                  <td>
+                    <div class="d-flex flex-column gap-1">
+                      {% for item in order.items.all %}
+                        {% if item.product.vendor_id == request.user.id %}
+                          <div class="small d-flex align-items-center gap-2">
+                            {% if item.product.image %}
+                              <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}" class="rounded border flex-shrink-0" style="width: 42px; height: 42px; object-fit: cover;">
+                            {% else %}
+                              <span class="rounded border bg-light text-muted d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;"><i class="ti ti-photo"></i></span>
+                            {% endif %}
+                            <div>
+                            <span class="badge bg-light text-dark fw-bold">{{ item.quantity }}x</span>
+                            <span class="text-dark">{{ item.product.title }}</span>
+                            <span class="text-muted">(৳{{ item.total_price|floatformat:0 }})</span>
+                            {% if item.product.is_in_stock %}<span class="badge bg-success">{% if item.product.has_unlimited_stock %}Unlimited{% else %}In stock: {{ item.product.stock_qty }}{% endif %}</span>{% else %}<span class="badge bg-danger">Out of stock</span>{% endif %}
+                            </div>
+                          </div>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  </td>
+
+                  <!-- Status Badge -->
+                  <td>
+                    {% if order.status == 'pending' %}
+                      <span class="badge bg-warning text-dark px-2 py-1"><i class="ti ti-receipt me-1"></i>Order Placed</span>
+                    {% elif order.status == 'confirmed' %}
+                      <span class="badge bg-primary px-2 py-1"><i class="ti ti-check me-1"></i>Admin Confirmed</span>
+                    {% elif order.status == 'processing' %}
+                      <span class="badge bg-info text-white px-2 py-1">Processing</span>
+                    {% elif order.status == 'packaging' %}
+                      <span class="badge bg-info text-white px-2 py-1">Seller Packaging</span>
+                    {% elif order.status == 'ready_for_admin' %}
+                      <span class="badge bg-warning text-dark px-2 py-1">Sent to Admin</span>
+                    {% elif order.status == 'pickup' %}
+                      <span class="badge bg-primary px-2 py-1">Pickup</span>
+                    {% elif order.status == 'shipped' %}
+                      <span class="badge bg-info text-white px-2 py-1"><i class="ti ti-truck me-1"></i>In Transit</span>
+                    {% elif order.status == 'delivered' %}
+                      <span class="badge bg-success px-2 py-1"><i class="ti ti-home-check me-1"></i>Delivered</span>
+                    {% elif order.status == 'cancelled' %}
+                      <span class="badge bg-danger px-2 py-1"><i class="ti ti-x me-1"></i>Cancelled</span>
+                    {% elif order.status == 'returned' %}
+                      <span class="badge bg-secondary px-2 py-1"><i class="ti ti-refresh me-1"></i>Returned</span>
+                    {% endif %}
+                  </td>
+
+                  <!-- Courier -->
+                  <td>
+                    {% if order.courier_name or order.tracking_number %}
+                      <div class="fw-semibold text-dark small">{{ order.courier_name|default:"Courier" }}</div>
+                      {% if order.tracking_number %}
+                        <div class="text-primary font-monospace small"><i class="ti ti-barcode me-1"></i>{{ order.tracking_number }}</div>
+                      {% endif %}
+                    {% else %}
+                      <span class="text-muted small">— Not Assigned —</span>
+                    {% endif %}
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="text-end pe-4">
+                    <div class="btn-group">
+                      <a href="{% url 'vendor_order_detail' order.pk %}" class="btn btn-sm btn-outline-primary">
+                        <i class="ti ti-eye me-1"></i> Manage
+                      </a>
+                      <button type="button" class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="visually-hidden">Toggle Dropdown</span>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                        <li>
+                          <a class="dropdown-item" href="{% url 'vendor_order_detail' order.pk %}">
+                            <i class="ti ti-edit me-2 text-primary"></i> Manage & Update Tracking
+                          </a>
+                        </li>
+                      </ul>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+          <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ paginator.count }} orders</span>
+            <ul class="pagination pagination-sm mb-0">
+              {% if page_obj.has_previous %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">&laquo;</a>
+                </li>
+              {% endif %}
+              {% for num in paginator.page_range %}
+                {% if page_obj.number == num %}
+                  <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">{{ num }}</a>
+                  </li>
+                {% endif %}
+              {% endfor %}
+              {% if page_obj.has_next %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">&raquo;</a>
+                </li>
+              {% endif %}
+            </ul>
+          </div>
+        {% endif %}
+
+      {% else %}
+        <div class="text-center py-5 px-3">
+          <div class="avatar avatar-xl bg-light text-muted rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+            <i class="ti ti-receipt-off fs-1"></i>
+          </div>
+          <h5 class="fw-bold text-dark">No orders found</h5>
+          <p class="text-muted mb-0">You don't have any customer orders matching this status.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

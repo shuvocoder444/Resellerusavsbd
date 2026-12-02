@@ -1,0 +1,95 @@
+{% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} | Control Center{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="ti ti-user-check me-2"></i>{{ title }}
+      </h4>
+      <p class="text-muted mb-0">{% trans "সেলারকে নির্দিষ্ট প্যাকেজে আপগ্রেড করুন বা মেয়াদ বাড়ান" %}</p>
+    </div>
+    <a href="{% url 'admin_seller_subscriptions' %}" class="btn btn-outline-secondary rounded-pill">
+      <i class="ti ti-arrow-left me-1"></i> {% trans "তালিকায় ফিরে যান" %}
+    </a>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-8 mx-auto">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-transparent border-bottom py-3">
+          <h5 class="card-title mb-0 fw-bold">
+            <i class="ti ti-crown me-2 text-primary"></i>সাবস্ক্রিপশন অ্যাসাইনমেন্ট ফর্ম
+          </h5>
+        </div>
+        <div class="card-body p-4">
+          <form method="POST">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label class="form-label fw-bold">সেলার নির্বাচন করুন <span class="text-danger">*</span></label>
+                {{ form.seller }}
+                {% if form.seller.errors %}<div class="text-danger small mt-1">{{ form.seller.errors }}</div>{% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">সাবস্ক্রিপশন প্ল্যান <span class="text-danger">*</span></label>
+                {{ form.plan }}
+                <div class="form-text">প্যাকেজ নির্বাচন করলে তার নির্দিষ্ট লিমিট কার্যকর হবে</div>
+                {% if form.plan.errors %}<div class="text-danger small mt-1">{{ form.plan.errors }}</div>{% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">স্ট্যাটাস <span class="text-danger">*</span></label>
+                {{ form.status }}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">শুরুর তারিখ</label>
+                {{ form.start_date }}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">মেয়াদ শেষের তারিখ</label>
+                {{ form.end_date }}
+                <div class="form-text">খালি রাখলে প্ল্যানের ডিফল্ট দিনের ভিত্তিতে হিসাব হবে</div>
+              </div>
+
+              <div class="col-md-12">
+                <label class="form-label fw-bold">কাস্টম প্রোডাক্ট আপলোড লিমিট (ঐচ্ছিক)</label>
+                {{ form.custom_product_limit }}
+                <div class="form-text">আপনি চাইলে নির্দিষ্ট সেলারকে প্ল্যানের বাইরেও বাড়তি লিমিট দিতে পারেন (০ দিলে আনলিমিটেড)</div>
+              </div>
+
+              <div class="col-md-12">
+                <label class="form-label fw-bold">অ্যাডমিন নোট / রিমার্কস</label>
+                {{ form.admin_notes }}
+                <div class="form-text">যেমন: পেমেন্ট মেথড বা বিশেষ ছাড় সংক্রান্ত তথ্য</div>
+              </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{% url 'admin_seller_subscriptions' %}" class="btn btn-outline-secondary rounded-pill px-4">বাতিল</a>
+              <button type="submit" class="btn btn-primary rounded-pill px-5">
+                <i class="ti ti-device-floppy me-1"></i> সাবস্ক্রিপশন সেভ করুন
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

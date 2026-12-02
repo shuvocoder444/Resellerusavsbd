@@ -1,0 +1,414 @@
+{% extends layout_path %}
+{% load i18n static %}
+
+{% block title %}{% trans "My Address Book" %}{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible shadow-sm rounded-3 fade show mb-4" role="alert">
+        <div class="d-flex align-items-center">
+          <i class="ti ti-info-circle me-2 fs-5"></i>
+          <div>{{ message }}</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="ti ti-map-pins me-2 text-primary"></i>My Address Book</h4>
+      <p class="text-muted mb-0">Manage your saved shipping and billing addresses for faster checkout</p>
+    </div>
+    <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+      <i class="ti ti-plus me-1"></i>Add New Address
+    </button>
+  </div>
+
+  <!-- Address Cards Grid -->
+  <div class="row g-4">
+    {% for addr in addresses %}
+      <div class="col-lg-6 col-12">
+        <div class="card border-0 shadow-sm rounded-3 h-100 position-relative {% if addr.is_default_shipping %}border-primary border-2{% endif %}">
+          <div class="card-body p-4">
+            <!-- Header Badges -->
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge {% if addr.address_type == 'HOME' %}bg-primary-subtle text-primary{% elif addr.address_type == 'OFFICE' %}bg-warning-subtle text-warning{% else %}bg-secondary-subtle text-secondary{% endif %} px-2 py-1">
+                  <i class="ti {% if addr.address_type == 'HOME' %}ti-home{% elif addr.address_type == 'OFFICE' %}ti-building{% else %}ti-map-pin{% endif %} me-1"></i>{{ addr.get_address_type_display }}
+                </span>
+
+                {% if addr.is_default_shipping %}
+                  <span class="badge bg-success-subtle text-success px-2 py-1"><i class="ti ti-check me-1"></i>Default Shipping</span>
+                {% endif %}
+
+                {% if addr.is_default_billing %}
+                  <span class="badge bg-info-subtle text-info px-2 py-1"><i class="ti ti-receipt me-1"></i>Default Billing</span>
+                {% endif %}
+              </div>
+
+              <!-- Action Menu -->
+              <div class="dropdown">
+                <button class="btn btn-sm btn-icon btn-light rounded-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="ti ti-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                  {% if not addr.is_default_shipping %}
+                    <li>
+                      <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="set_default">
+                        <input type="hidden" name="default_type" value="shipping">
+                        <input type="hidden" name="address_id" value="{{ addr.id }}">
+                        <button type="submit" class="dropdown-item"><i class="ti ti-check me-2 text-success"></i>Set as Default Shipping</button>
+                      </form>
+                    </li>
+                  {% endif %}
+                  {% if not addr.is_default_billing %}
+                    <li>
+                      <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="set_default">
+                        <input type="hidden" name="default_type" value="billing">
+                        <input type="hidden" name="address_id" value="{{ addr.id }}">
+                        <button type="submit" class="dropdown-item"><i class="ti ti-receipt me-2 text-info"></i>Set as Default Billing</button>
+                      </form>
+                    </li>
+                  {% endif %}
+                  <li><hr class="dropdown-divider"></li>
+                  <li>
+                    <button type="button" class="dropdown-item edit-address-btn"
+                      data-bs-toggle="modal"
+                      data-bs-target="#editAddressModal"
+                      data-id="{{ addr.id }}"
+                      data-name="{{ addr.full_name }}"
+                      data-phone="{{ addr.phone_number }}"
+                      data-district="{{ addr.district }}"
+                      data-thana="{{ addr.thana }}"
+                      data-address="{{ addr.address }}"
+                      data-landmark="{{ addr.landmark|default:'' }}"
+                      data-type="{{ addr.address_type }}"
+                      data-shipping="{{ addr.is_default_shipping|yesno:'1,0' }}"
+                      data-billing="{{ addr.is_default_billing|yesno:'1,0' }}">
+                      <i class="ti ti-pencil me-2 text-warning"></i>Edit Address
+                    </button>
+                  </li>
+                  <li>
+                    <form method="post" onsubmit="return confirm('Are you sure you want to delete this address?');">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="address_id" value="{{ addr.id }}">
+                      <button type="submit" class="dropdown-item text-danger"><i class="ti ti-trash me-2"></i>Delete</button>
+                    </form>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Recipient & Address Details -->
+            <h5 class="fw-bold text-dark mb-1">{{ addr.full_name }}</h5>
+            <div class="text-muted small mb-2"><i class="ti ti-phone me-1"></i>{{ addr.phone_number }}</div>
+
+            <div class="p-3 bg-light rounded-3 mb-3">
+              <div class="text-dark fw-semibold mb-1">
+                <i class="ti ti-map-pin me-1 text-primary"></i>{{ addr.district }} &raquo; {{ addr.thana }}
+              </div>
+              <div class="text-secondary small">
+                {{ addr.address }}
+              </div>
+              {% if addr.landmark %}
+                <div class="text-muted small mt-2 pt-2 border-top">
+                  <i class="ti ti-flag me-1"></i>Landmark: {{ addr.landmark }}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill edit-address-btn"
+                data-bs-toggle="modal"
+                data-bs-target="#editAddressModal"
+                data-id="{{ addr.id }}"
+                data-name="{{ addr.full_name }}"
+                data-phone="{{ addr.phone_number }}"
+                data-district="{{ addr.district }}"
+                data-thana="{{ addr.thana }}"
+                data-address="{{ addr.address }}"
+                data-landmark="{{ addr.landmark|default:'' }}"
+                data-type="{{ addr.address_type }}"
+                data-shipping="{{ addr.is_default_shipping|yesno:'1,0' }}"
+                data-billing="{{ addr.is_default_billing|yesno:'1,0' }}">
+                <i class="ti ti-pencil me-1"></i>Edit
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4 text-center py-5">
+          <div class="card-body">
+            <div class="avatar-sq bg-light text-muted mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle" style="width: 70px; height: 70px;">
+              <i class="ti ti-map-pin-off fs-1"></i>
+            </div>
+            <h5 class="fw-bold text-dark">No saved addresses found</h5>
+            <p class="text-muted small mb-4">Save your delivery addresses now so you don't have to re-enter them on checkout.</p>
+            <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#addAddressModal">
+              <i class="ti ti-plus me-1"></i>Add Your First Address
+            </button>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Modal 1: Add New Address -->
+<div class="modal fade" id="addAddressModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom py-3">
+        <h5 class="modal-title fw-bold"><i class="ti ti-map-pin me-2 text-primary"></i>Add New Delivery Address</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add">
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Recipient Full Name *</label>
+              <input type="text" name="full_name" class="form-control" value="{{ user.get_full_name|default:user.username }}" placeholder="e.g. John Doe" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Phone Number *</label>
+              <input type="text" name="phone_number" class="form-control" value="{{ user.phone_number|default:'' }}" placeholder="017XXXXXXXX" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">District *</label>
+              <select name="district" id="add-district-select" class="form-select district-dropdown" required>
+                <option value="">Select District...</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Thana / Upazila *</label>
+              <select name="thana" id="add-thana-select" class="form-select thana-dropdown" required disabled>
+                <option value="">Select District First</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Street Address / House / Road Details *</label>
+              <textarea name="address" class="form-control" rows="3" placeholder="House No, Road No, Area, Postal Code..." required></textarea>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Landmark (Optional)</label>
+              <input type="text" name="landmark" class="form-control" placeholder="e.g. Near City Bank / Opposite School">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Address Type</label>
+              <select name="address_type" class="form-select">
+                <option value="HOME">Home</option>
+                <option value="OFFICE">Office</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+
+            <div class="col-12 mt-3 pt-2 border-top">
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" name="is_default_shipping" id="add_default_shipping" value="1" checked>
+                <label class="form-check-label fw-semibold" for="add_default_shipping">Set as Default Shipping Address</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-3">
+          <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary rounded-pill px-4">Save Address</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: Edit Address -->
+<div class="modal fade" id="editAddressModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-bottom py-3">
+        <h5 class="modal-title fw-bold"><i class="ti ti-pencil me-2 text-warning"></i>Edit Address</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="address_id" id="edit-address-id">
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Recipient Full Name *</label>
+              <input type="text" name="full_name" id="edit-full-name" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Phone Number *</label>
+              <input type="text" name="phone_number" id="edit-phone-number" class="form-control" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">District *</label>
+              <select name="district" id="edit-district-select" class="form-select district-dropdown" required>
+                <option value="">Select District...</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Thana / Upazila *</label>
+              <select name="thana" id="edit-thana-select" class="form-select thana-dropdown" required>
+                <option value="">Select Thana</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-semibold">Street Address Details *</label>
+              <textarea name="address" id="edit-address" class="form-control" rows="3" required></textarea>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Landmark (Optional)</label>
+              <input type="text" name="landmark" id="edit-landmark" class="form-control">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Address Type</label>
+              <select name="address_type" id="edit-address-type" class="form-select">
+                <option value="HOME">Home</option>
+                <option value="OFFICE">Office</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+
+            <div class="col-12 mt-3 pt-2 border-top">
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" name="is_default_shipping" id="edit_default_shipping" value="1">
+                <label class="form-check-label fw-semibold" for="edit_default_shipping">Default Shipping Address</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" name="is_default_billing" id="edit_default_billing" value="1">
+                <label class="form-check-label fw-semibold" for="edit_default_billing">Default Billing Address</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-3">
+          <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning rounded-pill px-4">Update Address</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  let locationData = [];
+
+  // Fetch Bangladesh locations data
+  fetch('/api/locations/')
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.locations) {
+        locationData = data.locations;
+        populateDistricts('add-district-select');
+        populateDistricts('edit-district-select');
+      }
+    })
+    .catch(err => console.error('Error fetching locations:', err));
+
+  function populateDistricts(selectId) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+    const currentVal = select.value;
+    select.innerHTML = '<option value="">Select District...</option>';
+    locationData.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.district;
+      opt.textContent = item.district;
+      select.appendChild(opt);
+    });
+    if (currentVal) select.value = currentVal;
+  }
+
+  function handleDistrictChange(districtSelectId, thanaSelectId, selectedThana = '') {
+    const distSelect = document.getElementById(districtSelectId);
+    const thanaSelect = document.getElementById(thanaSelectId);
+    if (!distSelect || !thanaSelect) return;
+
+    const district = distSelect.value;
+    if (!district) {
+      thanaSelect.innerHTML = '<option value="">Select District First</option>';
+      thanaSelect.disabled = true;
+      return;
+    }
+
+    thanaSelect.disabled = true;
+    thanaSelect.innerHTML = '<option value="">Loading thanas...</option>';
+
+    fetch(`/api/thanas/?district=${encodeURIComponent(district)}`)
+      .then(res => res.json())
+      .then(data => {
+        thanaSelect.innerHTML = '<option value="">Select Thana / Upazila...</option>';
+        if (data && data.thanas) {
+          data.thanas.forEach(th => {
+            const opt = document.createElement('option');
+            opt.value = th;
+            opt.textContent = th;
+            if (selectedThana && selectedThana.toLowerCase() === th.toLowerCase()) {
+              opt.selected = true;
+            }
+            thanaSelect.appendChild(opt);
+          });
+        }
+        thanaSelect.disabled = false;
+      })
+      .catch(err => {
+        thanaSelect.innerHTML = '<option value="">Failed to load thanas</option>';
+      });
+  }
+
+  document.getElementById('add-district-select')?.addEventListener('change', function() {
+    handleDistrictChange('add-district-select', 'add-thana-select');
+  });
+
+  document.getElementById('edit-district-select')?.addEventListener('change', function() {
+    handleDistrictChange('edit-district-select', 'edit-thana-select');
+  });
+
+  // Edit Address button handler
+  document.querySelectorAll('.edit-address-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const d = this.dataset;
+      document.getElementById('edit-address-id').value = d.id;
+      document.getElementById('edit-full-name').value = d.name;
+      document.getElementById('edit-phone-number').value = d.phone;
+      document.getElementById('edit-address').value = d.address;
+      document.getElementById('edit-landmark').value = d.landmark;
+      document.getElementById('edit-address-type').value = d.type;
+      document.getElementById('edit_default_shipping').checked = (d.shipping === '1');
+      document.getElementById('edit_default_billing').checked = (d.billing === '1');
+
+      const editDist = document.getElementById('edit-district-select');
+      if (editDist) {
+        editDist.value = d.district;
+        handleDistrictChange('edit-district-select', 'edit-thana-select', d.thana);
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

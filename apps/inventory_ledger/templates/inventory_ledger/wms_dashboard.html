@@ -1,0 +1,36 @@
+{% extends layout_path %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <h4 class="mb-4">Warehouse Management</h4>
+  <div class="row g-3 mb-4">
+    {% for warehouse in warehouses %}
+      <div class="col-md-6"><div class="card"><div class="card-body">
+        <h5>{{ warehouse.get_code_display }}</h5>
+        <div>{{ warehouse.city }} {{ warehouse.country_code }}</div>
+        <div>Currency: {{ warehouse.default_currency.code }}</div>
+      </div></div></div>
+    {% empty %}
+      <div class="col-12"><div class="alert alert-info">No active warehouses are configured yet.</div></div>
+    {% endfor %}
+  </div>
+  <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Current stock</h5></div>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>Warehouse</th><th>Product</th><th>Variant</th><th>On hand</th><th>Reserved</th><th>Available</th></tr></thead>
+      <tbody>{% for stock in stocks %}<tr>
+        <td>{{ stock.warehouse.code }}</td><td>{{ stock.product.title }}</td><td>{{ stock.variant|default:'—' }}</td>
+        <td>{{ stock.quantity_on_hand }}</td><td>{{ stock.quantity_reserved }}</td><td>{{ stock.quantity_available }}</td>
+      </tr>{% empty %}<tr><td colspan="6">No stock records found.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="card"><div class="card-header"><h5 class="mb-0">Warehouse transfers</h5></div>
+    <div class="table-responsive"><table class="table">
+      <thead><tr><th>Reference</th><th>From</th><th>To</th><th>Status</th><th>Created</th></tr></thead>
+      <tbody>{% for transfer in transfers %}<tr>
+        <td>{{ transfer.reference_no }}</td><td>{{ transfer.source_warehouse.code }}</td><td>{{ transfer.destination_warehouse.code }}</td>
+        <td>{{ transfer.get_status_display }}</td><td>{{ transfer.created_at }}</td>
+      </tr>{% empty %}<tr><td colspan="5">No transfers found.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

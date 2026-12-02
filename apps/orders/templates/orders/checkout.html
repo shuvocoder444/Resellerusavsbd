@@ -1,0 +1,921 @@
+{% extends layout_path %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Secure Checkout" %} | DeshiDoor{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  :root {
+    --brand-primary: #14a800;
+    --brand-primary-hover: #118c00;
+    --brand-accent: #f85606;
+    --brand-accent-hover: #e04d05;
+    --brand-soft: #f0fdf4;
+    --dark: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --bg-surface: #ffffff;
+  }
+
+  body { background-color: #f8fafc; }
+  .checkout-shell { padding: 24px 0 80px; }
+
+  .checkout-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .step-node { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .step-node.active { color: var(--brand-primary); }
+  .step-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: var(--dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+  }
+  .step-node.active .step-circle {
+    background: var(--brand-primary);
+    color: #fff;
+  }
+
+  .checkout-card, .summary-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  }
+  .section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .checkout-form .form-control,
+  .checkout-form .form-select,
+  .checkout-form select,
+  .checkout-form textarea {
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    font-size: 0.9rem;
+    background-color: #fff;
+    transition: all 0.2s ease;
+  }
+  .checkout-form .form-control:focus,
+  .checkout-form .form-select:focus,
+  .checkout-form select:focus,
+  .checkout-form textarea:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(20, 168, 0, 0.12);
+  }
+
+  .selection-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .select-option-box {
+    position: relative;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .select-option-box:hover { border-color: #cbd5e1; }
+  .select-option-box.active {
+    border-color: var(--brand-primary);
+    background: var(--brand-soft);
+  }
+  .select-option-box input[type="radio"] {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    accent-color: var(--brand-primary);
+    cursor: pointer;
+  }
+
+  .summary-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .summary-item:last-child { border-bottom: none; }
+  .item-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    background: #f8fafc;
+    flex-shrink: 0;
+  }
+  .item-thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .item-info { flex-grow: 1; min-width: 0; }
+  .item-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-variant { font-size: 0.75rem; color: var(--muted); }
+  .item-price { font-size: 0.88rem; font-weight: 700; color: var(--dark); }
+
+  .btn-place-order {
+    background: var(--brand-accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+  .btn-place-order:hover {
+    background: var(--brand-accent-hover);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(248, 86, 6, 0.35);
+  }
+
+  .trust-strip {
+    display: flex;
+    justify-content: space-around;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* OTP Modal Styles */
+  .custom-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .custom-modal-content {
+    background: #fff;
+    border-radius: 20px;
+    max-width: 440px;
+    width: 100%;
+    padding: 32px 28px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    position: relative;
+    animation: modalIn 0.25s ease-out;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .otp-input-field {
+    letter-spacing: 8px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-align: center;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 10px;
+    width: 100%;
+    margin-bottom: 12px;
+    transition: all 0.2s ease;
+  }
+  .otp-input-field:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 4px rgba(20, 168, 0, 0.15);
+    outline: none;
+  }
+  .btn-verify-submit {
+    background: var(--brand-primary);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-weight: 700;
+    width: 100%;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .btn-verify-submit:hover { background: var(--brand-primary-hover); }
+
+  @media (max-width: 767px) {
+    .selection-grid { grid-template-columns: 1fr; }
+    .summary-card { position: static; margin-top: 20px; }
+  }
+</style>
+
+<div class="container-xxl checkout-shell">
+  <div class="checkout-stepper">
+    <div class="step-node"><span class="step-circle"><i class="fa-solid fa-check"></i></span> Cart</div>
+    <span class="text-muted"><i class="fa-solid fa-chevron-right text-xs"></i></span>
+    <div class="step-node active"><span class="step-circle">2</span> Shipping & Payment</div>
+    <span class="text-muted"><i class="fa-solid fa-chevron-right text-xs"></i></span>
+    <div class="step-node"><span class="step-circle">3</span> Completed</div>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+      {{ message|safe }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="post" id="checkoutOrderForm" class="checkout-form">
+    {% csrf_token %}
+    <input type="hidden" name="verified_otp" id="verified_otp_field">
+    <input type="hidden" name="delivery_zone" id="checkoutDeliveryZone" value="{{ delivery_zone }}">
+
+    <div class="row g-4">
+      <div class="col-lg-7 col-xl-8">
+        <div class="card checkout-card p-4 mb-4">
+          <h5 class="section-title">
+            <i class="fa-solid fa-location-dot text-success"></i> Delivery Address
+          </h5>
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger p-2 small mb-3">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-dark">Full Name <span class="text-danger">*</span></label>
+              {% if form.full_name %}
+                {{ form.full_name }}
+              {% else %}
+                <input type="text" name="full_name" class="form-control" placeholder="e.g. Asif Mahmud" required value="{{ request.user.get_full_name }}">
+              {% endif %}
+              {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-dark">Phone Number <span class="text-danger">*</span></label>
+              {% if form.phone_number %}
+                {{ form.phone_number }}
+              {% else %}
+                <input type="tel" name="phone_number" class="form-control" placeholder="01XXXXXXXXX" required value="{{ request.user.phone|default:'' }}">
+              {% endif %}
+              {% if form.phone_number.errors %}<div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-dark">Email Address <span class="text-muted small">(Optional)</span></label>
+              {% if form.email %}
+                {{ form.email }}
+              {% else %}
+                <input type="email" name="email" class="form-control" placeholder="yourname@gmail.com" value="{{ request.user.email }}">
+              {% endif %}
+            </div>
+
+            <!-- District & Thana Fields -->
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-dark">District (জেলা) <span class="text-danger">*</span></label>
+              {% if form.district %}
+                {{ form.district }}
+              {% else %}
+                <select name="district" id="id_district" class="form-select" required>
+                  <option value="">জেলা নির্বাচন করুন</option>
+                </select>
+              {% endif %}
+              {% if form.district.errors %}<div class="text-danger small mt-1">{{ form.district.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-dark">Thana (থানা) <span class="text-danger">*</span></label>
+              {% if form.thana %}
+                {{ form.thana }}
+              {% else %}
+                <select name="thana" id="id_thana" class="form-select" required>
+                  <option value="">প্রথমে জেলা নির্বাচন করুন</option>
+                </select>
+              {% endif %}
+              {% if form.thana.errors %}<div class="text-danger small mt-1">{{ form.thana.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-dark">Street / Full Delivery Address <span class="text-danger">*</span></label>
+              {% if form.shipping_address %}
+                {{ form.shipping_address }}
+              {% else %}
+                <textarea name="shipping_address" rows="2" class="form-control" placeholder="House no, Road no, Area, Village..." required></textarea>
+              {% endif %}
+              {% if form.shipping_address.errors %}<div class="text-danger small mt-1">{{ form.shipping_address.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold text-dark">Order Notes <span class="text-muted small">(Optional)</span></label>
+              <textarea name="order_notes" rows="2" class="form-control" placeholder="Special notes for delivery courier (e.g. Deliver after 5 PM)"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="card checkout-card p-4 mb-4">
+          <h5 class="section-title">
+            <i class="fa-solid fa-truck-fast text-success"></i> Delivery Option & Charge
+          </h5>
+          <div class="border rounded-3 p-3 bg-light">
+            <div class="small text-muted">Delivery location</div>
+            <div class="fw-semibold text-dark" id="checkoutDeliveryLocation">
+              {{ delivery_location.division }}, {{ delivery_location.district }}, {{ delivery_location.thana }}
+            </div>
+            <div class="small text-muted mt-1">
+              <span id="checkoutDeliveryZoneLabel">{% if delivery_zone == 'inside' %}Inside Dhaka{% else %}Outside Dhaka{% endif %}</span>
+              — delivery charge is calculated for this destination.
+            </div>
+          </div>
+        </div>
+
+        <div class="card checkout-card p-4 mb-4">
+          <h5 class="section-title">
+            <i class="fa-solid fa-wallet text-success"></i> Payment Method
+          </h5>
+          <div class="selection-grid">
+            <label class="select-option-box active">
+              <input type="radio" name="payment_method" value="cod" checked>
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <i class="fa-solid fa-hand-holding-dollar text-success fs-5"></i>
+                  <strong class="text-dark">Cash on Delivery</strong>
+                </div>
+                <span class="text-muted small">Pay with cash upon delivery</span>
+              </div>
+            </label>
+
+            <label class="select-option-box">
+              <input type="radio" name="payment_method" value="online">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <i class="fa-solid fa-credit-card text-primary fs-5"></i>
+                  <strong class="text-dark">Online Payment</strong>
+                </div>
+                <span class="text-muted small">bKash, Nagad, Rocket, Cards</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5 col-xl-4">
+        <div class="card summary-card p-4 position-sticky" style="top: 90px;">
+          <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <h5 class="fw-bold mb-0 text-dark">Order Summary</h5>
+            <a href="{% url 'cart' %}" class="small text-decoration-none text-muted">
+              <i class="fa-solid fa-pen-to-square me-1"></i>Edit Cart
+            </a>
+          </div>
+
+          <div class="cart-items-scroll mb-3" style="max-height: 280px; overflow-y: auto;">
+            <div id="checkoutCartUpdateError" class="alert alert-danger py-2 small" style="display:none;"></div>
+            {% for item in cart.items.all %}
+            <div class="summary-item">
+              <div class="item-thumb">
+                {% if item.variant and item.variant.variant_image %}
+                  <img src="{{ item.variant.variant_image.url }}" alt="{{ item.product.title }}">
+                {% elif item.product.image %}
+                  <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}">
+                {% else %}
+                  <img src="https://placehold.co/100x100?text=Item" alt="Item">
+                {% endif %}
+              </div>
+              <div class="item-info">
+                <div class="item-title" title="{{ item.product.title }}">{{ item.product.title }}</div>
+                <div class="item-variant">
+                  <span class="text-muted"><i class="fa-solid fa-store me-1"></i>{{ item.product.vendor.store.name|default:item.product.vendor.username|default:"Seller" }}</span>
+                  {% if item.product.is_free_delivery %}
+                    <span class="badge bg-success-subtle text-success py-0 px-1 ms-1">ফ্রি ডেলিভারি</span>
+                  {% endif %}
+                  {% if item.offer_badge_text %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-2 rounded-2 mt-1">
+                      <i class="fa-solid fa-tag me-1"></i>অফার: {{ item.offer_badge_text }}
+                    </span>
+                  {% endif %}
+                </div>
+                <div class="item-variant mt-1">
+                  {% if item.variant %}
+                    <span>{{ item.variant.color_name|default:'' }} {{ item.variant.size|default:'' }}</span> |
+                  {% endif %}
+                  <span class="d-inline-flex align-items-center gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary checkout-qty-btn"
+                      data-url="{% url 'update_cart_quantity' item.pk %}" data-action="decrease"
+                      aria-label="Decrease quantity" {% if item.quantity <= 1 %}disabled{% endif %}>−</button>
+                    <span>Qty: {{ item.quantity }}</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary checkout-qty-btn"
+                      data-url="{% url 'update_cart_quantity' item.pk %}" data-action="increase"
+                      aria-label="Increase quantity" {% if not item.product.is_in_stock or item.product.stock_qty is not None and item.quantity >= item.product.stock_qty %}disabled{% endif %}>+</button>
+                  </span>
+                </div>
+              </div>
+              <div class="text-end" style="min-width: 85px;">
+                <div class="item-price">৳{{ item.total_price }}</div>
+                {% if item.unit_old_price and item.unit_old_price > item.unit_price %}
+                  <div class="text-muted text-decoration-line-through small" style="font-size: 0.72rem;">৳{{ item.unit_old_price|floatformat:0 }}</div>
+                {% endif %}
+                {% if item.discount_percent > 0 %}
+                  <div class="mt-1">
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-1.5 py-0.5 rounded fw-bold" style="font-size: 0.68rem;">
+                      Save {{ item.discount_percent }}%
+                    </span>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-4 text-muted small">Your cart is empty.</div>
+            {% endfor %}
+          </div>
+
+          <div class="space-y-2 py-2 border-top border-bottom text-sm mb-3">
+            <div id="checkoutFreeDeliveryMessages">
+              {% if totals.free_delivery_messages %}
+                {% for msg in totals.free_delivery_messages %}
+                  <div class="alert alert-success py-1 px-2 small mb-2 d-flex align-items-center gap-1 rounded-2">
+                    <i class="fa-solid fa-gift text-success"></i> <span>{{ msg }}</span>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between py-1">
+              <span class="text-muted">Subtotal</span>
+              <span class="fw-semibold text-dark">৳ <span id="cartSubtotal">{{ totals.subtotal|default:cart.total_price|default:0 }}</span></span>
+            </div>
+            <div class="d-flex justify-content-between py-1">
+              <span class="text-muted">Delivery Charge</span>
+              <span class="fw-semibold text-dark" id="shippingDisplay">
+                {% if totals.is_free_delivery %}
+                  <span class="badge bg-success text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>FREE</span>
+                {% else %}
+                  ৳ {{ totals.delivery_charge|default:"60.00" }}
+                {% endif %}
+              </span>
+            </div>
+            <div class="d-flex justify-content-between py-1 text-danger" id="checkoutDiscountRow" style="{% if not totals.coupon_valid or not totals.coupon_code %}display: none;{% endif %}">
+              <span id="checkoutDiscountLabel">Coupon Discount{% if totals.coupon_valid and totals.coupon_code %} ({{ totals.coupon_code }}){% endif %}</span>
+              <span class="fw-semibold">-৳ <span id="discountDisplay">{{ totals.discount_amount|default:"0.00" }}</span></span>
+            </div>
+            <!-- Total Savings -->
+            <div class="d-flex justify-content-between py-1 text-success fw-bold" id="checkoutSavingsRow" style="{% if not totals.total_savings or totals.total_savings <= 0 %}display: none;{% endif %}">
+              <span><i class="fa-solid fa-tag me-1"></i>Total Savings</span>
+              <span>৳ <span id="checkoutSavingsVal">{{ totals.total_savings|floatformat:0 }}</span> (<span id="checkoutSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <span class="fs-5 fw-bold text-dark">Total Amount</span>
+            <span class="fs-4 fw-bolder text-success">৳ <span id="grandTotalDisplay">{{ totals.grand_total|default:cart.total_price|default:0 }}</span></span>
+          </div>
+
+          <button type="submit" id="btnPlaceOrder" class="btn-place-order">
+            <i class="fa-solid fa-lock"></i> Confirm & Place Order
+          </button>
+
+          <div class="trust-strip mt-3">
+            <div><i class="fa-solid fa-shield-halved text-success d-block mb-1"></i>100% Secure</div>
+            <div><i class="fa-solid fa-rotate-left text-success d-block mb-1"></i>7 Days Return</div>
+            <div><i class="fa-solid fa-headset text-success d-block mb-1"></i>Support 24/7</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- OTP Modal -->
+<div class="custom-modal-overlay" id="checkoutOtpModal">
+  <div class="custom-modal-content">
+    <div class="mb-3">
+      <div style="width: 54px; height: 54px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 12px;">
+        <i class="fa-solid fa-shield-check"></i>
+      </div>
+      <h4 class="fw-bold text-dark mb-1">ফোন ভেরিফিকেশন</h4>
+      <p class="text-muted small mb-0">
+        অর্ডার সম্পন্ন ও অ্যাকাউন্ট খুলতে <strong id="modalPhoneDisplay" class="text-dark"></strong> নাম্বারে পাঠানো ৬ ডিজিটের OTP লিখুন।
+      </p>
+    </div>
+
+    <div id="modalAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none;"></div>
+
+    <div class="mb-3">
+      <input type="text" id="modalOtpInput" class="otp-input-field" maxlength="6" placeholder="------" autocomplete="one-time-code">
+    </div>
+
+    <button type="button" id="btnVerifyAndSubmitOrder" class="btn-verify-submit">
+      <span id="verifyBtnSpinner" style="display: none;"><i class="fa-solid fa-spinner fa-spin me-1"></i></span>
+      Verify & Confirm Order
+    </button>
+
+    <div class="mt-3 text-center">
+      <span class="text-muted small">কোড পাননি? </span>
+      <button type="button" id="btnResendOtp" class="btn btn-link p-0 text-decoration-none small text-success fw-semibold" style="display: none;">Resend OTP</button>
+      <span id="resendCountdown" class="text-muted small fw-semibold"></span>
+    </div>
+
+    <button type="button" id="btnCloseOtpModal" style="position: absolute; top: 16px; right: 18px; background: none; border: none; font-size: 1.2rem; color: #94a3b8; cursor: pointer;">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const isUserAuthenticated = {{ request.user.is_authenticated|yesno:"true,false" }};
+    const csrfToken = '{{ csrf_token }}';
+    const deliveryLocationUrl = "{% url 'delivery_location' %}";
+
+    function cleanNumber(str) {
+      if (!str) return 0;
+      const clean = String(str).replace(/[^0-9.-]+/g, '');
+      return parseFloat(clean) || 0;
+    }
+
+    const subtotalEl = document.getElementById('cartSubtotal');
+    const shippingEl = document.getElementById('shippingDisplay');
+    const discountEl = document.getElementById('discountDisplay');
+    const totalEl = document.getElementById('grandTotalDisplay');
+
+    const subtotal = cleanNumber(subtotalEl ? subtotalEl.innerText : '0');
+    const discount = cleanNumber(discountEl ? discountEl.innerText : '0');
+
+    function calculateTotal() {
+      const selectedZone = document.getElementById('checkoutDeliveryZone').value;
+
+      fetch(`{% url 'cart_summary_api' %}?delivery_zone=${encodeURIComponent(selectedZone)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            if (shippingEl) {
+              if (data.is_free_delivery) {
+                shippingEl.innerHTML = '<span class="badge bg-success text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>FREE</span>';
+              } else {
+                shippingEl.innerHTML = `৳ ${parseFloat(data.delivery_charge).toFixed(2)}`;
+              }
+            }
+            if (totalEl) totalEl.innerText = parseFloat(data.grand_total).toFixed(2);
+            if (subtotalEl) subtotalEl.innerText = parseFloat(data.subtotal).toFixed(2);
+
+            const discountRow = document.getElementById('checkoutDiscountRow');
+            if (data.coupon_valid && data.coupon_code) {
+              if (discountRow) discountRow.style.display = 'flex';
+              if (discountEl) discountEl.innerText = parseFloat(data.discount_amount).toFixed(2);
+              const couponLabel = document.getElementById('checkoutDiscountLabel');
+              if (couponLabel) couponLabel.innerText = `Coupon Discount (${data.coupon_code})`;
+            } else {
+              if (discountRow) discountRow.style.display = 'none';
+            }
+
+            // Total Savings
+            const savingsRow = document.getElementById('checkoutSavingsRow');
+            const savingsVal = document.getElementById('checkoutSavingsVal');
+            const savingsPct = document.getElementById('checkoutSavingsPct');
+            if (data.total_savings && data.total_savings > 0) {
+              if (savingsRow) savingsRow.style.display = 'flex';
+              if (savingsVal) savingsVal.innerText = parseFloat(data.total_savings).toFixed(0);
+              if (savingsPct) savingsPct.innerText = `${data.total_savings_percent}% OFF`;
+            } else {
+              if (savingsRow) savingsRow.style.display = 'none';
+            }
+
+            const msgContainer = document.getElementById('checkoutFreeDeliveryMessages');
+            if (msgContainer && data.free_delivery_messages) {
+              msgContainer.innerHTML = data.free_delivery_messages.map(m => `
+                <div class="alert alert-success py-1 px-2 small mb-2 d-flex align-items-center gap-1 rounded-2">
+                  <i class="fa-solid fa-gift text-success"></i> <span>${m}</span>
+                </div>
+              `).join('');
+            }
+          }
+        })
+        .catch(err => console.error("Error updating checkout totals:", err));
+    }
+
+    document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+      radio.addEventListener('change', function() {
+        document.querySelectorAll('input[name="payment_method"]').forEach(r => {
+          r.closest('.select-option-box').classList.remove('active');
+        });
+        this.closest('.select-option-box').classList.add('active');
+      });
+    });
+
+    calculateTotal();
+
+    // ================= Dynamic District & Thana Loading =================
+    const districtSelect = document.getElementById('id_district');
+    const thanaSelect = document.getElementById('id_thana');
+
+    if (districtSelect && thanaSelect) {
+      districtSelect.addEventListener('change', function() {
+        const districtName = this.value.trim();
+        const zone = districtName.toLowerCase() === 'dhaka' ? 'inside' : 'outside';
+        document.getElementById('checkoutDeliveryZone').value = zone;
+        document.getElementById('checkoutDeliveryZoneLabel').innerText = zone === 'inside' ? 'Inside Dhaka' : 'Outside Dhaka';
+        document.getElementById('checkoutDeliveryLocation').innerText = districtName
+          ? `${districtName} — এলাকা নির্বাচন করুন`
+          : 'জেলা নির্বাচন করুন';
+        calculateTotal();
+        if (districtName) saveCheckoutLocation(districtName, '');
+
+        thanaSelect.innerHTML = '<option value="">থানা লোড হচ্ছে...</option>';
+
+        if (!districtName) {
+          thanaSelect.innerHTML = '<option value="">প্রথমে জেলা নির্বাচন করুন</option>';
+          return;
+        }
+
+        // View এর API তে রিকোয়েস্ট পাঠিয়ে সংশ্লিষ্ট জেলার থানা সংগ্রহ
+        fetch(`{% url 'get_thanas' %}?district=${encodeURIComponent(districtName)}`)
+          .then(res => res.json())
+          .then(data => {
+            thanaSelect.innerHTML = '<option value="">থানা নির্বাচন করুন</option>';
+            if (data.thanas && data.thanas.length > 0) {
+              data.thanas.forEach(thana => {
+                const opt = document.createElement('option');
+                opt.value = thana;
+                opt.textContent = thana;
+                thanaSelect.appendChild(opt);
+              });
+            } else {
+              thanaSelect.innerHTML = '<option value="">কোনো থানা পাওয়া যায়নি</option>';
+            }
+          })
+          .catch(() => {
+            thanaSelect.innerHTML = '<option value="">থানা লোড করতে সমস্যা হয়েছে</option>';
+          });
+      });
+
+      thanaSelect.addEventListener('change', function() {
+        const districtName = districtSelect.value.trim();
+        const thanaName = this.value.trim();
+        if (!districtName || !thanaName) return;
+
+        saveCheckoutLocation(districtName, thanaName);
+      });
+    }
+
+    async function saveCheckoutLocation(district, thana) {
+      try {
+        const response = await fetch(deliveryLocationUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+          body: JSON.stringify({ district, thana })
+        });
+        const data = await response.json();
+        if (!response.ok || data.status !== 'success') throw new Error(data.message || 'Location could not be saved.');
+        document.getElementById('checkoutDeliveryLocation').innerText =
+          [data.location.division, data.location.district, data.location.thana].filter(Boolean).join(', ');
+        document.getElementById('checkoutDeliveryZone').value = data.delivery_zone;
+        document.getElementById('checkoutDeliveryZoneLabel').innerText =
+          data.delivery_zone === 'inside' ? 'Inside Dhaka' : 'Outside Dhaka';
+        calculateTotal();
+      } catch (error) {
+        const errorEl = document.getElementById('checkoutCartUpdateError');
+        errorEl.innerText = error.message;
+        errorEl.style.display = 'block';
+      }
+    }
+
+    document.querySelectorAll('.checkout-qty-btn').forEach(button => {
+      button.addEventListener('click', async function() {
+        const errorEl = document.getElementById('checkoutCartUpdateError');
+        errorEl.style.display = 'none';
+        const body = new FormData();
+        body.append('action', this.dataset.action);
+        body.append('csrfmiddlewaretoken', csrfToken);
+        try {
+          const response = await fetch(this.dataset.url, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrfToken },
+            body
+          });
+          const data = await response.json();
+          if (!response.ok || data.status !== 'success') throw new Error(data.message || 'Quantity could not be updated.');
+          window.location.reload();
+        } catch (error) {
+          errorEl.innerText = error.message;
+          errorEl.style.display = 'block';
+        }
+      });
+    });
+
+    // Helper: ফোন ইনপুট পাওয়ার ফাংশন
+    function getPhoneInput() {
+      return document.querySelector('input[name="phone_number"]');
+    }
+
+    function getCleanPhone() {
+      const input = getPhoneInput();
+      if (!input) return '';
+      let val = input.value.replace(/[^0-9]/g, '');
+      if (val.length > 11 && val.startsWith('88')) {
+        val = val.substring(2);
+      }
+      return val;
+    }
+
+    const checkoutForm = document.getElementById('checkoutOrderForm');
+    const modalOverlay = document.getElementById('checkoutOtpModal');
+    const modalPhoneDisplay = document.getElementById('modalPhoneDisplay');
+    const modalOtpInput = document.getElementById('modalOtpInput');
+    const modalAlertBox = document.getElementById('modalAlertBox');
+    const btnVerify = document.getElementById('btnVerifyAndSubmitOrder');
+    const btnCloseModal = document.getElementById('btnCloseOtpModal');
+    const btnResendOtp = document.getElementById('btnResendOtp');
+    const resendCountdown = document.getElementById('resendCountdown');
+    const verifiedOtpField = document.getElementById('verified_otp_field');
+
+    let countdownTimer = null;
+
+    function startTimer(duration = 60) {
+      let timer = duration;
+      btnResendOtp.style.display = 'none';
+      resendCountdown.style.display = 'inline';
+
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        resendCountdown.textContent = `(${timer}s পর পুনরায় পাঠানো যাবে)`;
+        timer--;
+        if (timer < 0) {
+          clearInterval(countdownTimer);
+          resendCountdown.style.display = 'none';
+          btnResendOtp.style.display = 'inline';
+        }
+      }, 1000);
+    }
+
+    function showModal() {
+      modalOverlay.style.display = 'flex';
+      modalOtpInput.value = '';
+      modalAlertBox.style.display = 'none';
+      modalOtpInput.focus();
+    }
+
+    function hideModal() {
+      modalOverlay.style.display = 'none';
+      if (countdownTimer) clearInterval(countdownTimer);
+    }
+
+    btnCloseModal.addEventListener('click', hideModal);
+
+    checkoutForm.addEventListener('submit', function(e) {
+      if (isUserAuthenticated || (verifiedOtpField && verifiedOtpField.value)) {
+        return true;
+      }
+
+      e.preventDefault();
+
+      if (!checkoutForm.checkValidity()) {
+        checkoutForm.reportValidity();
+        return;
+      }
+
+      const phone = getCleanPhone();
+      const phoneInput = getPhoneInput();
+
+      if (!phone || phone.length < 11) {
+        alert("অনুগ্রহ করে সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন।");
+        if (phoneInput) phoneInput.focus();
+        return;
+      }
+
+      modalPhoneDisplay.innerText = phone;
+      const btnPlaceOrder = document.getElementById('btnPlaceOrder');
+      btnPlaceOrder.disabled = true;
+      btnPlaceOrder.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending OTP...';
+
+      fetch("{% url 'send_checkout_otp' %}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({ phone: phone })
+      })
+      .then(res => res.json())
+      .then(data => {
+        btnPlaceOrder.disabled = false;
+        btnPlaceOrder.innerHTML = '<i class="fa-solid fa-lock"></i> Confirm & Place Order';
+
+        if (data.status === 'success') {
+          showModal();
+          startTimer(60);
+        } else {
+          alert(data.message || "OTP পাঠাতে সমস্যা হয়েছে।");
+        }
+      })
+      .catch(() => {
+        btnPlaceOrder.disabled = false;
+        btnPlaceOrder.innerHTML = '<i class="fa-solid fa-lock"></i> Confirm & Place Order';
+        alert("নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।");
+      });
+    });
+
+    btnVerify.addEventListener('click', function() {
+      const otp = modalOtpInput.value.trim();
+      const phone = getCleanPhone();
+
+      if (otp.length !== 6) {
+        modalAlertBox.innerText = "৬ ডিজিটের ওটিপি দিন।";
+        modalAlertBox.style.display = 'block';
+        return;
+      }
+
+      btnVerify.disabled = true;
+      document.getElementById('verifyBtnSpinner').style.display = 'inline-block';
+
+      fetch("{% url 'verify_checkout_otp' %}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({ phone: phone, otp: otp })
+      })
+      .then(res => res.json())
+      .then(data => {
+        btnVerify.disabled = false;
+        document.getElementById('verifyBtnSpinner').style.display = 'none';
+
+        if (data.status === 'success') {
+          verifiedOtpField.value = otp;
+          hideModal();
+          checkoutForm.submit();
+        } else {
+          modalAlertBox.innerText = data.message || "ভুল ওটিপি কোড!";
+          modalAlertBox.style.display = 'block';
+        }
+      })
+      .catch(() => {
+        btnVerify.disabled = false;
+        document.getElementById('verifyBtnSpinner').style.display = 'none';
+        modalAlertBox.innerText = "যাচাই করা সম্ভব হয়নি। আবার চেষ্টা করুন।";
+        modalAlertBox.style.display = 'block';
+      });
+    });
+
+    btnResendOtp.addEventListener('click', function() {
+      const phone = getCleanPhone();
+      btnResendOtp.style.display = 'none';
+
+      fetch("{% url 'send_checkout_otp' %}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({ phone: phone })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          startTimer(60);
+          modalAlertBox.style.display = 'none';
+        } else {
+          btnResendOtp.style.display = 'inline';
+          alert(data.message || "Failed to resend OTP");
+        }
+      });
+    });
+
+  })();
+</script>
+{% endblock %}

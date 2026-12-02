@@ -1,0 +1,94 @@
+{
+  "menu": [
+    {
+      "url": "dashboard_redirect",
+      "name": "Dashboard",
+      "icon": "menu-icon tf-icons ti ti-smart-home",
+      "slug": "dashboard_redirect"
+    },
+    {
+      "name": "My Orders",
+      "icon": "menu-icon tf-icons ti ti-shopping-cart",
+      "slug": "vendor-orders-main",
+      "submenu": [
+        {
+          "url": "vendor_orders",
+          "name": "All Orders & Fulfillment",
+          "slug": "vendor-orders"
+        },
+            {
+      "url": "vendor_subscription",
+      "name": "My Subscription",
+      "icon": "menu-icon tf-icons ti ti-crown",
+      "slug": "vendor_subscription"
+    },
+    {
+      "url": "vendor_earnings",
+      "name": "Earnings & Commission",
+      "icon": "menu-icon tf-icons ti ti-wallet",
+      "slug": "vendor_earnings"
+    }
+
+      ]
+    },
+    {
+      "name": "My Products",
+      "icon": "menu-icon tf-icons ti ti-package",
+      "slug": "seller-products",
+      "submenu": [
+        {
+          "url": "product_list",
+          "name": "All Products",
+          "slug": "product_list"
+        },
+        {
+          "url": "product_add",
+          "name": "Add Product",
+          "slug": "product_add"
+        }
+      ]
+    },
+    {
+      "name": "Coupons",
+      "icon": "menu-icon tf-icons ti ti-ticket",
+      "slug": "seller-coupons",
+      "submenu": [
+        {
+          "url": "coupon_list",
+          "name": "All Coupons",
+          "slug": "coupon_list"
+        },
+        {
+          "url": "coupon_create",
+          "name": "Add Coupon",
+          "slug": "coupon_create"
+        }
+      ]
+    },
+    {
+      "url": "seller_delivery_settings",
+      "name": "Delivery Settings",
+      "icon": "menu-icon tf-icons ti ti-truck-delivery",
+      "slug": "seller_delivery_settings"
+    },
+
+    {
+      "name": "Account Settings",
+      "icon": "menu-icon tf-icons ti ti-user-circle",
+      "slug": "seller-account",
+      "submenu": [
+        {
+          "url": "vendor_profile",
+          "name": "Profile Info",
+          "slug": "vendor-profile"
+        },
+        {
+          "url": "vendor_customers",
+          "name": "Customers",
+          "slug": "vendor-customers"
+        }
+
+      ]
+    }
+  ]
+}

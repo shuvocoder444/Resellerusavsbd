@@ -1,0 +1,233 @@
+ {% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Seller Subscriptions" %} | Control Center{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="ti ti-users-group me-2"></i>{% trans "সেলার সাবস্ক্রিপশন কন্ট্রোল" %}
+      </h4>
+      <p class="text-muted mb-0">{% trans "সকল সেলারের প্যাকেজ স্ট্যাটাস, প্রোডাক্ট লিমিট ব্যবহার ও মেয়াদ পর্যবেক্ষণ করুন" %}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin_subscription_plans' %}" class="btn btn-outline-primary rounded-pill">
+        <i class="ti ti-crown me-1"></i> {% trans "প্ল্যান তৈরি ও ম্যানেজ" %}
+      </a>
+      <a href="{% url 'admin_seller_subscription_assign' %}" class="btn btn-primary rounded-pill">
+        <i class="ti ti-user-plus me-1"></i> {% trans "সেলারকে প্ল্যান অ্যাসাইন করুন" %}
+      </a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- KPI Overview -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-primary border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-primary rounded p-2">
+            <i class="ti ti-building-store fs-2 text-primary"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">মোট রেজিস্টার্ড সেলার</span>
+            <h4 class="mb-0 fw-bold">{{ total_sellers }} জন</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-success border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-success rounded p-2">
+            <i class="ti ti-circle-check fs-2 text-success"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">সক্রিয় সাবস্ক্রিপশন</span>
+            <h4 class="mb-0 fw-bold">{{ active_subscriptions_count }} জন</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-danger border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-danger rounded p-2">
+            <i class="ti ti-alert-triangle fs-2 text-danger"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">মেয়াদোত্তীর্ণ / স্থগিত</span>
+            <h4 class="mb-0 fw-bold">{{ expired_count }} জন</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Card -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <form method="GET" class="row g-2 align-items-center">
+        <div class="col-md-5">
+          <div class="input-group input-group-merge">
+            <span class="input-group-text"><i class="ti ti-search"></i></span>
+            <input type="text" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="সেলার নাম, ইউজারনেম, স্টোর নাম বা ফোন নম্বর খুঁজুন..." />
+          </div>
+        </div>
+        <div class="col-md-3">
+          <select name="plan" class="form-select">
+            <option value="">-- সকল প্ল্যান --</option>
+            {% for plan in plans %}
+              <option value="{{ plan.id }}" {% if request.GET.plan == plan.id|stringformat:"s" %}selected{% endif %}>{{ plan.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select name="status" class="form-select">
+            <option value="">-- সকল স্ট্যাটাস --</option>
+            <option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>সক্রিয় (Active)</option>
+            <option value="expired" {% if request.GET.status == 'expired' %}selected{% endif %}>মেয়াদোত্তীর্ণ (Expired)</option>
+            <option value="suspended" {% if request.GET.status == 'suspended' %}selected{% endif %}>স্থগিত (Suspended)</option>
+            <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>বাতিল (Cancelled)</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-primary w-100"><i class="ti ti-filter me-1"></i> ফিল্টার</button>
+          <a href="{% url 'admin_seller_subscriptions' %}" class="btn btn-outline-secondary" title="রিসেট"><i class="ti ti-refresh"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sellers Table Card -->
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>সেলার ও স্টোর তথ্য</th>
+            <th>বর্তমান প্যাকেজ প্ল্যান</th>
+            <th>প্রোডাক্ট লিমিট কোটা</th>
+            <th>মেয়াদ ও দিন অবশিষ্ট</th>
+            <th>সাবস্ক্রিপশন স্ট্যাটাস</th>
+            <th class="text-end">অ্যাকশন</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for seller in sellers %}
+          {% with sub=seller.subscription %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center">
+                <div class="avatar me-2 bg-label-info rounded-circle">
+                  <span class="avatar-initial">{{ seller.username|make_list|first|upper }}</span>
+                </div>
+                <div>
+                  <span class="fw-bold text-dark d-block">
+                    {{ seller.store.name|default:seller.get_full_name|default:seller.username }}
+                  </span>
+                  <small class="text-muted">@{{ seller.username }} | {{ seller.phone_number|default:"ফোন নম্বর নেই" }}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if sub and sub.plan %}
+                <span class="badge bg-label-primary fs-6 px-3 py-1">
+                  <i class="ti ti-crown me-1 text-warning"></i>{{ sub.plan.name }}
+                </span>
+                <div class="text-muted small mt-1">ফি: ৳{{ sub.plan.price }} ({{ sub.plan.get_billing_cycle_display }})</div>
+              {% else %}
+                <span class="badge bg-label-secondary">কোনো প্ল্যান নেই (ডিফল্ট লিমিট)</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div>
+                  <span class="fw-bold">{{ seller.total_products }}টি পণ্য</span>
+                  <span class="text-muted small">
+                    / {% if sub %}{% if sub.is_unlimited %}আনলিমিটেড{% else %}{{ sub.effective_product_limit }}টি{% endif %}{% else %}১০টি (ফ্রি){% endif %}
+                  </span>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if sub %}
+                {% if sub.end_date %}
+                  <div class="fw-semibold">{{ sub.end_date|date:"d M, Y" }}</div>
+                  <div class="small">
+                    {% if sub.days_remaining > 0 %}
+                      <span class="text-success"><i class="ti ti-clock me-1"></i>{{ sub.days_remaining }} দিন বাকি</span>
+                    {% else %}
+                      <span class="text-danger"><i class="ti ti-clock-off me-1"></i>মেয়াদ শেষ</span>
+                    {% endif %}
+                  </div>
+                {% else %}
+                  <span class="badge bg-label-success"><i class="ti ti-infinity me-1"></i>আজীবন (Lifetime)</span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if sub %}
+                {% if sub.status == 'active' %}
+                  <span class="badge bg-success rounded-pill">সক্রিয়</span>
+                {% elif sub.status == 'expired' %}
+                  <span class="badge bg-danger rounded-pill">মেয়াদোত্তীর্ণ</span>
+                {% elif sub.status == 'suspended' %}
+                  <span class="badge bg-warning rounded-pill">স্থগিত</span>
+                {% else %}
+                  <span class="badge bg-secondary rounded-pill">বাতিল</span>
+                {% endif %}
+              {% else %}
+                <span class="badge bg-warning rounded-pill">আন-অ্যাসাইনড</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'admin_seller_subscription_assign_seller' seller.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                <i class="ti ti-edit me-1"></i> প্ল্যান পরিবর্তন / অ্যাসাইন
+              </a>
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted">
+              <i class="ti ti-users-off fs-1 d-block mb-2"></i>
+              কোনো সেলার পাওয়া যায়নি।
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <small class="text-muted">পৃষ্ঠা {{ page_obj.number }} / {{ paginator.num_pages }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">পূর্ববর্তী</a></li>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">পরবর্তী</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

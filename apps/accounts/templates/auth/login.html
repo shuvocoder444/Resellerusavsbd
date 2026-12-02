@@ -1,0 +1,222 @@
+{% extends layout_path %} {% block title %}{{ title }}{% endblock %} {% block content %}
+<style>
+  :root {
+    --primary-color: #ff2751;
+    --primary-hover: #e01f45;
+    --primary-light: rgba(255, 39, 81, 0.08);
+  }
+
+  .auth-shell {
+    min-height: 85vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 15px;
+  }
+
+  .auth-card {
+    width: min(480px, 100%);
+    border: 1px solid #eaeaea;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .auth-card .card-body {
+    padding: 45px 40px;
+  }
+
+  @media (max-width: 576px) {
+    .auth-card .card-body {
+      padding: 30px 20px;
+    }
+  }
+
+  .auth-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: var(--primary-light);
+    color: var(--primary-color);
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+
+  .auth-form .form-label {
+    color: #374151;
+    font-size: 0.92rem;
+  }
+
+  .auth-form .form-control {
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    font-size: 0.95rem;
+    transition: all 0.2s ease-in-out;
+  }
+
+  .auth-form .form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem rgba(255, 39, 81, 0.15);
+  }
+
+  .password-group {
+    position: relative;
+  }
+
+  .password-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #6c757d;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+
+  .password-toggle-btn:hover {
+    color: var(--primary-color);
+  }
+
+  .btn-login-submit {
+    background-color: var(--primary-color);
+    color: #ffffff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+  }
+
+  .btn-login-submit:hover {
+    background-color: var(--primary-hover);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(255, 39, 81, 0.3);
+    transform: translateY(-1px);
+  }
+
+  .brand-link {
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .brand-link:hover {
+    color: var(--primary-hover);
+    text-decoration: underline;
+  }
+</style>
+
+<div class="container-xxl auth-shell">
+  <div class="card auth-card">
+    <div class="card-body">
+      <div class="text-center mb-4">
+        <div class="auth-badge">🔑</div>
+        <h3 class="mb-2 fw-bold text-dark">Welcome to DeshiDoor</h3>
+        <p class="text-muted mb-0">Please sign in to your account</p>
+      </div>
+
+      <!-- Error & Status Alerts -->
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger p-3 small mb-3 rounded-3 shadow-sm border-0 bg-danger-subtle text-danger">
+        {% for err in form.non_field_errors %}
+        <div class="d-flex align-items-center">
+          <svg class="me-2 flex-shrink-0" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+            <path
+              d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.146.146 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.163.163 0 0 1-.054.06.14.14 0 0 1-.066.017H1.146a.14.14 0 0 1-.066-.017.163.163 0 0 1-.054-.06.176.176 0 0 1 .002-.183L7.884 2.073a.147.147 0 0 1 .054-.057zm1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566z"
+            />
+            <path
+              d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995z"
+            />
+          </svg>
+          <span class="fw-medium">{{ err }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %} {% if messages %} {% for message in messages %}
+      <div
+        class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show p-3 small mb-3 rounded-3 shadow-sm"
+        role="alert"
+      >
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %} {% endif %}
+
+      <form id="formAuthentication" class="auth-form mb-3" action="{% url 'login' %}" method="POST">
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold"
+            >{{ form.username.label|default:"Username" }}</label
+          >
+          {{ form.username }} {% if form.username.errors %}
+          <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.password.id_for_label }}" class="form-label fw-semibold"
+            >{{ form.password.label|default:"Password" }}</label
+          >
+          <div class="password-group">
+            {{ form.password }}
+            <button
+              type="button"
+              class="password-toggle-btn"
+              onclick="togglePasswordVisibility('{{ form.password.id_for_label }}', this)"
+              title="Toggle Password"
+            >
+              <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          {% if form.password.errors %}
+          <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="d-grid mt-4">
+          <button class="btn btn-login-submit" type="submit">Sign in</button>
+        </div>
+      </form>
+
+      <div class="text-center mt-4">
+        <p class="mb-1 text-secondary">
+          New customer?
+          <a href="{% url 'register_customer' %}" class="brand-link">Create an account</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function togglePasswordVisibility(fieldId, buttonEl) {
+    const input = document.getElementById(fieldId);
+    if (!input) return;
+
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+
+    buttonEl.innerHTML = isPassword
+      ? `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`
+      : `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+  }
+</script>
+{% endblock %}

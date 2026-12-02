@@ -1,0 +1,177 @@
+{% extends layout_path %}
+{% load i18n static %}
+
+{% block title %}{% trans "Returns & Cancellations" %}{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible shadow-sm rounded-3 fade show mb-4" role="alert">
+        <div class="d-flex align-items-center">
+          <i class="ti ti-info-circle me-2 fs-5"></i>
+          <div>{{ message }}</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="ti ti-refresh me-2 text-danger"></i>Returns & Cancellations</h4>
+      <p class="text-muted mb-0">Track your return & refund requests and view cancelled orders</p>
+    </div>
+    <a href="{% url 'customer_orders' %}" class="btn btn-outline-primary rounded-pill">
+      <i class="ti ti-package me-1"></i>All Orders
+    </a>
+  </div>
+
+  <!-- Tabs: Returns & Cancellations -->
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-header bg-white border-bottom p-0">
+      <ul class="nav nav-tabs card-header-tabs m-0 px-3" role="tablist">
+        <li class="nav-item">
+          <button class="nav-link active py-3 fw-semibold text-danger" data-bs-toggle="tab" data-bs-target="#tab-returns" type="button" role="tab">
+            <i class="ti ti-arrow-back-up me-2"></i>Return & Refund Requests
+            <span class="badge bg-danger rounded-pill ms-2">{{ returns_list|length }}</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link py-3 fw-semibold text-secondary" data-bs-toggle="tab" data-bs-target="#tab-cancelled" type="button" role="tab">
+            <i class="ti ti-circle-x me-2"></i>Cancelled Orders
+            <span class="badge bg-secondary rounded-pill ms-2">{{ cancelled_orders|length }}</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card-body p-4">
+      <div class="tab-content p-0">
+        <!-- Tab 1: Return & Refund Requests -->
+        <div class="tab-pane fade show active" id="tab-returns" role="tabpanel">
+          {% if returns_list %}
+            <div class="row g-4">
+              {% for ret in returns_list %}
+                <div class="col-12">
+                  <div class="card border rounded-3 p-4 shadow-sm bg-white">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                      <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <span class="fw-bold text-dark fs-6">Return Tracking #{{ ret.id }}</span>
+                          <span class="text-muted small">&bull; Order: <a href="{% url 'customer_order_detail' ret.order.pk %}" class="fw-bold text-primary">#{{ ret.order.order_id }}</a></span>
+                        </div>
+                        <div class="text-muted small"><i class="ti ti-calendar me-1"></i>Requested on: {{ ret.created_at|date:"d M, Y - h:i A" }}</div>
+                      </div>
+
+                      <div>
+                        {% if ret.status == 'pending' %}
+                          <span class="badge bg-warning-subtle text-warning px-3 py-2 fs-7"><i class="ti ti-clock me-1"></i>Pending Review</span>
+                        {% elif ret.status == 'approved' %}
+                          <span class="badge bg-primary-subtle text-primary px-3 py-2 fs-7"><i class="ti ti-check me-1"></i>Approved</span>
+                        {% elif ret.status == 'refunded' %}
+                          <span class="badge bg-success-subtle text-success px-3 py-2 fs-7"><i class="ti ti-circle-check me-1"></i>Refunded</span>
+                        {% elif ret.status == 'rejected' %}
+                          <span class="badge bg-danger-subtle text-danger px-3 py-2 fs-7"><i class="ti ti-x me-1"></i>Rejected</span>
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    <div class="row g-3 bg-light p-3 rounded-3 mb-3">
+                      <div class="col-md-6 col-12">
+                        <div class="text-muted small mb-1">Return Reason:</div>
+                        <div class="fw-bold text-dark">{{ ret.get_reason_display }}</div>
+                      </div>
+                      <div class="col-md-6 col-12">
+                        <div class="text-muted small mb-1">Refund Destination:</div>
+                        <div class="fw-bold text-dark">{{ ret.refund_method }}: {{ ret.refund_account }}</div>
+                      </div>
+                      <div class="col-12">
+                        <div class="text-muted small mb-1">Problem Description:</div>
+                        <div class="text-secondary small">{{ ret.details }}</div>
+                      </div>
+                    </div>
+
+                    {% if ret.admin_response %}
+                      <div class="alert alert-info-subtle border-0 rounded-3 mb-0 p-3">
+                        <div class="fw-bold text-info mb-1"><i class="ti ti-headset me-1"></i>Support Feedback:</div>
+                        <div class="small">{{ ret.admin_response }}</div>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-5">
+              <div class="avatar-sq bg-light text-muted mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle" style="width: 70px; height: 70px;">
+                <i class="ti ti-arrow-back-up fs-1 text-muted"></i>
+              </div>
+              <h6 class="fw-bold text-dark">No return or refund requests found</h6>
+              <p class="text-muted small mb-0">If you experience issues with any delivered item, you can submit a return request from the Order Details page.</p>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Tab 2: Cancelled Orders -->
+        <div class="tab-pane fade" id="tab-cancelled" role="tabpanel">
+          {% if cancelled_orders %}
+            <div class="row g-3">
+              {% for order in cancelled_orders %}
+                <div class="col-12">
+                  <div class="card border rounded-3 p-4 shadow-sm bg-white">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                      <div>
+                        <a href="{% url 'customer_order_detail' order.pk %}" class="fw-bold text-dark fs-6 text-decoration-none">
+                          Order #{{ order.order_id }}
+                        </a>
+                        <div class="text-muted small mt-1">
+                          <i class="ti ti-calendar me-1"></i>Order Placed: {{ order.created_at|date:"d M, Y" }}
+                          {% if order.cancelled_at %}
+                            &bull; Cancelled on: {{ order.cancelled_at|date:"d M, Y - h:i A" }}
+                          {% endif %}
+                        </div>
+                      </div>
+                      <span class="badge bg-danger-subtle text-danger px-3 py-2"><i class="ti ti-x me-1"></i>Cancelled</span>
+                    </div>
+
+                    {% if order.cancel_reason %}
+                      <div class="bg-danger-subtle text-danger p-3 rounded-3 small mb-3">
+                        <strong>Cancellation Reason:</strong> {{ order.cancel_reason }}
+                        {% if order.cancel_note %}
+                          <br><span class="text-dark">Notes: {{ order.cancel_note }}</span>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                      <div class="fw-bold text-dark">
+                        Total Amount: ৳{{ order.total_amount|floatformat:2 }}
+                      </div>
+                      <form method="post" action="{% url 'customer_order_reorder' order.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">
+                          <i class="ti ti-refresh me-1"></i>Reorder Items
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-5">
+              <div class="avatar-sq bg-light text-muted mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle" style="width: 70px; height: 70px;">
+                <i class="ti ti-circle-check fs-1 text-success"></i>
+              </div>
+              <h6 class="fw-bold text-dark">No cancelled orders</h6>
+              <p class="text-muted small mb-0">You do not have any cancelled orders.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1234 @@
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+<link
+  href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700;800;900&family=Public+Sans:wght@300;400;500;600;700;800;900&display=swap"
+  rel="stylesheet"
+/>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
+/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<style>
+  /* ================= Clean Minimal Theme CSS Variables ================= */
+  :root {
+    --primary: #f85606;
+    --primary-hover: #d94800;
+    --dark: #212529;
+    --gray-600: #6c757d;
+    --border-color: #ededed;
+    --bg-light: #f8f9fa;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    font-family:
+      'Public Sans',
+      'Noto Sans Bengali',
+      system-ui,
+      -apple-system,
+      sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-light);
+  }
+
+  .wrap {
+    max-width: 1368px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* ================= Clean White Sticky Header ================= */
+  .site-header {
+    background: #ffffff;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  /* ================= 1. Minimal Top Bar ================= */
+  .header-top-bar {
+    background: #ffffff;
+    font-size: 11.5px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .top-bar-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .top-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 500;
+  }
+
+  .top-bar-right a,
+  .top-bar-right span,
+  .top-bar-right .top-bar-link {
+    color: var(--gray-600);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .top-bar-right a:hover {
+    color: var(--primary);
+  }
+
+  .top-bar-right .auth-divider {
+    color: #d1d5db;
+    user-select: none;
+  }
+
+  .top-bar-right .action-icon {
+    font-size: 12px;
+    margin-right: 3px;
+  }
+
+  .logout-btn {
+    background: none;
+    border: none;
+    color: var(--gray-600);
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 11.5px;
+    padding: 0;
+  }
+
+  .logout-btn:hover {
+    color: #dc3545;
+  }
+
+  /* ================= 2. Clean White Main Header ================= */
+  .header-main-section {
+    background: #ffffff;
+    padding: 15px 0;
+  }
+
+  .header-main-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  /* Left: Logo */
+  .header-left {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+  }
+
+  .logo-wrap {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+
+  .site-logo {
+    height: 80px;
+    width: auto;
+    max-width: 140px;
+    object-fit: contain;
+  }
+
+  .logo {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--dark);
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  .logo span {
+    color: var(--primary);
+  }
+
+  /* Center: Search Bar */
+  .header-center {
+    flex: 1;
+    max-width: 650px;
+    margin: 0 auto;
+  }
+
+  .search-form {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border: 2px solid var(--primary);
+    border-radius: 8px;
+    overflow: hidden;
+    height: 42px;
+  }
+
+  .search-form input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    padding: 0 14px;
+    outline: none;
+    font-size: 14.5px;
+    background: transparent;
+    color: var(--dark);
+  }
+
+  .search-form input::placeholder {
+    color: #8c8c8c;
+    font-size: 13.5px;
+  }
+
+  .search-form button {
+    background: var(--primary);
+    border: none;
+    color: #ffffff;
+    padding: 0 20px;
+    height: 100%;
+    cursor: pointer;
+    font-size: 15px;
+    transition: background 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .search-form button:hover {
+    background: var(--primary-hover);
+  }
+
+  /* Right: Wishlist & Cart */
+  .header-right {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .wishlist-header-link,
+  .cart-btn-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dark);
+    text-decoration: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .wishlist-header-link:hover,
+  .cart-btn-link:hover {
+    background: #f4f4f4;
+    color: var(--primary);
+  }
+
+  .wishlist-header-link > i {
+    font-size: 21px;
+  }
+
+  .cart-icon-wrap i {
+    font-size: 21px;
+  }
+
+  .wishlist-header-badge,
+  .cart-badge {
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 999px;
+    min-width: 17px;
+    height: 17px;
+    line-height: 17px;
+    text-align: center;
+    padding: 0 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ================= Global Fly to Cart Animation & Toast ================= */
+  .fly-cart-particle {
+    position: fixed;
+    z-index: 999999;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.25),
+      0 0 0 3px #ffffff,
+      0 0 16px rgba(248, 86, 6, 0.45);
+    pointer-events: none;
+    background: #ffffff;
+    border: 2.5px solid #f85606;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform, opacity;
+  }
+  .fly-cart-particle img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  @keyframes cartBounceAnimation {
+    0% {
+      transform: scale(1);
+    }
+    25% {
+      transform: scale(1.4) rotate(-14deg);
+      color: #f85606;
+    }
+    50% {
+      transform: scale(1.25) rotate(12deg);
+      color: #f85606;
+    }
+    70% {
+      transform: scale(1.1) rotate(-6deg);
+    }
+    85% {
+      transform: scale(1.05) rotate(3deg);
+    }
+    100% {
+      transform: scale(1) rotate(0deg);
+    }
+  }
+  .cart-icon-animate {
+    animation: cartBounceAnimation 0.65s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+  }
+
+  @keyframes badgePopAnimation {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.6);
+      background-color: #16a34a !important;
+      color: #fff !important;
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  .badge-pop-animate {
+    animation: badgePopAnimation 0.55s ease-out !important;
+  }
+
+  @keyframes cartHaloEffect {
+    0% {
+      transform: scale(0.6);
+      opacity: 1;
+      border: 2.5px solid #f85606;
+    }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+      border: 1px solid rgba(248, 86, 6, 0);
+    }
+  }
+  .cart-halo-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: cartHaloEffect 0.65s ease-out forwards;
+  }
+
+  /* Global Added to Cart Toast Popup */
+  .cart-fly-toast {
+    position: fixed;
+    top: 75px;
+    right: 20px;
+    z-index: 999999;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #16a34a;
+    border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    min-width: 290px;
+    max-width: 400px;
+    transform: translateY(-24px);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.35s ease;
+  }
+  .cart-fly-toast.show {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .cart-fly-toast .toast-icon {
+    font-size: 1.4rem;
+    color: #16a34a;
+    flex-shrink: 0;
+  }
+  .cart-fly-toast .toast-body-info {
+    flex-grow: 1;
+    overflow: hidden;
+  }
+  .cart-fly-toast .toast-title {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: #0f172a;
+    margin-bottom: 2px;
+  }
+  .cart-fly-toast .toast-desc {
+    font-size: 0.78rem;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cart-fly-toast .toast-btn-cart {
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: #f85606;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .cart-fly-toast .toast-btn-cart:hover {
+    background: #d94800;
+    color: #fff;
+  }
+
+  @media (max-width: 576px) {
+    .cart-fly-toast {
+      top: 60px;
+      left: 16px;
+      right: 16px;
+      min-width: auto;
+      max-width: none;
+    }
+  }
+
+  /* ================= 3. Smart Dynamic Mega Menu (No Blank Spaces) ================= */
+  .header-category-nav {
+    background: #ffffff;
+    border-top: 1px solid #f2f2f2;
+    position: relative;
+  }
+
+  .cat-dropdown-wrapper {
+    position: relative;
+    display: inline-block;
+  }
+
+  .cat-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--dark);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .cat-dropdown-wrapper:hover .cat-trigger-btn {
+    color: var(--primary);
+  }
+
+  /* Mega Menu Main Container */
+  .mega-menu-content {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    display: none;
+    z-index: 1050;
+    border: 1px solid #e8e8e8;
+    border-radius: 0 0 6px 6px;
+  }
+
+  .cat-dropdown-wrapper:hover .mega-menu-content {
+    display: block;
+  }
+
+  /* Layer 1: Left Column */
+  .cat-level-1 {
+    width: 220px;
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    background: #ffffff;
+  }
+
+  .cat-item-1 {
+    position: relative;
+  }
+
+  .cat-link-1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #333333;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+
+  .cat-item-1:hover > .cat-link-1 {
+    background: #fef4ec;
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* Layer 2: Middle Column (Auto Width without fixed empty space) */
+  .cat-level-2-wrapper {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    min-width: 220px;
+    height: 100%;
+    background: #ffffff;
+    display: none;
+    border-left: 1px solid #f0f0f0;
+    box-shadow: 6px 0 16px rgba(0, 0, 0, 0.06);
+  }
+
+  .cat-item-1:hover > .cat-level-2-wrapper {
+    display: block;
+  }
+
+  .cat-level-2 {
+    width: 220px;
+    height: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    background: #ffffff;
+  }
+
+  .cat-item-2 {
+    position: relative;
+  }
+
+  .cat-link-2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    color: #444444;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+
+  .cat-item-2:hover > .cat-link-2 {
+    background: #fef4ec;
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* ================= 3. Fixed Solid Background Dynamic Mega Menu ================= */
+  .header-category-nav {
+    background: #ffffff;
+    border-top: 1px solid #f2f2f2;
+    position: relative;
+  }
+
+  .cat-dropdown-wrapper {
+    position: relative;
+    display: inline-block;
+  }
+
+  .cat-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--dark);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .cat-dropdown-wrapper:hover .cat-trigger-btn {
+    color: var(--primary);
+  }
+
+  /* Mega Menu Main Container */
+  .mega-menu-content {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    display: none;
+    z-index: 1050;
+    border: 1px solid #eaeaea;
+    border-radius: 0 0 6px 6px;
+  }
+
+  .cat-dropdown-wrapper:hover .mega-menu-content {
+    display: block;
+  }
+
+  /* Layer 1: Left Column */
+  .cat-level-1 {
+    position: relative;
+    width: 220px;
+    min-height: 380px; /* ফিক্সড উচ্চতা যাতে ৩টি কলামই পুরোটা কাভার করে */
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    background: #ffffff;
+  }
+
+  .cat-item-1 {
+    position: static; /* স্ট্যাটিক দেওয়া হয়েছে যাতে ২য় কলাম পুরো মেনুর উচ্চতা পায় */
+  }
+
+  .cat-link-1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: #333333;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+
+  .cat-item-1:hover > .cat-link-1 {
+    background: #fef4ec;
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* Layer 2: Middle Column (Solid White Background with Full Height) */
+  .cat-level-2-wrapper {
+    position: absolute;
+    top: 0;
+    left: 220px;
+    width: 220px;
+    height: 100%;
+    min-height: 100%;
+    background: #ffffff !important; /* সম্পূর্ণ সলিড সাদা ব্যাকগ্রাউন্ড */
+    display: none;
+    border-left: 1px solid #f0f0f0;
+    box-shadow: 4px 0 14px rgba(0, 0, 0, 0.05);
+    z-index: 1051;
+  }
+
+  .cat-item-1:hover > .cat-level-2-wrapper {
+    display: block;
+  }
+
+  .cat-level-2 {
+    width: 100%;
+    height: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    background: #ffffff !important;
+  }
+
+  .cat-item-2 {
+    position: static; /* যাতে ৩য় কলামও পুরো উচ্চতা পায় */
+  }
+
+  .cat-link-2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    color: #444444;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+
+  .cat-item-2:hover > .cat-link-2 {
+    background: #fef4ec;
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* Layer 3: Right Column (Solid White Background) */
+  .cat-level-3 {
+    position: absolute;
+    top: 0;
+    left: 100%; /* ২য় কলামের একদম ডানপাশে বসবে */
+    width: 240px;
+    height: 100%;
+    min-height: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    background: #ffffff !important;
+    display: none;
+    border-left: 1px solid #f0f0f0;
+    box-shadow: 6px 0 16px rgba(0, 0, 0, 0.06);
+    z-index: 1052;
+    overflow-y: auto;
+  }
+
+  /* শুধুমাত্র হোভার করলে ৩য় কলাম দৃশ্যমান হবে */
+  .cat-item-2:hover > .cat-level-3 {
+    display: block;
+  }
+
+  .cat-link-3 {
+    display: block;
+    padding: 7px 14px;
+    font-size: 12px;
+    color: #555555;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .cat-link-3:hover {
+    color: var(--primary);
+    font-weight: 600;
+    background: #fafafa;
+  }
+
+  /* Layer 3: Right Column (Show ONLY when child category exists) */
+  .cat-level-3 {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    width: 240px;
+    height: 100%;
+    min-height: 250px;
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    background: #ffffff;
+    display: none;
+    border-left: 1px solid #f0f0f0;
+    box-shadow: 6px 0 16px rgba(0, 0, 0, 0.06);
+  }
+
+  /* শুধুমাত্র ৩য় লেভেলের আইটেম থাকলে হোভারে ৩য় কলাম ওপেন হবে */
+  .cat-item-2:hover > .cat-level-3 {
+    display: block;
+  }
+
+  .cat-link-3 {
+    display: block;
+    padding: 7px 14px;
+    font-size: 12px;
+    color: #555555;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .cat-link-3:hover {
+    color: var(--primary);
+    font-weight: 600;
+    background: #fafafa;
+  }
+
+  /* ================= Responsive (Mobile, Tablet, Desktop) ================= */
+  @media screen and (max-width: 991px) {
+    .header-category-nav {
+      display: none;
+    }
+  }
+
+  @media screen and (max-width: 768px) {
+    .top-bar-wrap {
+      justify-content: center;
+    }
+    .hide-on-mobile {
+      display: none !important;
+    }
+    .header-main-wrap {
+      gap: 12px;
+    }
+    .site-logo {
+      height: 40px;
+    }
+    .logo {
+      font-size: 22px;
+    }
+    .search-form {
+      height: 38px;
+    }
+  }
+
+  /* ================= Logo CSS (Desktop / Laptop Default) ================= */
+  .logo-wrap {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+
+  /* ডেস্কটপ ও ল্যাপটপের জন্য বড় সাইজ */
+  .site-logo {
+    height: 60px; /* ল্যাপটপ/ডেস্কটপে পারফেক্ট হাইট */
+    width: auto;
+    max-width: 170px;
+    object-fit: contain;
+    transition: all 0.2s ease;
+  }
+
+  .logo {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--dark);
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  .logo span {
+    color: var(--primary);
+  }
+
+  /* ================= Tablet Screen (<= 768px) ================= */
+  @media screen and (max-width: 768px) {
+    .wishlist-header-link {
+      display: none !important;
+    }
+    .site-logo {
+      height: 42px;
+      max-width: 130px;
+    }
+    .logo {
+      font-size: 22px;
+    }
+    .cart-btn-link {
+      width: 38px;
+      height: 38px;
+    }
+  }
+
+  /* ================= Mobile Screen (<= 480px) ================= */
+  @media screen and (max-width: 480px) {
+    .wishlist-header-link {
+      display: none !important;
+    }
+    .site-logo {
+      height: 34px;
+      max-width: 105px;
+    }
+    .logo {
+      font-size: 19px;
+    }
+    .header-main-wrap {
+      gap: 8px;
+    }
+    .cart-btn-link {
+      width: 36px;
+      height: 36px;
+    }
+    .cart-icon-wrap i {
+      font-size: 20px;
+    }
+  }
+</style>
+
+<header class="site-header">
+  <!-- ================= 1. Top Bar ================= -->
+  <div class="header-top-bar">
+    <div class="wrap top-bar-wrap">
+      <div class="top-bar-right">
+        <a href="#" class="top-bar-link hide-on-mobile">SAVE MORE ON APP</a>
+        <span class="auth-divider hide-on-mobile">|</span>
+        <a href="{% url 'register_vendor' %}" class="top-bar-link">BECOME A SELLER</a>
+        <span class="auth-divider">|</span>
+        <a href="#" class="top-bar-link hide-on-mobile">HELP & SUPPORT</a>
+        <span class="auth-divider hide-on-mobile">|</span>
+
+        {% if user.is_authenticated %}
+        <a href="{% url 'dashboard_redirect' %}" class="top-bar-link">
+          <i class="fa-regular fa-user action-icon"></i> {{ user.username|truncatechars:10|title }}
+        </a>
+        <span class="auth-divider">|</span>
+        <form action="{% url 'logout' %}" method="post" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="logout-btn">LOGOUT</button>
+        </form>
+        {% else %}
+        <a href="{% url 'login' %}"> <i class="fa-regular fa-user action-icon"></i> LOGIN </a>
+        <span class="auth-divider">|</span>
+        <a href="{% url 'register_customer' %}">SIGN UP</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 2. Main Header (Clean White Design) ================= -->
+  <div class="header-main-section">
+    <div class="wrap header-main-wrap">
+      <!-- Left: Logo -->
+      <div class="header-left">
+        <a href="/" class="logo-wrap">
+          {% if global_settings.logo %}
+          <img src="{{ global_settings.logo.url }}" alt="Logo" class="site-logo" />
+          {% else %}
+          <span class="logo">Desh<span>Door</span></span>
+          {% endif %}
+        </a>
+      </div>
+
+      <!-- Center: Search Bar -->
+      <div class="header-center">
+        <form action="{% url 'public_product_list' %}" method="GET" class="search-form">
+          <input
+            type="text"
+            name="q"
+            placeholder="Search in DeshiDoor..."
+            value="{{ request.GET.q|default:'' }}"
+            autocomplete="off"
+          />
+          <button type="submit" aria-label="Search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Right: Wishlist & Cart -->
+      <div class="header-right">
+        <a
+          href="{% url 'customer_wishlist' %}"
+          class="wishlist-header-link hide-on-mobile"
+          aria-label="Wishlist"
+          title="Wishlist"
+        >
+          <i class="fa-regular fa-heart"></i>
+          <span class="wishlist-header-badge">{{ wishlist_count|default:"0" }}</span>
+        </a>
+        <a href="{% url 'cart' %}" class="cart-btn-link" aria-label="Cart">
+          <div class="cart-icon-wrap">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span class="cart-badge">{{ cart_count|default:"0" }}</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. Smart Mega Menu (No Blank Spaces) ================= -->
+  {% if request.path != '/' %}
+  <div class="header-category-nav">
+    <div class="wrap">
+      <div class="cat-dropdown-wrapper">
+        <!-- Trigger Button -->
+        <div class="cat-trigger-btn">
+          <i class="ti ti-layout-grid text-primary"></i>
+          <span>Categories</span>
+          <i class="fa-solid fa-chevron-down ms-1" style="font-size: 10px"></i>
+        </div>
+
+        <!-- Mega Menu Content -->
+        <div class="mega-menu-content">
+          <!-- Layer 1: Left Column -->
+          <ul class="cat-level-1">
+            {% for cat in mega_menu_categories %}
+            <li class="cat-item-1">
+              <a href="{% url 'public_product_list' %}?category={{ cat.slug }}" class="cat-link-1">
+                <span>{{ cat.name }}</span>
+                {% if cat.subcategories.exists %}
+                <i class="fa-solid fa-chevron-right" style="font-size: 9px; opacity: 0.6"></i>
+                {% endif %}
+              </a>
+
+              {% if cat.subcategories.exists %}
+              <!-- Layer 2 Wrapper (Only opens if subcategories exist) -->
+              <div class="cat-level-2-wrapper">
+                <ul class="cat-level-2">
+                  {% for sub in cat.subcategories.all %} {% if sub.is_active %}
+                  <li class="cat-item-2">
+                    <a href="{% url 'public_product_list' %}?category={{ sub.slug }}" class="cat-link-2">
+                      <span>{{ sub.name }}</span>
+                      {% if sub.subcategories.exists %}
+                      <i class="fa-solid fa-chevron-right" style="font-size: 9px; opacity: 0.6"></i>
+                      {% endif %}
+                    </a>
+
+                    <!-- Layer 3: Render ONLY if this subcategory has child categories -->
+                    {% if sub.subcategories.exists %}
+                    <ul class="cat-level-3">
+                      {% for child in sub.subcategories.all %} {% if child.is_active %}
+                      <li>
+                        <a href="{% url 'public_product_list' %}?category={{ child.slug }}" class="cat-link-3">
+                          {{ child.name }}
+                        </a>
+                      </li>
+                      {% endif %} {% endfor %}
+                    </ul>
+                    {% endif %}
+                  </li>
+                  {% endif %} {% endfor %}
+                </ul>
+              </div>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</header>
+
+<script>
+  (function () {
+    function getCookie(name) {
+      const cookie = document.cookie.split('; ').find(row => row.startsWith(name + '='));
+      return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
+    }
+
+    function showGlobalCartToast(productTitle, cartUrl) {
+      let toast = document.getElementById('cartFlyToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'cartFlyToast';
+        toast.className = 'cart-fly-toast';
+        document.body.appendChild(toast);
+      }
+
+      toast.innerHTML = `
+      <i class="fa-solid fa-circle-check toast-icon"></i>
+      <div class="toast-body-info">
+        <div class="toast-title">Added to Cart!</div>
+        <div class="toast-desc">${productTitle || 'Product successfully added'}</div>
+      </div>
+      <a href="${cartUrl || '/orders/cart/'}" class="toast-btn-cart">View Cart</a>
+    `;
+
+      toast.classList.add('show');
+
+      if (window.globalToastTimeout) clearTimeout(window.globalToastTimeout);
+      window.globalToastTimeout = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3800);
+    }
+
+    function isElementInViewport(el) {
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.bottom > 50 && rect.top < (window.innerHeight || document.documentElement.clientHeight) - 50;
+    }
+
+    function globalFlyToCart(startElement, imageSrc, onComplete) {
+      const cartTargets = Array.from(document.querySelectorAll(
+        '.mobile-top-btn[aria-label="Cart"], .cart-icon-wrap, .cart-btn-link, .cart-badge'
+      ));
+      const target = cartTargets.find(isElementInViewport) || cartTargets[0];
+      if (!target) {
+        if (onComplete) onComplete();
+        return;
+      }
+
+      const targetRect = target.getBoundingClientRect();
+      const endX = targetRect.left + targetRect.width / 2;
+      const endY = targetRect.top + targetRect.height / 2;
+
+      let startX = window.innerWidth / 2;
+      let startY = window.innerHeight / 2;
+
+      if (startElement) {
+        const sRect = startElement.getBoundingClientRect();
+        startX = sRect.left + sRect.width / 2;
+        startY = sRect.top + sRect.height / 2;
+      }
+
+      const particle = document.createElement('div');
+      particle.className = 'fly-cart-particle';
+      if (imageSrc) {
+        const img = document.createElement('img');
+        img.src = imageSrc;
+        particle.appendChild(img);
+      } else {
+        particle.innerHTML = '<i class="fa-solid fa-cart-shopping" style="color: #f85606; font-size: 22px;"></i>';
+      }
+      document.body.appendChild(particle);
+
+      const radius = 32;
+      const initialTranslateX = startX - radius;
+      const initialTranslateY = startY - radius;
+
+      const midX = (startX + endX) / 2 + (startX < endX ? 35 : -35);
+      const midY = Math.min(startY, endY) - 60;
+
+      const finalTranslateX = endX - radius;
+      const finalTranslateY = endY - radius;
+
+      const keyframes = [
+        {
+          transform: `translate(${initialTranslateX}px, ${initialTranslateY}px) scale(1) rotate(0deg)`,
+          opacity: 1
+        },
+        {
+          transform: `translate(${midX - radius}px, ${midY - radius}px) scale(0.68) rotate(15deg)`,
+          opacity: 0.95,
+          offset: 0.42
+        },
+        {
+          transform: `translate(${finalTranslateX}px, ${finalTranslateY}px) scale(0.12) rotate(45deg)`,
+          opacity: 0.1,
+          offset: 1
+        }
+      ];
+
+      const animation = particle.animate(keyframes, {
+        duration: 750,
+        easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)',
+        fill: 'forwards'
+      });
+
+      animation.onfinish = () => {
+        particle.remove();
+
+        // Cart icon bounce
+        const icon = target.querySelector('i') || target;
+        icon.classList.remove('cart-icon-animate');
+        void icon.offsetWidth;
+        icon.classList.add('cart-icon-animate');
+
+        // Cart badge pop
+        document.querySelectorAll('.cart-badge').forEach(badge => {
+          badge.classList.remove('badge-pop-animate');
+          void badge.offsetWidth;
+          badge.classList.add('badge-pop-animate');
+        });
+
+        // Halo ring burst
+        const ring = document.createElement('div');
+        ring.className = 'cart-halo-ring';
+        target.style.position = 'relative';
+        target.appendChild(ring);
+        setTimeout(() => ring.remove(), 700);
+
+        if (onComplete) onComplete();
+      };
+    }
+
+    // Intercept all add_to_cart forms across every page (Home, Shop, Category, Detail, etc.)
+    document.addEventListener('submit', async function (event) {
+      const form = event.target;
+      if (!form || !form.matches || !form.matches('form[action*="/cart/add/"]')) {
+        return;
+      }
+
+      // If it's a Buy Now submit, allow default submission straight to checkout!
+      const redirectNext = form.querySelector('[name="next"]');
+      if (redirectNext && redirectNext.value.includes('/checkout/')) {
+        return;
+      }
+
+      // PREVENT full page reload & jumping to top ("lafa lafi bondho")
+      event.preventDefault();
+      event.stopPropagation();
+
+      const submitBtn = event.submitter || form.querySelector('button[type="submit"]') || form.querySelector('button');
+      if (submitBtn && submitBtn.dataset.submitting === 'true') {
+        return;
+      }
+      if (submitBtn) {
+        submitBtn.dataset.submitting = 'true';
+        submitBtn.disabled = true;
+      }
+
+      // Find product card / image / title
+      const card =
+        form.closest('.prod-card, .product-card, .card, .product-item, .prod-box, .grid-item, .product-main-card') ||
+        form.parentElement;
+      let productImg = null;
+      let productTitle = '';
+
+      if (card) {
+        productImg = card.querySelector('img');
+        const titleEl = card.querySelector('.prod-title, .product-title, .title, .product-main-title, h1, h2, h3, h4');
+        if (titleEl) {
+          productTitle = titleEl.textContent.trim();
+        }
+      }
+      if (!productImg) {
+        productImg = document.getElementById('mobileMainImage') || document.getElementById('mainZoomImage');
+      }
+
+      const imageSrc = productImg ? productImg.src : '';
+      const startEl = productImg && isElementInViewport(productImg) ? productImg : submitBtn;
+
+      // Trigger visual flight animation into header cart icon
+      globalFlyToCart(startEl, imageSrc);
+
+      // Send AJAX request in the background
+      try {
+        const formData = new FormData(form);
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'X-Requested-With': 'XMLHttpRequest',
+            Accept: 'application/json'
+          }
+        });
+
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+
+        const data = await response.json();
+        if (data.success) {
+          document.querySelectorAll('.cart-badge, .mobile-cart-badge').forEach(badge => {
+            badge.textContent = data.cart_count;
+            badge.classList.toggle('d-none', data.cart_count < 1);
+          });
+          showGlobalCartToast(data.product_title || productTitle, data.cart_url);
+        } else {
+          form.submit();
+        }
+      } catch (err) {
+        console.warn('AJAX cart add failed, falling back:', err);
+        form.submit();
+      } finally {
+        setTimeout(() => {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            delete submitBtn.dataset.submitting;
+          }
+        }, 700);
+      }
+    });
+
+    window.globalFlyToCart = globalFlyToCart;
+    window.showGlobalCartToast = showGlobalCartToast;
+  })();
+</script>

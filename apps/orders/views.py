@@ -1,0 +1,1737 @@
+import json
+import os
+from decimal import Decimal, InvalidOperation
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
+from django.db.models import Count, F, Q, Sum
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.utils.crypto import get_random_string
+from django.utils.safestring import mark_safe
+from django.views import View
+from django.views.decorators.http import require_http_methods, require_POST
+from django.views.generic import ListView, TemplateView
+
+from apps.accounts.models import Account, PhoneOTP
+from apps.accounts.rbac import is_vendor_role
+from apps.accounts.views import VuxyVerticalLayoutMixin, is_admin_user
+from apps.orders.forms import (
+    AdminOrderEditForm,
+    CheckoutForm,
+    CouponForm,
+    GlobalDeliverySettingsForm,
+    SellerDeliverySettingsForm,
+)
+from apps.orders.models import Cart, CartItem, Coupon, Order, OrderItem
+from apps.products.models import Category, DeliverySettings, Product, ProductVariant
+from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
+from web_project.template_helpers.theme import TemplateHelper
+
+
+def get_frontend_layout_context(request=None, base_context=None):
+    """
+    গ্লোবাল লেআউট কনটেক্সট তৈরি করার ফাংশন (TemplateLayout ছাড়া)
+    """
+    if base_context is None:
+        base_context = {}
+
+    context = base_context.copy()
+
+    # ফ্রন্টএন্ড লেআউটের জন্য প্রয়োজনীয় প্যারামিটারগুলো যুক্ত করা
+    context.update({
+        "layout": "front",
+        "is_frontend": True,
+        "categories": Category.objects.filter(is_active=True),
+        "layout_path": TemplateHelper.set_layout("layout_front.html", context),
+    })
+
+    if request:
+        context["active_url"] = request.path
+
+    if hasattr(TemplateHelper, 'map_context'):
+        TemplateHelper.map_context(context)
+
+    return context
+
+
+def get_or_create_cart(request):
+    if request.user.is_authenticated:
+        cart, created = Cart.objects.get_or_create(user=request.user)
+    else:
+        if not request.session.session_key:
+            request.session.create()
+        cart, created = Cart.objects.get_or_create(session_key=request.session.session_key)
+    return cart
+
+
+def get_delivery_location(request):
+    location = request.session.get('delivery_location')
+    if location:
+        return location
+
+    return {
+        'division': 'Dhaka',
+        'district': 'Dhaka',
+        'thana': 'Dhanmondi',
+    }
+
+
+def find_delivery_location(division, district, thana):
+    json_path = os.path.join(settings.BASE_DIR, 'apps', 'orders', 'data', 'bd_districts_thanas.json')
+    with open(json_path, 'r', encoding='utf-8') as location_file:
+        locations = json.load(location_file)
+
+    district_key = str(district or '').strip().casefold()
+    thana_key = str(thana or '').strip().casefold()
+    for entry in locations:
+        if entry.get('district', '').strip().casefold() != district_key:
+            continue
+        if division and entry.get('division', '').strip().casefold() != str(division).strip().casefold():
+            continue
+        if not thana_key:
+            return {
+                'division': entry.get('division', ''),
+                'district': entry.get('district', ''),
+                'thana': '',
+            }
+        match = next(
+            (area.get('name') for area in entry.get('thanas', [])
+             if area.get('name', '').strip().casefold() == thana_key),
+            None,
+        )
+        if match:
+            return {
+                'division': entry.get('division', ''),
+                'district': entry.get('district', ''),
+                'thana': match,
+            }
+    return None
+
+
+def delivery_zone_for_district(district):
+    return 'inside' if str(district or '').strip().casefold() == 'dhaka' else 'outside'
+
+
+def get_order_tracking_context(order):
+    tracking_steps = [
+        ('pending', 'Order Placed', 'Order received'),
+        ('processing', 'Processing', 'Sent to seller'),
+        ('packaging', 'Seller Packaging', 'Seller preparing products'),
+        ('ready_for_admin', 'Sent to Admin', 'Seller completed fulfillment'),
+        ('confirmed', 'Admin Confirmed', 'Order verified by admin'),
+        ('pickup', 'Pickup', 'Ready for courier pickup'),
+        ('shipped', 'Delivery', 'Out for delivery'),
+        ('delivered', 'Delivered', 'Package received'),
+    ]
+    current_stage = next((i for i, stage in enumerate(tracking_steps) if stage[0] == order.status), -1)
+    return {
+        'tracking_steps': tracking_steps,
+        'current_stage': current_stage,
+        'is_cancelled': order.status == Order.StatusChoice.CANCELLED,
+        'is_returned': order.status == Order.StatusChoice.RETURNED,
+        'step1_done': current_stage >= 0,
+        'step2_done': current_stage >= 1,
+        'step3_done': current_stage >= 2,
+        'step4_done': current_stage >= 3,
+        'step5_done': current_stage >= 4,
+        'step6_done': current_stage >= 5,
+        'step7_done': current_stage >= 6,
+        'step8_done': current_stage >= 7,
+    }
+
+
+def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
+    """
+    ২ স্তরের ফ্রি ডেলিভারি (প্রোডাক্ট-লেভেল এবং সেলার-লেভেল)
+    এবং কুপন ডিসকাউন্ট হিসাব করার কেন্দ্রীয় ফাংশন।
+    """
+    items = list(cart.items.select_related('product', 'product__vendor', 'product__vendor__store', 'variant').all())
+    subtotal = sum(item.total_price for item in items)
+
+    # সেলার অনুযায়ী আইটেম গ্রুপ করা
+    seller_items = {}
+    for item in items:
+        seller = item.product.vendor
+        seller_id = seller.id if seller else None
+        if seller_id not in seller_items:
+            seller_items[seller_id] = {
+                'seller': seller,
+                'items': [],
+                'seller_subtotal': Decimal('0.00'),
+            }
+        seller_items[seller_id]['items'].append(item)
+        seller_items[seller_id]['seller_subtotal'] += item.total_price
+
+    total_delivery_charge = Decimal('0.00')
+    free_delivery_messages = []
+    for seller_id, s_data in seller_items.items():
+        seller = s_data['seller']
+        s_subtotal = s_data['seller_subtotal']
+        store = getattr(seller, 'store', None) if seller else None
+
+        # ১. প্রোডাক্ট-লেভেল ফ্রি ডেলিভারি চেক
+        non_free_item_charges = []
+        for item in s_data['items']:
+            prod = item.product
+            threshold = prod.free_delivery_threshold or Decimal('0.00')
+            item_is_free = prod.is_free_delivery or (
+                threshold > 0 and item.total_price >= threshold
+            )
+            if not item_is_free:
+                charge = (
+                    prod.effective_delivery_charge_inside_dhaka
+                    if delivery_zone == 'inside'
+                    else prod.effective_delivery_charge_outside_dhaka
+                )
+                non_free_item_charges.append(charge or Decimal('0.00'))
+
+        # ২. সেলার/স্টোর-লেভেল ফ্রি ডেলিভারি চেক (যেমন: সেলার থেকে ২০০ টাকার অর্ডার)
+        seller_free = False
+        if store and store.free_delivery_enabled:
+            min_amount = store.free_delivery_min_order_amount or Decimal('0.00')
+            if min_amount <= 0 or s_subtotal >= min_amount:
+                seller_free = True
+            else:
+                needed = min_amount - s_subtotal
+                seller_name = store.name or (seller.username if seller else "Seller")
+                free_delivery_messages.append(f"{seller_name} থেকে আর ৳{needed:,.2f} টাকার পণ্য কিনলে ফ্রি ডেলিভারি পাবেন!")
+
+        if not non_free_item_charges or seller_free:
+            s_data['delivery_fee'] = Decimal('0.00')
+            s_data['is_free'] = True
+        else:
+            # A seller's products are treated as one shipment; use its highest item rate.
+            s_delivery = max(non_free_item_charges)
+            s_data['delivery_fee'] = s_delivery
+            s_data['is_free'] = False
+            total_delivery_charge += s_delivery
+
+    if not items:
+        total_delivery_charge = Decimal('0.00')
+
+    # কুপন ডিসকাউন্ট হিসাব
+    discount_amount = Decimal('0.00')
+    coupon_obj = None
+    coupon_message = ''
+    coupon_valid = False
+
+    if coupon_code:
+        coupon_code = coupon_code.strip().upper()
+        try:
+            coupon = Coupon.objects.get(code=coupon_code)
+            is_valid, msg = coupon.is_valid()
+            if is_valid:
+                if coupon.seller:
+                    seller_group = seller_items.get(coupon.seller.id)
+                    if not seller_group:
+                        coupon_message = f"কুপন '{coupon.code}' শুধুমাত্র সেলার {coupon.seller.username}-এর পণ্যের জন্য প্রযোজ্য।"
+                    elif seller_group['seller_subtotal'] < coupon.min_purchase_amount:
+                        needed = coupon.min_purchase_amount - seller_group['seller_subtotal']
+                        coupon_message = f"সেলার {coupon.seller.username}-এর পণ্য থেকে ন্যূনতম ৳{coupon.min_purchase_amount} ক্রয় প্রয়োজন (আরো ৳{needed:,.2f} যোগ করুন)।"
+                    else:
+                        discount_amount = coupon.calculate_discount(seller_group['seller_subtotal'])
+                        coupon_obj = coupon
+                        coupon_valid = True
+                        coupon_message = f"কুপন সফলভাবে প্রয়োগ হয়েছে! আপনি সেলার {coupon.seller.username}-এর পণ্যে ৳{discount_amount:,.2f} ছাড় পেয়েছেন।"
+                else:
+                    if subtotal < coupon.min_purchase_amount:
+                        needed = coupon.min_purchase_amount - subtotal
+                        coupon_message = f"এই কুপনের জন্য ন্যূনতম ৳{coupon.min_purchase_amount} অর্ডার প্রয়োজন (আরো ৳{needed:,.2f} যোগ করুন)।"
+                    else:
+                        discount_amount = coupon.calculate_discount(subtotal)
+                        coupon_obj = coupon
+                        coupon_valid = True
+                        coupon_message = f"গ্লোবাল কুপন প্রয়োগ হয়েছে! আপনি ৳{discount_amount:,.2f} ছাড় পেয়েছেন।"
+            else:
+                coupon_message = msg
+        except Coupon.DoesNotExist:
+            coupon_message = "ভুল কুপন কোড।"
+
+    grand_total = max(Decimal('0.00'), subtotal + total_delivery_charge - discount_amount)
+
+    # পণ্যের রেগুলার মূল্য ও মোট সেভিংস হিসাব (প্রোডাক্ট ছাড় + কুপন ছাড়)
+    total_regular_amount = sum(
+        ((item.unit_old_price or item.unit_price) * item.quantity)
+        for item in items
+    )
+    total_item_savings = sum(item.total_discount_amount for item in items)
+    total_savings = total_item_savings + discount_amount
+    total_savings_percent = 0
+    if total_regular_amount > 0 and total_savings > 0:
+        total_savings_percent = int(round((total_savings / total_regular_amount) * 100))
+
+    return {
+        'items': items,
+        'subtotal': subtotal,
+        'delivery_charge': total_delivery_charge,
+        'is_free_delivery': total_delivery_charge == 0 and len(items) > 0,
+        'free_delivery_messages': free_delivery_messages,
+        'discount_amount': discount_amount,
+        'coupon': coupon_obj,
+        'coupon_code': coupon_code if coupon_valid else None,
+        'coupon_message': coupon_message,
+        'coupon_valid': coupon_valid,
+        'grand_total': grand_total,
+        'total_regular_amount': total_regular_amount,
+        'total_item_savings': total_item_savings,
+        'total_savings': total_savings,
+        'total_savings_percent': total_savings_percent,
+    }
+
+
+def cart_view(request):
+    cart = get_or_create_cart(request)
+    location = get_delivery_location(request)
+    delivery_zone = delivery_zone_for_district(location.get('district'))
+    coupon_code = request.session.get('applied_coupon_code')
+    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
+
+    context = get_frontend_layout_context(request)
+    context['cart'] = cart
+    context['totals'] = totals
+    context['delivery_location'] = location
+    context['delivery_zone'] = delivery_zone
+    context['applied_coupon_code'] = coupon_code if totals['coupon_valid'] else None
+    return render(request, 'orders/cart.html', context)
+
+def add_to_cart(request, product_id):
+    product = get_object_or_404(Product, pk=product_id, is_active=True)
+    cart = get_or_create_cart(request)
+
+    qty = 1
+    if request.method == 'POST':
+        try:
+            qty = max(1, int(request.POST.get('quantity', 1)))
+        except (ValueError, TypeError):
+            qty = 1
+
+    # ভ্যারিয়েন্ট নির্ণয় (Color / Size)
+    variant_id = (
+        request.POST.get('selected_variant_id')
+        or request.POST.get('variant_id')
+        or request.GET.get('selected_variant_id')
+        or request.GET.get('variant_id')
+    )
+    variant = None
+    if variant_id:
+        try:
+            variant = product.variants.select_related('size').get(pk=int(variant_id))
+        except (ProductVariant.DoesNotExist, ValueError, TypeError):
+            variant = None
+
+    if not variant and product.variants.exists():
+        variant = product.variants.select_related('size').first()
+
+    # স্টক চেক: ভ্যারিয়েন্ট স্টক অগ্রাধিকার পাবে
+    effective_stock = variant.stock if (variant and variant.stock is not None) else product.stock_qty
+    is_in_stock = (variant.stock is None or variant.stock > 0) if variant else product.is_in_stock
+
+    if not is_in_stock or (effective_stock is not None and effective_stock < 1):
+        messages.error(request, "এই পণ্যটি/ভ্যারিয়েন্টটি বর্তমানে স্টকে নেই।")
+        return redirect(request.META.get('HTTP_REFERER') or reverse('public_product_list'))
+    if effective_stock is not None and qty > effective_stock:
+        messages.error(request, f"এই পণ্যের সর্বোচ্চ {effective_stock}টি স্টকে আছে।")
+        return redirect(request.META.get('HTTP_REFERER') or reverse('public_product_list'))
+
+    selected_size = (
+        request.POST.get('selected_size')
+        or request.GET.get('selected_size')
+        or (variant.size.name if (variant and variant.size) else '')
+        or (variant.get_sizes_display().split(',')[0].strip() if (variant and variant.get_sizes_display()) else '')
+    )
+    selected_color = (
+        request.POST.get('selected_color')
+        or request.GET.get('selected_color')
+        or (variant.color_name if variant else '')
+    )
+
+    with transaction.atomic():
+        cart_item, created = CartItem.objects.get_or_create(
+            cart=cart,
+            product=product,
+            variant=variant,
+            size_name=selected_size,
+            defaults={
+                'quantity': qty,
+                'color_name': selected_color or (variant.color_name if variant else ''),
+                'color_code': variant.color_code if variant else '',
+                'size_name': selected_size,
+            }
+        )
+        if not created:
+            new_quantity = cart_item.quantity + qty
+            if effective_stock is not None:
+                new_quantity = min(new_quantity, effective_stock)
+            CartItem.objects.filter(pk=cart_item.pk).update(quantity=new_quantity)
+
+        total_cart_qty = CartItem.objects.filter(cart=cart).aggregate(total=Sum('quantity'))['total'] or 0
+
+    cart_url = reverse('cart')
+
+    is_ajax = (
+        request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        or 'application/json' in request.headers.get('Accept', '')
+    )
+    if is_ajax:
+        return JsonResponse({
+            'success': True,
+            'message': f'{product.title} added to cart.',
+            'product_title': product.title,
+            'cart_count': total_cart_qty,
+            'cart_url': cart_url,
+        })
+
+    # কার্ট পেজের সঠিক লিংকের জন্য 'cart' নেম ব্যবহার করা হয়েছে (আপনার urls.py অনুযায়ী নাম মিলবে)
+    success_msg = mark_safe(f'{product.title} added to cart. <a href="{cart_url}" class="btn btn-sm btn-outline-success ms-3 fw-bold px-3 py-1">View Cart</a>')
+    messages.success(request, success_msg)
+
+    next_url = request.POST.get('next') or request.GET.get('next') or request.META.get('HTTP_REFERER') or reverse_lazy('cart')
+    return redirect(next_url)
+
+
+def remove_from_cart(request, item_id):
+    cart_item = get_object_or_404(CartItem, pk=item_id, cart=get_or_create_cart(request))
+    cart_item.delete()
+    messages.success(request, "Item removed from cart.")
+    return redirect('cart')
+
+
+def update_cart_quantity(request, item_id):
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+    cart = get_or_create_cart(request)
+    cart_item = get_object_or_404(CartItem.objects.select_related('product', 'variant'), pk=item_id, cart=cart)
+    action = request.POST.get('action')
+    stock = cart_item.variant.stock if (cart_item.variant and cart_item.variant.stock is not None) else cart_item.product.stock_qty
+    is_in_stock = (cart_item.variant.stock is None or cart_item.variant.stock > 0) if cart_item.variant else cart_item.product.is_in_stock
+
+    if action == 'increase':
+        if (stock is None or cart_item.quantity < stock) and is_in_stock:
+            CartItem.objects.filter(pk=cart_item.pk).update(quantity=F('quantity') + 1)
+        else:
+            if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                return JsonResponse({'status': 'error', 'message': 'স্টকে থাকা সর্বোচ্চ পরিমাণে পৌঁছে গেছেন।'}, status=400)
+            messages.error(request, "স্টকে থাকা সর্বোচ্চ পরিমাণে পৌঁছে গেছেন।")
+    elif action == 'decrease' and cart_item.quantity > 1:
+        CartItem.objects.filter(pk=cart_item.pk).update(quantity=F('quantity') - 1)
+    elif action == 'set':
+        try:
+            quantity = int(request.POST.get('quantity', '1'))
+        except (TypeError, ValueError):
+            quantity = 0
+        if (
+            quantity < 1
+            or (stock is not None and quantity > stock)
+            or not is_in_stock
+        ):
+            return JsonResponse({'status': 'error', 'message': 'নির্বাচিত পরিমাণটি স্টকে নেই।'}, status=400)
+        CartItem.objects.filter(pk=cart_item.pk).update(quantity=quantity)
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        cart_item.refresh_from_db()
+        location = get_delivery_location(request)
+        totals = calculate_cart_totals(
+            cart,
+            delivery_zone=delivery_zone_for_district(location.get('district')),
+            coupon_code=request.session.get('applied_coupon_code'),
+        )
+        return JsonResponse({
+            'status': 'success',
+            'subtotal': float(totals['subtotal']),
+            'delivery_charge': float(totals['delivery_charge']),
+            'discount_amount': float(totals['discount_amount']),
+            'grand_total': float(totals['grand_total']),
+            'total_savings': float(totals['total_savings']),
+            'total_savings_percent': int(totals['total_savings_percent']),
+            'item_total': float(cart_item.total_price),
+            'item_savings': float(cart_item.total_discount_amount),
+            'item_discount_percent': int(cart_item.discount_percent),
+            'quantity': cart_item.quantity,
+        })
+
+    next_url = request.POST.get('next')
+    if next_url == 'checkout':
+        return redirect('checkout')
+    return redirect('cart')
+
+
+# def checkout_view(request):
+#     cart = get_or_create_cart(request)
+#     if not cart.items.exists():
+#         messages.error(request, "Your cart is empty.")
+#         return redirect('public_product_list')
+
+#     if request.method == 'POST':
+#         form = CheckoutForm(request.POST)
+#         if form.is_valid():
+#             create_account = form.cleaned_data.get('create_account')
+#             user = request.user if request.user.is_authenticated else None
+
+#             if create_account and not user:
+#                 username = form.cleaned_data.get('username')
+#                 password = form.cleaned_data.get('password1')
+#                 if Account.objects.filter(username=username).exists():
+#                     context = get_frontend_layout_context(request)
+#                     context['cart'] = cart
+#                     context['form'] = form
+#                     messages.error(request, "Username already exists.")
+#                     return render(request, 'orders/checkout.html', context)
+
+#                 user = Account.objects.create_user(
+#                     username=username,
+#                     email=form.cleaned_data.get('email', ''),
+#                     password=password,
+#                     role=Account.Role.CUSTOMER,
+#                     phone_number=form.cleaned_data.get('phone_number'),
+#                 )
+
+#             if not user:
+#                 messages.error(request, "Please login or create an account to checkout.")
+#                 return redirect('login')
+
+#             order = Order.objects.create(
+#                 user=user,
+#                 shipping_address=form.cleaned_data.get('shipping_address'),
+#                 phone_number=form.cleaned_data.get('phone_number'),
+#                 email=form.cleaned_data.get('email') or user.email,
+#             )
+
+#             total = 0
+#             for item in cart.items.all():
+#                 OrderItem.objects.create(
+#                     order=order,
+#                     product=item.product,
+#                     quantity=item.quantity,
+#                     price=item.product.price,
+#                 )
+#                 total += item.total_price
+
+#             order.total_amount = total
+#             order.save()
+#             cart.items.all().delete()
+#             messages.success(request, f"Order {order.order_id} placed successfully!")
+#             return redirect('customer_orders')
+#     else:
+#         initial = {}
+#         if request.user.is_authenticated:
+#             initial = {
+#                 'email': request.user.email,
+#                 'phone_number': request.user.phone_number,
+#             }
+#         form = CheckoutForm(initial=initial)
+#         context = get_frontend_layout_context(request)
+#         context['cart'] = cart
+#         context['form'] = form
+
+#     return render(request, 'orders/checkout.html', context)
+
+
+
+
+
+
+
+def send_checkout_otp_view(request):
+    """চেকআউটে ফোন নাম্বারে রিয়েল SMS গেটওয়ে দিয়ে OTP পাঠানো"""
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Invalid request method.'}, status=400)
+
+    try:
+        data = json.loads(request.body)
+        raw_phone = data.get('phone', '')
+        clean_11, _ = clean_bangladeshi_phone(raw_phone)
+
+        if len(clean_11) != 11 or not clean_11.startswith('01'):
+            return JsonResponse({'status': 'error', 'message': 'অনুগ্রহ করে সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন।'})
+
+        success, response_msg, otp = generate_and_send_otp(clean_11)
+
+        if success:
+            request.session['checkout_phone'] = clean_11
+            return JsonResponse({'status': 'success', 'message': 'OTP সফলভাবে পাঠানো হয়েছে।'})
+        else:
+            return JsonResponse({'status': 'error', 'message': f"এসএমএস পাঠানো যায়নি: {response_msg}"})
+
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': f"ত্রুটি: {e!s}"}, status=500)
+
+
+def verify_checkout_otp_view(request):
+    """PhoneOTP মডেলের সাথে ওটিপি ভ্যালিডেশন"""
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Invalid request method.'}, status=400)
+
+    try:
+        data = json.loads(request.body)
+        clean_11, _ = clean_bangladeshi_phone(data.get('phone', ''))
+        entered_otp = str(data.get('otp', '')).strip()
+
+        # PhoneOTP ডাটাবেজ থেকে চেক
+        otp_record = PhoneOTP.objects.filter(phone=clean_11, otp=entered_otp).first()
+
+        if otp_record:
+            request.session['checkout_otp_verified'] = True
+            request.session['checkout_verified_phone'] = clean_11
+            return JsonResponse({'status': 'success', 'message': 'OTP সফলভাবে যাচাই হয়েছে।'})
+
+        return JsonResponse({'status': 'error', 'message': 'ভুল অথবা মেয়াদোত্তীর্ণ ওটিপি কোড!'})
+
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': f"ত্রুটি: {e!s}"}, status=500)
+
+def checkout_view(request):
+    cart = get_or_create_cart(request)
+    if not cart.items.exists():
+        messages.error(request, "আপনার কার্ট খালি।")
+        return redirect('public_product_list')
+
+    coupon_code = request.session.get('applied_coupon_code')
+
+    if request.method == 'POST':
+        form = CheckoutForm(request.POST)
+        if form.is_valid():
+            selected_location = find_delivery_location(
+                '',
+                form.cleaned_data.get('district'),
+                form.cleaned_data.get('thana'),
+            )
+            if selected_location:
+                request.session['delivery_location'] = selected_location
+
+            raw_phone = form.cleaned_data.get('phone_number')
+            clean_11, _ = clean_bangladeshi_phone(raw_phone)
+            user = request.user if request.user.is_authenticated else None
+
+            # ইউজার লগইন না থাকলে ওটিপি ভেরিফিকেশন যাচাই ও অটো একাউন্ট তৈরি
+            if not user:
+                is_verified = request.session.get('checkout_otp_verified', False)
+                verified_phone = request.session.get('checkout_verified_phone')
+
+                if not (is_verified and verified_phone == clean_11):
+                    messages.error(request, "ফোন নাম্বার ভেরিফাই করা হয়নি। পুনরায় চেষ্টা করুন।")
+                    return redirect('checkout')
+
+                full_name = form.cleaned_data.get('full_name', '').strip()
+                email = form.cleaned_data.get('email', '').strip()
+
+                with transaction.atomic():
+                    # ফোন নাম্বার দিয়ে পূর্বে ইউজার আছে কিনা দেখা
+                    existing_user = Account.objects.filter(phone_number=clean_11).first() or \
+                                    Account.objects.filter(username=clean_11).first()
+
+                    if existing_user:
+                        user = existing_user
+                    else:
+                        generated_password = get_random_string(10)
+                        first_name = full_name.split(' ')[0] if full_name else ''
+                        last_name = ' '.join(full_name.split(' ')[1:]) if len(full_name.split(' ')) > 1 else ''
+
+                        user = Account.objects.create_user(
+                            username=clean_11,
+                            email=email,
+                            password=generated_password,
+                            role=getattr(Account.Role, 'CUSTOMER', 'CUSTOMER'),
+                            phone_number=clean_11,
+                            first_name=first_name,
+                            last_name=last_name
+                        )
+
+                        # নতুন ইউজারকে রেজিস্ট্রেশন এসএমএস পাঠানো
+                        try:
+                            send_custom_sms(clean_11, 'reg', {'name': full_name or clean_11, 'phone': clean_11})
+                        except Exception:
+                            pass
+
+                    # ইউজারকে সরাসরি লগইন করানো
+                    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+
+                # সেশন ডাটা রিসেট ও OTP রেকর্ড ডিলিট
+                PhoneOTP.objects.filter(phone=clean_11).delete()
+                request.session.pop('checkout_otp_verified', None)
+                request.session.pop('checkout_verified_phone', None)
+                request.session.pop('checkout_phone', None)
+
+            # ডেলিভারি জোন ও টোটাল হিসাব
+            delivery_zone = delivery_zone_for_district(form.cleaned_data.get('district'))
+            totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
+
+            # অর্ডার তৈরি (district এবং thana সহ)
+            with transaction.atomic():
+                order = Order.objects.create(
+                    user=user,
+                    district=form.cleaned_data.get('district'),
+                    thana=form.cleaned_data.get('thana'),
+                    shipping_address=form.cleaned_data.get('shipping_address'),
+                    phone_number=clean_11,
+                    email=form.cleaned_data.get('email') or (user.email if user else None),
+                    subtotal=totals['subtotal'],
+                    delivery_charge=totals['delivery_charge'],
+                    discount_amount=totals['discount_amount'],
+                    coupon=totals['coupon'],
+                    coupon_code=totals['coupon_code'] or '',
+                    total_amount=totals['grand_total'],
+                )
+
+                for item in cart.items.select_related('product', 'variant', 'variant__size').all():
+                    OrderItem.objects.create(
+                        order=order,
+                        product=item.product,
+                        variant=item.variant,
+                        color_name=item.color_name or (item.variant.color_name if item.variant else ''),
+                        color_code=item.color_code or (item.variant.color_code if item.variant else ''),
+                        size_name=item.size_name or (item.variant.size.name if (item.variant and item.variant.size) else ''),
+                        variant_sku=item.variant.variant_sku if item.variant else (item.product.sku or ''),
+                        quantity=item.quantity,
+                        price=item.unit_price,
+                        offer_badge_text=item.offer_badge_text,
+                        offer_original_price=item.offer_original_price,
+                    )
+
+                # স্বয়ংক্রিয়ভাবে প্রতিটি সেলারের অর্ডার কমিশন হিসাব করে সংরক্ষণ
+                try:
+                    from apps.vendor.utils import process_order_commissions
+                    process_order_commissions(order)
+                except Exception as comm_err:
+                    import logging
+                    logging.getLogger(__name__).error(f"Commission calculation error for order {order.id}: {comm_err}")
+
+                if totals['coupon']:
+                    totals['coupon'].used_count += 1
+                    totals['coupon'].save(update_fields=['used_count'])
+                    request.session.pop('applied_coupon_code', None)
+
+                cart.items.all().delete()
+
+            # কনফার্মেশন এসএমএস পাঠানো
+            try:
+                send_custom_sms(clean_11, 'order', {'name': user.get_full_name() or clean_11, 'phone': clean_11, 'order_id': order.id})
+            except Exception:
+                pass
+
+            messages.success(request, f"অর্ডার #{order.id} সফলভাবে সম্পন্ন হয়েছে!")
+            return redirect('customer_orders')
+
+    else:
+        location = get_delivery_location(request)
+        initial = {}
+        initial.update({
+            'district': location.get('district', ''),
+            'thana': location.get('thana', ''),
+        })
+        if request.user.is_authenticated:
+            initial.update({
+                'full_name': request.user.get_full_name(),
+                'email': request.user.email,
+                'phone_number': getattr(request.user, 'phone_number', '') or getattr(request.user, 'phone', ''),
+            })
+        form = CheckoutForm(initial=initial)
+
+    location = get_delivery_location(request)
+    delivery_zone = delivery_zone_for_district(location.get('district'))
+    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
+
+    context = get_frontend_layout_context(request)
+    context['cart'] = cart
+    context['form'] = form
+    context['totals'] = totals
+    context['delivery_location'] = location
+    context['delivery_zone'] = delivery_zone
+    context['applied_coupon_code'] = coupon_code if totals['coupon_valid'] else None
+    return render(request, 'orders/checkout.html', context)
+
+
+
+
+
+
+def get_thanas(request):
+    district_name = request.GET.get('district', '').strip()
+    json_path = os.path.join(settings.BASE_DIR, 'apps', 'orders', 'data', 'bd_districts_thanas.json')
+
+    if not district_name or not os.path.exists(json_path):
+        return JsonResponse({'thanas': []})
+
+    try:
+        with open(json_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            for entry in data:
+                if entry.get('district', '').lower() == district_name.lower():
+                    thanas = [thana['name'] for thana in entry.get('thanas', []) if 'name' in thana]
+                    return JsonResponse({'thanas': sorted(thanas)})
+    except Exception as e:
+        return JsonResponse({'thanas': [], 'error': str(e)}, status=500)
+
+    return JsonResponse({'thanas': []})
+
+
+def get_locations_data(request):
+    """Return all divisions, districts and thanas for delivery location selector"""
+    json_path = os.path.join(settings.BASE_DIR, 'apps', 'orders', 'data', 'bd_districts_thanas.json')
+    if not os.path.exists(json_path):
+        return JsonResponse({'locations': []})
+
+    try:
+        with open(json_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            return JsonResponse({'locations': data})
+    except Exception as e:
+        return JsonResponse({'locations': [], 'error': str(e)}, status=500)
+
+
+@require_http_methods(['GET', 'POST'])
+def delivery_location(request):
+    """Read or update the visitor's shared delivery destination."""
+    if request.method == 'GET':
+        location = get_delivery_location(request)
+        return JsonResponse({
+            'status': 'success',
+            'location': location,
+            'is_saved': 'delivery_location' in request.session,
+            'delivery_zone': delivery_zone_for_district(location.get('district')),
+        })
+
+    try:
+        data = json.loads(request.body) if request.content_type == 'application/json' else request.POST
+    except json.JSONDecodeError:
+        return JsonResponse({'status': 'error', 'message': 'Invalid location data.'}, status=400)
+
+    location = find_delivery_location(
+        data.get('division'),
+        data.get('district'),
+        data.get('thana'),
+    )
+    if not location:
+        return JsonResponse({'status': 'error', 'message': 'একটি বৈধ জেলা ও এলাকা নির্বাচন করুন।'}, status=400)
+
+    request.session['delivery_location'] = location
+    zone = delivery_zone_for_district(location['district'])
+    return JsonResponse({
+        'status': 'success',
+        'location': location,
+        'delivery_zone': zone,
+    })
+
+
+def detect_visitor_location(request):
+    """Auto-detect visitor's location based on client IP"""
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(',')[0].strip()
+    else:
+        ip = request.META.get('REMOTE_ADDR')
+
+    # If running locally or private IP, leave empty so geo-ip service checks caller's public IP
+    is_private = not ip or ip.startswith(('127.', '192.168.', '10.', '172.16.', '172.17.', '172.18.', '172.19.', '172.20.', '172.21.', '172.22.', '172.23.', '172.24.', '172.25.', '172.26.', '172.27.', '172.28.', '172.29.', '172.30.', '172.31.', '::1', 'localhost'))
+    target_ip = '' if is_private else ip
+
+    location_data = {
+        'city': '',
+        'region': '',
+        'country': '',
+        'ip': ip or ''
+    }
+
+    try:
+        import urllib.request
+        url = f"https://ipwho.is/{target_ip}" if target_ip else "https://ipwho.is/"
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            if resp.status == 200:
+                res_json = json.loads(resp.read().decode('utf-8'))
+                if res_json.get('success', False):
+                    location_data['city'] = res_json.get('city', '')
+                    location_data['region'] = res_json.get('region', '')
+                    location_data['country'] = res_json.get('country', '')
+    except Exception:
+        pass
+
+    return JsonResponse({'status': 'ok', 'data': location_data})
+
+
+
+
+
+from apps.accounts.forms import OrderCancelForm, OrderReturnForm
+from apps.accounts.views import CustomerRoleRequiredMixin
+from apps.products.models import ProductReview
+
+from .models import Order, OrderItem, OrderReturn
+
+
+class CustomerOrderListView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
+    model = Order
+    template_name = 'orders/customer_orders.html'
+    context_object_name = 'orders'
+    paginate_by = 10
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Order.objects.filter(user=user).prefetch_related('items__product').order_by('-created_at')
+
+        # Status tab filter
+        status_filter = self.request.GET.get('status', 'all').strip().lower()
+        if status_filter == 'pending':
+            qs = qs.filter(status__in=[Order.StatusChoice.PENDING, Order.StatusChoice.CONFIRMED])
+        elif status_filter == 'processing':
+            qs = qs.filter(status=Order.StatusChoice.PROCESSING)
+        elif status_filter == 'packaging':
+            qs = qs.filter(status=Order.StatusChoice.PACKAGING)
+        elif status_filter == 'ready_for_admin':
+            qs = qs.filter(status=Order.StatusChoice.READY_FOR_ADMIN)
+        elif status_filter == 'pickup':
+            qs = qs.filter(status=Order.StatusChoice.PICKUP)
+        elif status_filter == 'shipped':
+            qs = qs.filter(status=Order.StatusChoice.SHIPPED)
+        elif status_filter == 'delivered':
+            qs = qs.filter(status=Order.StatusChoice.DELIVERED)
+        elif status_filter == 'cancelled':
+            qs = qs.filter(status=Order.StatusChoice.CANCELLED)
+        elif status_filter == 'returned':
+            qs = qs.filter(status=Order.StatusChoice.RETURNED)
+
+        # Search query
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            qs = qs.filter(
+                Q(order_id__icontains=q) |
+                Q(items__product__title__icontains=q) |
+                Q(phone_number__icontains=q)
+            ).distinct()
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        user_orders = Order.objects.filter(user=user)
+
+        # Tab Counters
+        context['count_all'] = user_orders.count()
+        context['count_pending'] = user_orders.filter(status__in=[Order.StatusChoice.PENDING, Order.StatusChoice.CONFIRMED]).count()
+        context['count_processing'] = user_orders.filter(status=Order.StatusChoice.PROCESSING).count()
+        context['count_shipped'] = user_orders.filter(status=Order.StatusChoice.SHIPPED).count()
+        context['count_delivered'] = user_orders.filter(status=Order.StatusChoice.DELIVERED).count()
+        context['count_cancelled'] = user_orders.filter(status=Order.StatusChoice.CANCELLED).count()
+        context['count_returned'] = user_orders.filter(status=Order.StatusChoice.RETURNED).count()
+
+        context['current_status'] = self.request.GET.get('status', 'all').lower()
+        context['search_query'] = self.request.GET.get('q', '')
+        context['cancel_form'] = OrderCancelForm()
+        context['return_form'] = OrderReturnForm()
+        context['active_menu'] = 'customer-orders'
+        return context
+
+
+class CustomerOrderDetailView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'orders/customer_order_detail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        order = get_object_or_404(
+            Order.objects.prefetch_related('items__product', 'returns').filter(user=user),
+            pk=kwargs['pk']
+        )
+
+        # User reviews map for these products
+        order_product_ids = [item.product_id for item in order.items.all() if item.product_id]
+        user_reviews = {
+            rev.product_id: rev for rev in ProductReview.objects.filter(user=user, product_id__in=order_product_ids)
+        }
+
+        context.update({
+            'order': order,
+            'user_reviews': user_reviews,
+            **get_order_tracking_context(order),
+            'cancel_form': OrderCancelForm(),
+            'return_form': OrderReturnForm(),
+            'active_menu': 'customer-orders',
+        })
+        return context
+
+
+class CustomerOrderCancelView(CustomerRoleRequiredMixin, View):
+    """Customer order cancellation handler"""
+    def post(self, request, pk):
+        order = get_object_or_404(Order, pk=pk, user=request.user)
+        if not order.can_cancel:
+            messages.error(request, "This order is already being processed or in transit, so it cannot be cancelled.")
+            return redirect('customer_order_detail', pk=order.pk)
+
+        reason = request.POST.get('cancel_reason', 'changed_mind')
+        note = request.POST.get('cancel_note', '').strip()
+
+        reason_labels = dict(OrderCancelForm.REASON_CHOICES)
+        order.status = Order.StatusChoice.CANCELLED
+        order.cancel_reason = reason_labels.get(reason, reason)
+        order.cancel_note = note
+        order.cancelled_at = timezone.now()
+        order.save()
+
+        messages.success(request, f"Order #{order.order_id} has been cancelled successfully.")
+        return redirect(request.META.get('HTTP_REFERER') or reverse('customer_orders'))
+
+
+class CustomerOrderReorderView(CustomerRoleRequiredMixin, View):
+    """Handler to re-add all items from an order back into the cart"""
+    def post(self, request, pk):
+        order = get_object_or_404(Order.objects.prefetch_related('items__product'), pk=pk, user=request.user)
+        cart = get_or_create_cart(request)
+
+        added_count = 0
+        for item in order.items.all():
+            if item.product and item.product.is_active:
+                cart_item, created = CartItem.objects.get_or_create(cart=cart, product=item.product)
+                if not created:
+                    cart_item.quantity += item.quantity
+                else:
+                    cart_item.quantity = item.quantity
+                cart_item.save()
+                added_count += 1
+
+        if added_count > 0:
+            messages.success(request, f"Items from Order #{order.order_id} have been added to your cart!")
+            return redirect('cart')
+        else:
+            messages.error(request, "The items from this order are currently out of stock or unavailable.")
+            return redirect('customer_order_detail', pk=order.pk)
+
+
+class CustomerOrderReturnView(CustomerRoleRequiredMixin, View):
+    """Handler for customer return and refund requests"""
+    def post(self, request, pk):
+        order = get_object_or_404(Order, pk=pk, user=request.user)
+        if not order.can_return:
+            messages.error(request, "Return requests can only be submitted for delivered orders.")
+            return redirect('customer_order_detail', pk=order.pk)
+
+        reason = request.POST.get('reason')
+        details = request.POST.get('details', '').strip()
+        refund_method = request.POST.get('refund_method', 'bKash')
+        refund_account = request.POST.get('refund_account', '').strip()
+        product_id = request.POST.get('product_id')
+
+        product = None
+        if product_id:
+            product = Product.objects.filter(pk=product_id).first()
+
+        if not details or not refund_account:
+            messages.error(request, "Please provide the detailed return reason and your refund account number.")
+            return redirect('customer_order_detail', pk=order.pk)
+
+        OrderReturn.objects.create(
+            order=order,
+            user=request.user,
+            product=product,
+            reason=reason,
+            details=details,
+            refund_method=refund_method,
+            refund_account=refund_account,
+            status=OrderReturn.ReturnStatus.PENDING,
+        )
+
+        order.status = Order.StatusChoice.RETURNED
+        order.save()
+
+        messages.success(request, f"Return & refund request for Order #{order.order_id} has been submitted successfully. Our team will contact you shortly.")
+        return redirect('customer_returns')
+
+
+class CustomerOrderInvoiceView(LoginRequiredMixin, TemplateView):
+    def get(self, request, *args, **kwargs):
+        orders = Order.objects.prefetch_related('items__product')
+        if not is_admin_user(request.user):
+            orders = orders.filter(user=request.user)
+        order = get_object_or_404(orders, pk=kwargs['pk'])
+
+        invoice_html = render_to_string('orders/invoice.html', {'order': order})
+        response = HttpResponse(invoice_html, content_type='text/html; charset=utf-8')
+        response['Content-Disposition'] = f'inline; filename="invoice-{order.order_id}.html"'
+        return response
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ======================================================
+# AJAX COUPON & CART API VIEWS
+# ======================================================
+@require_POST
+def apply_coupon_view(request):
+    """কুপন কোড প্রয়োগ করার AJAX এন্ডপয়েন্ট"""
+    try:
+        data = json.loads(request.body)
+        coupon_code = data.get('coupon_code', '').strip().upper()
+    except Exception:
+        coupon_code = request.POST.get('coupon_code', '').strip().upper()
+
+    if not coupon_code:
+        return JsonResponse({'status': 'error', 'message': 'অনুগ্রহ করে কুপন কোড লিখুন।'}, status=400)
+
+    cart = get_or_create_cart(request)
+    location = get_delivery_location(request)
+    delivery_zone = delivery_zone_for_district(location.get('district'))
+    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
+
+    if totals['coupon_valid']:
+        request.session['applied_coupon_code'] = coupon_code
+        return JsonResponse({
+            'status': 'success',
+            'message': totals['coupon_message'],
+            'discount_amount': float(totals['discount_amount']),
+            'delivery_charge': float(totals['delivery_charge']),
+            'subtotal': float(totals['subtotal']),
+            'grand_total': float(totals['grand_total']),
+            'is_free_delivery': totals['is_free_delivery'],
+            'free_delivery_messages': totals['free_delivery_messages'],
+            'coupon_code': coupon_code,
+        })
+    else:
+        return JsonResponse({
+            'status': 'error',
+            'message': totals['coupon_message'] or 'ভুল অথবা অকার্যকর কুপন কোড।',
+        })
+
+
+@require_POST
+def remove_coupon_view(request):
+    """কুপন কোড মুছে ফেলার AJAX এন্ডপয়েন্ট"""
+    request.session.pop('applied_coupon_code', None)
+    cart = get_or_create_cart(request)
+    location = get_delivery_location(request)
+    delivery_zone = delivery_zone_for_district(location.get('district'))
+    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=None)
+
+    return JsonResponse({
+        'status': 'success',
+        'message': 'কুপন সরানো হয়েছে।',
+        'discount_amount': 0.0,
+        'delivery_charge': float(totals['delivery_charge']),
+        'subtotal': float(totals['subtotal']),
+        'grand_total': float(totals['grand_total']),
+        'is_free_delivery': totals['is_free_delivery'],
+        'free_delivery_messages': totals['free_delivery_messages'],
+    })
+
+
+def cart_summary_api(request):
+    """কার্টের আপডেট তথ্য (ডেলিভারি চার্জ ও কুপন সহ) পাওয়ার API"""
+    cart = get_or_create_cart(request)
+    location = get_delivery_location(request)
+    delivery_zone = delivery_zone_for_district(location.get('district'))
+    coupon_code = request.session.get('applied_coupon_code')
+    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
+
+    return JsonResponse({
+        'status': 'success',
+        'item_count': cart.items.count(),
+        'subtotal': float(totals['subtotal']),
+        'delivery_charge': float(totals['delivery_charge']),
+        'is_free_delivery': totals['is_free_delivery'],
+        'free_delivery_messages': totals['free_delivery_messages'],
+        'discount_amount': float(totals['discount_amount']),
+        'total_savings': float(totals['total_savings']),
+        'total_savings_percent': int(totals['total_savings_percent']),
+        'coupon_code': totals['coupon_code'],
+        'coupon_valid': totals['coupon_valid'],
+        'coupon_message': totals['coupon_message'],
+        'grand_total': float(totals['grand_total']),
+    })
+
+
+# ======================================================
+# SELLER & ADMIN DASHBOARD: COUPON & DELIVERY CONTROLS
+# ======================================================
+class SellerOrAdminRequiredMixin:
+    """সেলার বা অ্যাডমিন রোল ভেরিফাই করার সিকিউরিটি মিক্সিন"""
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+            return redirect('login')
+        user_role = getattr(request.user, 'role', None)
+        is_seller = is_vendor_role(user_role)
+        if not (is_seller or is_admin_user(request.user)):
+            messages.error(request, "আপনার এই পেজটি দেখার অনুমতি নেই।")
+            return redirect('dashboard_redirect')
+        return super().dispatch(request, *args, **kwargs)
+
+
+class CouponListView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, ListView):
+    model = Coupon
+    template_name = 'dashboards/coupon_list.html'
+    context_object_name = 'coupons'
+    paginate_by = 15
+
+    def get_queryset(self):
+        user = self.request.user
+        if is_admin_user(user):
+            return Coupon.objects.select_related('seller', 'seller__store').all().order_by('-created_at')
+        return Coupon.objects.filter(seller=user).order_by('-created_at')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['is_admin'] = is_admin_user(self.request.user)
+        context['active_menu'] = 'coupon_list'
+        return context
+
+
+class CouponCreateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/coupon_form.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if 'form' not in context:
+            context['form'] = CouponForm(user=self.request.user)
+        context['title'] = 'নতুন কুপন তৈরি করুন'
+        context['is_admin'] = is_admin_user(self.request.user)
+        context['active_menu'] = 'coupon_create'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        form = CouponForm(request.POST, user=request.user)
+        if form.is_valid():
+            coupon = form.save(commit=False)
+            if not is_admin_user(request.user):
+                coupon.seller = request.user
+            coupon.save()
+            messages.success(request, f"কুপন '{coupon.code}' সফলভাবে তৈরি হয়েছে!")
+            return redirect('coupon_list')
+
+        context = self.get_context_data(form=form)
+        return self.render_to_response(context)
+
+
+class CouponUpdateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/coupon_form.html'
+
+    def get_coupon(self, request, pk):
+        if is_admin_user(request.user):
+            return get_object_or_404(Coupon, pk=pk)
+        return get_object_or_404(Coupon, pk=pk, seller=request.user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        coupon = self.get_coupon(self.request, kwargs['pk'])
+        context['coupon'] = coupon
+        if 'form' not in context:
+            context['form'] = CouponForm(instance=coupon, user=self.request.user)
+        context['title'] = f"কুপন সম্পাদনা: {coupon.code}"
+        context['is_admin'] = is_admin_user(self.request.user)
+        context['active_menu'] = 'coupon_list'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        coupon = self.get_coupon(request, kwargs['pk'])
+        form = CouponForm(request.POST, instance=coupon, user=request.user)
+        if form.is_valid():
+            coupon = form.save(commit=False)
+            if not is_admin_user(request.user):
+                coupon.seller = request.user
+            coupon.save()
+            messages.success(request, f"কুপন '{coupon.code}' সফলভাবে আপডেট হয়েছে!")
+            return redirect('coupon_list')
+
+        context = self.get_context_data(form=form, **kwargs)
+        return self.render_to_response(context)
+
+
+class CouponDeleteView(SellerOrAdminRequiredMixin, View):
+    def post(self, request, pk):
+        if is_admin_user(request.user):
+            coupon = get_object_or_404(Coupon, pk=pk)
+        else:
+            coupon = get_object_or_404(Coupon, pk=pk, seller=request.user)
+        code = coupon.code
+        coupon.delete()
+        messages.success(request, f"কুপন '{code}' সফলভাবে মুছে ফেলা হয়েছে!")
+        return redirect('coupon_list')
+
+
+class CouponToggleActiveView(SellerOrAdminRequiredMixin, View):
+    def post(self, request, pk):
+        if is_admin_user(request.user):
+            coupon = get_object_or_404(Coupon, pk=pk)
+        else:
+            coupon = get_object_or_404(Coupon, pk=pk, seller=request.user)
+        coupon.is_active = not coupon.is_active
+        coupon.save(update_fields=['is_active'])
+        status_text = "সক্রিয়" if coupon.is_active else "নিষ্ক্রিয়"
+        messages.success(request, f"কুপন '{coupon.code}' এখন {status_text}।")
+        return redirect('coupon_list')
+
+
+class SellerDeliverySettingsView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """সেলার বা অ্যাডমিন কর্তৃক সেলার ফ্রি ডেলিভারি অপশন কনফিগারেশন"""
+    template_name = 'dashboards/seller_delivery_settings.html'
+
+    def get_store(self, request):
+        from django.utils.text import slugify
+
+        from apps.vendor.models import VendorStore
+        seller_id = request.GET.get('seller_id')
+        if is_admin_user(request.user) and seller_id:
+            return get_object_or_404(VendorStore, owner_id=seller_id)
+        elif is_admin_user(request.user):
+            store = VendorStore.objects.first()
+            if not store:
+                base_slug = slugify(request.user.username) or f"store-{request.user.id}"
+                store, _ = VendorStore.objects.get_or_create(
+                    owner=request.user,
+                    defaults={'name': 'Main Store', 'slug': f"{base_slug}-{request.user.id}"}
+                )
+            return store
+        else:
+            base_slug = slugify(request.user.username) or f"store-{request.user.id}"
+            store, _ = VendorStore.objects.get_or_create(
+                owner=request.user,
+                defaults={'name': request.user.username, 'slug': f"{base_slug}-{request.user.id}"}
+            )
+            return store
+
+    def get_context_data(self, **kwargs):
+        from apps.vendor.models import VendorStore
+        context = super().get_context_data(**kwargs)
+        store = self.get_store(self.request)
+        context['store'] = store
+        if 'form' not in context:
+            context['form'] = SellerDeliverySettingsForm(instance=store)
+        if is_admin_user(self.request.user) and 'global_delivery_form' not in context:
+            delivery_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
+            context['global_delivery_form'] = GlobalDeliverySettingsForm(instance=delivery_settings)
+        context['stores'] = VendorStore.objects.select_related('owner').all() if is_admin_user(self.request.user) else None
+        context['is_admin'] = is_admin_user(self.request.user)
+        context['active_menu'] = 'seller_delivery_settings'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        if 'save_global_delivery' in request.POST:
+            if not is_admin_user(request.user):
+                messages.error(request, "গ্লোবাল ডেলিভারি চার্জ পরিবর্তনের অনুমতি আপনার নেই।")
+                return redirect('seller_delivery_settings')
+
+            delivery_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
+            global_form = GlobalDeliverySettingsForm(request.POST, instance=delivery_settings)
+            if global_form.is_valid():
+                global_form.save()
+                messages.success(request, "গ্লোবাল ডেলিভারি চার্জ সফলভাবে আপডেট হয়েছে।")
+                return redirect('seller_delivery_settings')
+
+            context = self.get_context_data(global_delivery_form=global_form)
+            return self.render_to_response(context)
+
+        store = self.get_store(request)
+        form = SellerDeliverySettingsForm(request.POST, instance=store)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"'{store.name}'-এর ফ্রি ডেলিভারি সেটিংস সফলভাবে সংরক্ষিত হয়েছে!")
+            if is_admin_user(request.user) and request.GET.get('seller_id'):
+                return redirect(f"{reverse('seller_delivery_settings')}?seller_id={store.owner_id}")
+            return redirect('seller_delivery_settings')
+
+        context = self.get_context_data(form=form, **kwargs)
+        return self.render_to_response(context)
+
+
+# ======================================================
+# ADMIN & VENDOR ORDER MANAGEMENT CONTROLLERS
+# ======================================================
+from apps.accounts.views import AdminRoleRequiredMixin, VendorRoleRequiredMixin
+from apps.orders.forms import OrderStatusUpdateForm
+
+
+class AdminOrderListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
+    """অ্যাডমিন প্যানেলে সকল অর্ডারের তালিকা এবং স্ট্যাটাস ফিল্টারিং"""
+    model = Order
+    template_name = 'dashboards/admin_orders.html'
+    context_object_name = 'orders'
+    paginate_by = 20
+
+    def get_queryset(self):
+        qs = Order.objects.prefetch_related('items__product', 'items__product__vendor__store').select_related('user').order_by('-created_at')
+
+        # Status tab filter
+        status_filter = self.request.GET.get('status', 'all').strip().lower()
+        if status_filter == 'pending':
+            qs = qs.filter(status=Order.StatusChoice.PENDING)
+        elif status_filter == 'confirmed':
+            qs = qs.filter(status=Order.StatusChoice.CONFIRMED)
+        elif status_filter == 'processing':
+            qs = qs.filter(status=Order.StatusChoice.PROCESSING)
+        elif status_filter == 'packaging':
+            qs = qs.filter(status=Order.StatusChoice.PACKAGING)
+        elif status_filter == 'ready_for_admin':
+            qs = qs.filter(status=Order.StatusChoice.READY_FOR_ADMIN)
+        elif status_filter == 'pickup':
+            qs = qs.filter(status=Order.StatusChoice.PICKUP)
+        elif status_filter == 'shipped':
+            qs = qs.filter(status=Order.StatusChoice.SHIPPED)
+        elif status_filter == 'delivered':
+            qs = qs.filter(status=Order.StatusChoice.DELIVERED)
+        elif status_filter == 'cancelled':
+            qs = qs.filter(status=Order.StatusChoice.CANCELLED)
+        elif status_filter == 'returned':
+            qs = qs.filter(status=Order.StatusChoice.RETURNED)
+
+        # Search query
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            qs = qs.filter(
+                Q(order_id__icontains=q) |
+                Q(full_name__icontains=q) |
+                Q(phone_number__icontains=q) |
+                Q(email__icontains=q) |
+                Q(tracking_number__icontains=q) |
+                Q(courier_name__icontains=q) |
+                Q(items__product__title__icontains=q)
+            ).distinct()
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        all_orders = Order.objects.all()
+
+        context['total_orders_count'] = all_orders.count()
+        context['count_all'] = all_orders.count()
+        context['count_pending'] = all_orders.filter(status=Order.StatusChoice.PENDING).count()
+        context['count_confirmed'] = all_orders.filter(status=Order.StatusChoice.CONFIRMED).count()
+        context['count_processing'] = all_orders.filter(status=Order.StatusChoice.PROCESSING).count()
+        context['count_packaging'] = all_orders.filter(status=Order.StatusChoice.PACKAGING).count()
+        context['count_ready_for_admin'] = all_orders.filter(status=Order.StatusChoice.READY_FOR_ADMIN).count()
+        context['count_pickup'] = all_orders.filter(status=Order.StatusChoice.PICKUP).count()
+        context['count_shipped'] = all_orders.filter(status=Order.StatusChoice.SHIPPED).count()
+        context['count_delivered'] = all_orders.filter(status=Order.StatusChoice.DELIVERED).count()
+        context['count_cancelled'] = all_orders.filter(status=Order.StatusChoice.CANCELLED).count()
+        context['count_returned'] = all_orders.filter(status=Order.StatusChoice.RETURNED).count()
+
+        # Financials
+        context['total_revenue'] = all_orders.filter(status=Order.StatusChoice.DELIVERED).aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')
+
+        context['current_status'] = self.request.GET.get('status', 'all').lower()
+        context['search_query'] = self.request.GET.get('q', '')
+        context['active_menu'] = 'admin_order_list'
+        context['title'] = 'All Orders Management'
+        return context
+
+
+class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """অ্যাডমিন প্যানেলে নির্দিষ্ট অর্ডারের পূর্ণাঙ্গ বিবরণ ও স্ট্যাটাস চেঞ্জার"""
+    template_name = 'dashboards/admin_order_detail.html'
+
+    def post(self, request, *args, **kwargs):
+        order = get_object_or_404(Order, pk=kwargs['pk'])
+        action = request.POST.get('action')
+        if action == 'save_order':
+            form = AdminOrderEditForm(request.POST, instance=order)
+            if form.is_valid():
+                form.save()
+                order.total_amount = order.subtotal + order.delivery_charge - order.discount_amount
+                order.save(update_fields=['total_amount', 'updated_at'])
+                messages.success(request, 'Order and customer information saved.')
+            else:
+                messages.error(request, 'Please correct the invalid order details and try again.')
+        elif action == 'add_item':
+            product = get_object_or_404(Product, pk=request.POST.get('product_id'))
+            try:
+                quantity = int(request.POST.get('quantity', '1'))
+                price = Decimal(request.POST.get('price') or product.price)
+                if quantity < 1 or price < 0:
+                    raise ValueError
+            except (TypeError, ValueError, InvalidOperation):
+                messages.error(request, 'Enter a valid quantity and price.')
+                return redirect('admin_order_detail', pk=order.pk)
+            existing = order.items.filter(product=product).first()
+            if existing:
+                existing.quantity += quantity
+                existing.price = price
+                existing.save(update_fields=['quantity', 'price'])
+            else:
+                OrderItem.objects.create(order=order, product=product, quantity=quantity, price=price)
+            messages.success(request, f'{product.title} added to the order.')
+        elif action in ('update_item', 'delete_item'):
+            item = get_object_or_404(OrderItem, pk=request.POST.get('item_id'), order=order)
+            if action == 'delete_item':
+                item.delete()
+                messages.success(request, 'Product removed from the order.')
+            else:
+                try:
+                    quantity = int(request.POST.get('quantity', '1'))
+                    price = Decimal(request.POST.get('price', '0'))
+                    if quantity < 1 or price < 0:
+                        raise ValueError
+                except (TypeError, ValueError, InvalidOperation):
+                    messages.error(request, 'Enter a valid quantity and price.')
+                    return redirect('admin_order_detail', pk=order.pk)
+                item.quantity, item.price = quantity, price
+                item.save(update_fields=['quantity', 'price'])
+                messages.success(request, 'Order item updated.')
+        else:
+            messages.error(request, 'Unknown order action.')
+            return redirect('admin_order_detail', pk=order.pk)
+
+        if action in ('add_item', 'update_item', 'delete_item'):
+            order.subtotal = sum((item.total_price for item in order.items.all()), Decimal('0.00'))
+            order.total_amount = order.subtotal + order.delivery_charge - order.discount_amount
+            order.save(update_fields=['subtotal', 'total_amount', 'updated_at'])
+        return redirect('admin_order_detail', pk=order.pk)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        order = get_object_or_404(
+            Order.objects.prefetch_related('items__product', 'items__product__vendor__store', 'returns').select_related('user'),
+            pk=kwargs['pk']
+        )
+
+        initial_data = {
+            'status': order.status,
+            'payment_status': order.payment_status,
+            'courier_name': order.courier_name,
+            'tracking_number': order.tracking_number,
+            'estimated_delivery_date': order.estimated_delivery_date,
+            'cancel_reason': order.cancel_reason,
+            'cancel_note': order.cancel_note,
+        }
+
+        context.update({
+            'order': order,
+            'status_form': OrderStatusUpdateForm(instance=order, initial=initial_data),
+            **get_order_tracking_context(order),
+            'active_menu': 'admin_order_list',
+            'title': f'Order Details #{order.order_id}',
+            'products': Product.objects.filter(is_active=True).order_by('title'),
+            'payment_choices': Order.PaymentStatus.choices,
+        })
+        return context
+
+
+class VendorOrdersListView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
+    """সেলার / ভেন্ডর ড্যাশবোর্ডে অর্ডারের তালিকা এবং স্ট্যাটাস ফিল্টারিং"""
+    model = Order
+    template_name = 'dashboards/vendor_orders.html'
+    context_object_name = 'orders'
+    paginate_by = 15
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Order.objects.filter(
+            items__product__vendor=user
+        ).exclude(
+            status=Order.StatusChoice.PENDING
+        ).prefetch_related('items__product', 'items__product__vendor__store').select_related('user').distinct().order_by('-created_at')
+
+        status_filter = self.request.GET.get('status', 'all').strip().lower()
+        if status_filter == 'pending':
+            qs = qs.filter(status=Order.StatusChoice.PENDING)
+        elif status_filter == 'confirmed':
+            qs = qs.filter(status=Order.StatusChoice.CONFIRMED)
+        elif status_filter == 'processing':
+            qs = qs.filter(status=Order.StatusChoice.PROCESSING)
+        elif status_filter == 'packaging':
+            qs = qs.filter(status=Order.StatusChoice.PACKAGING)
+        elif status_filter == 'ready_for_admin':
+            qs = qs.filter(status=Order.StatusChoice.READY_FOR_ADMIN)
+        elif status_filter == 'pickup':
+            qs = qs.filter(status=Order.StatusChoice.PICKUP)
+        elif status_filter == 'shipped':
+            qs = qs.filter(status=Order.StatusChoice.SHIPPED)
+        elif status_filter == 'delivered':
+            qs = qs.filter(status=Order.StatusChoice.DELIVERED)
+        elif status_filter == 'cancelled':
+            qs = qs.filter(status=Order.StatusChoice.CANCELLED)
+        elif status_filter == 'returned':
+            qs = qs.filter(status=Order.StatusChoice.RETURNED)
+
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            qs = qs.filter(
+                Q(order_id__icontains=q) |
+                Q(items__product__title__icontains=q)
+            ).distinct()
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        vendor_orders = Order.objects.filter(items__product__vendor=user).exclude(status=Order.StatusChoice.PENDING).distinct()
+
+        counts = vendor_orders.aggregate(
+            all=Count('id'),
+            pending=Count('id', filter=Q(status=Order.StatusChoice.PENDING)),
+            confirmed=Count('id', filter=Q(status=Order.StatusChoice.CONFIRMED)),
+            processing=Count('id', filter=Q(status=Order.StatusChoice.PROCESSING)),
+            packaging=Count('id', filter=Q(status=Order.StatusChoice.PACKAGING)),
+            ready_for_admin=Count('id', filter=Q(status=Order.StatusChoice.READY_FOR_ADMIN)),
+            pickup=Count('id', filter=Q(status=Order.StatusChoice.PICKUP)),
+            shipped=Count('id', filter=Q(status=Order.StatusChoice.SHIPPED)),
+            delivered=Count('id', filter=Q(status=Order.StatusChoice.DELIVERED)),
+            cancelled=Count('id', filter=Q(status=Order.StatusChoice.CANCELLED)),
+            returned=Count('id', filter=Q(status=Order.StatusChoice.RETURNED)),
+        )
+
+        context['count_all'] = counts['all'] or 0
+        context['count_pending'] = counts['pending'] or 0
+        context['count_confirmed'] = counts['confirmed'] or 0
+        context['count_processing'] = counts['processing'] or 0
+        context['count_packaging'] = counts['packaging'] or 0
+        context['count_ready_for_admin'] = counts['ready_for_admin'] or 0
+        context['count_pickup'] = counts['pickup'] or 0
+        context['count_shipped'] = counts['shipped'] or 0
+        context['count_delivered'] = counts['delivered'] or 0
+        context['count_cancelled'] = counts['cancelled'] or 0
+        context['count_returned'] = counts['returned'] or 0
+
+        context['current_status'] = self.request.GET.get('status', 'all').lower()
+        context['search_query'] = self.request.GET.get('q', '')
+        context['active_menu'] = 'vendor-orders'
+        context['title'] = 'Seller Orders'
+        return context
+
+
+class VendorOrderDetailView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """সেলার ড্যাশবোর্ডে নির্দিষ্ট অর্ডারের বিস্তারিত ও ট্র্যাকিং স্ট্যাটাস আপডেট"""
+    template_name = 'dashboards/vendor_order_detail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        order = get_object_or_404(
+            Order.objects.filter(items__product__vendor=user).exclude(status=Order.StatusChoice.PENDING).prefetch_related('items__product').distinct(),
+            pk=kwargs['pk']
+        )
+
+        context.update({
+            'order': order,
+            'vendor_items': order.items.filter(product__vendor=user),
+            **get_order_tracking_context(order),
+            'active_menu': 'vendor-orders',
+            'title': f'Seller Order #{order.order_id}',
+        })
+        return context
+
+
+class OrderStatusUpdateView(LoginRequiredMixin, View):
+    """অ্যাডমিন ও সেলার কর্তৃক অর্ডার স্ট্যাটাস এবং ট্র্যাকিং তথ্য পরিবর্তনের সার্বজনীন এন্ডপয়েন্ট"""
+    def post(self, request, pk):
+        is_admin = is_admin_user(request.user)
+        user_role = getattr(request.user, 'role', None)
+        is_seller = is_vendor_role(user_role)
+
+        if not (is_admin or is_seller):
+            messages.error(request, "Permission denied.")
+            return redirect('dashboard_redirect')
+
+        if is_admin:
+            order = get_object_or_404(Order, pk=pk)
+        else:
+            order = get_object_or_404(Order.objects.filter(items__product__vendor=request.user).exclude(status=Order.StatusChoice.PENDING).distinct(), pk=pk)
+
+        new_status = request.POST.get('status')
+        new_payment_status = request.POST.get('payment_status')
+        courier_name = request.POST.get('courier_name') or request.POST.get('courier_select')
+        tracking_number = request.POST.get('tracking_number')
+        estimated_delivery_date = request.POST.get('estimated_delivery_date')
+        cancel_reason = request.POST.get('cancel_reason')
+        cancel_note = request.POST.get('cancel_note')
+
+        if new_status and new_status in dict(Order.StatusChoice.choices):
+            seller_transitions = {
+                Order.StatusChoice.PROCESSING: Order.StatusChoice.PACKAGING,
+                Order.StatusChoice.PACKAGING: Order.StatusChoice.READY_FOR_ADMIN,
+            }
+            admin_transitions = {
+                Order.StatusChoice.PENDING: Order.StatusChoice.PROCESSING,
+                Order.StatusChoice.READY_FOR_ADMIN: Order.StatusChoice.CONFIRMED,
+                Order.StatusChoice.CONFIRMED: Order.StatusChoice.PICKUP,
+                Order.StatusChoice.PICKUP: Order.StatusChoice.SHIPPED,
+                Order.StatusChoice.SHIPPED: Order.StatusChoice.DELIVERED,
+            }
+            allowed_next = seller_transitions.get(order.status) if is_seller and not is_admin else admin_transitions.get(order.status)
+            can_cancel = is_admin and new_status == Order.StatusChoice.CANCELLED and order.status in {
+                Order.StatusChoice.PENDING, Order.StatusChoice.PROCESSING,
+                Order.StatusChoice.PACKAGING, Order.StatusChoice.READY_FOR_ADMIN,
+                Order.StatusChoice.CONFIRMED,
+            }
+            if new_status != order.status and new_status != allowed_next and not can_cancel:
+                messages.error(request, 'This order stage cannot be set by your role at this point.')
+                return redirect('vendor_order_detail' if is_seller else 'admin_order_detail', pk=order.pk)
+            order.status = new_status
+            if new_status == Order.StatusChoice.CANCELLED:
+                order.cancelled_at = timezone.now()
+                if cancel_reason:
+                    order.cancel_reason = cancel_reason
+                if cancel_note:
+                    order.cancel_note = cancel_note
+
+        if is_admin and new_payment_status and new_payment_status in dict(Order.PaymentStatus.choices):
+            order.payment_status = new_payment_status
+
+        if is_admin and courier_name is not None:
+            order.courier_name = courier_name.strip()
+
+        if is_admin and tracking_number is not None:
+            order.tracking_number = tracking_number.strip()
+
+        if is_admin and estimated_delivery_date:
+            try:
+                order.estimated_delivery_date = estimated_delivery_date
+            except Exception:
+                pass
+
+        order.save()
+
+        # স্বয়ংক্রিয় কমিশন হিসাব (Delivered অথবা Confirmed অর্ডারের জন্য)
+        if new_status in [Order.StatusChoice.DELIVERED, Order.StatusChoice.CONFIRMED]:
+            try:
+                from apps.vendor.utils import process_order_commissions
+                process_order_commissions(order)
+            except Exception:
+                pass
+
+        # SMS Notification trigger on milestone stages (optional/graceful)
+        if new_status in [Order.StatusChoice.CONFIRMED, Order.StatusChoice.SHIPPED, Order.StatusChoice.DELIVERED] and order.phone_number:
+            try:
+                status_msg_map = {
+                    Order.StatusChoice.CONFIRMED: f"আপনার অর্ডার #{order.order_id} কনফার্ম ও ভেরিফাই করা হয়েছে।",
+                    Order.StatusChoice.SHIPPED: f"আপনার অর্ডার #{order.order_id} কুরিয়ারে পাঠানো হয়েছে। কুরিয়ার: {order.courier_name or 'Courier'}, ট্র্যাকিং: {order.tracking_number or '-'}",
+                    Order.StatusChoice.DELIVERED: f"আপনার অর্ডার #{order.order_id} সফলভাবে ডেলিভারি হয়েছে। ধন্যবাদ!",
+                }
+                # If custom SMS is configured, it will send; otherwise fails silently
+                send_custom_sms(order.phone_number, 'order_status', {'msg': status_msg_map.get(new_status, '')})
+            except Exception:
+                pass
+
+        messages.success(request, f"অর্ডার #{order.order_id} এর স্ট্যাটাস সফলভাবে আপডেট হয়ে '{order.get_status_display()}' করা হয়েছে।")
+
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        if is_ajax:
+            return JsonResponse({
+                'success': True,
+                'message': f"Order #{order.order_id} status updated to {order.get_status_display()}.",
+                'status': order.status,
+                'status_display': order.get_status_display(),
+                'payment_status': order.payment_status,
+            })
+
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+        if next_url:
+            return redirect(next_url)
+        if is_admin:
+            return redirect('admin_order_detail', pk=order.pk)
+        return redirect('vendor_order_detail', pk=order.pk)

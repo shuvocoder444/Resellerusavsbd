@@ -1,0 +1,537 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{{ title }} | ড্যাশবোর্ড<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Category Search & Count
+  const catSearch = document.getElementById('catSearchInput');
+  const catItems = document.querySelectorAll('.category-item-col');
+  const catCheckboxes = document.querySelectorAll('.category-checkbox');
+  const catBadge = document.getElementById('selectedCategoryBadge');
+  const noCatFound = document.getElementById('noCatFoundMsg');
+
+  function updateCatCount() {
+    let count = 0;
+    catCheckboxes.forEach(cb => {
+      const label = cb.closest('.category-card-label');
+      if (cb.checked) {
+        count++;
+        if (label) {
+          label.classList.add('border-primary', 'bg-primary-subtle');
+        }
+      } else {
+        if (label) {
+          label.classList.remove('border-primary', 'bg-primary-subtle');
+        }
+      }
+    });
+    if (catBadge) catBadge.textContent = count + 'টি ক্যাটাগরি সিলেক্টেড';
+  }
+
+  if (catSearch) {
+    catSearch.addEventListener('input', function() {
+      const q = this.value.trim().toLowerCase();
+      let visible = 0;
+      catItems.forEach(item => {
+        const name = item.getAttribute('data-cat-name') || '';
+        if (!q || name.includes(q)) {
+          item.classList.remove('d-none');
+          visible++;
+        } else {
+          item.classList.add('d-none');
+        }
+      });
+      if (noCatFound) {
+        noCatFound.classList.toggle('d-none', visible > 0);
+      }
+    });
+  }
+
+  catCheckboxes.forEach(cb => cb.addEventListener('change', updateCatCount));
+  updateCatCount();
+
+  const selectAllCats = document.getElementById('selectAllCatsBtn');
+  if (selectAllCats) {
+    selectAllCats.addEventListener('click', function() {
+      catItems.forEach(item => {
+        if (!item.classList.contains('d-none')) {
+          const cb = item.querySelector('.category-checkbox');
+          if (cb) cb.checked = true;
+        }
+      });
+      updateCatCount();
+    });
+  }
+
+  const clearAllCats = document.getElementById('clearAllCatsBtn');
+  if (clearAllCats) {
+    clearAllCats.addEventListener('click', function() {
+      catCheckboxes.forEach(cb => cb.checked = false);
+      updateCatCount();
+    });
+  }
+
+  // Product Search, Category Filter & Count
+  const prodSearch = document.getElementById('prodSearchInput');
+  const prodCatFilter = document.getElementById('prodCategoryFilter');
+  const prodLabels = document.querySelectorAll('.product-card-label');
+  const prodCheckboxes = document.querySelectorAll('.product-checkbox');
+  const prodBadge = document.getElementById('selectedProductBadge');
+  const noProdFound = document.getElementById('noProdFoundMsg');
+
+  function updateProdCount() {
+    let count = 0;
+    prodCheckboxes.forEach(cb => {
+      const label = cb.closest('.product-card-label');
+      if (cb.checked) {
+        count++;
+        if (label) {
+          label.classList.add('border-primary', 'bg-primary-subtle');
+        }
+      } else {
+        if (label) {
+          label.classList.remove('border-primary', 'bg-primary-subtle');
+        }
+      }
+    });
+    if (prodBadge) prodBadge.textContent = count + 'টি প্রোডাক্ট সিলেক্টেড';
+  }
+
+  function filterProducts() {
+    const q = prodSearch ? prodSearch.value.trim().toLowerCase() : '';
+    const catF = prodCatFilter ? prodCatFilter.value.trim().toLowerCase() : '';
+    let visible = 0;
+
+    prodLabels.forEach(label => {
+      const title = label.getAttribute('data-title') || '';
+      const sku = label.getAttribute('data-sku') || '';
+      const cat = label.getAttribute('data-cat') || '';
+
+      const matchQ = !q || title.includes(q) || sku.includes(q) || cat.includes(q);
+      const matchCat = !catF || cat === catF;
+
+      if (matchQ && matchCat) {
+        label.classList.remove('d-none');
+        visible++;
+      } else {
+        label.classList.add('d-none');
+      }
+    });
+
+    if (noProdFound) {
+      noProdFound.classList.toggle('d-none', visible > 0);
+    }
+  }
+
+  if (prodSearch) prodSearch.addEventListener('input', filterProducts);
+  if (prodCatFilter) prodCatFilter.addEventListener('change', filterProducts);
+
+  prodCheckboxes.forEach(cb => cb.addEventListener('change', updateProdCount));
+  updateProdCount();
+
+  const selectAllProds = document.getElementById('selectAllProdsBtn');
+  if (selectAllProds) {
+    selectAllProds.addEventListener('click', function() {
+      prodLabels.forEach(label => {
+        if (!label.classList.contains('d-none')) {
+          const cb = label.querySelector('.product-checkbox');
+          if (cb) cb.checked = true;
+        }
+      });
+      updateProdCount();
+    });
+  }
+
+  const clearAllProds = document.getElementById('clearAllProdsBtn');
+  if (clearAllProds) {
+    clearAllProds.addEventListener('click', function() {
+      prodCheckboxes.forEach(cb => cb.checked = false);
+      updateProdCount();
+    });
+  }
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-flame text-danger me-2"></i>{{ title }}
+      </h4>
+      <p class="text-muted mb-0">মেগা ডিলস ও ফ্ল্যাশ সেল ক্যাম্পেইন পেজের ব্যানার, প্রোডাক্ট ও ক্যাটাগরি নিয়ন্ত্রণ করুন</p>
+    </div>
+    <a href="{% url 'campaign_list' %}" class="btn btn-outline-secondary rounded-pill">
+      <i class="ti ti-arrow-left me-1"></i> তালিকায় ফিরে যান
+    </a>
+  </div>
+
+  {% if form.errors %}
+    <div class="alert alert-danger alert-dismissible mb-4" role="alert">
+      <strong>অনুগ্রহ করে নিচের ভুলগুলো সংশোধন করুন:</strong>
+      <ul class="mb-0 mt-2">
+        {% for field in form %}
+          {% for error in field.errors %}
+            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+          {% endfor %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    <div class="row">
+      <!-- Left Column: Settings & Details -->
+      <div class="col-lg-8">
+        <!-- 1. Basic Info -->
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-info-circle text-primary me-2"></i>১. ক্যাম্পেইন মৌলিক তথ্য
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.name.id_for_label }}">
+                  ক্যাম্পেইনের নাম <span class="text-danger">*</span>
+                </label>
+                {{ form.name }}
+                <small class="text-muted">যেমন: <strong>Mega Deals 9.9</strong> অথবা <strong>Flash Sale</strong></small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.slug.id_for_label }}">
+                  ইউআরএল স্লাগ (খালি রাখলে অটোমেটিক তৈরি হবে)
+                </label>
+                {{ form.slug }}
+                <small class="text-muted">যেমন: <strong>mega-deals</strong> অথবা <strong>flash-sale</strong></small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.campaign_type.id_for_label }}">
+                  ক্যাম্পেইনের ধরন <span class="text-danger">*</span>
+                </label>
+                {{ form.campaign_type }}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.theme_color.id_for_label }}">
+                  থিম কালার প্রেসেট <span class="text-danger">*</span>
+                </label>
+                {{ form.theme_color }}
+                <small class="text-muted">পার্পল (Mega Deals), লাল (Flash Sale), সবুজ, নীল ইত্যাদি</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Hero Banner Customization -->
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-layout-navbar text-primary me-2"></i>২. ব্যানার ও হেডার কাস্টমাইজেশন
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">
+                  ব্যানার প্রধান টাইটেল <span class="text-danger">*</span>
+                </label>
+                {{ form.title }}
+                <small class="text-muted">যেমন: <strong>MEGA DEALS</strong> অথবা <strong>FLASH SALE</strong></small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.subtitle.id_for_label }}">
+                  ব্যানার সাব-টাইটেল
+                </label>
+                {{ form.subtitle }}
+                <small class="text-muted">যেমন: <strong>Mega Discounts, Mega savings</strong></small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.product_badge.id_for_label }}">
+                  প্রোডাক্ট কার্ড সেল ব্যাজ (ডায়নামিক)
+                </label>
+                {{ form.product_badge }}
+                <small class="text-muted">যেমন: <strong>MEGA SALE</strong>, <strong>FLASH SALE</strong>, <strong>HOT DEAL</strong></small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.badge_text.id_for_label }}">
+                  টপ ব্যাজ টেক্সট
+                </label>
+                {{ form.badge_text }}
+                <small class="text-muted">যেমন: <strong>9.9 ANNIVERSARY SALE</strong> অথবা <strong>LIMITED TIME</strong></small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.side_badge_text.id_for_label }}">
+                  সাইড ব্যাজ টেক্সট
+                </label>
+                {{ form.side_badge_text }}
+                <small class="text-muted">যেমন: <strong>BEST PRICES</strong> অথবা <strong>HOT DEALS</strong></small>
+              </div>
+
+              <div class="col-md-12">
+                <label class="form-label fw-semibold" for="{{ form.ribbon_title.id_for_label }}">
+                  প্রথম সেকশন রিবন টাইটেল <span class="text-danger">*</span>
+                </label>
+                {{ form.ribbon_title }}
+                <small class="text-muted">যেমন: <strong>Best of Mega Deals</strong> অথবা <strong>Deals You Will Love</strong></small>
+              </div>
+
+              <div class="col-md-12">
+                <label class="form-label fw-semibold" for="{{ form.banner_image.id_for_label }}">
+                  কাস্টম ব্যানার / অফার ব্যানার ইমেজ (ঐচ্ছিক)
+                </label>
+                {{ form.banner_image }}
+                <small class="text-muted d-block mt-1">ছবি দিলে ক্যাম্পেইন ল্যান্ডিং পেজের পাশাপাশি অফার চলাকালীন অন্তর্ভুক্ত প্রোডাক্টগুলোর প্রাইসের উপরেও এই অফার ব্যানারটি চমৎকারভাবে প্রদর্শিত হবে।</small>
+                {% if form.instance.banner_image %}
+                  <div class="mt-2">
+                    <img src="{{ form.instance.banner_image.url }}" alt="Banner" class="rounded shadow-xs border" style="max-height: 100px;">
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Featured Products & Categories Selection -->
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-building-store text-primary me-2"></i>৩. প্রোডাক্ট ও ক্যাটাগরি নির্বাচন
+            </h5>
+            <span class="badge bg-label-info">চেকবক্স সিলেক্ট ও লাইভ সার্চ</span>
+          </div>
+          <div class="card-body p-4">
+
+            <!-- Category Selection with Search & Checkboxes -->
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <div>
+                  <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.95rem;">
+                    <i class="ti ti-category text-primary me-1"></i>ক্যাটাগরি নির্বাচন
+                  </label>
+                  <small class="text-muted d-block" style="font-size: 0.78rem;">যে ক্যাটাগরিগুলো টিকমার্ক করবেন, ল্যান্ডিং পেজে শুধুমাত্র সেই ক্যাটাগরি সেকশনগুলো দেখাবে</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span id="selectedCategoryBadge" class="badge bg-primary rounded-pill px-3 py-1">0টি ক্যাটাগরি সিলেক্টেড</span>
+                  <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" id="selectAllCatsBtn">
+                    <i class="ti ti-checks me-1"></i>সব সিলেক্ট
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2" id="clearAllCatsBtn">
+                    <i class="ti ti-trash me-1"></i>ক্লিয়ার
+                  </button>
+                </div>
+              </div>
+
+              <!-- Category Search Box -->
+              <div class="input-group input-group-merge mb-2 shadow-xs">
+                <span class="input-group-text bg-white"><i class="ti ti-search text-muted"></i></span>
+                <input type="text" id="catSearchInput" class="form-control" placeholder="ক্যাটাগরি সার্চ করুন (যেমন: Electronics, Fashion, Grocery)...">
+              </div>
+
+              <!-- Scrollable Category List with Checkboxes -->
+              <div class="border rounded p-2 bg-light-subtle" style="max-height: 280px; overflow-y: auto;" id="categoryListContainer">
+                <div class="row g-2" id="categoryGrid">
+                  {% for cat in all_categories %}
+                    <div class="col-md-6 col-lg-4 category-item-col" data-cat-name="{{ cat.name|lower }}">
+                      <label class="d-flex align-items-center gap-2 p-2 bg-white rounded border cursor-pointer hover-shadow transition-all w-100 mb-0 category-card-label {% if cat.id in selected_category_ids %}border-primary bg-primary-subtle{% endif %}" for="cat_cb_{{ cat.id }}" style="cursor: pointer; transition: all 0.2s;">
+                        <input type="checkbox" name="categories" value="{{ cat.id }}" id="cat_cb_{{ cat.id }}" class="form-check-input category-checkbox m-0" {% if cat.id in selected_category_ids %}checked{% endif %}>
+                        <div class="d-flex align-items-center gap-2 flex-grow-1 overflow-hidden">
+                          {% if cat.icon %}
+                            <img src="{{ cat.icon.url }}" alt="{{ cat.name }}" style="width: 24px; height: 24px; object-fit: contain;">
+                          {% elif cat.cover_image %}
+                            <img src="{{ cat.cover_image.url }}" alt="{{ cat.name }}" style="width: 24px; height: 24px; object-fit: cover; border-radius: 4px;">
+                          {% else %}
+                            <span class="badge bg-label-secondary rounded p-1"><i class="ti ti-folder text-muted" style="font-size: 14px;"></i></span>
+                          {% endif %}
+                          <span class="fw-semibold text-truncate small cat-label-text text-dark" title="{{ cat.name }}">{{ cat.name }}</span>
+                        </div>
+                        <span class="badge bg-label-info rounded-pill ms-auto" style="font-size: 0.7rem;">{{ cat.prod_count|default:"0" }}</span>
+                      </label>
+                    </div>
+                  {% empty %}
+                    <p class="text-muted p-3 text-center mb-0">কোনো সক্রিয় ক্যাটাগরি পাওয়া যায়নি।</p>
+                  {% endfor %}
+                </div>
+                <div id="noCatFoundMsg" class="text-center py-3 text-muted d-none">
+                  <i class="ti ti-search-off me-1"></i> কোনো মেলানো ক্যাটাগরি পাওয়া যায়নি।
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Product Selection with Search & Checkboxes -->
+            <div>
+              <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <div>
+                  <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.95rem;">
+                    <i class="ti ti-shirt text-primary me-1"></i>প্রোডাক্ট নির্বাচন (ফিচার্ড / বেস্ট ডিল সেকশন)
+                  </label>
+                  <small class="text-muted d-block" style="font-size: 0.78rem;">যে প্রোডাক্টগুলো টিকমার্ক করবেন, ক্যাম্পেইন পেজে শুধুমাত্র সেই প্রোডাক্টগুলো প্রদর্শিত হবে</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span id="selectedProductBadge" class="badge bg-primary rounded-pill px-3 py-1">0টি প্রোডাক্ট সিলেক্টেড</span>
+                  <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" id="selectAllProdsBtn">
+                    <i class="ti ti-checks me-1"></i>দৃশ্যমান সব সিলেক্ট
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2" id="clearAllProdsBtn">
+                    <i class="ti ti-trash me-1"></i>ক্লিয়ার
+                  </button>
+                </div>
+              </div>
+
+              <!-- Product Search & Quick Filters -->
+              <div class="row g-2 mb-2">
+                <div class="col-md-7">
+                  <div class="input-group input-group-merge shadow-xs">
+                    <span class="input-group-text bg-white"><i class="ti ti-search text-muted"></i></span>
+                    <input type="text" id="prodSearchInput" class="form-control" placeholder="প্রোডাক্ট খুঁজুন (নাম, SKU, বা ক্যাটাগরি দিয়ে)...">
+                  </div>
+                </div>
+                <div class="col-md-5">
+                  <select id="prodCategoryFilter" class="form-select shadow-xs">
+                    <option value="">সকল ক্যাটাগরি ফিল্টার</option>
+                    {% for cat in all_categories %}
+                      <option value="{{ cat.name|lower }}">{{ cat.name }} ({{ cat.prod_count|default:"0" }})</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Scrollable Product List with Checkboxes -->
+              <div class="border rounded p-2 bg-light-subtle" style="max-height: 440px; overflow-y: auto;" id="productListContainer">
+                <div class="d-flex flex-column gap-2" id="productItemsList">
+                  {% for prod in all_products %}
+                    <label class="d-flex align-items-center gap-3 p-2 bg-white rounded border cursor-pointer hover-shadow transition-all product-card-label {% if prod.id in selected_product_ids %}border-primary bg-primary-subtle{% endif %}" for="prod_cb_{{ prod.id }}" style="cursor: pointer; transition: all 0.2s;" data-title="{{ prod.title|lower }}" data-sku="{{ prod.sku|default:''|lower }}" data-cat="{% if prod.category %}{{ prod.category.name|lower }}{% endif %}">
+                      <input type="checkbox" name="featured_products" value="{{ prod.id }}" id="prod_cb_{{ prod.id }}" class="form-check-input product-checkbox m-0" {% if prod.id in selected_product_ids %}checked{% endif %}>
+
+                      <div style="width: 46px; height: 46px; min-width: 46px; border-radius: 6px; overflow: hidden; background: #f8f9fa;" class="d-flex align-items-center justify-content-center border">
+                        {% if prod.image %}
+                          <img src="{{ prod.image.url }}" alt="{{ prod.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                          <i class="ti ti-photo text-muted" style="font-size: 20px;"></i>
+                        {% endif %}
+                      </div>
+
+                      <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                          <span class="fw-semibold text-dark text-truncate small" style="max-width: 340px;" title="{{ prod.title }}">{{ prod.title }}</span>
+                          {% if prod.category %}
+                            <span class="badge bg-label-info py-0 px-2" style="font-size: 0.68rem;">{{ prod.category.name }}</span>
+                          {% endif %}
+                        </div>
+                        <div class="text-muted d-flex align-items-center gap-3 mt-1" style="font-size: 0.75rem;">
+                          <span>SKU: <strong class="text-dark">{{ prod.sku|default:"N/A" }}</strong></span>
+                          <span>স্টক: <strong class="text-{% if prod.is_in_stock %}success{% else %}danger{% endif %}">{% if prod.has_unlimited_stock %}আনলিমিটেড{% else %}{{ prod.stock_qty }}{% endif %}</strong></span>
+                          <span>বিক্রিত: <strong class="text-primary">{{ prod.total_sold|default:"0" }} Sold</strong></span>
+                        </div>
+                      </div>
+
+                      <div class="text-end ms-auto">
+                        <span class="fw-bold text-success d-block">৳{{ prod.price|floatformat:0 }}</span>
+                        {% if prod.old_price and prod.old_price > prod.price %}
+                          <small class="text-muted text-decoration-line-through">৳{{ prod.old_price|floatformat:0 }}</small>
+                        {% endif %}
+                      </div>
+                    </label>
+                  {% empty %}
+                    <p class="text-muted p-3 text-center mb-0">কোনো সক্রিয় পাবলিশড প্রোডাক্ট পাওয়া যায়নি।</p>
+                  {% endfor %}
+                </div>
+                <div id="noProdFoundMsg" class="text-center py-4 text-muted d-none">
+                  <i class="ti ti-search-off me-1"></i> কোনো মেলানো প্রোডাক্ট পাওয়া যায়নি।
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Publishing Controls -->
+      <div class="col-lg-4">
+        <div class="card shadow-sm border-0 mb-4 sticky-top" style="top: 20px;">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-settings text-primary me-2"></i>প্রকাশনা নিয়ন্ত্রণ
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <!-- Active Toggle -->
+            <div class="form-check form-switch mb-3">
+              {{ form.is_active }}
+              <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">
+                ক্যাম্পেইন সক্রিয় রাখুন
+              </label>
+              <small class="text-muted d-block">নিষ্ক্রিয় থাকলে সাধারণ গ্রাহক এই পাতাটি দেখতে পারবেন না।</small>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Homepage Visibility -->
+            <div class="form-check form-switch mb-3">
+              {{ form.show_on_homepage }}
+              <label class="form-check-label fw-semibold" for="{{ form.show_on_homepage.id_for_label }}">
+                হোমপেজে লিংক ও সেকশন দেখান
+              </label>
+              <small class="text-muted d-block">হোমপেজের Flash Sale / Mega Deals বাটনে এই ক্যাম্পেইনের লিংক কাজ করবে।</small>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Countdown Timer -->
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.end_time.id_for_label }}">
+                <i class="ti ti-clock text-warning me-1"></i>কাউন্টডাউন শেষ সময় (ঐচ্ছিক)
+              </label>
+              {{ form.end_time }}
+              <small class="text-muted d-block mt-1">তারিখ ও সময় দিলে পাতায় লাইভ টিকিং টাইমার (Days : Hours : Mins : Secs) চালু হবে।</small>
+            </div>
+
+            <!-- Priority Order -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold" for="{{ form.order.id_for_label }}">
+                অগ্রাধিকার ক্রম (Order)
+              </label>
+              {{ form.order }}
+              <small class="text-muted d-block">কম সংখ্যা প্রথমে দেখাবে (যেমন: 0, 1, 2...)।</small>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary rounded-pill btn-lg shadow-sm">
+                <i class="ti ti-device-floppy me-1"></i> সেটিংস সংরক্ষণ করুন
+              </button>
+              <a href="{% url 'campaign_list' %}" class="btn btn-outline-secondary rounded-pill">
+                বাতিল করুন
+              </a>
+            </div>
+
+            {% if form.instance.pk %}
+              <div class="text-center mt-3">
+                <a href="{% url 'deal_campaign_detail' form.instance.slug %}" target="_blank" class="btn btn-sm btn-link text-primary">
+                  <i class="ti ti-external-link me-1"></i> লাইভ ক্যাম্পেইন পেজ দেখুন
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

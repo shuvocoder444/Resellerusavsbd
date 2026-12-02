@@ -1,0 +1,44 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{% if object %}ব্র্যান্ড এডিট{% else %}নতুন ব্র্যান্ড যোগ{% endif %} | ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">{% if object %}ব্র্যান্ড আপডেট করুন{% else %}নতুন ব্র্যান্ড যোগ করুন{% endif %}</h5>
+        <a href="{% url 'brand_list' %}" class="btn btn-sm btn-outline-secondary">তালিকায় ফিরে যান</a>
+      </div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label">ব্র্যান্ডের নাম <span class="text-danger">*</span></label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">লোগো (Logo)</label>
+            {{ form.logo }}
+            {% if form.logo.errors %}<div class="text-danger small mt-1">{{ form.logo.errors.0 }}</div>{% endif %}
+            {% if object.logo %}
+              <div class="mt-2">
+                <small class="text-muted d-block">বর্তমান লোগো:</small>
+                <img src="{{ object.logo.url }}" alt="Logo" class="rounded mt-1 border" style="max-height: 60px;">
+              </div>
+            {% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fa-solid fa-save me-1"></i> সংরক্ষণ করুন
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,334 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{{ title }} | Admin Panel{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  .admin-form-shell {
+    background: linear-gradient(180deg, #fffaf7 0%, #fff 40%, #f7f9fc 100%);
+    padding: 18px 0 45px;
+  }
+  .form-card {
+    border: 1px solid #eef1f5;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(17,24,39,.03);
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .form-card-header {
+    padding: 18px 24px;
+    background: #fff;
+    border-bottom: 1px solid #eef1f5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .form-card-body {
+    padding: 24px;
+  }
+  .seller-section-box {
+    border: 2px dashed #e2e8f0;
+    border-radius: 16px;
+    background: #fafbfc;
+    padding: 20px;
+    transition: all 0.3s ease;
+  }
+  .seller-section-box.active-seller {
+    border-color: #f85606;
+    background: #fffdfb;
+  }
+</style>
+
+<div class="admin-form-shell">
+  <div class="container-xxl flex-grow-1 container-p-y">
+
+    <!-- Top Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <a href="{% url 'admin_user_list' %}" class="btn btn-outline-secondary btn-sm rounded-circle p-2" title="Back to users">
+            <i class="ti ti-arrow-left"></i>
+          </a>
+          <h3 class="fw-bold text-dark mb-0">{{ title }}</h3>
+        </div>
+        <p class="text-muted mb-0">
+          {% if mode == 'create' %}
+          Create a new user profile, specify account role, or onboard a new seller directly.
+          {% else %}
+          Update account details, role permissions, or modify attached seller store information.
+          {% endif %}
+        </p>
+      </div>
+      <div>
+        <a href="{% url 'admin_user_list' %}" class="btn btn-outline-secondary rounded-pill px-4">
+          <i class="ti ti-x me-1"></i> Cancel
+        </a>
+      </div>
+    </div>
+
+    <!-- User Form -->
+    <form method="post" novalidate id="adminUserForm">
+      {% csrf_token %}
+
+      {% if form.errors %}
+      <div class="alert alert-danger rounded-4 shadow-sm mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="ti ti-alert-triangle fs-4"></i>
+          <strong class="fs-6">Please correct the following errors:</strong>
+        </div>
+        <ul class="mb-0 ps-3">
+          {% for field in form %}
+            {% for error in field.errors %}
+              <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+            {% endfor %}
+          {% endfor %}
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="row">
+        <!-- Left / Main Column: Basic Info & Seller Details -->
+        <div class="col-lg-8">
+
+          <!-- Card 1: Account Information -->
+          <div class="form-card">
+            <div class="form-card-header">
+              <span class="avatar-user bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                <i class="ti ti-user fs-5"></i>
+              </span>
+              <h5 class="fw-bold text-dark mb-0">Basic Account Credentials</h5>
+            </div>
+            <div class="form-card-body">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold text-dark">Username <span class="text-danger">*</span></label>
+                  {{ form.username }}
+                  {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold text-dark">Email Address</label>
+                  {{ form.email }}
+                  {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold text-dark">First Name</label>
+                  {{ form.first_name }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold text-dark">Last Name</label>
+                  {{ form.last_name }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold text-dark">Mobile Phone Number</label>
+                  {{ form.phone_number }}
+                  {% if form.phone_number.errors %}<div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold text-dark">
+                    {% if mode == 'create' %}Password <span class="text-danger">*</span>{% else %}Reset Password{% endif %}
+                  </label>
+                  {{ form.password }}
+                  {% if form.password.help_text %}<small class="text-muted d-block mt-1">{{ form.password.help_text }}</small>{% endif %}
+                  {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Seller & Store Profile (Shown/Highlighted when Role is Seller) -->
+          <div class="form-card" id="sellerProfileCard">
+            <div class="form-card-header justify-content-between">
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar-user bg-info-subtle text-info rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                  <i class="ti ti-building-store fs-5"></i>
+                </span>
+                <div>
+                  <h5 class="fw-bold text-dark mb-0">Seller Store & Financial Details</h5>
+                  <small class="text-muted">Fill these details if this account belongs to a Seller</small>
+                </div>
+              </div>
+              <span class="badge bg-info-subtle text-info rounded-pill px-3 py-1" id="sellerBadgeIndicator">Seller Fields</span>
+            </div>
+            <div class="form-card-body">
+              <div class="seller-section-box mb-4" id="sellerBox">
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="form-label fw-bold text-dark">Shop / Store Name</label>
+                    {{ form.shop_name }}
+                    <small class="text-muted">The public shop name displayed on products and store pages.</small>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label fw-bold text-dark">Seller Application Status</label>
+                    {{ form.vendor_status }}
+                    <small class="text-muted">Set to "Approved" for active sellers, or "Pending approval" to review.</small>
+                  </div>
+                  <div class="col-md-6 d-flex align-items-center pt-3">
+                    <div class="form-check form-switch">
+                      {{ form.is_paimart_verified }}
+                      <label class="form-check-label fw-bold text-dark" for="{{ form.is_paimart_verified.id_for_label }}">
+                        <i class="ti ti-badge-check text-success me-1"></i> DeshiDoor Verified Seller?
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bank Account Information -->
+              <h6 class="fw-bold text-primary mb-3">
+                <i class="ti ti-building-bank me-1"></i> Bank Account Information
+              </h6>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">Account Holder Name</label>
+                  {{ form.account_holder_name }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">Bank Name</label>
+                  {{ form.bank_name }}
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Account Number</label>
+                  {{ form.bank_account_number }}
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Branch Name</label>
+                  {{ form.bank_branch_name }}
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Routing Number</label>
+                  {{ form.bank_routing_number }}
+                </div>
+              </div>
+
+              <!-- Mobile Banking & Delivery -->
+              <h6 class="fw-bold text-primary mb-3">
+                <i class="ti ti-device-mobile me-1"></i> Mobile Banking & Delivery Settings
+              </h6>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">Mobile Banking Provider</label>
+                  {{ form.mobile_banking_provider }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">Mobile Banking Number</label>
+                  {{ form.mobile_banking_number }}
+                </div>
+                <div class="col-md-6 d-flex align-items-center pt-2">
+                  <div class="form-check form-switch">
+                    {{ form.free_delivery_enabled }}
+                    <label class="form-check-label fw-bold text-dark" for="{{ form.free_delivery_enabled.id_for_label }}">
+                      Enable Seller Free Delivery?
+                    </label>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">Min Order Amount for Free Delivery (৳)</label>
+                  {{ form.free_delivery_min_order_amount }}
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Column: Role & Permissions -->
+        <div class="col-lg-4">
+
+          <!-- Role Selection Card -->
+          <div class="form-card">
+            <div class="form-card-header">
+              <span class="avatar-user bg-dark-subtle text-dark rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                <i class="ti ti-shield fs-5"></i>
+              </span>
+              <h5 class="fw-bold text-dark mb-0">Role & Access</h5>
+            </div>
+            <div class="form-card-body">
+              <div class="mb-4">
+                <label class="form-label fw-bold text-dark">Assigned Role <span class="text-danger">*</span></label>
+                {{ form.role }}
+                {% if form.role.errors %}<div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>{% endif %}
+                <small class="text-muted d-block mt-2">
+                  <i class="ti ti-info-circle me-1"></i>
+                  Available roles: <strong>Customer</strong>, <strong>Seller</strong>, or <strong>Admin</strong>.
+                  <span class="d-block text-secondary mt-1">
+
+                  </span>
+                </small>
+              </div>
+
+              <hr class="my-3">
+
+              <div class="mb-3">
+                <div class="form-check form-switch mb-2">
+                  {{ form.is_active }}
+                  <label class="form-check-label fw-bold text-dark" for="{{ form.is_active.id_for_label }}">
+                    Active Account
+                  </label>
+                </div>
+                <small class="text-muted d-block ps-4">
+                  Inactive users cannot log in to the system.
+                </small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Save / Action Card -->
+          <div class="form-card">
+            <div class="form-card-body">
+              <button type="submit" class="btn btn-primary rounded-pill w-100 py-2 fw-bold shadow-sm mb-2">
+                <i class="ti ti-device-floppy me-1"></i>
+                {% if mode == 'create' %}Create User Profile{% else %}Save Changes{% endif %}
+              </button>
+              <a href="{% url 'admin_user_list' %}" class="btn btn-outline-secondary rounded-pill w-100 py-2">
+                Cancel
+              </a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const roleSelect = document.getElementById('{{ form.role.id_for_label }}');
+    const sellerCard = document.getElementById('sellerProfileCard');
+    const sellerBox = document.getElementById('sellerBox');
+    const sellerBadge = document.getElementById('sellerBadgeIndicator');
+
+    function updateRoleView() {
+      if (!roleSelect) return;
+      const roleVal = roleSelect.value;
+      const isSeller = (roleVal === 'SELLER' || roleVal === 'VENDOR');
+
+      if (isSeller) {
+        sellerBox.classList.add('active-seller');
+        sellerCard.style.opacity = '1';
+        sellerBadge.className = 'badge bg-success-subtle text-success rounded-pill px-3 py-1';
+        sellerBadge.innerText = 'Active for Seller';
+      } else {
+        sellerBox.classList.remove('active-seller');
+        sellerCard.style.opacity = '0.65';
+        sellerBadge.className = 'badge bg-secondary-subtle text-muted rounded-pill px-3 py-1';
+        sellerBadge.innerText = 'Optional (Not Seller)';
+      }
+    }
+
+    if (roleSelect) {
+      roleSelect.addEventListener('change', updateRoleView);
+      updateRoleView();
+    }
+  });
+</script>
+{% endblock %}

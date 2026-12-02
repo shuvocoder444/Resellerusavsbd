@@ -1,0 +1,175 @@
+{% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Earnings & Commission" %} | Seller Center{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="ti ti-wallet me-2"></i>{% trans "আমার আয় ও কমিশন বিবরণী" %}
+      </h4>
+      <p class="text-muted mb-0">{% trans "আপনার বিক্রিত পণ্যের মোট মূল্য, প্ল্যাটফর্ম কমিশন কর্তন এবং প্রাপ্য আয়ের বিস্তারিত হিসাব" %}</p>
+    </div>
+    <a href="{% url 'vendor_orders' %}" class="btn btn-outline-primary rounded-pill">
+      <i class="ti ti-shopping-cart me-1"></i> {% trans "সকল অর্ডার দেখুন" %}
+    </a>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-info border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-info rounded p-2">
+            <i class="ti ti-receipt-2 fs-2 text-info"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">মোট বিক্রয় (Gross Sales)</span>
+            <h4 class="mb-0 fw-bold">৳{{ total_sales|floatformat:2 }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-danger border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-danger rounded p-2">
+            <i class="ti ti-percentage fs-2 text-danger"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">প্ল্যাটফর্ম কমিশন কর্তন</span>
+            <h4 class="mb-0 fw-bold text-danger">৳{{ total_commission_deducted|floatformat:2 }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-success border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-success rounded p-2">
+            <i class="ti ti-cash fs-2 text-success"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">নিট ইনকাম (Net Earning)</span>
+            <h4 class="mb-0 fw-bold text-success">৳{{ net_earnings|floatformat:2 }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Commission Status Banner -->
+  <div class="card shadow-sm border-0 mb-4 bg-light">
+    <div class="card-body p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="d-flex align-items-center">
+        <i class="ti ti-info-circle text-primary fs-3 me-3"></i>
+        <div>
+          <span class="fw-bold text-dark d-block">আপনার প্রযোজ্য কমিশন রেট:</span>
+          <small class="text-muted">
+            {% if active_override %}
+              <span class="badge bg-label-warning me-1">স্পেশাল সেলার রেট</span> আপনার জন্য স্পেশাল রেট নির্ধারিত: {{ active_override.rate }}{% if active_override.commission_type == 'percentage' %}%{% else %}৳{% endif %}
+            {% elif subscription and subscription.plan %}
+              <span class="badge bg-label-primary me-1">{{ subscription.plan.name }} প্ল্যান রেট</span> আপনার সাবস্ক্রিপশন প্ল্যানের কমিশন রেট: {{ subscription.plan.commission_rate }}%
+            {% else %}
+              <span class="badge bg-label-secondary me-1">গ্লোবাল প্ল্যাটফর্ম রেট</span> সাধারণ স্ট্যান্ডার্ড কমিশন প্রযোজ্য।
+            {% endif %}
+          </small>
+        </div>
+      </div>
+      <a href="{% url 'vendor_subscription' %}" class="btn btn-sm btn-outline-primary rounded-pill">
+        <i class="ti ti-crown me-1"></i> সাবস্ক্রিপশন প্ল্যান দেখুন
+      </a>
+    </div>
+  </div>
+
+  <!-- Order Items Commission Breakdown Table -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header border-bottom bg-transparent d-flex justify-content-between align-items-center">
+      <h5 class="card-title mb-0 fw-bold">
+        <i class="ti ti-list me-2 text-primary"></i>অর্ডার আইটেম ও কমিশন ট্রানজেকশন তালিকা
+      </h5>
+    </div>
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>অর্ডার আইডি</th>
+            <th>পণ্য ও পরিমাণ</th>
+            <th>মোট পণ্য মূল্য (৳)</th>
+            <th>প্রযোজ্য কমিশন হার</th>
+            <th>প্ল্যাটফর্ম কমিশন (৳)</th>
+            <th>আপনার নিট আয় (৳)</th>
+            <th>তারিখ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for comm in commissions %}
+          <tr>
+            <td>
+              <a href="{% url 'vendor_order_detail' comm.order.pk %}" class="fw-bold text-primary">
+                #{{ comm.order.order_id }}
+              </a>
+            </td>
+            <td>
+              <div class="fw-semibold text-dark">{{ comm.order_item.product.title|truncatechars:35 }}</div>
+              <small class="text-muted">মূল্য: ৳{{ comm.item_price }} × {{ comm.quantity }}</small>
+            </td>
+            <td>
+              <span class="fw-bold text-dark">৳{{ comm.total_item_amount }}</span>
+            </td>
+            <td>
+              <span class="badge bg-label-info">{{ comm.applied_rate }}{% if comm.commission_type == 'percentage' %}%{% else %}৳{% endif %}</span>
+              <div class="small text-muted mt-1">{{ comm.get_commission_source_display }}</div>
+            </td>
+            <td>
+              <span class="badge bg-label-danger fs-6">- ৳{{ comm.admin_commission_amount }}</span>
+            </td>
+            <td>
+              <span class="badge bg-label-success fs-6 fw-bold">+ ৳{{ comm.seller_earning_amount }}</span>
+            </td>
+            <td>
+              <small class="text-muted">{{ comm.created_at|date:"d M Y, h:i A" }}</small>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="ti ti-file-invoice-dollar fs-1 d-block mb-2"></i>
+              এখনো কোনো সম্পন্ন অর্ডারের কমিশন ট্রানজেকশন তৈরি হয়নি।
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <small class="text-muted">পৃষ্ঠা {{ page_obj.number }} / {{ paginator.num_pages }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">পূর্ববর্তী</a></li>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">পরবর্তী</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

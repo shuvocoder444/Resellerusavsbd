@@ -1,0 +1,4399 @@
+{% extends layout_path %}
+{% load static %}
+{% load i18n %}
+
+{% block head_title %}
+<title>{{ product.meta_title|default:product.title }}</title>
+{% endblock head_title %}
+
+{% block canonical %}
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ product.get_absolute_url }}">
+{% endblock canonical %}
+
+{% block meta %}
+  <meta name="description" content="{{ product.meta_description|default:product.title|striptags }}">
+  {% if product.meta_keywords %}<meta name="keywords" content="{{ product.meta_keywords }}">{% endif %}
+  <meta name="robots" content="index, follow">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="product">
+  <meta property="og:site_name" content="DeshiDoor">
+  <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ product.get_absolute_url }}">
+  <meta property="og:title" content="{{ product.meta_title|default:product.title }}">
+  <meta property="og:description" content="{{ product.meta_description|default:product.title|striptags }}">
+  {% if product.image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.image.url }}">
+  {% endif %}
+  <meta property="product:price:amount" content="{{ product.price }}">
+  <meta property="product:price:currency" content="BDT">
+  {% if product.is_in_stock %}
+  <meta property="product:availability" content="in stock">
+  {% else %}
+  <meta property="product:availability" content="out of stock">
+  {% endif %}
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ product.meta_title|default:product.title }}">
+  <meta name="twitter:description" content="{{ product.meta_description|default:product.title|striptags }}">
+  {% if product.image %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.image.url }}">
+  {% endif %}
+
+  <!-- Google Schema.org Product Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "Product",
+    "name": "{{ product.title|escapejs }}",
+    {% if product.image %}
+    "image": [
+      "{{ request.scheme }}://{{ request.get_host }}{{ product.image.url }}"
+    ],
+    {% endif %}
+    "description": "{{ product.meta_description|default:product.title|striptags|escapejs }}",
+    {% if product.sku %}
+    "sku": "{{ product.sku|escapejs }}",
+    {% endif %}
+    {% if product.brand %}
+    "brand": {
+      "@type": "Brand",
+      "name": "{{ product.brand.name|escapejs }}"
+    },
+    {% endif %}
+    {% if product.total_reviews > 0 %}
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": "{{ product.average_rating }}",
+      "reviewCount": "{{ product.total_reviews }}"
+    },
+    {% endif %}
+    "offers": {
+      "@type": "Offer",
+      "url": "{{ request.scheme }}://{{ request.get_host }}{{ product.get_absolute_url }}",
+      "priceCurrency": "BDT",
+      "price": "{{ product.price }}",
+      "priceValidUntil": "2030-12-31",
+      "availability": "{% if product.is_in_stock %}https://schema.org/InStock{% else %}https://schema.org/OutOfStock{% endif %}",
+      "itemCondition": "https://schema.org/NewCondition"
+    }
+  }
+  </script>
+{% endblock meta %}
+
+{% block content %}
+<!-- FontAwesome CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  :root {
+    --brand-primary: #e61443;
+    --brand-primary-hover: #c40f37;
+    --brand-accent: #26292b;
+    --brand-accent-hover: #181a1b;
+    --brand-soft: #fdf2f4;
+    --dark: #26292b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --bg-surface: #ffffff;
+    --star-color: #f59e0b;
+  }
+
+  body { background-color: #f8fafc; }
+  .product-page-wrapper { padding: 16px 0 80px; }
+  .wrap { max-width: 1368px; margin: 0 auto; padding: 0 16px; }
+
+  /* Breadcrumbs */
+  .breadcrumb-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .breadcrumb-nav a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
+  .breadcrumb-nav a:hover { color: var(--brand-primary); }
+  .breadcrumb-nav .active-page {
+    color: var(--dark);
+    font-weight: 600;
+    max-width: 320px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Main Card */
+  .product-main-card {
+    background: var(--bg-surface);
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    margin-bottom: 24px;
+    padding: 24px;
+  }
+
+  /* Gallery & Zoom */
+  .gallery-wrapper { position: sticky; top: 90px; }
+  .main-image-container {
+    position: relative;
+    width: 100%;
+    padding-top: 100%;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    margin-bottom: 12px;
+    cursor: crosshair;
+  }
+  .main-image-container img#mainZoomImage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.15s ease-out;
+    transform-origin: center center;
+    pointer-events: none;
+  }
+  .btn-img-zoom-trigger {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    color: var(--dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 6;
+    transition: all 0.2s;
+    backdrop-filter: blur(4px);
+  }
+  .btn-img-zoom-trigger:hover {
+    background: #ffffff;
+    color: var(--brand-primary);
+    transform: scale(1.08);
+  }
+
+  /* Badges */
+  .prod-badge-stack {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 2;
+  }
+  .badge-chip {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+  }
+  .badge-chip.featured { background: var(--brand-primary); }
+  .badge-chip.fragile { background: #ef4444; }
+  .badge-chip.frozen { background: #0284c7; }
+  .badge-chip.eco { background: #16a34a; }
+  .badge-chip.global { background: #8b5cf6; }
+  .badge-chip.transit { background: #d97706; }
+
+  /* Thumbnails */
+  .thumb-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .thumb-list::-webkit-scrollbar { height: 4px; }
+  .thumb-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .thumb-item {
+    width: 68px;
+    height: 68px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    overflow: hidden;
+    cursor: pointer;
+    background: #fff;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  .thumb-item.active, .thumb-item:hover { border-color: var(--brand-primary); }
+  .thumb-item img { width: 100%; height: 100%; object-fit: contain; }
+
+  /* Center Details */
+  .prod-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .prod-main-title { font-size: 22px; font-weight: 500; color: var(--dark); line-height: 1.35; margin-bottom: 8px; }
+  .quick-action-icons { display: flex; gap: 8px; }
+  .icon-btn-round {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .icon-btn-round:hover, .icon-btn-round.active { color: #ef4444; border-color: #ef4444; background: #fef2f2; }
+
+  .meta-sub-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.82rem;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 16px;
+  }
+  .star-group { color: var(--star-color); display: inline-flex; gap: 2px; font-size: 0.82rem; }
+
+  /* Pricing */
+  .pricing-card {
+    background: #fcfdfc;
+    border: 1px solid #eef7ed;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .current-price { font-size: 30px; font-weight: 500; color: var(--brand-primary); }
+  .cut-price { font-size: 1.05rem; color: var(--muted); text-decoration: line-through; }
+  .discount-pill {
+    background: #ffe8e8;
+    color: #e11d48;
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .tax-indicator { font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-left: auto; }
+
+  /* Detail Page Verification Badges (Positioned Above Product Title) */
+  .prod-top-badges-wrap {
+    margin-bottom: 0.5rem;
+  }
+  .badge-detail-paimart {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3.5px 10px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .badge-detail-bsti {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3.5px 10px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  /* Deal Campaign / Flash Sale Top Bar (Image 1 Style) */
+  .flash-sale-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 14px 4px 5px;
+    border: 1.5px solid #5b21b6;
+    background: #ffffff;
+    border-radius: 9999px;
+    box-shadow: 0 2px 10px rgba(91, 33, 182, 0.08);
+    transition: all 0.25s ease;
+  }
+  .flash-sale-strip .flash-sale-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #1e0b36 0%, #3b126d 100%);
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .flash-sale-strip .flash-sale-badge .flash-icon {
+    color: #facc15;
+    font-size: 0.95rem;
+    animation: flashPulse 1.8s infinite;
+  }
+  .flash-sale-strip .flash-sale-timer-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    color: #1f2937;
+  }
+  .flash-sale-strip .timer-label {
+    font-weight: 600;
+    color: #4b5563;
+  }
+  .flash-sale-strip .timer-digits {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #111827;
+    letter-spacing: 0.5px;
+  }
+  .flash-sale-strip .flash-sale-sold-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .flash-sale-strip .sold-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #4b5563;
+  }
+  .flash-sale-strip .sold-progress-track {
+    width: 85px;
+    height: 9px;
+    background: #fee2e2;
+    border-radius: 9999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .flash-sale-strip .sold-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444 0%, #f97316 100%);
+    border-radius: 9999px;
+    position: relative;
+  }
+  .flash-sale-strip .sold-progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    background: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 3px rgba(0,0,0,0.3);
+  }
+  @keyframes flashPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.15); opacity: 0.85; }
+  }
+  @media (max-width: 576px) {
+    .flash-sale-strip {
+      border-radius: 14px;
+      padding: 8px 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+
+  /* Campaign Offer Banner above Pricing Card (Image 2 Style) */
+  .campaign-offer-banner-wrap {
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .campaign-offer-banner-wrap:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+  }
+  .campaign-offer-banner-img {
+    width: 100%;
+    max-height: 120px;
+    object-fit: cover;
+    display: block;
+    border-radius: 8px;
+  }
+
+  /* Single Page Promo Banner under Pricing */
+  .product-promo-banner-wrap {
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .product-promo-banner-wrap:hover {
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  }
+  .product-promo-banner {
+    display: block;
+    width: 100%;
+    max-height: 140px;
+    object-fit: cover;
+    border-radius: 7px;
+  }
+
+  /* Variants */
+  .var-block { margin-bottom: 18px; }
+  .var-label { font-size: 0.88rem; font-weight: 600; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .var-label strong { color: var(--dark); font-weight: 700; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .option-pill {
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    position: relative;
+  }
+  .color-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); flex-shrink: 0; }
+  .option-pill:hover { border-color: var(--brand-primary); }
+  .option-pill.active {
+    border-color: var(--brand-primary);
+    color: var(--brand-primary);
+    background: var(--brand-soft);
+    box-shadow: 0 0 0 2px rgba(230, 20, 67, 0.15);
+  }
+
+  /* Image Variant Thumbnail (Daraz style) */
+  .option-pill.has-variant-img {
+    padding: 3px;
+    border-radius: 8px;
+    width: 48px;
+    height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    position: relative;
+    overflow: visible;
+  }
+  .option-pill.has-variant-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 5px;
+  }
+  .option-pill.has-variant-img:hover {
+    border-color: var(--brand-primary);
+    transform: translateY(-1px);
+  }
+  .option-pill.has-variant-img.active {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 2px rgba(230, 20, 67, 0.25);
+  }
+  .option-pill.has-variant-img.active::after {
+    content: "\f00c";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--brand-primary);
+    color: #fff;
+    font-size: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #fff;
+  }
+
+  /* Quantity */
+  .quantity-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .quantity-control { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .qty-btn {
+    border: none;
+    background: #f8fafc;
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--dark);
+  }
+  .qty-btn:hover { background: #e2e8f0; }
+  .qty-input { width: 46px; height: 36px; border: none; border-left: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; font-weight: 700; outline: none; }
+
+  /* Action Buttons */
+  .btn-action-row { display: grid; grid-template-columns: 1fr 1fr 52px; gap: 12px; }
+  .btn-buy-now {
+    background: var(--brand-accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-buy-now:hover:not(:disabled) { background: var(--brand-accent-hover); color: #fff; }
+  .btn-add-cart {
+    background: var(--brand-primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-add-cart:hover:not(:disabled) { background: var(--brand-primary-hover); color: #fff; }
+  .btn-buy-now:disabled, .btn-add-cart:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+  .btn-wishlist-action {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--muted);
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-wishlist-action:hover, .btn-wishlist-action.active {
+    color: #ef4444;
+    border-color: #ef4444;
+    background: #fef2f2;
+  }
+  .btn-wishlist-action:disabled { opacity: 0.65; cursor: wait; }
+
+  /* Sidebar */
+  .sidebar-column { background: #fafafa; border-radius: 12px; border: 1px solid var(--line); padding: 18px; }
+  .sidebar-section-title { font-size: 0.74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .delivery-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; font-size: 0.83rem; }
+  .delivery-item i { font-size: 1.15rem; color: var(--muted); margin-top: 2px; }
+  .delivery-item strong { color: var(--dark); display: block; }
+  .delivery-item span { color: var(--muted); font-size: 0.75rem; }
+
+  /* Daraz Style Delivery Card */
+  .delivery-card-box {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    position: relative;
+  }
+  .delivery-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .delivery-card-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--dark);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .delivery-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  #deliveryLocationRow {
+    position: relative;
+  }
+  .delivery-row-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-grow: 1;
+    min-width: 0;
+  }
+  .delivery-row-icon {
+    font-size: 1.05rem;
+    color: #64748b;
+    margin-top: 2px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .delivery-location-name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--dark);
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .btn-change-location {
+    background: none;
+    border: none;
+    color: #e61443;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 2px 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+  .btn-change-location:hover {
+    color: #c40f37;
+    text-decoration: underline;
+  }
+  .delivery-service-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 2px;
+  }
+  .delivery-eta-subtitle {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .delivery-charge-price {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--dark);
+    white-space: nowrap;
+    text-align: right;
+  }
+  .cod-badge-text {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--dark);
+  }
+  .delivery-row-divider {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 4px 0;
+  }
+
+  /* Anchored Popover directly below CHANGE (Daraz Style) */
+  .daraz-loc-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: -12px;
+    right: -12px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 4px 6px rgba(0, 0, 0, 0.05);
+    z-index: 1050;
+    overflow: hidden;
+    animation: darazDropFade 0.15s ease-out;
+  }
+  @keyframes darazDropFade {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .daraz-loc-gps-bar {
+    padding: 8px 10px;
+    background: #f0fdf4;
+    border-bottom: 1px solid #dcfce7;
+  }
+  .daraz-gps-btn {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #86efac;
+    color: #166534;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .daraz-gps-btn:hover {
+    background: #22c55e;
+    color: #ffffff;
+    border-color: #16a34a;
+  }
+  .daraz-gps-btn:hover i {
+    color: #ffffff !important;
+  }
+  .daraz-loc-tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .daraz-loc-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-grow: 1;
+  }
+  .daraz-loc-tab {
+    cursor: pointer;
+    color: #475569;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: all 0.15s;
+    font-size: 0.76rem;
+  }
+  .daraz-loc-tab:hover {
+    color: #e61443;
+    background: #fdf2f4;
+  }
+  .daraz-loc-tab.active {
+    color: #26292b;
+    font-weight: 800;
+    border-bottom: 2.5px solid #e61443;
+    border-radius: 0;
+  }
+  .daraz-loc-tab-sep {
+    color: #94a3b8;
+    font-size: 0.68rem;
+  }
+  .daraz-loc-close-btn {
+    background: none;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 0 4px;
+    margin-left: 6px;
+    border-radius: 4px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .daraz-loc-close-btn:hover {
+    color: #ef4444;
+    background: #fee2e2;
+  }
+  .daraz-loc-search-wrap {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    position: relative;
+    background: #fff;
+  }
+  .daraz-loc-search-input {
+    width: 100%;
+    padding: 6px 30px 6px 10px;
+    font-size: 0.8rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .daraz-loc-search-input:focus {
+    border-color: #e61443;
+    box-shadow: 0 0 0 2px rgba(230, 20, 67, 0.12);
+  }
+  .daraz-loc-search-icon {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 0.8rem;
+    pointer-events: none;
+  }
+  .daraz-loc-list {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .daraz-loc-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .daraz-loc-list::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+  }
+  .daraz-loc-item {
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    color: var(--dark);
+    cursor: pointer;
+    transition: background 0.12s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .daraz-loc-item:hover {
+    background: #fdf2f4;
+    color: #e61443;
+  }
+  .daraz-loc-item.selected {
+    background: #fdf2f4;
+    color: #e61443;
+    font-weight: 700;
+  }
+  .product-description-content.is-collapsed {
+    max-height: 7.5em;
+    overflow: hidden;
+  }
+  .product-description-toggle {
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--brand-primary);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .product-description-toggle[hidden] {
+    display: none;
+  }
+
+  /* Fullscreen Zoom Dialog */
+  dialog.product-zoom-dialog {
+    width: 92vw;
+    max-width: 1050px;
+    height: 88vh;
+    max-height: 820px;
+  }
+  .zoom-dialog-content {
+    background: #ffffff;
+    border-radius: 16px;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .zoom-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    background: #ffffff;
+  }
+  .zoom-dialog-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--dark);
+    max-width: 60%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zoom-dialog-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zoom-ctrl-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: var(--dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.9rem;
+  }
+  .zoom-ctrl-btn:hover {
+    background: #e2e8f0;
+    color: var(--brand-primary);
+  }
+  .zoom-close-btn:hover {
+    background: #fee2e2;
+    color: #ef4444;
+    border-color: #fca5a5;
+  }
+  .zoom-stage-viewport {
+    flex-grow: 1;
+    overflow: hidden;
+    position: relative;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+  }
+  .zoom-stage-viewport:active {
+    cursor: grabbing;
+  }
+  .zoom-stage-viewport img {
+    max-width: 85%;
+    max-height: 85%;
+    object-fit: contain;
+    transition: transform 0.12s ease-out;
+    transform-origin: center center;
+    pointer-events: none;
+  }
+  .zoom-dialog-thumbs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #ffffff;
+    border-top: 1px solid var(--line);
+    overflow-x: auto;
+  }
+  .zoom-thumb-item {
+    width: 52px;
+    height: 52px;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #f8fafc;
+  }
+  .zoom-thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .zoom-thumb-item.active {
+    border-color: var(--brand-primary);
+  }
+
+  /* Seller Box */
+  .seller-box { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--line); }
+  .seller-name { font-size: 0.95rem; font-weight: 700; color: var(--dark); margin-bottom: 10px; display: flex; align-items: center; text-decoration: none; }
+  .seller-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; background: #fff; padding: 10px 4px; border-radius: 8px; border: 1px solid var(--line); }
+  .stat-val { font-size: 0.95rem; font-weight: 800; color: var(--dark); }
+  .stat-label { font-size: 0.68rem; color: var(--muted); }
+
+  /* Detail Panels */
+  .detail-card-panel { background: #fff; border-radius: 14px; border: 1px solid var(--line); padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.02); }
+  .panel-heading { font-size: 1.15rem; font-weight: 800; color: var(--dark); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .spec-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 28px; }
+  .spec-row { display: flex; font-size: 0.85rem; line-height: 1.5; }
+  .spec-k { width: 180px; color: var(--muted); flex-shrink: 0; }
+  .spec-v { color: var(--dark); font-weight: 600; }
+
+  /* Reviews */
+  .review-item { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  .review-item:last-child { border-bottom: none; }
+  .review-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: var(--dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+
+  /* Mobile Sticky Bottom Bar */
+  .mobile-sticky-action-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-top: 1px solid var(--line);
+    padding: 7px 12px;
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+    z-index: 1050;
+    box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.07);
+    display: none;
+  }
+  .mobile-sticky-action-bar .btn-mobile-action,
+  .mobile-sticky-action-bar .btn-add-cart,
+  .mobile-sticky-action-bar .btn-buy-now {
+    height: 38px;
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    border-radius: 8px;
+    gap: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mobile-sticky-action-bar .btn-mobile-action i,
+  .mobile-sticky-action-bar .btn-add-cart i,
+  .mobile-sticky-action-bar .btn-buy-now i {
+    font-size: 0.8rem;
+  }
+
+  /* ==============================================================
+     DARAZ MOBILE / IPHONE APP-STYLE PRODUCT DETAIL PAGE
+     ============================================================== */
+  @media (max-width: 767.98px) {
+    /* Hide desktop website navbar header on mobile product page */
+    .site-header {
+      display: none !important;
+    }
+
+    body {
+      background-color: #f4f4f4 !important;
+    }
+
+    footer {
+      padding-bottom: 80px !important;
+    }
+
+    .product-page-wrapper {
+      padding: 0 0 75px 0 !important;
+    }
+
+    .wrap {
+      max-width: 100% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    .breadcrumb-nav {
+      display: none !important;
+    }
+
+    /* Hide desktop layout on mobile */
+    .product-desktop-view {
+      display: none !important;
+    }
+
+    /* Show mobile layout */
+    .product-mobile-view {
+      display: block !important;
+      background: #ffffff;
+      width: 100%;
+    }
+
+    /* 1. Mobile Floating Top Bar (iPhone / Android) */
+    .daraz-mobile-top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1040;
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .daraz-mobile-top-bar.scrolled {
+      background-color: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .daraz-mobile-top-bar.scrolled .mobile-top-btn {
+      background: #ffffff;
+      color: #e61443;
+      border-color: rgba(230, 20, 67, 0.2);
+    }
+
+    .mobile-top-btn {
+      pointer-events: auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.96);
+      color: #e61443;
+      border: 1px solid rgba(230, 20, 67, 0.2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+    }
+    .mobile-top-btn:active {
+      transform: scale(0.92);
+    }
+    .mobile-product-search {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      margin: 0 10px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      border: 2px solid #e61443;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      pointer-events: auto;
+    }
+    .mobile-product-search input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 0 0 0 10px;
+      border: 0;
+      outline: 0;
+      color: #26292b;
+      background: transparent;
+      font: inherit;
+      font-size: 13px;
+    }
+    .mobile-product-search input::placeholder {
+      color: #555555;
+      opacity: 1;
+    }
+    .mobile-product-search button {
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      margin-right: 2px;
+      border: 0;
+      border-radius: 50%;
+      color: #e61443;
+      background: transparent;
+    }
+    .mobile-cart-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: #e61443;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 9px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+    }
+    .mobile-action-menu-wrap {
+      position: relative;
+    }
+    .mobile-action-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 190px;
+      padding: 6px;
+      background: #ffffff;
+      border: 1px solid #e8e8e8;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      pointer-events: auto;
+      z-index: 1050;
+    }
+    .mobile-action-menu[hidden] {
+      display: none;
+    }
+    .mobile-action-menu-item {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #26292b;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      text-align: left;
+      text-decoration: none;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .mobile-action-menu-item:hover,
+    .mobile-action-menu-item:focus-visible {
+      color: #e61443;
+      background: #fdf2f4;
+      outline: none;
+    }
+    .mobile-action-menu-item i {
+      width: 18px;
+      text-align: center;
+    }
+
+    /* 2. Hero Image Gallery */
+    .daraz-mobile-gallery-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: calc(max(10px, env(safe-area-inset-top)) + 46px);
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .daraz-mobile-img-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      user-select: none;
+      touch-action: pan-y;
+      cursor: pointer;
+    }
+    .daraz-mobile-img-viewport img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: opacity 0.2s ease;
+    }
+    .daraz-img-counter-pill {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      background: rgba(0, 0, 0, 0.48);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2.5px 9px;
+      border-radius: 12px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 5;
+      letter-spacing: 0.5px;
+    }
+
+    /* 3. Promo Line & Top Actions */
+    .daraz-promo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px 4px;
+      background: #ffffff;
+    }
+    .daraz-promo-badge {
+      color: #e61443;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      letter-spacing: -0.2px;
+    }
+    .daraz-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .daraz-icon-action {
+      background: none;
+      border: none;
+      color: #757575;
+      font-size: 19px;
+      cursor: pointer;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+    .daraz-icon-action:active {
+      transform: scale(1.18);
+    }
+    .daraz-icon-action.wishlist-toggle.active i {
+      color: #e61443 !important;
+    }
+
+    /* 4. Price Row */
+    .daraz-price-row {
+      padding: 4px 14px 6px;
+      background: #ffffff;
+    }
+    .daraz-cur-price {
+      font-size: 28px;
+      font-weight: 800;
+      color: #e61443;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+    .daraz-old-price {
+      font-size: 13.5px;
+      color: #9e9e9e;
+      text-decoration: line-through;
+    }
+    .daraz-discount-badge {
+      background: #fdf0f3;
+      color: #e61443;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 3px;
+      display: inline-block;
+      line-height: 1.2;
+    }
+
+    /* 5. Title & Ratings */
+    .daraz-title-row {
+      padding: 4px 14px 12px;
+      background: #ffffff;
+    }
+    .daraz-product-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #212121;
+      line-height: 1.38;
+      margin: 0 0 7px 0;
+      word-break: break-word;
+    }
+    .daraz-rating-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .daraz-stars {
+      color: #ffb400;
+      font-size: 11.5px;
+      display: flex;
+      gap: 2px;
+    }
+    .daraz-rating-num {
+      font-weight: 700;
+      color: #212121;
+    }
+    .daraz-review-count {
+      color: #757575;
+    }
+
+    /* 6. Section Spacing Gap (8px gray bar) */
+    .daraz-section-gap {
+      height: 9px;
+      background: #f4f4f4;
+      border-top: 1px solid #ededed;
+      border-bottom: 1px solid #ededed;
+      width: 100%;
+    }
+
+    /* 7. Card Section & Rows */
+    .daraz-card-section {
+      background: #ffffff;
+      padding: 12px 14px;
+    }
+    .daraz-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .daraz-row-label {
+      color: #757575;
+      font-weight: 500;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .daraz-row-val {
+      color: #212121;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .daraz-row-arrow {
+      font-size: 11px;
+      color: #9e9e9e;
+    }
+
+    /* Variant Thumbnails Row */
+    .daraz-var-thumbs-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .daraz-var-thumbs-wrap::-webkit-scrollbar {
+      display: none;
+    }
+    .daraz-var-thumb-card {
+      width: 54px;
+      height: 54px;
+      border-radius: 6px;
+      border: 1.5px solid #e0e0e0;
+      overflow: hidden;
+      background: #ffffff;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.18s ease;
+    }
+    .daraz-var-thumb-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .daraz-var-thumb-card.active {
+      border: 2px solid #e61443 !important;
+      box-shadow: 0 0 0 1px #e61443;
+    }
+    .daraz-var-text-thumb {
+      font-size: 10px;
+      font-weight: 700;
+      color: #26292b;
+      text-align: center;
+      padding: 2px;
+    }
+
+    /* Delivery Highlight Text */
+    .daraz-delivery-loc-highlight {
+      color: #e61443;
+      font-weight: 600;
+      font-size: 12.5px;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Mobile Bottom Sheet for Location Changer */
+    .daraz-loc-dropdown {
+      position: fixed !important;
+      top: auto !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      border-radius: 16px 16px 0 0 !important;
+      max-height: 80vh !important;
+      z-index: 2000 !important;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28) !important;
+      animation: darazSlideUp 0.22s ease-out !important;
+    }
+    @keyframes darazSlideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .daraz-loc-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1999;
+      backdrop-filter: blur(2px);
+    }
+
+    /* 8. Sticky Bottom Bar for Phone / iPhone */
+    .daraz-mobile-bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      z-index: 1050;
+      border-top: 1px solid #eeeeee;
+      box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.08);
+      padding: 8px 12px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .daraz-bottom-store-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      padding: 2px 8px;
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+    .daraz-bottom-store-btn:active {
+      transform: scale(0.92);
+    }
+    .daraz-bottom-store-icon {
+      font-size: 20px;
+      color: #e61443;
+      margin-bottom: 2px;
+    }
+    .daraz-bottom-store-text {
+      font-size: 11px;
+      font-weight: 500;
+      color: #26292b;
+    }
+
+    /* Brand Angled Split Buttons */
+    .daraz-split-btn-group {
+      display: flex;
+      flex-grow: 1;
+      height: 42px;
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(230, 20, 67, 0.25);
+    }
+    .daraz-split-btn {
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      height: 100%;
+      position: relative;
+      transition: filter 0.15s ease, transform 0.1s ease;
+      user-select: none;
+    }
+    .daraz-split-btn:active {
+      filter: brightness(0.92);
+    }
+    .daraz-btn-buy {
+      background: linear-gradient(90deg, #26292b, #3d4246);
+      flex: 1 1 50%;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+      padding-right: 8px;
+    }
+    .daraz-btn-cart {
+      background: linear-gradient(90deg, #ff2356, #e61443);
+      flex: 1 1 50%;
+      margin-left: -14px;
+      clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+      padding-left: 8px;
+    }
+    .daraz-split-btn:disabled {
+      background: #cccccc !important;
+      color: #888888 !important;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .prod-main-title {
+      font-size: 22px !important;
+      font-weight: 500 !important;
+    }
+    .current-price {
+      font-size: 30px !important;
+      font-weight: 500 !important;
+    }
+    .product-mobile-view {
+      display: none !important;
+    }
+    .product-desktop-view {
+      display: block !important;
+    }
+    .daraz-mobile-bottom-bar {
+      display: none !important;
+    }
+    .daraz-mobile-top-bar {
+      display: none !important;
+    }
+    .daraz-loc-backdrop {
+      display: none !important;
+    }
+  }
+
+  /* ================= Related Products Styles ================= */
+  .related-products-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 1200px) {
+    .related-products-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  @media (max-width: 992px) {
+    .related-products-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .related-prod-card {
+    background: #ffffff;
+    border: 1px solid #eef0f3;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .related-prod-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    border-color: #d1d5db;
+  }
+  .related-card-img-box {
+    position: relative;
+    width: 100%;
+    padding-top: 100%;
+    background: #f9fafb;
+    overflow: hidden;
+    display: block;
+  }
+  .related-card-img-box img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+  .related-prod-card:hover .related-card-img-box img {
+    transform: scale(1.05);
+  }
+  .related-badge-sale {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    z-index: 2;
+  }
+  .related-card-body {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+  .related-card-cat {
+    font-size: 0.72rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 3px;
+  }
+  .related-card-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1f2937;
+    text-decoration: none;
+    line-height: 1.35;
+    height: 2.7em;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin-bottom: 6px;
+    transition: color 0.15s ease;
+  }
+  .related-card-title:hover {
+    color: var(--brand-primary, #e61443);
+  }
+  .related-card-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: auto;
+    margin-bottom: 4px;
+  }
+  .related-price-main {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--brand-primary, #e61443);
+  }
+  .related-price-old {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    text-decoration: line-through;
+  }
+  .related-card-rating {
+    font-size: 0.75rem;
+    color: #4b5563;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Related Mobile Grid */
+  .related-mobile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .related-mobile-card {
+    background: #fff;
+    border: 1px solid #f1f2f4;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .related-mobile-img-wrap {
+    position: relative;
+    width: 100%;
+    padding-top: 100%;
+    display: block;
+    background: #f8f9fa;
+  }
+  .related-mobile-img-wrap img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .related-mobile-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #212529;
+    text-decoration: none;
+    line-height: 1.3;
+    height: 2.6em;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin-bottom: 4px;
+  }
+  .related-mobile-price {
+    font-size: 0.85rem;
+  }
+</style>
+
+<div class="product-page-wrapper">
+  <div class="wrap">
+    <div class="product-desktop-view">
+
+    <!-- 1. Breadcrumb -->
+<nav class="breadcrumb-nav">
+      <a href="/">Home</a>
+      <span>/</span>
+      {% if product.category %}
+        <a href="{% if product.category.slug %}{% url 'category_detail' product.category.slug %}{% else %}#{% endif %}">{{ product.category.name }}</a>
+        <span>/</span>
+      {% endif %}
+      {% if product.collection %}
+        <a href="{% if product.collection.slug %}{% url 'collection_detail' product.collection.slug %}{% else %}#{% endif %}">{{ product.collection.name }}</a>
+        <span>/</span>
+      {% endif %}
+      <span class="active-page">{{ product.title }}</span>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-3" role="alert">
+        {{ message|safe }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- ================= Product Core Card ================= -->
+    <div class="product-main-card">
+      <div class="row g-4">
+
+        <!-- Column 1: Image Gallery -->
+        <div class="col-lg-4 col-md-5">
+          <div class="gallery-wrapper">
+            <div class="main-image-container" id="mainImageContainer" onclick="handleMainImageClick(event)">
+              <!-- Feature and Status Badges -->
+              <div class="prod-badge-stack">
+                {% if product.is_free_delivery %}<span class="badge-chip" style="background: #15803d; color: #fff;"><i class="fa-solid fa-truck-fast"></i> Free Delivery</span>{% endif %}
+                {% if product.free_delivery_threshold %}<span class="badge-chip" style="background: #0284c7; color: #fff;"><i class="fa-solid fa-truck"></i> Free Delivery ৳{{ product.free_delivery_threshold }}</span>{% endif %}
+                {% if product.is_featured %}<span class="badge-chip featured"><i class="fa-solid fa-bolt"></i> Featured</span>{% endif %}
+                {% if product.is_fragile %}<span class="badge-chip fragile"><i class="fa-solid fa-wine-glass"></i> Fragile</span>{% endif %}
+                {% if product.is_frozen %}<span class="badge-chip frozen"><i class="fa-solid fa-snowflake"></i> Frozen</span>{% endif %}
+                {% if product.is_biodegradable %}<span class="badge-chip eco"><i class="fa-solid fa-leaf"></i> Eco Friendly</span>{% endif %}
+                {% if product.is_global_delivery %}<span class="badge-chip global"><i class="fa-solid fa-earth-americas"></i> Global</span>{% endif %}
+                {% if product.product_in_transit > 0 %}<span class="badge-chip transit"><i class="fa-solid fa-truck-ramp-box"></i> Transit ({{ product.product_in_transit }})</span>{% endif %}
+              </div>
+
+              <!-- Floating Zoom Button -->
+              <button type="button" class="btn-img-zoom-trigger" onclick="event.stopPropagation(); openZoomModal();" title="Click to zoom in fullscreen" aria-label="Fullscreen zoom">
+                <i class="fa-solid fa-magnifying-glass-plus"></i>
+              </button>
+
+              {% if product.image %}
+                <img id="mainZoomImage" src="{{ product.image.url }}" alt="{{ product.title }}">
+              {% else %}
+                <img id="mainZoomImage" src="https://placehold.co/600x600?text=No+Image" alt="No Image Available">
+              {% endif %}
+            </div>
+
+            <!-- Gallery Thumbnails -->
+            <div class="thumb-list">
+              {% if product.image %}
+                <div class="thumb-item active" onclick="changeImage('{{ product.image.url }}', this)">
+                  <img src="{{ product.image.url }}" alt="{{ product.title }} - Main">
+                </div>
+              {% endif %}
+
+              {% for g_img in product.gallery_images.all %}
+                <div class="thumb-item" onclick="changeImage('{{ g_img.image.url }}', this)"
+                     {% with matched_var=g_img.variant_associations.first %}
+                       {% if matched_var %}data-variant-id="{{ matched_var.pk }}"{% endif %}
+                     {% endwith %}>
+                  <img src="{{ g_img.image.url }}" alt="{{ g_img.alt_text|default:product.title }}">
+                </div>
+              {% endfor %}
+
+              {% for var in product.variants.all %}
+                {% if var.variant_image %}
+                  <div class="thumb-item" onclick="changeImage('{{ var.variant_image.url }}', this)" title="{{ var }}" data-variant-id="{{ var.pk }}">
+                    <img src="{{ var.variant_image.url }}" alt="{{ var }}">
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Center Information & Selectors -->
+        <div class="col-lg-5 col-md-7">
+          {% if product.has_paimart_verification or product.is_bsti_verified %}
+          <div class="prod-top-badges-wrap d-flex align-items-center gap-2 flex-wrap">
+            {% if product.has_paimart_verification %}
+              <span class="badge-detail-paimart" title="DeshiDoor Verified Partner">
+                <i class="fa-solid fa-shield-check me-1"></i>DeshiDoor Verified
+              </span>
+            {% endif %}
+            {% if product.is_bsti_verified %}
+              <span class="badge-detail-bsti" title="BSTI Certified Product">
+                <i class="fa-solid fa-certificate me-1"></i>BSTI Certified
+              </span>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          {% if product.has_active_countdown %}
+            <!-- Flash Sale Strip with Live Countdown (Image 1 Style) -->
+            <div class="flash-sale-strip mb-3" id="flashSaleStrip" data-end-time="{{ product.campaign.end_time|date:'c' }}">
+              <div class="flash-sale-badge">
+                <i class="fa-solid fa-bolt flash-icon"></i>
+                <span class="flash-sale-text">{{ product.campaign.badge_text|default:product.campaign.product_badge|default:product.campaign.name }}</span>
+              </div>
+              <div class="flash-sale-timer-wrap">
+                <span class="timer-label">Ends in</span>
+                <span class="timer-digits" id="flashSaleCountdown">--:--:--</span>
+              </div>
+              <div class="flash-sale-sold-wrap">
+                <span class="sold-label">{{ product.total_sold|default:"0" }} sold</span>
+                <div class="sold-progress-track">
+                  <div class="sold-progress-fill" style="width: {{ product.sold_percentage }}%;"></div>
+                </div>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="prod-header-row">
+            <h1 class="prod-main-title">
+              {{ product.title }}
+            </h1>
+            <div class="quick-action-icons">
+              <button class="icon-btn-round" title="Share" type="button" onclick="shareProduct()"><i class="fa-solid fa-share-nodes"></i></button>
+              <button class="icon-btn-round wishlist-toggle {% if is_wishlisted %}active{% endif %}" title="Wishlist" type="button" data-wishlist-url="{% url 'toggle_wishlist' product.pk %}" aria-pressed="{{ is_wishlisted|yesno:'true,false' }}"><i class="{% if is_wishlisted %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i></button>
+            </div>
+          </div>
+
+          <div class="meta-sub-bar">
+            <!-- Dynamic Average Star Display -->
+            <div class="star-group">
+              {% for i in "12345" %}
+                {% if forloop.counter <= product.average_rating %}
+                  <i class="fa-solid fa-star"></i>
+                {% elif forloop.counter|add:"-1" < product.average_rating and product.average_rating < forloop.counter %}
+                  <i class="fa-solid fa-star-half-stroke"></i>
+                {% else %}
+                  <i class="fa-regular fa-star text-muted"></i>
+                {% endif %}
+              {% endfor %}
+              <strong class="text-dark ms-1">{{ product.average_rating|default:"0.0" }}</strong>
+            </div>
+
+            <a href="#reviewsSection" class="text-decoration-none text-muted">({{ product.total_reviews|default:0 }} Reviews)</a>
+            <span>|</span>
+
+            <!-- Brand Link & Name -->
+            <span>Brand:
+              {% if product.brand %}
+                <strong>{{ product.brand.name|default:product.brand }}</strong>
+              {% else %}
+                <span class="text-muted">No Brand</span>
+              {% endif %}
+            </span>
+
+            <span>|</span>
+            <span class="text-muted">SKU: <strong id="dynamicSkuDisplay">{{ product.sku|default:'N/A' }}</strong></span>
+            {% if product.barcode %}
+              <span>|</span>
+              <span class="text-muted">Barcode: <strong>{{ product.barcode }}</strong></span>
+            {% endif %}
+          </div>
+
+          <!-- Campaign / Offer Promotional Banner (Image 2 Style) - Stays Always When Uploaded -->
+          {% if product.offer_banner_image %}
+            <div class="campaign-offer-banner-wrap mb-3" id="campaignOfferBanner">
+              {% if product.campaign and product.campaign.banner_image %}
+                <a href="{% url 'deal_campaign_detail' product.campaign.slug %}" class="d-block text-decoration-none" title="{{ product.campaign.name }}">
+                  <img src="{{ product.offer_banner_image.url }}" alt="{{ product.campaign.name }}" class="campaign-offer-banner-img">
+                </a>
+              {% else %}
+                <img src="{{ product.offer_banner_image.url }}" alt="{{ product.title }}" class="campaign-offer-banner-img">
+              {% endif %}
+            </div>
+          {% endif %}
+
+          <!-- Pricing Block -->
+          <div class="pricing-card">
+            <span class="current-price" id="displayProductPrice">৳ {{ product.price }}</span>
+
+            <span class="cut-price" id="displayOldPrice" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">
+              ৳ {{ product.old_price|default:'' }}
+            </span>
+
+            <span class="discount-pill" id="displayDiscountPill" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">
+              Save ৳ <span id="discountValue">{{ product.discount_amount|floatformat:0 }}</span> (<span id="discountPercent">{{ product.discount_percent }}</span>% OFF)
+            </span>
+
+            <span class="tax-indicator">
+              {% if product.charge_tax %}
+                <i class="fa-solid fa-receipt text-success me-1"></i> Tax Included
+              {% else %}
+                <i class="fa-solid fa-circle-minus text-muted me-1"></i> Tax Free
+              {% endif %}
+            </span>
+          </div>
+
+          <!-- Promotional Banner below Pricing Card (only if different from top banner) -->
+          {% if product.detail_banner and product.campaign and product.campaign.banner_image %}
+            <div class="product-promo-banner-wrap mb-3">
+              <img src="{{ product.detail_banner.url }}" alt="{{ product.title }} Promotional Banner" class="product-promo-banner">
+            </div>
+          {% endif %}
+
+          {% if product.short_description %}
+            <p class="text-secondary small mb-3 lh-base">{{ product.short_description|linebreaksbr }}</p>
+          {% endif %}
+
+          <!-- Dynamic Product Variants -->
+          {% if product.variants.exists %}
+            <div class="var-block">
+              <div class="var-label">
+                {% if product.color_family %}
+                  Color Family: <strong id="selectedVariantText">
+                    {% with first_var=product.variants.first %}
+                      {% if first_var.color_name %}{{ first_var.color_name }}{% else %}{{ product.color_family }}{% endif %}
+                    {% endwith %}
+                  </strong>
+                {% else %}
+                  Select Option: <strong id="selectedVariantText">
+                    {% with first_var=product.variants.first %}
+                      {% if first_var.color_name and first_var.size %}
+                        {{ first_var.color_name }} - {{ first_var.size }}
+                      {% elif first_var.color_name %}
+                        {{ first_var.color_name }}
+                      {% elif first_var.size %}
+                        {{ first_var.size }}
+                      {% else %}
+                        Variant #1
+                      {% endif %}
+                    {% endwith %}
+                  </strong>
+                {% endif %}
+              </div>
+
+              <div class="pill-group" id="variantPillGroup">
+                {% for variant in product.variants.all %}
+                  {% if variant.get_image_url %}
+                    <!-- Image Variant Thumbnail (Daraz Style) -->
+                    <div class="option-pill has-variant-img {% if forloop.first %}active{% endif %}"
+                         data-variant-id="{{ variant.pk }}"
+                         data-price="{{ variant.price }}"
+                         data-old-price="{{ variant.old_price|default:'' }}"
+                         data-stock="{{ variant.stock|default_if_none:'' }}"
+                         data-sku="{{ variant.variant_sku|default:product.sku }}"
+                         data-image="{{ variant.get_image_url }}"
+                         data-color-name="{{ variant.color_name|default:'' }}"
+                         data-sizes="{% for s in variant.get_sizes_list %}{{ s.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                         data-label="{% if variant.color_name %}{{ variant.color_name }}{% elif variant.size %}{{ variant.size }}{% else %}Variant #{{ forloop.counter }}{% endif %}"
+                         title="{{ variant }}"
+                         onclick="onVariantClick(this)">
+                      <img src="{{ variant.get_image_url }}" alt="{{ variant.color_name|default:product.title }}">
+                    </div>
+                  {% else %}
+                    <!-- Standard Variant Pill -->
+                    <div class="option-pill {% if forloop.first %}active{% endif %}"
+                         data-variant-id="{{ variant.pk }}"
+                         data-price="{{ variant.price }}"
+                         data-old-price="{{ variant.old_price|default:'' }}"
+                         data-stock="{{ variant.stock|default_if_none:'' }}"
+                         data-sku="{{ variant.variant_sku|default:product.sku }}"
+                         data-image=""
+                         data-color-name="{{ variant.color_name|default:'' }}"
+                         data-sizes="{% for s in variant.get_sizes_list %}{{ s.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                         data-label="{% if variant.color_name %}{{ variant.color_name }}{% elif variant.get_sizes_display %}{{ variant.get_sizes_display }}{% else %}Variant #{{ forloop.counter }}{% endif %}"
+                         onclick="onVariantClick(this)">
+
+                      {% if variant.color_code %}
+                        <span class="color-dot" style="background-color: {{ variant.color_code }};"></span>
+                      {% endif %}
+
+                      <span>
+                        {% if variant.color_name %}
+                          {{ variant.color_name }}
+                        {% elif variant.get_sizes_display %}
+                          {{ variant.get_sizes_display }}
+                        {% else %}
+                          Variant #{{ forloop.counter }}
+                        {% endif %}
+                      </span>
+
+                      <span class="small opacity-75">(৳{{ variant.price }})</span>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Dynamic Size Selector (Populated from the selected Color Variant) -->
+            <div class="var-block mt-3" id="sizeSelectorBlock" style="display: none;">
+              <div class="var-label">
+                Size: <strong id="selectedSizeText">None</strong>
+              </div>
+              <div class="pill-group" id="sizePillGroup">
+                <!-- Size pills inserted via JS -->
+              </div>
+            </div>
+          {% elif product.color_family %}
+            <div class="var-block mb-3">
+              <div class="var-label">Color Family: <strong>{{ product.color_family }}</strong></div>
+            </div>
+          {% endif %}
+
+          <!-- Stock & Quantity -->
+          <div class="quantity-row">
+            <span class="var-label mb-0">Quantity:</span>
+            <div class="quantity-control">
+              <button type="button" class="qty-btn" onclick="decreaseQty()">-</button>
+              <input type="text" id="qtyDisplay" class="qty-input" value="1" readonly>
+              <button type="button" class="qty-btn" onclick="increaseQty()">+</button>
+            </div>
+            <span class="text-muted" style="font-size: 0.8rem;">
+              <span id="stockBadgeWrapper">
+                {% if product.is_in_stock %}
+                  <span class="text-success fw-bold">In Stock</span>
+                {% else %}
+                  <span class="text-danger fw-bold">Out of Stock</span>
+                {% endif %}
+              </span>
+            </span>
+          </div>
+
+          <!-- Purchase Form -->
+          <form id="purchaseForm" method="post" action="{% if product.pk %}{% url 'add_to_cart' product.pk %}{% else %}#{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" id="redirectNext" value="{% url 'cart' %}">
+            <input type="hidden" name="quantity" id="cartQty" value="1">
+            <input type="hidden" name="selected_variant_id" id="cartVariantId" value="{% if product.variants.first %}{{ product.variants.first.pk }}{% endif %}">
+            <input type="hidden" name="variant_id" id="cartVariantIdLegacy" value="{% if product.variants.first %}{{ product.variants.first.pk }}{% endif %}">
+            <input type="hidden" name="selected_size" id="cartSelectedSize" value="">
+            <input type="hidden" name="selected_color" id="cartSelectedColor" value="{% if product.variants.first %}{{ product.variants.first.color_name|default:'' }}{% endif %}">
+
+            <div class="btn-action-row">
+              <button type="button" class="btn-buy-now d-none d-md-flex" id="buyNowBtn" onclick="triggerBuyNow()" {% if not product.is_in_stock %}disabled{% endif %}>
+                <i class="fa-solid fa-bolt"></i> Buy Now
+              </button>
+              <button type="submit" class="btn-add-cart d-none d-md-flex" id="addToCartBtn" {% if not product.is_in_stock %}disabled{% endif %}>
+                <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+              </button>
+              <button type="button" class="btn-wishlist-action wishlist-toggle {% if is_wishlisted %}active{% endif %}" data-wishlist-url="{% url 'toggle_wishlist' product.pk %}" title="Wishlist" aria-label="Add to wishlist" aria-pressed="{{ is_wishlisted|yesno:'true,false' }}">
+                <i class="{% if is_wishlisted %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
+                <span class="d-inline d-md-none ms-1 font-weight-medium">Wishlist</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Column 3: Delivery, Payments & Vendor Sidebar -->
+        <div class="col-lg-3 col-md-12">
+          <div class="sidebar-column">
+
+            <!-- Daraz Style Delivery Options Card -->
+            <div class="delivery-card-box">
+              <div class="delivery-card-header">
+                <span class="delivery-card-title">Delivery Options</span>
+                <i class="fa-solid fa-circle-info text-muted" title="Estimated delivery and courier rates based on destination" style="font-size: 0.82rem; cursor: pointer;"></i>
+              </div>
+
+              <!-- Location Row with CHANGE and Anchored Popover -->
+              <div class="delivery-row" id="deliveryLocationRow">
+                <div class="delivery-row-left">
+                  <i class="fa-solid fa-location-dot delivery-row-icon text-danger"></i>
+                  <div>
+                    <div class="delivery-location-name" id="displayDeliveryLocation">
+                      Detecting location...
+                    </div>
+                    <div class="delivery-location-source small text-muted" id="displayLocSource" style="font-size: 0.72rem;">
+                      <i class="fa-solid fa-satellite-dish me-1"></i>Detecting your location...
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="btn-change-location" id="btnChangeLocation" onclick="toggleLocationDropdown(event)">CHANGE</button>
+
+                <!-- Daraz Style Anchored Dropdown Popover (Opens right underneath!) -->
+                <div class="daraz-loc-dropdown" id="darazLocDropdown" style="display: none;" onclick="event.stopPropagation()">
+                  <!-- Quick GPS Device Location Tracker -->
+                  <div class="daraz-loc-gps-bar">
+                    <button type="button" class="daraz-gps-btn" id="btnDetectGpsLocation" onclick="detectDeviceGpsLocation(event)">
+                      <i class="fa-solid fa-crosshairs text-success"></i>
+                      <span>Use Current Device Location</span>
+                    </button>
+                  </div>
+
+                  <!-- Breadcrumb / Tabs Bar with Close Button -->
+                  <div class="daraz-loc-tabs-bar">
+                    <div class="daraz-loc-tabs" id="darazLocTabs">
+                      <span class="daraz-loc-tab active">Select Division</span>
+                    </div>
+                    <button type="button" class="daraz-loc-close-btn" onclick="closeLocationDropdown()" title="Close" aria-label="Close location selector">&times;</button>
+                  </div>
+
+                  <!-- Search box -->
+                  <div class="daraz-loc-search-wrap">
+                    <input type="text" class="daraz-loc-search-input" id="darazLocSearchInput" placeholder="Search division, district or area..." oninput="onLocationSearchInput()">
+                    <i class="fa-solid fa-magnifying-glass daraz-loc-search-icon"></i>
+                  </div>
+
+                  <!-- List of items -->
+                  <div class="daraz-loc-list" id="darazLocList">
+                    <div class="p-3 text-center text-muted small"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading locations...</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="delivery-row-divider"></div>
+
+              <!-- Standard Delivery Row -->
+              <div class="delivery-row">
+                <div class="delivery-row-left">
+                  <i class="fa-solid fa-truck-fast delivery-row-icon"></i>
+                  <div>
+                    <div class="delivery-service-title">Standard Delivery</div>
+                    <div class="delivery-eta-subtitle" id="displayDeliveryEta">Guaranteed delivery</div>
+                  </div>
+                </div>
+                <div class="delivery-charge-price" id="displayDeliveryCharge">
+                  {% if product.is_free_delivery %}
+                    <span class="badge bg-success text-white py-1 px-2"><i class="fa-solid fa-bolt me-1"></i>FREE</span>
+                  {% else %}
+                    ৳ {{ product.effective_delivery_charge_inside_dhaka|floatformat:2 }}
+                  {% endif %}
+                </div>
+              </div>
+
+              {% if product.vendor.store and product.vendor.store.free_delivery_enabled and product.vendor.store.free_delivery_min_order_amount %}
+                <div class="p-2 mt-2 rounded-2 bg-success-subtle border border-success-subtle d-flex align-items-center gap-2">
+                  <i class="fa-solid fa-gift text-success fs-5"></i>
+                  <div>
+                    <strong class="text-success small d-block">সেলার ফ্রি ডেলিভারি অফার!</strong>
+                    <span class="text-muted" style="font-size: 0.74rem;">এই সেলার থেকে ৳{{ product.vendor.store.free_delivery_min_order_amount }} কিনলেই ডেলিভারি ফ্রি!</span>
+                  </div>
+                </div>
+              {% endif %}
+
+              <div class="delivery-row-divider"></div>
+{% comment %}
+              <!-- Cash on Delivery Row -->
+              <div class="delivery-row">
+                <div class="delivery-row-left align-items-center">
+                  <i class="fa-solid fa-hand-holding-dollar delivery-row-icon {% if product.cash_on_delivery %}text-success{% else %}text-muted{% endif %}"></i>
+                  <div class="cod-badge-text">
+                    {% if product.cash_on_delivery %}
+                      <span>Cash on Delivery Available</span>
+                    {% else %}
+                      <span class="text-muted">Cash on Delivery Unavailable</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div> {% endcomment %}
+            </div>
+
+            {% if product.is_global_delivery %}
+              <div class="delivery-item">
+                <i class="fa-solid fa-earth-americas text-primary"></i>
+                <div>
+                  <strong>Global Delivery Available</strong>
+                  <span>Supports international addresses</span>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Payment Methods Supported -->
+            <div class="sidebar-section-title mt-4">
+              <span>Payment Options</span>
+              <i class="fa-solid fa-credit-card text-muted"></i>
+            </div>
+
+            {% if product.cash_on_delivery %}
+            <div class="delivery-item">
+              <i class="fa-solid fa-hand-holding-dollar text-success"></i>
+              <div>
+                <strong>Cash on Delivery</strong>
+                <span>Available at delivery location</span>
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="delivery-item">
+              <i class="fa-solid fa-wallet {% if product.online_payment %}text-primary{% else %}text-muted{% endif %}"></i>
+              <div>
+                <strong>Online Payment</strong>
+                <span>{% if product.online_payment %}bKash / Nagad / Cards Supported{% else %}Online payment unavailable{% endif %}</span>
+              </div>
+            </div>
+
+            <!-- Warranty & Returns -->
+            <div class="sidebar-section-title mt-4">
+              <span>Warranty & Service</span>
+              <i class="fa-solid fa-shield-halved text-muted"></i>
+            </div>
+
+            <div class="delivery-item">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <div>
+                <strong>Warranty Period</strong>
+                <span>{{ product.warranty_period|default:"No warranty" }}</span>
+              </div>
+            </div>
+
+            <div class="delivery-item">
+              <i class="fa-solid fa-certificate"></i>
+              <div>
+                <strong>Warranty Type</strong>
+                <span>{{ product.warranty_type|default:"Brand/Seller Warranty" }}</span>
+              </div>
+            </div>
+
+            <!-- Sold by Seller (Dynamic Ratings & Default Metrics) -->
+            <div class="seller-box">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="stat-label text-uppercase fw-bold text-muted" style="letter-spacing: 0.5px;">Sold by Seller</span>
+                {% if product.has_paimart_verification %}
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 0.68rem;" title="DeshiDoor Verified Partner">
+                    <i class="fa-solid fa-shield-check me-1"></i>DeshiDoor Verified
+                  </span>
+                {% else %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.68rem;">Verified</span>
+                {% endif %}
+              </div>
+
+              <div class="seller-name">
+                <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-2" style="width: 32px; height: 32px; background: #26292b; font-size: 0.85rem;">
+                  {% if product.vendor.store %}{{ product.vendor.store.name|make_list|first|upper }}{% else %}{{ product.vendor.get_full_name|default:product.vendor.username|make_list|first|upper }}{% endif %}
+                </div>
+                <div>
+                  <span class="d-block lh-sm">{% if product.vendor.store %}{{ product.vendor.store.name }}{% else %}{{ product.vendor.get_full_name|default:product.vendor.username|title }}{% endif %}</span>
+                  {% if product.vendor.store %}
+                    <a href="{% url 'store_profile' slug=product.vendor.store.slug %}" class="d-inline-block mt-1 text-decoration-none fw-semibold" style="color: #e61443; font-size: 0.75rem;">Go to Store <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
+                  {% endif %}
+                  <small class="text-muted fw-normal" style="font-size: 0.72rem;">
+                    {% if product.total_reviews and product.total_reviews > 0 %}
+                      <span class="text-warning">★ {{ product.average_rating }}</span> ({{ product.total_reviews }} Reviews)
+                    {% else %}
+                      <span class="text-success"><i class="fa-solid fa-check"></i> Top Rated Seller</span>
+                    {% endif %}
+                  </small>
+                </div>
+              </div>
+
+              <div class="seller-stats-grid">
+                <div>
+                  <div class="stat-val">
+                    {% if product.total_reviews and product.total_reviews > 0 %}
+                      {# ৫ স্টার স্কেল থেকে শতকরা ১০০% হিসাব #}
+                      {% widthratio product.average_rating 5 100 %}%
+                    {% else %}
+                      97%
+                    {% endif %}
+                  </div>
+                  <div class="stat-label">Positive</div>
+                </div>
+                <div>
+                  <div class="stat-val">99%</div>
+                  <div class="stat-label">On-Time</div>
+                </div>
+                <div>
+                  <div class="stat-val">100%</div>
+                  <div class="stat-label">Response</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================= Product Specs & Details Panel ================= -->
+    <div class="detail-card-panel">
+      <h2 class="panel-heading">Specifications of {{ product.title }}</h2>
+      <div class="spec-grid">
+        <!-- Brand Specification -->
+        {% if product.brand %}
+          <div class="spec-row">
+            <span class="spec-k">Brand</span>
+            <span class="spec-v d-flex align-items-center gap-2">
+              {% if product.brand.logo %}
+                <img src="{{ product.brand.logo.url }}" alt="{{ product.brand.name }}" style="height: 18px; width: auto; object-fit: contain;">
+              {% endif %}
+              {{ product.brand.name|default:product.brand }}
+            </span>
+          </div>
+        {% endif %}
+
+        {% if product.category %}
+          <div class="spec-row"><span class="spec-k">Category</span><span class="spec-v">{{ product.category.name }}</span></div>
+        {% endif %}
+
+        <!-- Collection Specification -->
+        {% if product.collection %}
+          <div class="spec-row"><span class="spec-k">Collection</span><span class="spec-v">{{ product.collection.name|default:product.collection }}</span></div>
+        {% endif %}
+
+        {% if product.wattage %}<div class="spec-row"><span class="spec-k">Wattage</span><span class="spec-v">{{ product.wattage }}</span></div>{% endif %}
+        {% if product.color_family %}<div class="spec-row"><span class="spec-k">Color Family</span><span class="spec-v">{{ product.color_family }}</span></div>{% endif %}
+
+        <div class="spec-row"><span class="spec-k">Base SKU</span><span class="spec-v">{{ product.sku|default:"N/A" }}</span></div>
+        {% if product.barcode %}<div class="spec-row"><span class="spec-k">Barcode</span><span class="spec-v">{{ product.barcode }}</span></div>{% endif %}
+
+        {% if product.product_id_number %}
+          <div class="spec-row"><span class="spec-k">{{ product.get_product_id_type_display }}</span><span class="spec-v">{{ product.product_id_number }}</span></div>
+        {% endif %}
+
+        <div class="spec-row"><span class="spec-k">Inside Dhaka Shipping</span><span class="spec-v">৳{{ product.effective_delivery_charge_inside_dhaka|floatformat:2 }}</span></div>
+        <div class="spec-row"><span class="spec-k">Outside Dhaka Shipping</span><span class="spec-v">৳{{ product.effective_delivery_charge_outside_dhaka|floatformat:2 }}</span></div>
+        <div class="spec-row">
+          <span class="spec-k">BSTI Compliance</span>
+          <span class="spec-v">
+            {% if product.is_bsti_verified %}
+              <span class="text-success fw-bold"><i class="fa-solid fa-certificate text-success me-1"></i>BSTI Certified & Approved</span>
+            {% else %}
+              <span class="text-muted">Standard Compliance</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-k">Seller Verification</span>
+          <span class="spec-v">
+            {% if product.has_paimart_verification %}
+              <span class="text-primary fw-bold"><i class="fa-solid fa-shield-check text-primary me-1"></i>DeshiDoor Verified Partner</span>
+            {% else %}
+              <span class="text-muted">Standard Seller</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="spec-row"><span class="spec-k">Cash on Delivery</span><span class="spec-v">{% if product.cash_on_delivery %}Available{% else %}No{% endif %}</span></div>
+        <div class="spec-row"><span class="spec-k">Online Payment</span><span class="spec-v">{% if product.online_payment %}Accepted{% else %}No{% endif %}</span></div>
+        <div class="spec-row"><span class="spec-k">Warranty Period</span><span class="spec-v">{{ product.warranty_period|default:"No Warranty" }}</span></div>
+        <div class="spec-row"><span class="spec-k">Warranty Type</span><span class="spec-v">{{ product.warranty_type|default:"Brand/Seller" }}</span></div>
+
+        <div class="spec-row">
+          <span class="spec-k">Stock Status</span>
+          <span class="spec-v">
+            {% if product.is_in_stock %}
+              <span class="text-success">In Stock</span>
+            {% else %}
+              <span class="text-danger">Out of Stock</span>
+            {% endif %}
+          </span>
+        </div>
+
+        {% if product.product_in_transit > 0 %}
+          <div class="spec-row"><span class="spec-k">Units in Transit</span><span class="spec-v text-warning">{{ product.product_in_transit }} Units</span></div>
+        {% endif %}
+
+        {% if product.expiry_date %}
+          <div class="spec-row"><span class="spec-k">Expiry Date</span><span class="spec-v">{{ product.expiry_date|date:"d M, Y" }}</span></div>
+        {% endif %}
+      </div>
+
+      <hr class="my-4 text-muted opacity-25">
+
+      <h3 class="fw-bold mb-3 fs-5">Detailed Description</h3>
+      <div class="product-description-expand">
+        <div class="product-description-content is-collapsed text-secondary lh-lg" style="font-size: 0.93rem;">
+          {{ product.description|linebreaks }}
+        </div>
+        <button type="button" class="product-description-toggle" aria-expanded="false" hidden>Show more</button>
+      </div>
+    </div>
+
+    <!-- ================= Ratings & Customer Reviews Section ================= -->
+    <div class="detail-card-panel" id="reviewsSection">
+      <h2 class="panel-heading">Ratings & Reviews of {{ product.title }}</h2>
+
+      <!-- Score Summary -->
+      <div class="d-flex align-items-center gap-4 mb-4 pb-3 border-bottom flex-wrap">
+        <div>
+          <div class="score-big fs-1 fw-bolder">{{ product.average_rating|default:"0.0" }}<span class="fs-5 text-muted">/5</span></div>
+          <div class="star-group my-1 fs-5">
+            {% for i in "12345" %}
+              {% if forloop.counter <= product.average_rating %}
+                <i class="fa-solid fa-star"></i>
+              {% elif forloop.counter|add:"-1" < product.average_rating and product.average_rating < forloop.counter %}
+                <i class="fa-solid fa-star-half-stroke"></i>
+              {% else %}
+                <i class="fa-regular fa-star text-muted"></i>
+              {% endif %}
+            {% endfor %}
+          </div>
+          <div class="text-muted small">Based on {{ product.total_reviews|default:0 }} Reviews</div>
+        </div>
+      </div>
+
+      <!-- Review Submission Form -->
+      <div class="card bg-light border-0 p-3 mb-4 rounded-3">
+        <h5 class="fw-bold mb-3">Write a Customer Review</h5>
+        {% if request.user.is_authenticated %}
+          <form method="post" action="{% url 'submit_review' product.pk %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Select Rating</label>
+              <select name="rating" class="form-select form-select-sm" style="max-width: 200px;">
+                <option value="5">★★★★★ (5 Star)</option>
+                <option value="4">★★★★☆ (4 Star)</option>
+                <option value="3">★★★☆☆ (3 Star)</option>
+                <option value="2">★★☆☆☆ (2 Star)</option>
+                <option value="1">★☆☆☆☆ (1 Star)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Your Review</label>
+              <textarea name="comment" rows="3" class="form-control" placeholder="Share your honest feedback about this product..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--brand-primary); border-color: var(--brand-primary);">
+              Submit Review
+            </button>
+          </form>
+        {% else %}
+          <p class="text-muted mb-0">Please <a href="{% url 'login' %}?next={{ request.path }}" class="text-decoration-underline fw-bold text-success">Login</a> to submit a review.</p>
+        {% endif %}
+      </div>
+
+      <!-- Approved Reviews List -->
+      <div class="reviews-list">
+        {% for rev in product.reviews.all %}
+          {% if rev.is_approved %}
+            <div class="review-item d-flex gap-3 align-items-start">
+              <div class="review-avatar">
+                {{ rev.user.username|make_list|first|upper }}
+              </div>
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-bold text-dark">{{ rev.user.get_full_name|default:rev.user.username }}</span>
+                  <span class="text-muted small">{{ rev.created_at|date:"d M, Y" }}</span>
+                </div>
+                <div class="star-group mb-1">
+                  {% for i in "12345"|make_list %}
+                    {% if forloop.counter <= rev.rating %}
+                      <i class="fa-solid fa-star text-warning"></i>
+                    {% else %}
+                      <i class="fa-regular fa-star text-muted"></i>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <p class="text-secondary small mb-0">{{ rev.comment|linebreaksbr }}</p>
+              </div>
+            </div>
+          {% endif %}
+        {% empty %}
+          <p class="text-muted text-center py-4">No reviews yet for this product. Be the first to review!</p>
+        {% endfor %}
+      </div>
+
+    </div>
+
+    <!-- ================= Related Products Section (Desktop) ================= -->
+    {% if related_products %}
+      <div class="detail-card-panel mt-4" id="relatedProductsSection">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h2 class="panel-heading mb-1" style="font-size: 1.25rem;">
+              <i class="fa-solid fa-layer-group text-primary me-2"></i>Related Products
+            </h2>
+            <small class="text-muted">You might also be interested in these similar products</small>
+          </div>
+          {% if product.category and product.category.slug %}
+            <a href="{% url 'category_detail' product.category.slug %}" class="btn btn-sm btn-outline-primary rounded-pill">
+              View More <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="related-products-grid">
+          {% for rel_prod in related_products %}
+            <div class="related-prod-card">
+              <a href="{{ rel_prod.get_absolute_url }}" class="related-card-img-box">
+                {% if rel_prod.image %}
+                  <img src="{{ rel_prod.image.url }}" alt="{{ rel_prod.title }}" loading="lazy">
+                {% else %}
+                  <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80" alt="{{ rel_prod.title }}" loading="lazy">
+                {% endif %}
+                {% if rel_prod.old_price and rel_prod.old_price > rel_prod.price %}
+                  <span class="related-badge-sale">Sale</span>
+                {% endif %}
+              </a>
+              <div class="related-card-body">
+                <span class="related-card-cat">{{ rel_prod.category.name|default:"General" }}</span>
+                <a href="{{ rel_prod.get_absolute_url }}" class="related-card-title" title="{{ rel_prod.title }}">
+                  {{ rel_prod.title }}
+                </a>
+                <div class="related-card-price-row">
+                  <span class="related-price-main">৳ {{ rel_prod.price }}</span>
+                  {% if rel_prod.old_price and rel_prod.old_price > rel_prod.price %}
+                    <span class="related-price-old">৳ {{ rel_prod.old_price }}</span>
+                  {% endif %}
+                </div>
+                <div class="related-card-rating">
+                  <i class="fa-solid fa-star text-warning"></i>
+                  <span>{{ rel_prod.average_rating|default:"5.0" }}</span>
+                  <span class="text-muted small">({{ rel_prod.total_reviews|default:0 }})</span>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    </div><!-- /product-desktop-view -->
+
+    <!-- ================= Product Mobile View (Phone / iPhone App Style) ================= -->
+    <div class="product-mobile-view">
+      <!-- 1. Top Overlay Bar (Home, Cart, 3-dots Menu) -->
+      <div class="daraz-mobile-top-bar">
+        <a href="/" class="mobile-top-btn" aria-label="Home">
+          <i class="fa-solid fa-house"></i>
+        </a>
+        <form class="mobile-product-search" action="{% url 'public_product_list' %}" method="get" role="search">
+          <input type="search" name="q" placeholder="Search products..." aria-label="Search products">
+          <button type="submit" aria-label="Submit product search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </button>
+        </form>
+        <div class="d-flex align-items-center gap-2">
+          <a href="{% url 'cart' %}" class="mobile-top-btn position-relative" aria-label="Cart">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span class="mobile-cart-badge{% if not cart_count %} d-none{% endif %}" id="mobileTopCartBadge">{{ cart_count|default:"0" }}</span>
+          </a>
+          <div class="mobile-action-menu-wrap">
+            <button type="button" class="mobile-top-btn" id="mobileActionMenuButton"
+                    aria-label="More options" aria-haspopup="menu" aria-expanded="false"
+                    aria-controls="mobileActionMenu" onclick="toggleMobileActionMenu()">
+              <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+            <div class="mobile-action-menu" id="mobileActionMenu" role="menu" hidden>
+              <a href="/" class="mobile-action-menu-item" role="menuitem">
+                <i class="fa-solid fa-house"></i><span>Home</span>
+              </a>
+              <button type="button" class="mobile-action-menu-item" role="menuitem"
+                      onclick="shareProduct(); closeMobileActionMenu();">
+                <i class="fa-solid fa-share-nodes"></i><span>Share</span>
+              </button>
+              <a href="{% url 'dashboard_redirect' %}" class="mobile-action-menu-item" role="menuitem">
+                <i class="fa-regular fa-user"></i><span>My Account</span>
+              </a>
+              <a href="{% url 'help-center-landing' %}" class="mobile-action-menu-item" role="menuitem">
+                <i class="fa-regular fa-circle-question"></i><span>Need Help?</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Hero Image Gallery (Square 1:1 with 1/7 Counter Pill) -->
+      <div class="daraz-mobile-gallery-wrap">
+        <div class="daraz-mobile-img-viewport" id="mobileImgViewport" onclick="openZoomModal()">
+          <img id="mobileMainImage" src="{% if product.image %}{{ product.image.url }}{% else %}https://placehold.co/600x600?text=No+Image{% endif %}" alt="{{ product.title }}">
+
+          <!-- Image Counter Badge (e.g. 1/7) -->
+          <div class="daraz-img-counter-pill" id="mobileImgCounterPill">
+            <span id="mobileCurIdx">1</span>/<span id="mobileTotalIdx">1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Promo Tag & Wishlist / Share Row -->
+      <div class="daraz-promo-row">
+        <div class="daraz-promo-badge">
+          <i class="fa-solid fa-tag me-1"></i>
+          <span id="mobilePromoText">
+            {% if product.old_price and product.old_price > product.price %}
+              ৳ {{ product.discount_amount|floatformat:0 }} off with Promo
+            {% else %}
+              ৳ 450 off with Promo
+            {% endif %}
+          </span>
+        </div>
+        <div class="daraz-top-actions">
+          <button type="button" class="daraz-icon-action wishlist-toggle {% if is_wishlisted %}active{% endif %}" data-wishlist-url="{% url 'toggle_wishlist' product.pk %}" aria-label="Wishlist" aria-pressed="{{ is_wishlisted|yesno:'true,false' }}">
+            <i class="{% if is_wishlisted %}fa-solid text-danger{% else %}fa-regular{% endif %} fa-heart"></i>
+          </button>
+          <button type="button" class="daraz-icon-action" onclick="shareProduct()" aria-label="Share">
+            <i class="fa-solid fa-share-nodes"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Price Row (Big Red Price, Strikethrough Old Price, Discount Tag) -->
+      <div class="daraz-price-row">
+        <div class="d-flex align-items-baseline gap-2">
+          <span class="daraz-cur-price" id="mobileDisplayPrice">৳ {{ product.price|floatformat:0 }}</span>
+          <span class="daraz-old-price" id="mobileDisplayOldPrice" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">৳ {{ product.old_price|default:''|floatformat:0 }}</span>
+          <span class="daraz-discount-badge" id="mobileDiscountPill" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">
+            {% if product.old_price and product.old_price > product.price %}
+              -{% widthratio product.discount_amount product.old_price 100 %}%
+            {% else %}
+              -55%
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <!-- 5. Product Title & Ratings Row -->
+      <div class="daraz-title-row">
+        <h1 class="daraz-product-title">{{ product.title }}</h1>
+        <div class="daraz-rating-row">
+          <div class="daraz-stars">
+            {% for i in "12345" %}
+              {% if forloop.counter <= product.average_rating %}
+                <i class="fa-solid fa-star"></i>
+              {% elif forloop.counter|add:"-1" < product.average_rating and product.average_rating < forloop.counter %}
+                <i class="fa-solid fa-star-half-stroke"></i>
+              {% else %}
+                <i class="fa-solid fa-star" style="color: #e0e0e0;"></i>
+              {% endif %}
+            {% endfor %}
+          </div>
+          <span class="daraz-rating-num">{{ product.average_rating|default:"5" }}</span>
+          <span class="daraz-review-count">({{ product.total_reviews|default:"1" }})</span>
+        </div>
+      </div>
+
+      <!-- 8px Gray Gap -->
+      <div class="daraz-section-gap"></div>
+
+      <!-- 6. Product Options (Variants row & cards) -->
+      <div class="daraz-card-section">
+        <div class="daraz-link-row">
+          <span class="daraz-row-label">Product Options</span>
+          <div class="d-flex align-items-center gap-1 ms-auto">
+            <span class="daraz-row-val" id="mobileSelectedOptName">
+              {% if product.variants.first %}
+                {% if product.variants.first.color_name and product.variants.first.size %}
+                  {{ product.variants.first.color_name }} - {{ product.variants.first.size }}
+                {% elif product.variants.first.color_name %}
+                  {{ product.variants.first.color_name }}
+                {% elif product.variants.first.size %}
+                  {{ product.variants.first.size }}
+                {% else %}
+                  Option 1
+                {% endif %}
+              {% else %}
+                Standard
+              {% endif %}
+            </span>
+            <i class="fa-solid fa-chevron-right daraz-row-arrow"></i>
+          </div>
+        </div>
+
+        <div class="daraz-var-thumbs-wrap" id="mobileVariantThumbsWrap">
+          {% if product.variants.exists %}
+            {% for variant in product.variants.all %}
+              <div class="daraz-var-thumb-card {% if forloop.first %}active{% endif %}"
+                   data-variant-id="{{ variant.pk }}"
+                   data-price="{{ variant.price }}"
+                   data-old-price="{{ variant.old_price|default:'' }}"
+                   data-stock="{{ variant.stock|default_if_none:'' }}"
+                   data-sku="{{ variant.variant_sku|default:product.sku }}"
+                   data-image="{{ variant.get_image_url }}"
+                   data-color-name="{{ variant.color_name|default:'' }}"
+                   data-sizes="{% for s in variant.get_sizes_list %}{{ s.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                   data-label="{% if variant.color_name %}{{ variant.color_name }}{% elif variant.size %}{{ variant.size }}{% else %}Variant #{{ forloop.counter }}{% endif %}"
+                   onclick="onVariantClick(this)">
+                {% if variant.get_image_url %}
+                  <img src="{{ variant.get_image_url }}" alt="{{ variant }}">
+                {% elif product.image %}
+                  <img src="{{ product.image.url }}" alt="{{ variant }}">
+                {% else %}
+                  <span class="daraz-var-text-thumb">{{ variant.color_name|default:variant.size|default:forloop.counter }}</span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="daraz-var-thumb-card active">
+              {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.title }}">
+              {% else %}
+                <span class="daraz-var-text-thumb">Standard</span>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Mobile Size Selector Block -->
+        <div class="mt-2 pt-2 border-top" id="mobileSizeSelectorBlock" style="display: none;">
+          <div class="small fw-semibold text-secondary mb-1">
+            Size: <strong id="mobileSelectedSizeText" class="text-dark">None</strong>
+          </div>
+          <div class="pill-group d-flex flex-wrap gap-1" id="mobileSizePillGroup">
+            <!-- Dynamic size pills inserted via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 8px Gray Gap -->
+      <div class="daraz-section-gap"></div>
+
+      <!-- 7. Specifications Row -->
+      <div class="daraz-card-section">
+        <div class="daraz-link-row" onclick="toggleMobileSpecs()">
+          <span class="daraz-row-label">Specification...</span>
+          <div class="d-flex align-items-center gap-1 ms-auto">
+            <span class="daraz-row-val text-muted fw-normal" style="font-size: 12.5px;">
+              {{ product.brand.name|default:"Brand" }}, {{ product.category.name|default:"Box Content" }}
+            </span>
+            <i class="fa-solid fa-chevron-right daraz-row-arrow" id="mobileSpecsChevron"></i>
+          </div>
+        </div>
+        <div id="mobileSpecsCollapse" style="display: none; padding-top: 10px; margin-top: 8px; border-top: 1px solid #f0f0f0;">
+          <div class="d-flex flex-column gap-2" style="font-size: 12.5px;">
+            {% if product.brand %}<div class="d-flex justify-content-between"><span class="text-muted">Brand</span><span class="fw-semibold text-dark">{{ product.brand.name }}</span></div>{% endif %}
+            {% if product.category %}<div class="d-flex justify-content-between"><span class="text-muted">Category</span><span class="fw-semibold text-dark">{{ product.category.name }}</span></div>{% endif %}
+            {% if product.sku %}<div class="d-flex justify-content-between"><span class="text-muted">SKU</span><span class="fw-semibold text-dark" id="mobileSkuDisplay">{{ product.sku }}</span></div>{% endif %}
+            {% if product.warranty_period %}<div class="d-flex justify-content-between"><span class="text-muted">Warranty</span><span class="fw-semibold text-dark">{{ product.warranty_period }}</span></div>{% endif %}
+            <div class="d-flex justify-content-between"><span class="text-muted">Stock</span><span class="fw-semibold {% if product.is_in_stock %}text-success{% else %}text-danger{% endif %}">{% if not product.is_in_stock %}Out of Stock{% elif product.has_unlimited_stock %}Unlimited{% else %}In Stock ({{ product.stock_qty }}){% endif %}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8px Gray Gap -->
+      <div class="daraz-section-gap"></div>
+
+      <!-- 8. Delivery Row -->
+      <div class="daraz-card-section">
+        <div class="daraz-link-row" onclick="toggleLocationDropdown(event)">
+          <span class="daraz-row-label">Delivery</span>
+          <div class="d-flex align-items-center gap-1 ms-auto">
+            <span class="daraz-delivery-loc-highlight" id="mobileDeliveryLocText">
+              Dhaka, Dhaka North, Banani Road No. 12 - 19
+            </span>
+            <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px; color: #e61443;"></i>
+            <i class="fa-solid fa-chevron-right daraz-row-arrow ms-1"></i>
+          </div>
+        </div>
+        <div class="d-flex align-items-center justify-content-between pt-2 mt-2 border-top" style="font-size: 12px; color: #757575;">
+          <span>Standard Delivery (<span id="mobileDeliveryEta">Guaranteed delivery</span>)</span>
+          <span class="fw-bold text-dark" id="mobileDeliveryCost">
+            {% if product.is_free_delivery %}FREE{% else %}৳ {{ product.effective_delivery_charge_inside_dhaka|floatformat:0 }}{% endif %}
+          </span>
+        </div>
+      </div>
+
+      <!-- 8px Gray Gap -->
+      <div class="daraz-section-gap"></div>
+
+      <!-- 9. Store Details Section -->
+      <div class="daraz-card-section">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width: 36px; height: 36px; background: #26292b; font-size: 13px;">
+              {% if product.vendor.store %}{{ product.vendor.store.name|make_list|first|upper }}{% else %}{{ product.vendor.get_full_name|default:product.vendor.username|make_list|first|upper }}{% endif %}
+            </div>
+            <div>
+              <span class="d-block fw-bold text-dark" style="font-size: 13.5px;">{% if product.vendor.store %}{{ product.vendor.store.name }}{% else %}{{ product.vendor.get_full_name|default:product.vendor.username|title }}{% endif %}</span>
+              <span class="text-success small" style="font-size: 11px;"><i class="fa-solid fa-circle-check"></i> Verified Seller</span>
+            </div>
+          </div>
+          {% if product.vendor.store %}
+            <a href="{% url 'store_profile' slug=product.vendor.store.slug %}" class="btn btn-sm px-3 py-1" style="font-size: 11.5px; font-weight: 700; border-radius: 14px; color: #e61443; border: 1.5px solid #e61443; background: #ffffff;">Visit Store</a>
+          {% endif %}
+        </div>
+
+        <div class="d-flex justify-content-around text-center pt-3 mt-2 border-top">
+          <div>
+            <div class="fw-bold text-dark" style="font-size: 14px;">97%</div>
+            <div class="text-muted" style="font-size: 11px;">Positive Seller</div>
+          </div>
+          <div style="width: 1px; background: #f0f0f0;"></div>
+          <div>
+            <div class="fw-bold text-dark" style="font-size: 14px;">99%</div>
+            <div class="text-muted" style="font-size: 11px;">On-Time Delivery</div>
+          </div>
+          <div style="width: 1px; background: #f0f0f0;"></div>
+          <div>
+            <div class="fw-bold text-dark" style="font-size: 14px;">100%</div>
+            <div class="text-muted" style="font-size: 11px;">Response Rate</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8px Gray Gap -->
+      <div class="daraz-section-gap"></div>
+
+      <!-- 10. Description & Reviews on Mobile -->
+      <div class="daraz-card-section">
+        <h3 class="fw-bold text-dark mb-2" style="font-size: 14px;">Product Details</h3>
+        <div class="product-description-expand">
+          <div class="product-description-content is-collapsed text-secondary small lh-base" style="font-size: 12.5px;">
+            {{ product.description|linebreaks }}
+          </div>
+          <button type="button" class="product-description-toggle" aria-expanded="false" hidden>Show more</button>
+        </div>
+      </div>
+
+      <div class="daraz-section-gap"></div>
+
+      <div class="daraz-card-section" id="mobileReviewsSection">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h3 class="fw-bold text-dark mb-0" style="font-size: 14px;">Ratings & Reviews ({{ product.total_reviews|default:0 }})</h3>
+          <span class="fw-bold text-warning" style="font-size: 14px;">★ {{ product.average_rating|default:"5.0" }}</span>
+        </div>
+        {% for rev in product.reviews.all %}
+          {% if rev.is_approved %}
+            <div class="py-2 border-bottom">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-semibold text-dark small">{{ rev.user.get_full_name|default:rev.user.username }}</span>
+                <span class="text-muted" style="font-size: 11px;">{{ rev.created_at|date:"d M, Y" }}</span>
+              </div>
+              <div class="daraz-stars mb-1">
+                {% for i in "12345"|make_list %}
+                  {% if forloop.counter <= rev.rating %}<i class="fa-solid fa-star text-warning" style="font-size: 10px;"></i>{% else %}<i class="fa-regular fa-star text-muted" style="font-size: 10px;"></i>{% endif %}
+                {% endfor %}
+              </div>
+              <p class="text-secondary small mb-0">{{ rev.comment }}</p>
+            </div>
+          {% endif %}
+        {% empty %}
+          <p class="text-muted small mb-0 py-2">No reviews yet for this product.</p>
+        {% endfor %}
+      </div>
+      <!-- ================= Related Products Section (Mobile) ================= -->
+      {% if related_products %}
+        <div class="daraz-detail-card mt-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold text-dark mb-0" style="font-size: 14px;">
+              <i class="fa-solid fa-layer-group text-primary me-1"></i>Related Products
+            </h3>
+            {% if product.category and product.category.slug %}
+              <a href="{% url 'category_detail' product.category.slug %}" class="text-primary small text-decoration-none fw-semibold">
+                See All <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i>
+              </a>
+            {% endif %}
+          </div>
+          <div class="related-mobile-grid">
+            {% for rel_prod in related_products %}
+              <div class="related-mobile-card">
+                <a href="{{ rel_prod.get_absolute_url }}" class="related-mobile-img-wrap">
+                  {% if rel_prod.image %}
+                    <img src="{{ rel_prod.image.url }}" alt="{{ rel_prod.title }}" loading="lazy">
+                  {% else %}
+                    <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80" alt="{{ rel_prod.title }}" loading="lazy">
+                  {% endif %}
+                  {% if rel_prod.old_price and rel_prod.old_price > rel_prod.price %}
+                    <span class="related-badge-sale">Sale</span>
+                  {% endif %}
+                </a>
+                <div class="p-2">
+                  <a href="{{ rel_prod.get_absolute_url }}" class="related-mobile-title" title="{{ rel_prod.title }}">
+                    {{ rel_prod.title }}
+                  </a>
+                  <div class="related-mobile-price">
+                    <span class="fw-bold text-dark">৳ {{ rel_prod.price }}</span>
+                    {% if rel_prod.old_price and rel_prod.old_price > rel_prod.price %}
+                      <span class="text-muted text-decoration-line-through small ms-1">৳ {{ rel_prod.old_price }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="d-flex align-items-center gap-1 mt-1 small text-muted" style="font-size: 0.72rem;">
+                    <i class="fa-solid fa-star text-warning" style="font-size: 0.7rem;"></i>
+                    <span>{{ rel_prod.average_rating|default:"5.0" }}</span>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div><!-- /product-mobile-view -->
+
+  </div>
+</div>
+
+<!-- Fixed Bottom Bar for Phone / iPhone (NO CHATTING system, as requested) -->
+<div class="daraz-mobile-bottom-bar d-flex d-md-none">
+  <!-- Store Icon Button on Left (Chatting system removed as requested!) -->
+  <a href="{% if product.vendor.store %}{% url 'store_profile' slug=product.vendor.store.slug %}{% else %}#{% endif %}" class="daraz-bottom-store-btn" title="Store">
+    <i class="fa-solid fa-store daraz-bottom-store-icon"></i>
+    <span class="daraz-bottom-store-text">Store</span>
+  </a>
+
+  <!-- Slanted / Split CTA Action Buttons -->
+  <div class="daraz-split-btn-group">
+    <!-- Buy Now (Cyan Blue) -->
+    <button type="button" class="daraz-split-btn daraz-btn-buy" id="mobileBuyNowBtn" onclick="triggerBuyNow()" {% if not product.is_in_stock %}disabled{% endif %}>
+      <span>Buy Now</span>
+    </button>
+    <!-- Add to Cart (Orange) -->
+    <button type="button" class="daraz-split-btn daraz-btn-cart" id="mobileAddToCartBtn" onclick="submitAddToCart()" {% if not product.is_in_stock %}disabled{% endif %}>
+      <span>Add to Cart</span>
+    </button>
+  </div>
+</div>
+
+<div class="daraz-loc-backdrop" id="darazLocBackdrop" onclick="closeLocationDropdown()" style="display: none;"></div>
+
+<!-- Product Fullscreen Zoom Modal -->
+<dialog id="productZoomModal" closedby="any" class="product-zoom-dialog">
+  <div class="zoom-dialog-content">
+    <div class="zoom-dialog-header">
+      <span class="zoom-dialog-title">{{ product.title }}</span>
+      <div class="zoom-dialog-controls">
+        <button type="button" class="zoom-ctrl-btn" onclick="zoomInModal()" title="Zoom In (+)"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" class="zoom-ctrl-btn" onclick="zoomOutModal()" title="Zoom Out (-)"><i class="fa-solid fa-minus"></i></button>
+        <button type="button" class="zoom-ctrl-btn" onclick="zoomResetModal()" title="Reset Zoom (1x)"><i class="fa-solid fa-arrows-rotate"></i></button>
+        <button type="button" class="zoom-ctrl-btn zoom-close-btn" onclick="closeZoomModal()" title="Close (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+    <div class="zoom-stage-viewport" id="zoomStageViewport">
+      <img id="zoomStageImage" src="{% if product.image %}{{ product.image.url }}{% else %}https://placehold.co/600x600?text=No+Image{% endif %}" alt="{{ product.title }}">
+    </div>
+    <div class="zoom-dialog-thumbs">
+      {% if product.image %}
+        <div class="zoom-thumb-item active" onclick="switchZoomModalImage('{{ product.image.url }}', this)">
+          <img src="{{ product.image.url }}" alt="{{ product.title }}">
+        </div>
+      {% endif %}
+       {% for g_img in product.gallery_images.all %}
+        <div class="zoom-thumb-item" onclick="switchZoomModalImage('{{ g_img.image.url }}', this)">
+          <img src="{{ g_img.image.url }}" alt="{{ g_img.alt_text|default:product.title }}">
+        </div>
+      {% endfor %}
+      {% for var in product.variants.all %}
+        {% if var.variant_image %}
+          <div class="zoom-thumb-item" onclick="switchZoomModalImage('{{ var.variant_image.url }}', this)">
+            <img src="{{ var.variant_image.url }}" alt="{{ var }}">
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const allProductImages = [
+    {% if product.image %}"{{ product.image.url|escapejs }}",{% endif %}
+    {% for g_img in product.gallery_images.all %}
+      "{{ g_img.image.url|escapejs }}",
+    {% endfor %}
+    {% for var in product.variants.all %}
+      {% if var.variant_image %}
+        "{{ var.variant_image.url|escapejs }}",
+      {% endif %}
+    {% endfor %}
+  ];
+  let uniqueImages = [...new Set(allProductImages.filter(Boolean))];
+  if (uniqueImages.length === 0) {
+    uniqueImages = ["https://placehold.co/600x600?text=No+Image"];
+  }
+  let currentImageIndex = 0;
+
+  const baseProduct = {
+    price: parseFloat("{{ product.price|default:0 }}") || 0,
+    oldPrice: parseFloat("{{ product.old_price|default:0 }}") || 0,
+    stock: {% if product.has_unlimited_stock %}null{% else %}{{ product.stock_qty }}{% endif %},
+    sku: "{{ product.sku|default:'N/A'|escapejs }}",
+    insideDhakaCharge: parseFloat("{{ product.effective_delivery_charge_inside_dhaka }}"),
+    outsideDhakaCharge: parseFloat("{{ product.effective_delivery_charge_outside_dhaka }}"),
+    freeDelivery: {{ product.is_free_delivery|yesno:"true,false" }},
+    freeDeliveryThreshold: parseFloat("{{ product.free_delivery_threshold|default:0 }}") || 0,
+    sellerFreeDelivery: {% if product.vendor.store and product.vendor.store.free_delivery_enabled %}true{% else %}false{% endif %},
+    sellerFreeDeliveryThreshold: parseFloat("{% if product.vendor.store %}{{ product.vendor.store.free_delivery_min_order_amount|default:0 }}{% else %}0{% endif %}") || 0
+  };
+
+  let currentStock = baseProduct.stock === null ? Infinity : baseProduct.stock;
+  let cachedLocations = [];
+  let currentDeliveryLocation = null;
+  const deliveryLocationUrl = "{% url 'delivery_location' %}";
+
+  // Fullscreen Zoom Variables
+  let modalZoomScale = 1;
+  let isPanning = false;
+  let panStartX = 0, panStartY = 0;
+  let panCurrentX = 0, panCurrentY = 0;
+
+  document.addEventListener("DOMContentLoaded", function() {
+    // 1. Initial Variant Selection or Discount Render
+    const firstActiveVariant = document.querySelector('#variantPillGroup .option-pill.active');
+    if (firstActiveVariant) {
+      onVariantClick(firstActiveVariant);
+    } else {
+      calculateAndRenderDiscount(baseProduct.price, baseProduct.oldPrice);
+    }
+
+    // 2. Initialize Image Zoom & Mobile Gallery
+    initHoverZoom();
+    initModalPan();
+    initMobileGallery();
+    initProductDescriptionToggles();
+
+    // 3. Setup Backdrop Close for Zoom Dialog
+    setupDialogBackdropClose(document.getElementById('productZoomModal'));
+
+    // 4. Click outside to close Daraz Location Dropdown
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('#deliveryLocationRow') && !e.target.closest('#darazLocDropdown') && !e.target.closest('.daraz-link-row')) {
+        closeLocationDropdown();
+      }
+    });
+
+    // 5. Auto-detect Visitor Location & Delivery Charge
+    autoDetectVisitorLocation();
+
+    // 6. Mobile header background on scroll
+    window.addEventListener('scroll', function() {
+      const topBar = document.querySelector('.daraz-mobile-top-bar');
+      if (topBar) {
+        if (window.scrollY > 40) {
+          topBar.classList.add('scrolled');
+        } else {
+          topBar.classList.remove('scrolled');
+        }
+      }
+    }, { passive: true });
+  });
+
+  function initMobileGallery() {
+    const totalEl = document.getElementById('mobileTotalIdx');
+    if (totalEl) totalEl.textContent = uniqueImages.length;
+    const curEl = document.getElementById('mobileCurIdx');
+    if (curEl) curEl.textContent = currentImageIndex + 1;
+
+    const viewport = document.getElementById('mobileImgViewport');
+    if (!viewport) return;
+
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    viewport.addEventListener('touchstart', function(e) {
+      if (e.touches && e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchend', function(e) {
+      if (e.changedTouches && e.changedTouches.length > 0) {
+        touchEndX = e.changedTouches[0].clientX;
+        const diff = touchStartX - touchEndX;
+        if (Math.abs(diff) > 40) {
+          if (diff > 0) {
+            // Swiped left -> next
+            currentImageIndex = (currentImageIndex + 1) % uniqueImages.length;
+          } else {
+            // Swiped right -> prev
+            currentImageIndex = (currentImageIndex - 1 + uniqueImages.length) % uniqueImages.length;
+          }
+          changeImage(uniqueImages[currentImageIndex], null);
+        }
+      }
+    }, { passive: true });
+  }
+
+  function initProductDescriptionToggles() {
+    document.querySelectorAll('.product-description-expand').forEach(function(container) {
+      const content = container.querySelector('.product-description-content');
+      const button = container.querySelector('.product-description-toggle');
+      if (!content || !button || !content.getClientRects().length) return;
+
+      if (content.scrollHeight <= content.clientHeight + 1) return;
+
+      button.hidden = false;
+      button.addEventListener('click', function() {
+        const isExpanded = button.getAttribute('aria-expanded') === 'true';
+        content.classList.toggle('is-collapsed', isExpanded);
+        button.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
+        button.textContent = isExpanded ? 'Show more' : 'Show less';
+      });
+    });
+  }
+
+  function toggleMobileSpecs() {
+    const box = document.getElementById('mobileSpecsCollapse');
+    const chevron = document.getElementById('mobileSpecsChevron');
+    if (!box) return;
+    if (box.style.display === 'none' || box.style.display === '') {
+      box.style.display = 'block';
+      if (chevron) chevron.classList.replace('fa-chevron-right', 'fa-chevron-down');
+    } else {
+      box.style.display = 'none';
+      if (chevron) chevron.classList.replace('fa-chevron-down', 'fa-chevron-right');
+    }
+  }
+
+  /* -------------------------------------------------------------
+     1. Image Zoom Functionality (Hover Pan Zoom & Lightbox Modal)
+  -------------------------------------------------------------- */
+  function initHoverZoom() {
+    const container = document.getElementById('mainImageContainer');
+    const image = document.getElementById('mainZoomImage');
+    if (!container || !image) return;
+
+    container.addEventListener('mousemove', function(e) {
+      const rect = container.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      image.style.transformOrigin = `${x}% ${y}%`;
+      image.style.transform = 'scale(2.2)';
+    });
+
+    container.addEventListener('mouseleave', function() {
+      image.style.transform = 'scale(1)';
+      image.style.transformOrigin = 'center center';
+    });
+  }
+
+  function handleMainImageClick(e) {
+    if (e.target.closest('.btn-img-zoom-trigger') || e.target.closest('.prod-badge-stack')) return;
+    openZoomModal();
+  }
+
+  function openZoomModal() {
+    const modal = document.getElementById('productZoomModal');
+    const mainImg = document.getElementById('mainZoomImage');
+    const stageImg = document.getElementById('zoomStageImage');
+    if (!modal) return;
+
+    if (mainImg && stageImg) {
+      stageImg.src = mainImg.src;
+    }
+    zoomResetModal();
+
+    if (typeof modal.showModal === 'function') {
+      modal.showModal();
+    } else {
+      modal.setAttribute('open', 'true');
+    }
+
+    if (stageImg) {
+      syncZoomModalThumbs(stageImg.src);
+    }
+  }
+
+  function closeZoomModal() {
+    const modal = document.getElementById('productZoomModal');
+    if (!modal) return;
+    if (typeof modal.close === 'function') {
+      modal.close();
+    } else {
+      modal.removeAttribute('open');
+    }
+  }
+
+  function zoomInModal() {
+    if (modalZoomScale < 3.5) {
+      modalZoomScale += 0.5;
+      applyModalZoom();
+    }
+  }
+
+  function zoomOutModal() {
+    if (modalZoomScale > 1) {
+      modalZoomScale -= 0.5;
+      applyModalZoom();
+    }
+  }
+
+  function zoomResetModal() {
+    modalZoomScale = 1;
+    panCurrentX = 0;
+    panCurrentY = 0;
+    applyModalZoom();
+  }
+
+  function applyModalZoom() {
+    const img = document.getElementById('zoomStageImage');
+    const viewport = document.getElementById('zoomStageViewport');
+    if (!img) return;
+    img.style.transform = `translate(${panCurrentX}px, ${panCurrentY}px) scale(${modalZoomScale})`;
+    if (viewport) {
+      viewport.style.cursor = modalZoomScale > 1 ? (isPanning ? 'grabbing' : 'grab') : 'default';
+    }
+  }
+
+  function switchZoomModalImage(url, el) {
+    const img = document.getElementById('zoomStageImage');
+    if (img && url) {
+      img.src = url;
+      changeImage(url, null);
+    }
+    syncZoomModalThumbs(url);
+  }
+
+  function syncZoomModalThumbs(activeUrl) {
+    document.querySelectorAll('.zoom-thumb-item').forEach(thumb => {
+      const tImg = thumb.querySelector('img');
+      if (tImg && tImg.getAttribute('src') === activeUrl) {
+        thumb.classList.add('active');
+      } else {
+        thumb.classList.remove('active');
+      }
+    });
+  }
+
+  function initModalPan() {
+    const viewport = document.getElementById('zoomStageViewport');
+    if (!viewport) return;
+
+    viewport.addEventListener('mousedown', function(e) {
+      if (modalZoomScale <= 1) return;
+      isPanning = true;
+      panStartX = e.clientX - panCurrentX;
+      panStartY = e.clientY - panCurrentY;
+      viewport.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mousemove', function(e) {
+      if (!isPanning) return;
+      panCurrentX = e.clientX - panStartX;
+      panCurrentY = e.clientY - panStartY;
+      applyModalZoom();
+    });
+
+    window.addEventListener('mouseup', function() {
+      if (isPanning) {
+        isPanning = false;
+        applyModalZoom();
+      }
+    });
+  }
+
+  function setupDialogBackdropClose(dialog) {
+    if (!dialog) return;
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const isInside = (
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width
+      );
+      if (!isInside) {
+        if (typeof dialog.close === 'function') {
+          dialog.close();
+        } else {
+          dialog.removeAttribute('open');
+        }
+      }
+    });
+  }
+
+  /* -------------------------------------------------------------
+     2. Variant & Image Gallery Switching
+  -------------------------------------------------------------- */
+  function calculateAndRenderDiscount(price, oldPrice) {
+    const oldPriceEl = document.getElementById('displayOldPrice');
+    const discountPillEl = document.getElementById('displayDiscountPill');
+    const discountValEl = document.getElementById('discountValue');
+
+    const mobilePriceEl = document.getElementById('mobileDisplayPrice');
+    const mobileOldPriceEl = document.getElementById('mobileDisplayOldPrice');
+    const mobileDiscountPillEl = document.getElementById('mobileDiscountPill');
+    const mobilePromoText = document.getElementById('mobilePromoText');
+
+    if (mobilePriceEl) {
+      mobilePriceEl.innerText = '৳ ' + Math.round(price);
+    }
+
+    if (oldPrice && oldPrice > price) {
+      const discount = oldPrice - price;
+      const discountPct = Math.round((discount / oldPrice) * 100);
+
+      if (oldPriceEl) {
+        oldPriceEl.innerText = '৳ ' + oldPrice.toFixed(2);
+        oldPriceEl.style.display = 'inline';
+      }
+      if (discountValEl) {
+        discountValEl.innerText = Math.round(discount);
+      }
+      if (discountPillEl) {
+        discountPillEl.style.display = 'inline';
+      }
+      const discountPctEl = document.getElementById('discountPercent');
+      if (discountPctEl) {
+        discountPctEl.innerText = discountPct;
+      }
+
+      if (mobileOldPriceEl) {
+        mobileOldPriceEl.innerText = '৳ ' + Math.round(oldPrice);
+        mobileOldPriceEl.style.display = 'inline';
+      }
+      if (mobileDiscountPillEl) {
+        mobileDiscountPillEl.innerText = `-${discountPct}%`;
+        mobileDiscountPillEl.style.display = 'inline-block';
+      }
+      if (mobilePromoText) {
+        mobilePromoText.innerText = `৳ ${Math.round(discount)} off with Promo`;
+      }
+    } else {
+      if (oldPriceEl) oldPriceEl.style.display = 'none';
+      if (discountPillEl) discountPillEl.style.display = 'none';
+      if (mobileOldPriceEl) mobileOldPriceEl.style.display = 'none';
+      if (mobileDiscountPillEl) mobileDiscountPillEl.style.display = 'none';
+    }
+  }
+
+  function changeImage(url, el) {
+    if (!url) return;
+    const mainImg = document.getElementById('mainZoomImage');
+    if (mainImg) {
+      mainImg.src = url;
+    }
+    const stageImg = document.getElementById('zoomStageImage');
+    if (stageImg) {
+      stageImg.src = url;
+    }
+    const mobileImg = document.getElementById('mobileMainImage');
+    if (mobileImg) {
+      mobileImg.src = url;
+    }
+
+    // Sync mobile image counter index
+    const idx = uniqueImages.indexOf(url);
+    if (idx !== -1) {
+      currentImageIndex = idx;
+      const curEl = document.getElementById('mobileCurIdx');
+      if (curEl) curEl.textContent = currentImageIndex + 1;
+    }
+
+    // Update bottom thumb list active class
+    document.querySelectorAll('.thumb-item').forEach(item => {
+      const img = item.querySelector('img');
+      if (img && img.getAttribute('src') === url) {
+        item.classList.add('active');
+      } else {
+        item.classList.remove('active');
+      }
+    });
+
+    if (el) {
+      el.classList.add('active');
+      if (el.getAttribute('data-variant-id')) {
+        const vId = el.getAttribute('data-variant-id');
+        const vEl = document.querySelector(`#variantPillGroup .option-pill[data-variant-id="${vId}"]`) || document.querySelector(`.daraz-var-thumb-card[data-variant-id="${vId}"]`);
+        if (vEl && !vEl.classList.contains('active')) {
+          onVariantClick(vEl, false);
+        }
+      }
+    }
+  }
+
+  function onVariantClick(el, shouldSwitchImage = true) {
+    const variantId = el.getAttribute('data-variant-id');
+    const label = el.getAttribute('data-label');
+    const price = parseFloat(el.getAttribute('data-price')) || baseProduct.price;
+    const oldPrice = parseFloat(el.getAttribute('data-old-price')) || 0;
+    const rawStock = el.getAttribute('data-stock');
+    const stock = rawStock === '' ? Infinity : (parseInt(rawStock, 10) || 0);
+    const sku = el.getAttribute('data-sku') || baseProduct.sku;
+    const variantImg = el.getAttribute('data-image');
+
+    // Sync both desktop pills and mobile thumb cards
+    document.querySelectorAll('#variantPillGroup .option-pill').forEach(pill => pill.classList.remove('active'));
+    document.querySelectorAll('.daraz-var-thumb-card').forEach(card => card.classList.remove('active'));
+
+    document.querySelectorAll(`#variantPillGroup .option-pill[data-variant-id="${variantId}"]`).forEach(p => p.classList.add('active'));
+    document.querySelectorAll(`.daraz-var-thumb-card[data-variant-id="${variantId}"]`).forEach(c => c.classList.add('active'));
+    el.classList.add('active');
+
+    const labelEl = document.getElementById('selectedVariantText');
+    if (labelEl && label) {
+      labelEl.innerText = label;
+    }
+    const mobileLabelEl = document.getElementById('mobileSelectedOptName');
+    if (mobileLabelEl && label) {
+      mobileLabelEl.innerText = label;
+    }
+
+    const cartVarInput = document.getElementById('cartVariantId');
+    if (cartVarInput) {
+      cartVarInput.value = variantId;
+    }
+    const cartVarLegacy = document.getElementById('cartVariantIdLegacy');
+    if (cartVarLegacy) {
+      cartVarLegacy.value = variantId;
+    }
+
+    const priceEl = document.getElementById('displayProductPrice');
+    if (priceEl) {
+      priceEl.innerText = '৳ ' + price.toFixed(2);
+    }
+
+    const skuEl = document.getElementById('dynamicSkuDisplay');
+    if (skuEl) {
+      skuEl.innerText = sku;
+    }
+    const mobileSkuEl = document.getElementById('mobileSkuDisplay');
+    if (mobileSkuEl) {
+      mobileSkuEl.innerText = sku;
+    }
+
+    calculateAndRenderDiscount(price, oldPrice);
+
+    currentStock = stock;
+    const stockBadge = document.getElementById('stockBadgeWrapper');
+    const buyNowBtn = document.getElementById('buyNowBtn');
+    const addToCartBtn = document.getElementById('addToCartBtn');
+    const mobileBuyNowBtn = document.getElementById('mobileBuyNowBtn');
+    const mobileAddToCartBtn = document.getElementById('mobileAddToCartBtn');
+    const qtyInput = document.getElementById('qtyDisplay');
+    const formQty = document.getElementById('cartQty');
+
+    if (stock > 0) {
+      if (stockBadge) stockBadge.innerHTML = '<span class="text-success fw-bold">In Stock</span>';
+      if (buyNowBtn) buyNowBtn.disabled = false;
+      if (addToCartBtn) addToCartBtn.disabled = false;
+      if (mobileBuyNowBtn) mobileBuyNowBtn.disabled = false;
+      if (mobileAddToCartBtn) mobileAddToCartBtn.disabled = false;
+      if (qtyInput && parseInt(qtyInput.value) > stock) {
+        qtyInput.value = 1;
+        if (formQty) formQty.value = 1;
+      }
+    } else {
+      if (stockBadge) stockBadge.innerHTML = `<span class="text-danger fw-bold">Out of Stock</span>`;
+      if (buyNowBtn) buyNowBtn.disabled = true;
+      if (addToCartBtn) addToCartBtn.disabled = true;
+      if (mobileBuyNowBtn) mobileBuyNowBtn.disabled = true;
+      if (mobileAddToCartBtn) mobileAddToCartBtn.disabled = true;
+    }
+
+    // Color name sync
+    const colorName = el.getAttribute('data-color-name') || '';
+    const cartColorInput = document.getElementById('cartSelectedColor');
+    if (cartColorInput) {
+      cartColorInput.value = colorName;
+    }
+
+    // Dynamic Multiple Sizes Handling
+    const sizesAttr = el.getAttribute('data-sizes');
+    const sizeBlock = document.getElementById('sizeSelectorBlock');
+    const sizePillGroup = document.getElementById('sizePillGroup');
+    const mobileSizeBlock = document.getElementById('mobileSizeSelectorBlock');
+    const mobileSizePillGroup = document.getElementById('mobileSizePillGroup');
+
+    if (sizesAttr) {
+      const sizesList = sizesAttr.split(',').map(s => s.trim()).filter(Boolean);
+      if (sizesList.length > 0) {
+        if (sizeBlock) sizeBlock.style.display = 'block';
+        if (mobileSizeBlock) mobileSizeBlock.style.display = 'block';
+
+        const sizeHtml = sizesList.map((sz, i) => `
+          <div class="option-pill size-option-pill ${i === 0 ? 'active' : ''}" data-size-name="${sz}" onclick="onSizeSelect('${sz}', this)">
+            <span>${sz}</span>
+          </div>
+        `).join('');
+
+        if (sizePillGroup) sizePillGroup.innerHTML = sizeHtml;
+        if (mobileSizePillGroup) mobileSizePillGroup.innerHTML = sizeHtml;
+
+        onSizeSelect(sizesList[0], null);
+      } else {
+        if (sizeBlock) sizeBlock.style.display = 'none';
+        if (mobileSizeBlock) mobileSizeBlock.style.display = 'none';
+        const cartSizeInput = document.getElementById('cartSelectedSize');
+        if (cartSizeInput) cartSizeInput.value = '';
+      }
+    } else {
+      if (sizeBlock) sizeBlock.style.display = 'none';
+      if (mobileSizeBlock) mobileSizeBlock.style.display = 'none';
+      const cartSizeInput = document.getElementById('cartSelectedSize');
+      if (cartSizeInput) cartSizeInput.value = '';
+    }
+
+    // Switch main image to this variant image
+    if (shouldSwitchImage && variantImg) {
+      changeImage(variantImg, null);
+    }
+  }
+
+  function onSizeSelect(sizeName, el) {
+    if (!sizeName) return;
+    const cartSizeInput = document.getElementById('cartSelectedSize');
+    if (cartSizeInput) {
+      cartSizeInput.value = sizeName;
+    }
+    const sizeText = document.getElementById('selectedSizeText');
+    if (sizeText) {
+      sizeText.innerText = sizeName;
+    }
+    const mobileSizeText = document.getElementById('mobileSelectedSizeText');
+    if (mobileSizeText) {
+      mobileSizeText.innerText = sizeName;
+    }
+
+    document.querySelectorAll('.size-option-pill').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll(`.size-option-pill[data-size-name="${sizeName}"]`).forEach(p => p.classList.add('active'));
+
+    const cartColorInput = document.getElementById('cartSelectedColor');
+    const colorVal = cartColorInput ? cartColorInput.value : '';
+    const combLabel = (colorVal && sizeName) ? `${colorVal} - ${sizeName}` : (colorVal || sizeName);
+    const labelEl = document.getElementById('selectedVariantText');
+    if (labelEl) labelEl.innerText = combLabel;
+    const mobileLabelEl = document.getElementById('mobileSelectedOptName');
+    if (mobileLabelEl) mobileLabelEl.innerText = combLabel;
+  }
+
+  /* -------------------------------------------------------------
+     3. Delivery Location Auto-Detection & CHANGE Modal System
+  -------------------------------------------------------------- */
+  function normalizeLocName(str) {
+    if (!str) return '';
+    return str.toLowerCase()
+      .replace(/division|district|city|sadar|zilla|zila|upazila|thana/gi, '')
+      .replace(/[^a-z0-9]/gi, '')
+      .trim();
+  }
+
+  function getStandardDistrictName(rawName) {
+    const n = normalizeLocName(rawName);
+    const aliasMap = {
+      'chittagong': 'Chattogram',
+      'chattogram': 'Chattogram',
+      'coxsbazar': "Cox's Bazar",
+      'coxbazar': "Cox's Bazar",
+      'comilla': 'Cumilla',
+      'cumilla': 'Cumilla',
+      'bogra': 'Bogura',
+      'bogura': 'Bogura',
+      'barisal': 'Barishal',
+      'barishal': 'Barishal',
+      'jessore': 'Jashore',
+      'jashore': 'Jashore',
+      'dacca': 'Dhaka',
+      'dhaka': 'Dhaka',
+      'mymensingh': 'Mymensingh',
+      'sylhet': 'Sylhet',
+      'rajshahi': 'Rajshahi',
+      'khulna': 'Khulna',
+      'rangpur': 'Rangpur',
+      'gazipur': 'Gazipur',
+      'narayanganj': 'Narayanganj',
+      'tangail': 'Tangail',
+      'faridpur': 'Faridpur',
+      'dinajpur': 'Dinajpur',
+      'pabna': 'Pabna',
+      'kushtia': 'Kushtia',
+      'noakhali': 'Noakhali',
+      'feni': 'Feni',
+      'brahmanbaria': 'Brahmanbaria',
+      'bbaria': 'Brahmanbaria',
+      'moulvibazar': 'Moulvibazar',
+      'habiganj': 'Habiganj',
+      'sunamganj': 'Sunamganj',
+      'narsingdi': 'Narsingdi',
+      'manikganj': 'Manikganj',
+      'munshiganj': 'Munshiganj',
+      'gopalganj': 'Gopalganj',
+      'madaripur': 'Madaripur',
+      'shariatpur': 'Shariatpur',
+      'rajbari': 'Rajbari',
+      'kishoreganj': 'Kishoreganj',
+      'netrokona': 'Netrokona',
+      'sherpur': 'Sherpur',
+      'jamalpur': 'Jamalpur',
+      'sirajganj': 'Sirajganj',
+      'joypurhat': 'Joypurhat',
+      'naogaon': 'Naogaon',
+      'natore': 'Natore',
+      'chapainawabganj': 'Chapainawabganj',
+      'nawabganj': 'Chapainawabganj',
+      'kurigram': 'Kurigram',
+      'gaibandha': 'Gaibandha',
+      'lalmonirhat': 'Lalmonirhat',
+      'nilphamari': 'Nilphamari',
+      'panchagarh': 'Panchagarh',
+      'thakurgaon': 'Thakurgaon',
+      'bagerhat': 'Bagerhat',
+      'chuadanga': 'Chuadanga',
+      'jhenaidah': 'Jhenaidah',
+      'magura': 'Magura',
+      'meherpur': 'Meherpur',
+      'narail': 'Narail',
+      'satkhira': 'Satkhira',
+      'barguna': 'Barguna',
+      'bhola': 'Bhola',
+      'jhalokati': 'Jhalokati',
+      'jhalakati': 'Jhalokati',
+      'patuakhali': 'Patuakhali',
+      'pirojpur': 'Pirojpur',
+      'bandarban': 'Bandarban',
+      'chandpur': 'Chandpur',
+      'khagrachhari': 'Khagrachhari',
+      'lakshmipur': 'Lakshmipur',
+      'rangamati': 'Rangamati'
+    };
+    return aliasMap[n] || rawName;
+  }
+
+  function findLocationMatch(queryCity, queryRegion) {
+    if (!cachedLocations || cachedLocations.length === 0) return null;
+
+    const cityNorm = normalizeLocName(queryCity);
+    const regionNorm = normalizeLocName(queryRegion);
+    const standardCity = getStandardDistrictName(queryCity);
+    const standardRegion = getStandardDistrictName(queryRegion);
+
+    // 1. Direct District match (English & Bengali)
+    for (const item of cachedLocations) {
+      const dNorm = normalizeLocName(item.district);
+      const dName = (item.district || '').toLowerCase();
+      if (dNorm === cityNorm || dNorm === regionNorm || dName === (standardCity || '').toLowerCase() || dName === (standardRegion || '').toLowerCase()) {
+        const defaultThana = (item.thanas && item.thanas.length > 0) ? item.thanas[0].name : item.district;
+        return { division: item.division, district: item.district, thana: defaultThana };
+      }
+    }
+
+    // 2. Match against any Thana inside Districts
+    for (const item of cachedLocations) {
+      if (item.thanas) {
+        for (const t of item.thanas) {
+          const tNorm = normalizeLocName(t.name);
+          if (tNorm && (tNorm === cityNorm || (cityNorm && cityNorm.includes(tNorm)) || (cityNorm && tNorm.includes(cityNorm)))) {
+            return { division: item.division, district: item.district, thana: t.name };
+          }
+        }
+      }
+    }
+
+    // 3. Match Division name
+    for (const item of cachedLocations) {
+      const divNorm = normalizeLocName(item.division);
+      if (divNorm === regionNorm || divNorm === cityNorm) {
+        return {
+          division: item.division,
+          district: item.district,
+          thana: (item.thanas && item.thanas.length > 0) ? item.thanas[0].name : item.district
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function calculateDeliveryDates(isDhaka) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const now = new Date();
+    const minDays = isDhaka ? 1 : 3;
+    const maxDays = isDhaka ? 2 : 5;
+
+    const startDate = new Date();
+    startDate.setDate(now.getDate() + minDays);
+
+    const endDate = new Date();
+    endDate.setDate(now.getDate() + maxDays);
+
+    if (startDate.getMonth() === endDate.getMonth()) {
+      return `Guaranteed by ${startDate.getDate()}-${endDate.getDate()} ${months[endDate.getMonth()]}`;
+    } else {
+      return `Guaranteed by ${startDate.getDate()} ${months[startDate.getMonth()]} - ${endDate.getDate()} ${months[endDate.getMonth()]}`;
+    }
+  }
+
+  function applyDeliveryLocation(locationObj, isAuto = false) {
+    const displayEl = document.getElementById('displayDeliveryLocation');
+    const chargeEl = document.getElementById('displayDeliveryCharge');
+    const etaEl = document.getElementById('displayDeliveryEta');
+    const sourceEl = document.getElementById('displayLocSource');
+
+    const mobileLocEl = document.getElementById('mobileDeliveryLocText');
+    const mobileCostEl = document.getElementById('mobileDeliveryCost');
+    const mobileEtaEl = document.getElementById('mobileDeliveryEta');
+
+    const division = locationObj.division || locationObj.district || 'Bangladesh';
+    const district = locationObj.district || 'Select district';
+    const thana = locationObj.thana || 'Select area';
+
+    const fullLocText = `${division}, ${district}, ${thana}`;
+
+    if (displayEl) {
+      displayEl.innerText = fullLocText;
+    }
+    if (mobileLocEl) {
+      mobileLocEl.innerText = fullLocText;
+    }
+
+    if (sourceEl) {
+      if (isAuto) {
+        sourceEl.innerHTML = `<i class="fa-solid fa-satellite-dish text-success me-1"></i>Auto-detected (IP/Device)`;
+      } else {
+        sourceEl.innerHTML = `<i class="fa-solid fa-circle-check text-primary me-1"></i>Customer selected`;
+      }
+    }
+
+    const isDhaka = district.toLowerCase() === 'dhaka';
+    const charge = isDhaka ? baseProduct.insideDhakaCharge : baseProduct.outsideDhakaCharge;
+    const quantity = parseInt(document.getElementById('qtyDisplay')?.value || '1', 10) || 1;
+    const isFreeDelivery = baseProduct.freeDelivery ||
+      (baseProduct.freeDeliveryThreshold > 0 && baseProduct.price * quantity >= baseProduct.freeDeliveryThreshold) ||
+      (baseProduct.sellerFreeDelivery &&
+        (baseProduct.sellerFreeDeliveryThreshold <= 0 ||
+          baseProduct.price * quantity >= baseProduct.sellerFreeDeliveryThreshold));
+    const etaText = calculateDeliveryDates(isDhaka);
+
+    if (chargeEl) {
+      if (isFreeDelivery) {
+        chargeEl.innerHTML = `<span class="badge bg-success text-white py-1 px-2"><i class="fa-solid fa-bolt me-1"></i>FREE</span>`;
+      } else {
+        chargeEl.innerText = `৳ ${charge.toFixed(2)}`;
+      }
+    }
+    if (mobileCostEl) {
+      if (isFreeDelivery) {
+        mobileCostEl.innerText = 'FREE';
+      } else {
+        mobileCostEl.innerText = `৳ ${Math.round(charge)}`;
+      }
+    }
+
+    if (etaEl) {
+      etaEl.innerText = etaText;
+    }
+    if (mobileEtaEl) {
+      mobileEtaEl.innerText = etaText;
+    }
+    currentDeliveryLocation = locationObj;
+  }
+
+  async function saveDeliveryLocation(locationObj) {
+    try {
+      const csrfInput = document.querySelector('#purchaseForm [name="csrfmiddlewaretoken"]');
+      const response = await fetch(deliveryLocationUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfInput ? csrfInput.value : ''
+        },
+        body: JSON.stringify(locationObj)
+      });
+      const data = await response.json();
+      if (!response.ok || data.status !== 'success') {
+        throw new Error(data.message || 'Delivery location could not be saved.');
+      }
+      return data.location;
+    } catch (error) {
+      console.error('Unable to save delivery location:', error);
+      return null;
+    }
+  }
+
+  async function loadLocationData() {
+    if (cachedLocations.length > 0) return cachedLocations;
+    try {
+      const res = await fetch('/orders/api/locations/');
+      if (res.ok) {
+        const json = await res.json();
+        cachedLocations = json.locations || [];
+      }
+    } catch (e) {
+      console.error('Failed to fetch location data:', e);
+    }
+    return cachedLocations;
+  }
+
+  async function fetchIpLocation(forceApply = false) {
+    await loadLocationData();
+
+    let detected = null;
+
+    // 1. Try ipwho.is (fast, accurate, no key required)
+    try {
+      const res = await fetch('https://ipwho.is/', { timeout: 3500 });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.success) {
+          detected = findLocationMatch(data.city, data.region);
+        }
+      }
+    } catch (e) {}
+
+    // 2. Try backend endpoint fallback
+    if (!detected) {
+      try {
+        const res = await fetch('/orders/api/detect-location/');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data && (json.data.city || json.data.region)) {
+            detected = findLocationMatch(json.data.city, json.data.region);
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 3. Try ipapi.co fallback
+    if (!detected) {
+      try {
+        const res = await fetch('https://ipapi.co/json/', { timeout: 3000 });
+        if (res.ok) {
+          const data = await res.json();
+          detected = findLocationMatch(data.city, data.region);
+        }
+      } catch (e) {}
+    }
+
+    if (!detected) {
+      // Default to Dhaka if detection fails
+      detected = { division: 'Dhaka', district: 'Dhaka', thana: 'Dhanmondi' };
+    }
+
+    localStorage.setItem('deshidoor_delivery_location', JSON.stringify(detected));
+    if (!forceApply) {
+      localStorage.removeItem('deshidoor_manual_location_set');
+    }
+    applyDeliveryLocation(detected, true);
+    await saveDeliveryLocation(detected);
+    return detected;
+  }
+
+  async function detectDeviceGpsLocation(event) {
+    if (event) event.stopPropagation();
+    const btn = document.getElementById('btnDetectGpsLocation');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-success"></i> Detecting GPS location...`;
+      btn.disabled = true;
+    }
+
+    await loadLocationData();
+
+    if (!navigator.geolocation) {
+      await fetchIpLocation(true);
+      closeLocationDropdown();
+      if (btn) {
+        btn.innerHTML = origHtml;
+        btn.disabled = false;
+      }
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async function(pos) {
+        try {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+          if (res.ok) {
+            const data = await res.json();
+            const city = data.city || data.locality || data.principalSubdivision || '';
+            const region = data.principalSubdivision || '';
+            let matched = findLocationMatch(city, region);
+            if (matched) {
+              localStorage.setItem('deshidoor_delivery_location', JSON.stringify(matched));
+              localStorage.setItem('deshidoor_manual_location_set', 'true');
+              applyDeliveryLocation(matched, true);
+              await saveDeliveryLocation(matched);
+              closeLocationDropdown();
+              if (btn) {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+              }
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn("Reverse geocode fallback:", err);
+        }
+        await fetchIpLocation(true);
+        closeLocationDropdown();
+        if (btn) {
+          btn.innerHTML = origHtml;
+          btn.disabled = false;
+        }
+      },
+      async function(error) {
+        console.warn("GPS tracking error:", error);
+        await fetchIpLocation(true);
+        closeLocationDropdown();
+        if (btn) {
+          btn.innerHTML = origHtml;
+          btn.disabled = false;
+        }
+      },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
+  }
+
+  async function autoDetectVisitorLocation() {
+    try {
+      const response = await fetch(deliveryLocationUrl);
+      const data = await response.json();
+      if (response.ok && data.status === 'success' && data.is_saved && data.location && data.location.district) {
+        localStorage.setItem('deshidoor_delivery_location', JSON.stringify(data.location));
+        applyDeliveryLocation(data.location, false);
+        return;
+      }
+    } catch (error) {
+      console.error('Unable to load saved delivery location:', error);
+    }
+
+    // 1. Check if user already manually selected location in localStorage
+    const isManual = localStorage.getItem('deshidoor_manual_location_set') === 'true';
+    const saved = localStorage.getItem('deshidoor_delivery_location');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.district) {
+          applyDeliveryLocation(parsed, !isManual);
+          await saveDeliveryLocation(parsed);
+          return;
+        }
+      } catch (err) {}
+    }
+
+    // 2. Fetch IP / Device location
+    await fetchIpLocation(false);
+  }
+
+  /* -------------------------------------------------------------
+     Daraz-Style Anchored Dropdown Popover Implementation
+  -------------------------------------------------------------- */
+  let currentLocLevel = 'division'; // 'division' | 'district' | 'thana'
+  let tempDivision = '';
+  let tempDistrict = '';
+  let tempThana = '';
+  let currentSearchQuery = '';
+
+  async function toggleLocationDropdown(event) {
+    if (event) event.stopPropagation();
+    const dropdown = document.getElementById('darazLocDropdown');
+    if (!dropdown) return;
+
+    if (dropdown.style.display === 'none' || dropdown.style.display === '') {
+      dropdown.style.display = 'block';
+      const backdrop = document.getElementById('darazLocBackdrop');
+      if (backdrop) backdrop.style.display = 'block';
+      await loadLocationData();
+
+      const current = localStorage.getItem('deshidoor_delivery_location');
+      if (current) {
+        try {
+          const c = JSON.parse(current);
+          tempDivision = c.division || '';
+          tempDistrict = c.district || '';
+          tempThana = c.thana || '';
+        } catch (e) {}
+      }
+
+      currentLocLevel = tempDistrict ? 'thana' : (tempDivision ? 'district' : 'division');
+      const searchInput = document.getElementById('darazLocSearchInput');
+      if (searchInput) {
+        searchInput.value = '';
+        currentSearchQuery = '';
+        setTimeout(() => searchInput.focus(), 80);
+      }
+      renderLocationDropdown();
+    } else {
+      closeLocationDropdown();
+    }
+  }
+
+  function closeLocationDropdown() {
+    const dropdown = document.getElementById('darazLocDropdown');
+    if (dropdown) {
+      dropdown.style.display = 'none';
+    }
+    const backdrop = document.getElementById('darazLocBackdrop');
+    if (backdrop) {
+      backdrop.style.display = 'none';
+    }
+  }
+
+  function goToLocationLevel(level) {
+    currentLocLevel = level;
+    if (level === 'division') {
+      tempDistrict = '';
+      tempThana = '';
+    } else if (level === 'district') {
+      tempThana = '';
+    }
+    const searchInput = document.getElementById('darazLocSearchInput');
+    if (searchInput) {
+      searchInput.value = '';
+      currentSearchQuery = '';
+      searchInput.focus();
+    }
+    renderLocationDropdown();
+  }
+
+  function onLocationSearchInput() {
+    const searchInput = document.getElementById('darazLocSearchInput');
+    currentSearchQuery = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    renderLocationDropdown();
+  }
+
+  function selectDivision(divName) {
+    tempDivision = divName;
+    tempDistrict = '';
+    tempThana = '';
+    currentLocLevel = 'district';
+    const searchInput = document.getElementById('darazLocSearchInput');
+    if (searchInput) {
+      searchInput.value = '';
+      currentSearchQuery = '';
+      searchInput.focus();
+    }
+    renderLocationDropdown();
+  }
+
+  function selectDistrict(distName) {
+    tempDistrict = distName;
+    tempThana = '';
+    currentLocLevel = 'thana';
+    const searchInput = document.getElementById('darazLocSearchInput');
+    if (searchInput) {
+      searchInput.value = '';
+      currentSearchQuery = '';
+      searchInput.focus();
+    }
+    renderLocationDropdown();
+  }
+
+  function selectThana(thanaName) {
+    tempThana = thanaName;
+    const finalLoc = {
+      division: tempDivision,
+      district: tempDistrict,
+      thana: tempThana
+    };
+    localStorage.setItem('deshidoor_delivery_location', JSON.stringify(finalLoc));
+    localStorage.setItem('deshidoor_manual_location_set', 'true');
+    applyDeliveryLocation(finalLoc, false);
+    saveDeliveryLocation(finalLoc);
+    closeLocationDropdown();
+  }
+
+  function renderLocationDropdown() {
+    const tabsContainer = document.getElementById('darazLocTabs');
+    const listContainer = document.getElementById('darazLocList');
+    if (!tabsContainer || !listContainer) return;
+
+    // 1. Render Breadcrumb / Tabs (Like Daraz)
+    let tabsHtml = `
+      <span class="daraz-loc-tab ${currentLocLevel === 'division' ? 'active' : ''}" onclick="goToLocationLevel('division')">
+        ${tempDivision || 'Select Division'}
+      </span>
+    `;
+
+    if (tempDivision) {
+      tabsHtml += `
+        <span class="daraz-loc-tab-sep">&gt;</span>
+        <span class="daraz-loc-tab ${currentLocLevel === 'district' ? 'active' : ''}" onclick="goToLocationLevel('district')">
+          ${tempDistrict || 'Select District'}
+        </span>
+      `;
+    }
+
+    if (tempDistrict) {
+      tabsHtml += `
+        <span class="daraz-loc-tab-sep">&gt;</span>
+        <span class="daraz-loc-tab ${currentLocLevel === 'thana' ? 'active' : ''}" onclick="goToLocationLevel('thana')">
+          ${tempThana || 'Select Area'}
+        </span>
+      `;
+    }
+
+    tabsContainer.innerHTML = tabsHtml;
+
+    // 2. Render List Items
+    let listHtml = '';
+    if (currentLocLevel === 'division') {
+      const allDivisions = [...new Set(cachedLocations.map(item => item.division).filter(Boolean))].sort();
+      const filtered = allDivisions.filter(d => !currentSearchQuery || d.toLowerCase().includes(currentSearchQuery));
+
+      if (filtered.length === 0) {
+        listHtml = `<div class="p-3 text-center text-muted small">No divisions matching "${currentSearchQuery}"</div>`;
+      } else {
+        listHtml = filtered.map(d => `
+          <div class="daraz-loc-item ${tempDivision === d ? 'selected' : ''}" onclick="selectDivision('${d.replace(/'/g, "\\'")}')">
+            <span>${d}</span>
+            <i class="fa-solid fa-chevron-right text-muted small"></i>
+          </div>
+        `).join('');
+      }
+    } else if (currentLocLevel === 'district') {
+      const filteredDistricts = cachedLocations.filter(item => item.division === tempDivision);
+      const matched = filteredDistricts.filter(item => !currentSearchQuery || item.district.toLowerCase().includes(currentSearchQuery) || (item.district_bn && item.district_bn.includes(currentSearchQuery)));
+
+      if (matched.length === 0) {
+        listHtml = `<div class="p-3 text-center text-muted small">No districts found matching "${currentSearchQuery}"</div>`;
+      } else {
+        listHtml = matched.map(item => `
+          <div class="daraz-loc-item ${tempDistrict === item.district ? 'selected' : ''}" onclick="selectDistrict('${item.district.replace(/'/g, "\\'")}')">
+            <span>${item.district}${item.district_bn ? ' (' + item.district_bn + ')' : ''}</span>
+            <i class="fa-solid fa-chevron-right text-muted small"></i>
+          </div>
+        `).join('');
+      }
+    } else if (currentLocLevel === 'thana') {
+      const distEntry = cachedLocations.find(item => item.district.toLowerCase() === tempDistrict.toLowerCase());
+      const thanas = (distEntry && distEntry.thanas && distEntry.thanas.length > 0)
+        ? distEntry.thanas
+        : [{ name: tempDistrict + ' Sadar' }];
+
+      const matched = thanas.filter(t => !currentSearchQuery || t.name.toLowerCase().includes(currentSearchQuery) || (t.bn_name && t.bn_name.includes(currentSearchQuery)));
+
+      if (matched.length === 0) {
+        listHtml = `<div class="p-3 text-center text-muted small">No areas found matching "${currentSearchQuery}"</div>`;
+      } else {
+        listHtml = matched.map(t => `
+          <div class="daraz-loc-item ${tempThana === t.name ? 'selected' : ''}" onclick="selectThana('${t.name.replace(/'/g, "\\'")}')">
+            <span>${t.name}${t.bn_name ? ' (' + t.bn_name + ')' : ''}</span>
+            <i class="fa-solid fa-check ${tempThana === t.name ? 'text-primary' : 'opacity-0'} small"></i>
+          </div>
+        `).join('');
+      }
+    }
+
+    listContainer.innerHTML = listHtml;
+  }
+
+  /* -------------------------------------------------------------
+     4. Quantity, Buy Now, Share & Wishlist
+  -------------------------------------------------------------- */
+  function increaseQty() {
+    let input = document.getElementById('qtyDisplay');
+    let formQty = document.getElementById('cartQty');
+    let val = parseInt(input.value) || 1;
+    if (val < currentStock) {
+      input.value = val + 1;
+      if (formQty) formQty.value = val + 1;
+      if (currentDeliveryLocation) applyDeliveryLocation(currentDeliveryLocation);
+    }
+  }
+
+  function decreaseQty() {
+    let input = document.getElementById('qtyDisplay');
+    let formQty = document.getElementById('cartQty');
+    let val = parseInt(input.value) || 1;
+    if (val > 1) {
+      input.value = val - 1;
+      if (formQty) formQty.value = val - 1;
+      if (currentDeliveryLocation) applyDeliveryLocation(currentDeliveryLocation);
+    }
+  }
+
+  function submitAddToCart() {
+    const redirectInput = document.getElementById('redirectNext');
+    if (redirectInput) {
+      redirectInput.value = "{% url 'cart' %}";
+    }
+    const form = document.getElementById('purchaseForm');
+    if (form) {
+      if (form.requestSubmit) {
+        form.requestSubmit();
+      } else {
+        form.submit();
+      }
+    }
+  }
+
+  function triggerBuyNow() {
+    const redirectInput = document.getElementById('redirectNext');
+    if (redirectInput) {
+      redirectInput.value = "{% url 'checkout' %}";
+    }
+    document.getElementById('purchaseForm').submit();
+  }
+
+  function closeMobileActionMenu(restoreFocus = false) {
+    const menu = document.getElementById('mobileActionMenu');
+    const button = document.getElementById('mobileActionMenuButton');
+    if (!menu || !button) return;
+
+    menu.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) button.focus();
+  }
+
+  function toggleMobileActionMenu() {
+    const menu = document.getElementById('mobileActionMenu');
+    const button = document.getElementById('mobileActionMenuButton');
+    if (!menu || !button) return;
+
+    const isOpening = menu.hidden;
+    menu.hidden = !isOpening;
+    button.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
+    if (isOpening) {
+      menu.querySelector('.mobile-action-menu-item')?.focus();
+    } else {
+      button.focus();
+    }
+  }
+
+  document.addEventListener('click', function(event) {
+    const menuWrap = document.querySelector('.mobile-action-menu-wrap');
+    if (menuWrap && !menuWrap.contains(event.target)) {
+      closeMobileActionMenu();
+    }
+  });
+
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      closeMobileActionMenu(true);
+    }
+  });
+
+  function shareProduct() {
+    if (navigator.share) {
+      navigator.share({
+        title: "{{ product.title|escapejs }}",
+        url: window.location.href
+      }).catch(err => console.log(err));
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      alert("Product link copied to clipboard!");
+    }
+  }
+
+  function getCookie(name) {
+    const cookie = document.cookie.split('; ').find(row => row.startsWith(name + '='));
+    return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
+  }
+
+  function syncWishlistButtons(isWishlisted) {
+    document.querySelectorAll('.wishlist-toggle').forEach(button => {
+      button.classList.toggle('active', isWishlisted);
+      button.setAttribute('aria-pressed', isWishlisted ? 'true' : 'false');
+      const icon = button.querySelector('i');
+      if (icon) {
+        icon.classList.toggle('fa-solid', isWishlisted);
+        icon.classList.toggle('fa-regular', !isWishlisted);
+      }
+    });
+  }
+
+  function updateWishlistHeaderCount(count) {
+    document.querySelectorAll('.wishlist-header-badge').forEach(badge => {
+      badge.textContent = count;
+    });
+  }
+
+  document.querySelectorAll('.wishlist-toggle').forEach(button => {
+    button.addEventListener('click', async function() {
+      this.disabled = true;
+      try {
+        const response = await fetch(this.dataset.wishlistUrl, {
+          method: 'POST',
+          headers: {'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest'}
+        });
+        if (response.status === 401 || response.redirected) {
+          window.location.href = "{% url 'login' %}?next=" + encodeURIComponent(window.location.pathname);
+          return;
+        }
+        if (!response.ok) throw new Error('Wishlist request failed');
+        const data = await response.json();
+        syncWishlistButtons(data.is_wishlisted);
+        updateWishlistHeaderCount(data.wishlist_count);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        this.disabled = false;
+      }
+    });
+  });
+
+  // Live Countdown Timer for Flash Sale / Deal Campaign
+  (function initFlashSaleCountdown() {
+    const strip = document.getElementById('flashSaleStrip');
+    if (!strip) return;
+    const endTimeStr = strip.dataset.endTime;
+    if (!endTimeStr) return;
+
+    const timerEl = document.getElementById('flashSaleCountdown');
+    const bannerEl = document.getElementById('campaignOfferBanner');
+    const targetDate = new Date(endTimeStr).getTime();
+    if (isNaN(targetDate)) return;
+
+    function updateTimer() {
+      const now = new Date().getTime();
+      const distance = targetDate - now;
+
+      if (distance <= 0) {
+        // Countdown timer has ended: hide ONLY the countdown strip
+        strip.style.display = 'none';
+        clearInterval(timerInterval);
+        return;
+      }
+
+      const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+      const pad = (n) => String(n).padStart(2, '0');
+
+      if (days > 0) {
+        timerEl.textContent = `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+      } else {
+        timerEl.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+      }
+    }
+
+    updateTimer();
+    const timerInterval = setInterval(updateTimer, 1000);
+  })();
+</script>
+{% endblock %}

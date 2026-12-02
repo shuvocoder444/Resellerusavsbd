@@ -1,0 +1,413 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}Size & Color Attributes | ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<!-- Alert Messages -->
+{% if messages %}
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags }} alert-dismissible fade show mb-3 shadow-sm border-0" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
+{% endif %}
+
+<!-- Top Banner Card matching design -->
+<div class="card mb-4 border-0 shadow-sm" style="background: linear-gradient(to right, #fff7ed, #ffffff); border-left: 4px solid #f97316 !important;">
+  <div class="card-body py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center justify-content-center rounded shadow-xs" style="width: 44px; height: 44px; background: #ffedd5; color: #ea580c;">
+        <i class="ti ti-adjustments-horizontal fs-3"></i>
+      </div>
+      <div>
+        <h5 class="mb-0 fw-bold text-dark">Size &amp; Color Attributes</h5>
+        <small class="text-muted">Manage Sizes and Colors here. These will be available when creating Variable Products.</small>
+      </div>
+    </div>
+    <a href="{% url 'product_add' %}" class="btn btn-warning text-white fw-medium shadow-sm">
+      <i class="ti ti-plus me-1"></i> Add New Product
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- ==================== LEFT COLUMN: SIZES ==================== -->
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-header py-3 bg-transparent border-bottom d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+          <i class="ti ti-ruler-2 text-primary fs-4"></i>
+          <h6 class="mb-0 fw-bold">Sizes ({{ sizes|length }})</h6>
+        </div>
+        <span class="badge rounded-pill px-3 py-1" style="background-color: #e0e7ff; color: #4338ca; font-weight: 500; font-size: 0.75rem;">
+          Apparel &amp; Footwear
+        </span>
+      </div>
+
+      <div class="card-body pt-3">
+        <!-- Add New Size Form Box -->
+        <div class="p-3 mb-3 rounded" style="background-color: #f8fafc; border: 1px dashed #cbd5e1;">
+          <div class="fw-bold small text-muted mb-2 text-uppercase" style="letter-spacing: 0.5px;">+ Add New Size</div>
+          <form method="post" action="{% url 'size_create' %}">
+            {% csrf_token %}
+            <div class="row g-2 align-items-end">
+              <div class="col">
+                <label class="form-label small fw-semibold mb-1">Size Name <span class="text-danger">*</span></label>
+                <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. S, M, L, XL, 38, 42" required autocomplete="off">
+              </div>
+              <div class="col-auto" style="width: 100px;">
+                <label class="form-label small fw-semibold mb-1">Sort Order</label>
+                <input type="number" name="order" class="form-control form-control-sm text-center" value="0" min="0">
+              </div>
+              <div class="col-auto">
+                <button type="submit" class="btn btn-sm text-white px-3 fw-medium" style="background-color: #6366f1; border-color: #6366f1;">
+                  Save
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Sizes Table -->
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase" style="font-size: 0.75rem; color: #64748b;">
+              <tr>
+                <th style="width: 80px;">ORDER</th>
+                <th>SIZE NAME</th>
+                <th class="text-end" style="width: 100px;">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for size in sizes %}
+              <tr>
+                <td class="text-muted fw-semibold">#{{ size.order|default:forloop.counter }}</td>
+                <td><strong class="text-dark">{{ size.name }}</strong></td>
+                <td class="text-end">
+                  <button type="button"
+                          class="btn btn-icon btn-sm btn-edit-size"
+                          style="background-color: #f1f5f9; color: #6366f1; width: 30px; height: 30px;"
+                          data-id="{{ size.pk }}"
+                          data-name="{{ size.name }}"
+                          data-order="{{ size.order }}"
+                          data-url="{% url 'size_update' size.pk %}"
+                          title="Edit">
+                    <i class="ti ti-edit fs-6"></i>
+                  </button>
+                  <button type="button"
+                          class="btn btn-icon btn-sm btn-delete-size ms-1"
+                          style="background-color: #fee2e2; color: #ef4444; width: 30px; height: 30px;"
+                          data-url="{% url 'size_delete' size.pk %}"
+                          data-name="{{ size.name }}"
+                          title="Delete">
+                    <i class="ti ti-trash fs-6"></i>
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="3" class="text-center py-4 text-muted small">No sizes created yet. Add one using the form above.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RIGHT COLUMN: COLORS ==================== -->
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm border-0">
+      <div class="card-header py-3 bg-transparent border-bottom d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+          <i class="ti ti-palette text-warning fs-4"></i>
+          <h6 class="mb-0 fw-bold">Colors ({{ colors|length }})</h6>
+        </div>
+        <span class="badge rounded-pill px-3 py-1" style="background-color: #ffedd5; color: #c2410c; font-weight: 500; font-size: 0.75rem;">
+          Visual Swatches
+        </span>
+      </div>
+
+      <div class="card-body pt-3">
+        <!-- Add New Color Form Box -->
+        <div class="p-3 mb-3 rounded" style="background-color: #f8fafc; border: 1px dashed #cbd5e1;">
+          <div class="fw-bold small text-muted mb-2 text-uppercase" style="letter-spacing: 0.5px;">+ Add New Color</div>
+          <form method="post" action="{% url 'color_create' %}">
+            {% csrf_token %}
+            <div class="row g-2 align-items-end">
+              <div class="col">
+                <label class="form-label small fw-semibold mb-1">Color Name <span class="text-danger">*</span></label>
+                <input type="text" name="name" id="addColorName" class="form-control form-control-sm" placeholder="e.g. Jet Black, Red, Navy" required autocomplete="off">
+              </div>
+              <div class="col-auto" style="min-width: 140px;">
+                <label class="form-label small fw-semibold mb-1">Color Picker</label>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text p-1 bg-white">
+                    <input type="color" id="addColorPicker" value="#000000" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
+                  </span>
+                  <input type="text" name="hex_code" id="addColorHex" class="form-control form-control-sm font-monospace text-uppercase" value="#000000" placeholder="#HEX">
+                </div>
+              </div>
+              <input type="hidden" name="order" value="0">
+              <div class="col-auto">
+                <button type="submit" class="btn btn-sm text-white px-3 fw-medium" style="background-color: #f97316; border-color: #f97316;">
+                  Save
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Colors Table -->
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase" style="font-size: 0.75rem; color: #64748b;">
+              <tr>
+                <th style="width: 80px;">PREVIEW</th>
+                <th>COLOR NAME</th>
+                <th>HEX CODE</th>
+                <th class="text-end" style="width: 100px;">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for color in colors %}
+              <tr>
+                <td>
+                  <span class="rounded-circle d-inline-block border shadow-xs" style="width: 20px; height: 20px; background-color: {{ color.hex_code }}; vertical-align: middle;"></span>
+                </td>
+                <td><strong class="text-dark">{{ color.name }}</strong></td>
+                <td>
+                  <span class="font-monospace fw-semibold" style="color: #ea5455; font-size: 0.85rem;">{{ color.hex_code }}</span>
+                </td>
+                <td class="text-end">
+                  <button type="button"
+                          class="btn btn-icon btn-sm btn-edit-color"
+                          style="background-color: #f1f5f9; color: #f97316; width: 30px; height: 30px;"
+                          data-id="{{ color.pk }}"
+                          data-name="{{ color.name }}"
+                          data-hex="{{ color.hex_code }}"
+                          data-order="{{ color.order }}"
+                          data-url="{% url 'color_update' color.pk %}"
+                          title="Edit">
+                    <i class="ti ti-edit fs-6"></i>
+                  </button>
+                  <button type="button"
+                          class="btn btn-icon btn-sm btn-delete-color ms-1"
+                          style="background-color: #fee2e2; color: #ef4444; width: 30px; height: 30px;"
+                          data-url="{% url 'color_delete' color.pk %}"
+                          data-name="{{ color.name }}"
+                          title="Delete">
+                    <i class="ti ti-trash fs-6"></i>
+                  </button>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted small">No colors created yet. Add one using the form above.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== EDIT SIZE MODAL ==================== -->
+<div class="modal fade" id="editSizeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="editSizeForm" method="post" action="">
+        {% csrf_token %}
+        <div class="modal-header py-2 bg-light">
+          <h6 class="modal-title fw-bold">Edit Size</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-3">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Size Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" id="editSizeName" class="form-control form-control-sm" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Sort Order</label>
+            <input type="number" name="order" id="editSizeOrder" class="form-control form-control-sm" min="0">
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Update Size</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DELETE SIZE MODAL ==================== -->
+<div class="modal fade" id="deleteSizeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="deleteSizeForm" method="post" action="">
+        {% csrf_token %}
+        <div class="modal-header py-2 bg-light">
+          <h6 class="modal-title fw-bold text-danger">Delete Size</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-3 text-center">
+          <i class="ti ti-alert-triangle text-danger fs-1 mb-2"></i>
+          <p class="mb-1 text-muted small">Are you sure you want to delete size:</p>
+          <strong id="deleteSizeName" class="d-block text-dark mb-2"></strong>
+          <small class="text-danger d-block">This action cannot be undone.</small>
+        </div>
+        <div class="modal-footer py-2 justify-content-center">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-danger">Confirm Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== EDIT COLOR MODAL ==================== -->
+<div class="modal fade" id="editColorModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="editColorForm" method="post" action="">
+        {% csrf_token %}
+        <div class="modal-header py-2 bg-light">
+          <h6 class="modal-title fw-bold">Edit Color</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-3">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Color Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" id="editColorName" class="form-control form-control-sm" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Color Picker &amp; HEX</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text p-1 bg-white">
+                <input type="color" id="modalColorPicker" value="#000000" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;">
+              </span>
+              <input type="text" name="hex_code" id="editColorHex" class="form-control form-control-sm font-monospace text-uppercase" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Sort Order</label>
+            <input type="number" name="order" id="editColorOrder" class="form-control form-control-sm" min="0">
+          </div>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-warning text-white">Update Color</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DELETE COLOR MODAL ==================== -->
+<div class="modal fade" id="deleteColorModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form id="deleteColorForm" method="post" action="">
+        {% csrf_token %}
+        <div class="modal-header py-2 bg-light">
+          <h6 class="modal-title fw-bold text-danger">Delete Color</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body py-3 text-center">
+          <i class="ti ti-alert-triangle text-danger fs-1 mb-2"></i>
+          <p class="mb-1 text-muted small">Are you sure you want to delete color:</p>
+          <strong id="deleteColorName" class="d-block text-dark mb-2"></strong>
+          <small class="text-danger d-block">This action cannot be undone.</small>
+        </div>
+        <div class="modal-footer py-2 justify-content-center">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-danger">Confirm Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript for Color Sync & Modals -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 1. Color Picker sync for Add form
+  const addPicker = document.getElementById('addColorPicker');
+  const addHex = document.getElementById('addColorHex');
+  if (addPicker && addHex) {
+    addPicker.addEventListener('input', function() {
+      addHex.value = this.value.toUpperCase();
+    });
+    addHex.addEventListener('input', function() {
+      if (/^#[0-9A-F]{6}$/i.test(this.value.trim())) {
+        addPicker.value = this.value.trim();
+      }
+    });
+  }
+
+  // 2. Color Picker sync for Edit Modal
+  const modalPicker = document.getElementById('modalColorPicker');
+  const editHex = document.getElementById('editColorHex');
+  if (modalPicker && editHex) {
+    modalPicker.addEventListener('input', function() {
+      editHex.value = this.value.toUpperCase();
+    });
+    editHex.addEventListener('input', function() {
+      if (/^#[0-9A-F]{6}$/i.test(this.value.trim())) {
+        modalPicker.value = this.value.trim();
+      }
+    });
+  }
+
+  // 3. Edit Size Modal triggers
+  const editSizeModal = new bootstrap.Modal(document.getElementById('editSizeModal'));
+  document.querySelectorAll('.btn-edit-size').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.getElementById('editSizeForm').action = this.dataset.url;
+      document.getElementById('editSizeName').value = this.dataset.name;
+      document.getElementById('editSizeOrder').value = this.dataset.order || 0;
+      editSizeModal.show();
+    });
+  });
+
+  // 4. Delete Size Modal triggers
+  const deleteSizeModal = new bootstrap.Modal(document.getElementById('deleteSizeModal'));
+  document.querySelectorAll('.btn-delete-size').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.getElementById('deleteSizeForm').action = this.dataset.url;
+      document.getElementById('deleteSizeName').textContent = this.dataset.name;
+      deleteSizeModal.show();
+    });
+  });
+
+  // 5. Edit Color Modal triggers
+  const editColorModal = new bootstrap.Modal(document.getElementById('editColorModal'));
+  document.querySelectorAll('.btn-edit-color').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.getElementById('editColorForm').action = this.dataset.url;
+      document.getElementById('editColorName').value = this.dataset.name;
+      document.getElementById('editColorHex').value = this.dataset.hex;
+      document.getElementById('modalColorPicker').value = this.dataset.hex || '#000000';
+      document.getElementById('editColorOrder').value = this.dataset.order || 0;
+      editColorModal.show();
+    });
+  });
+
+  // 6. Delete Color Modal triggers
+  const deleteColorModal = new bootstrap.Modal(document.getElementById('deleteColorModal'));
+  document.querySelectorAll('.btn-delete-color').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.getElementById('deleteColorForm').action = this.dataset.url;
+      document.getElementById('deleteColorName').textContent = this.dataset.name;
+      deleteColorModal.show();
+    });
+  });
+});
+</script>
+{% endblock %}

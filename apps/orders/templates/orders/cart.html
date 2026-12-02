@@ -1,0 +1,779 @@
+{% extends layout_path %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Shopping Cart" %} | DeshiDoor{% endblock %}
+
+{% block content %}
+<!-- FontAwesome CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  :root {
+    --brand-primary: #14a800;
+    --brand-primary-hover: #118c00;
+    --brand-accent: #f85606;
+    --brand-accent-hover: #e04d05;
+    --brand-soft: #f0fdf4;
+    --dark: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --bg-surface: #ffffff;
+  }
+
+  body { background-color: #f8fafc; }
+  .cart-page-wrapper { padding: 20px 0 80px; }
+
+  /* Stepper */
+  .cart-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 28px;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  .step-node { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .step-node.active { color: var(--brand-primary); }
+  .step-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: var(--dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+  }
+  .step-node.active .step-circle {
+    background: var(--brand-primary);
+    color: #fff;
+  }
+
+  /* Cards */
+  .cart-item-card, .summary-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .cart-item-card:hover {
+    border-color: #cbd5e1;
+  }
+
+  /* Item Layout */
+  .cart-item-thumb {
+    width: 90px;
+    height: 90px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .cart-item-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .item-title-link {
+    font-weight: 700;
+    color: var(--dark);
+    text-decoration: none;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .item-title-link:hover { color: var(--brand-primary); }
+
+  .variant-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .variant-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.15);
+  }
+
+  /* Quantity Controller */
+  .qty-box {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+  }
+  .qty-box button {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: #fff;
+    border-radius: 8px;
+    color: var(--dark);
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    transition: all 0.15s ease;
+  }
+  .qty-box button:hover {
+    background: var(--brand-soft);
+    color: var(--brand-primary);
+  }
+  .qty-display {
+    min-width: 36px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--dark);
+  }
+
+  /* Delete Action */
+  .remove-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    color: #94a3b8;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .remove-btn:hover {
+    color: #ef4444;
+    background: #fee2e2;
+    border-color: #fca5a5;
+  }
+
+  /* Summary Card */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    padding: 7px 0;
+  }
+
+  .btn-checkout {
+    background: var(--brand-accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    border: none;
+    border-radius: 12px;
+    padding: 13px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+  .btn-checkout:hover {
+    background: var(--brand-accent-hover);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(248, 86, 6, 0.35);
+  }
+
+  .coupon-input-group {
+    display: flex;
+    gap: 6px;
+  }
+  .coupon-input-group input {
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    font-size: 0.85rem;
+    padding: 8px 12px;
+  }
+  .coupon-input-group button {
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+
+  .trust-strip {
+    display: flex;
+    justify-content: space-around;
+    padding-top: 14px;
+    margin-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Empty State */
+  .empty-cart-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    padding: 50px 20px;
+    text-align: center;
+  }
+  .empty-icon-circle {
+    width: 90px;
+    height: 90px;
+    background: #f1f5f9;
+    color: var(--muted);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    margin-bottom: 18px;
+  }
+</style>
+
+<div class="container-xxl cart-page-wrapper">
+
+
+  <!-- Stepper -->
+  <div class="cart-stepper">
+    <div class="step-node active"><span class="step-circle"><i class="fa-solid fa-cart-shopping"></i></span> Cart</div>
+    <span class="text-muted"><i class="fa-solid fa-chevron-right text-xs"></i></span>
+    <div class="step-node"><span class="step-circle">2</span> Shipping & Payment</div>
+    <span class="text-muted"><i class="fa-solid fa-chevron-right text-xs"></i></span>
+    <div class="step-node"><span class="step-circle">3</span> Completed</div>
+  </div>
+
+  <!-- Messages -->
+  {% if messages %}
+    <div class="messages mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 border-0 shadow-sm" role="alert">
+        {{ message|safe }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Page Heading -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h3 class="fw-bold mb-1 text-dark">Shopping Cart</h3>
+      <p class="text-muted mb-0">You have <strong class="text-dark">{{ cart.items.count|default:0 }}</strong> items in your cart</p>
+    </div>
+    <a href="{% url 'public_product_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+      <i class="fa-solid fa-arrow-left me-1"></i> Continue Shopping
+    </a>
+  </div>
+
+  {% if cart.items.exists %}
+  <div class="row g-4">
+
+    <!-- Cart Items List -->
+    <div class="col-lg-8">
+      {% for item in cart.items.all %}
+      <div class="card cart-item-card p-3 mb-3">
+        <div class="d-flex align-items-center flex-wrap gap-3">
+
+          <!-- Image -->
+          <div class="cart-item-thumb">
+            {% if item.variant and item.variant.variant_image %}
+              <img src="{{ item.variant.variant_image.url }}" alt="{{ item.product.title }}">
+            {% elif item.product.image %}
+              <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}">
+            {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted small">No Image</div>
+            {% endif %}
+          </div>
+
+          <!-- Product Details -->
+          <div class="flex-grow-1 min-width-0">
+            <a href="{% if item.product.slug %}{{ item.product.get_absolute_url }}{% else %}#{% endif %}" class="item-title-link mb-1">
+              {{ item.product.title }}
+            </a>
+
+            <!-- Seller Info & Free Delivery Badge -->
+            <div class="d-flex flex-wrap gap-2 align-items-center my-1">
+              <span class="badge bg-light text-secondary border">
+                <i class="fa-solid fa-store me-1 text-primary"></i>সেলার: {{ item.product.vendor.store.name|default:item.product.vendor.username|default:"DeshiDoor Seller" }}
+              </span>
+
+              {% if item.product.is_free_delivery %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                  <i class="fa-solid fa-truck-fast me-1"></i>ফ্রি ডেলিভারি
+                </span>
+              {% elif item.product.free_delivery_threshold %}
+                <span class="badge bg-info-subtle text-info border border-info-subtle">
+                  <i class="fa-solid fa-truck me-1"></i>৳{{ item.product.free_delivery_threshold }} ক্রয়ে ফ্রি ডেলিভারি
+                </span>
+              {% endif %}
+              {% if item.offer_badge_text %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-2">
+                  <i class="fa-solid fa-tag me-1"></i>অফার পণ্য: {{ item.offer_badge_text }}
+                </span>
+              {% endif %}
+            </div>
+
+            <!-- Variant Attributes & SKU -->
+            <div class="d-flex flex-wrap gap-2 align-items-center my-1">
+              {% if item.variant %}
+                <span class="variant-badge">
+                  {% if item.variant.color_code %}
+                    <span class="variant-dot" style="background-color: {{ item.variant.color_code }};"></span>
+                  {% endif %}
+                  {% if item.variant.color_name %}{{ item.variant.color_name }}{% endif %}
+                  {% if item.variant.size %}{% if item.variant.color_name %} / {% endif %}{{ item.variant.size }}{% endif %}
+                </span>
+                <span class="text-muted small">| SKU: {{ item.variant.variant_sku|default:item.product.sku }}</span>
+              {% else %}
+                <span class="text-muted small">SKU: {{ item.product.sku|default:'N/A' }}</span>
+              {% endif %}
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="d-flex align-items-baseline gap-2 mt-1 flex-wrap">
+              <span class="fw-bold text-dark fs-6">
+                ৳ {{ item.unit_price }}
+              </span>
+              {% if item.unit_old_price and item.unit_old_price > item.unit_price %}
+                <span class="text-muted small text-decoration-line-through">৳ {{ item.unit_old_price }}</span>
+              {% endif %}
+              {% if item.discount_percent > 0 %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-1.5 py-0.5 rounded fw-bold" style="font-size: 0.72rem;">
+                  Save {{ item.discount_percent }}%
+                </span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Quantity Controls -->
+          <div class="qty-box">
+            <form method="post" action="{% url 'update_cart_quantity' item.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="decrease">
+              <button type="submit" title="Decrease">−</button>
+            </form>
+
+            <span class="qty-display">{{ item.quantity }}</span>
+
+            <form method="post" action="{% url 'update_cart_quantity' item.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="increase">
+              <button type="submit" title="Increase"
+                {% if item.variant and item.variant.stock is not None and item.quantity >= item.variant.stock %}disabled class="opacity-50"
+                {% elif not item.variant and item.product.stock_qty is not None and item.quantity >= item.product.stock_qty %}disabled class="opacity-50"{% endif %}>+</button>
+            </form>
+          </div>
+
+          <!-- Line Item Total -->
+          <div class="text-end" style="min-width: 90px;">
+            <div class="fw-bold text-dark fs-6">৳ {{ item.total_price }}</div>
+            {% if item.discount_percent > 0 %}
+              <div class="text-success fw-semibold" style="font-size: 0.72rem;">Save ৳ {{ item.total_discount_amount|floatformat:0 }}</div>
+            {% else %}
+              <span class="text-muted" style="font-size: 0.72rem;">Total</span>
+            {% endif %}
+          </div>
+
+          <!-- Remove Item -->
+          <div>
+            <a href="{% url 'remove_from_cart' item.pk %}" class="remove-btn" title="Remove item" onclick="return confirm('Remove this item from your cart?');">
+              <i class="fa-regular fa-trash-can"></i>
+            </a>
+          </div>
+
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Order Summary Sidebar -->
+    <div class="col-lg-4">
+      <div class="card summary-card p-4 position-sticky" style="top: 90px;">
+        <h5 class="fw-bold mb-3 pb-2 border-bottom text-dark">Order Summary</h5>
+
+        <!-- Free Delivery Motivational Messages -->
+        <div id="freeDeliveryMessagesContainer">
+          {% if totals.free_delivery_messages %}
+            {% for msg in totals.free_delivery_messages %}
+              <div class="alert alert-success py-2 px-3 small rounded-3 d-flex align-items-center gap-2 mb-2 shadow-xs">
+                <i class="fa-solid fa-gift text-success fs-6"></i>
+                <span>{{ msg }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <!-- Pricing Breakdown -->
+        <div class="summary-row text-muted">
+          <span>Items Subtotal</span>
+          <span class="fw-semibold text-dark">৳ <span id="cartSubtotalVal">{{ totals.subtotal|default:cart.total_price|default:0 }}</span></span>
+        </div>
+
+        <div class="py-2">
+          <label class="form-label small fw-semibold text-dark mb-1">Delivery location</label>
+          <select class="form-select form-select-sm mb-2" id="cartDeliveryDistrict" aria-label="Delivery district">
+            <option value="">জেলা নির্বাচন করুন</option>
+          </select>
+          <select class="form-select form-select-sm" id="cartDeliveryThana" aria-label="Delivery area" disabled>
+            <option value="">এলাকা নির্বাচন করুন</option>
+          </select>
+          <div class="small text-muted mt-1">
+            <span id="cartDeliveryZoneLabel">{% if delivery_zone == 'inside' %}Inside Dhaka{% else %}Outside Dhaka{% endif %}</span>
+            delivery
+          </div>
+          <input type="hidden" id="deliveryZoneSelect" value="{{ delivery_zone }}">
+        </div>
+
+        <div class="summary-row text-muted">
+          <span>Shipping Fee</span>
+          <span class="fw-semibold text-dark" id="deliveryChargeContainer">
+            {% if totals.is_free_delivery %}
+              <span class="badge bg-success text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>FREE</span>
+            {% else %}
+              ৳ <span id="deliveryChargeDisplay">{{ totals.delivery_charge|default:"60.00" }}</span>
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="summary-row text-danger" id="discountRow" style="{% if not totals.coupon_valid or not totals.coupon_code %}display: none;{% endif %}">
+          <span id="cartDiscountLabel">Coupon Discount{% if totals.coupon_valid and totals.coupon_code %} ({{ totals.coupon_code }}){% endif %}</span>
+          <span class="fw-bold">-৳ <span id="discountDisplay">{{ totals.discount_amount|default:"0.00" }}</span></span>
+        </div>
+
+        <!-- Total Savings -->
+        <div class="summary-row text-success fw-bold" id="totalSavingsRow" style="{% if not totals.total_savings or totals.total_savings <= 0 %}display: none;{% endif %}">
+          <span><i class="fa-solid fa-tag me-1"></i>Total Savings</span>
+          <span>৳ <span id="totalSavingsVal">{{ totals.total_savings|floatformat:0 }}</span> (<span id="totalSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
+        </div>
+
+        <hr class="my-2">
+
+        <!-- Grand Total -->
+        <div class="d-flex justify-content-between align-items-center mb-3 pt-1">
+          <span class="fs-5 fw-bold text-dark">Estimated Total</span>
+          <span class="fs-4 fw-bolder text-success">৳ <span id="grandTotalDisplay">{{ totals.grand_total|default:cart.total_price|default:0 }}</span></span>
+        </div>
+
+        <!-- Coupon Section -->
+        <div class="mb-3" id="couponBox">
+          <div id="appliedCouponDisplay" class="p-2 bg-success-subtle border border-success-subtle rounded-3 d-flex justify-content-between align-items-center mb-2" style="{% if not totals.coupon_valid %}display: none;{% endif %}">
+            <div>
+              <i class="fa-solid fa-tag text-success me-1"></i>
+              <strong class="text-success text-uppercase" id="appliedCouponCodeText">{{ totals.coupon_code|default:'' }}</strong>
+              <small class="d-block text-muted" id="appliedCouponMsgText">{{ totals.coupon_message|default:'' }}</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeCoupon()" title="Remove Coupon">
+              <i class="fa-solid fa-xmark fs-6"></i>
+            </button>
+          </div>
+
+          <div id="couponInputForm" style="{% if totals.coupon_valid %}display: none;{% endif %}">
+            <div class="coupon-input-group">
+              <input type="text" id="couponCodeInput" class="form-control text-uppercase" placeholder="কুপন কোড (যেমন: SAVE50)">
+              <button class="btn btn-outline-success" id="btnApplyCoupon" type="button" onclick="applyCoupon()">Apply</button>
+            </div>
+            <div id="couponAlertMsg" class="small mt-1" style="display: none;"></div>
+          </div>
+        </div>
+
+        <!-- Checkout Action -->
+        <a href="{% url 'checkout' %}" class="btn-checkout">
+          Proceed to Checkout <i class="fa-solid fa-arrow-right"></i>
+        </a>
+
+        <!-- Trust Badges -->
+        <div class="trust-strip">
+          <div><i class="fa-solid fa-shield-halved text-success d-block mb-1 fs-6"></i>Safe Payment</div>
+          <div><i class="fa-solid fa-truck-fast text-success d-block mb-1 fs-6"></i>Fast Delivery</div>
+          <div><i class="fa-solid fa-rotate-left text-success d-block mb-1 fs-6"></i>7 Days Return</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Empty Cart State -->
+  {% else %}
+  <div class="empty-cart-card my-4">
+    <div class="empty-icon-circle">
+      <i class="fa-solid fa-cart-shopping"></i>
+    </div>
+    <h4 class="fw-bold text-dark mb-2">Your Shopping Cart is Empty</h4>
+    <p class="text-muted mb-4 small" style="max-width: 380px; margin: 0 auto;">
+      Looks like you haven't added anything to your cart yet. Explore our product categories to find what you love!
+    </p>
+    <a href="{% url 'public_product_list' %}" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold" style="background-color: var(--brand-primary); border-color: var(--brand-primary);">
+      Start Shopping Now
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+  const csrfToken = '{{ csrf_token }}';
+  const deliveryLocationUrl = "{% url 'delivery_location' %}";
+
+  function fetchCartSummary() {
+    fetch("{% url 'cart_summary_api' %}")
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          updateSummaryUI(data);
+        }
+      })
+      .catch(err => console.error("Error updating cart summary:", err));
+  }
+
+  function updateSummaryUI(data) {
+    // Delivery charge display
+    const deliveryContainer = document.getElementById('deliveryChargeContainer');
+    if (deliveryContainer) {
+      if (data.is_free_delivery) {
+        deliveryContainer.innerHTML = '<span class="badge bg-success text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>FREE</span>';
+      } else {
+        deliveryContainer.innerHTML = `৳ <span id="deliveryChargeDisplay">${parseFloat(data.delivery_charge).toFixed(2)}</span>`;
+      }
+    }
+
+    // Grand total
+    const totalEl = document.getElementById('grandTotalDisplay');
+    if (totalEl) totalEl.innerText = parseFloat(data.grand_total).toFixed(2);
+
+    // Subtotal
+    const subtotalEl = document.getElementById('cartSubtotalVal');
+    if (subtotalEl) subtotalEl.innerText = parseFloat(data.subtotal).toFixed(2);
+
+    // Discount
+    const discountRow = document.getElementById('discountRow');
+    const discountEl = document.getElementById('discountDisplay');
+    if (data.coupon_valid && data.coupon_code) {
+      if (discountRow) discountRow.style.display = 'flex';
+      if (discountEl) discountEl.innerText = parseFloat(data.discount_amount).toFixed(2);
+      const couponLabel = document.getElementById('cartDiscountLabel');
+      if (couponLabel) couponLabel.innerText = `Coupon Discount (${data.coupon_code})`;
+    } else {
+      if (discountRow) discountRow.style.display = 'none';
+    }
+
+    // Total Savings
+    const savingsRow = document.getElementById('totalSavingsRow');
+    const savingsVal = document.getElementById('totalSavingsVal');
+    const savingsPct = document.getElementById('totalSavingsPct');
+    if (data.total_savings && data.total_savings > 0) {
+      if (savingsRow) savingsRow.style.display = 'flex';
+      if (savingsVal) savingsVal.innerText = parseFloat(data.total_savings).toFixed(0);
+      if (savingsPct) savingsPct.innerText = `${data.total_savings_percent}% OFF`;
+    } else {
+      if (savingsRow) savingsRow.style.display = 'none';
+    }
+
+    // Motivational Messages
+    const msgContainer = document.getElementById('freeDeliveryMessagesContainer');
+    if (msgContainer) {
+      if (data.free_delivery_messages && data.free_delivery_messages.length > 0) {
+        msgContainer.innerHTML = data.free_delivery_messages.map(m => `
+          <div class="alert alert-success py-2 px-3 small rounded-3 d-flex align-items-center gap-2 mb-2 shadow-xs">
+            <i class="fa-solid fa-gift text-success fs-6"></i>
+            <span>${m}</span>
+          </div>
+        `).join('');
+      } else {
+        msgContainer.innerHTML = '';
+      }
+    }
+
+    // Coupon UI
+    const appliedDisplay = document.getElementById('appliedCouponDisplay');
+    const couponInputForm = document.getElementById('couponInputForm');
+    const appliedCodeText = document.getElementById('appliedCouponCodeText');
+    const appliedMsgText = document.getElementById('appliedCouponMsgText');
+
+    if (data.coupon_valid && data.coupon_code) {
+      if (appliedDisplay) appliedDisplay.style.display = 'flex';
+      if (couponInputForm) couponInputForm.style.display = 'none';
+      if (appliedCodeText) appliedCodeText.innerText = data.coupon_code;
+      if (appliedMsgText) appliedMsgText.innerText = data.coupon_message;
+    } else {
+      if (appliedDisplay) appliedDisplay.style.display = 'none';
+      if (couponInputForm) couponInputForm.style.display = 'block';
+    }
+  }
+
+  async function loadCartDeliveryLocation() {
+    const districtSelect = document.getElementById('cartDeliveryDistrict');
+    const thanaSelect = document.getElementById('cartDeliveryThana');
+    if (!districtSelect || !thanaSelect) return;
+
+    try {
+      const [locationResponse, locationsResponse] = await Promise.all([
+        fetch(deliveryLocationUrl),
+        fetch("{% url 'get_locations_data' %}")
+      ]);
+      if (!locationResponse.ok || !locationsResponse.ok) {
+        throw new Error('Delivery location data could not be loaded.');
+      }
+      const locationData = await locationResponse.json();
+      const locationsData = await locationsResponse.json();
+      const location = locationData.location;
+      const districts = locationsData.locations || [];
+      districts.forEach(entry => {
+        const option = document.createElement('option');
+        option.value = entry.district;
+        option.textContent = entry.district;
+        option.dataset.division = entry.division;
+        districtSelect.appendChild(option);
+      });
+
+      function populateThanas(district, selectedThana) {
+        thanaSelect.innerHTML = '<option value="">এলাকা নির্বাচন করুন</option>';
+        const entry = districts.find(item => item.district === district);
+        (entry ? entry.thanas : []).forEach(area => {
+          const option = document.createElement('option');
+          option.value = area.name;
+          option.textContent = area.name;
+          thanaSelect.appendChild(option);
+        });
+        thanaSelect.disabled = !entry;
+        if (selectedThana) thanaSelect.value = selectedThana;
+      }
+
+      districtSelect.value = location.district;
+      populateThanas(location.district, location.thana);
+      document.getElementById('deliveryZoneSelect').value = locationData.delivery_zone;
+      updateCartDeliveryZone(locationData.delivery_zone);
+
+      districtSelect.addEventListener('change', function() {
+        const entry = districts.find(item => item.district === this.value);
+        populateThanas(this.value, '');
+        if (entry && entry.thanas.length) {
+          thanaSelect.value = entry.thanas[0].name;
+          saveCartDeliveryLocation(entry, entry.thanas[0].name);
+        }
+      });
+      thanaSelect.addEventListener('change', function() {
+        const entry = districts.find(item => item.district === districtSelect.value);
+        if (entry && this.value) saveCartDeliveryLocation(entry, this.value);
+      });
+    } catch (error) {
+      console.error('Unable to initialize delivery location:', error);
+    }
+  }
+
+  function updateCartDeliveryZone(zone) {
+    document.getElementById('deliveryZoneSelect').value = zone;
+    document.getElementById('cartDeliveryZoneLabel').innerText = zone === 'inside' ? 'Inside Dhaka' : 'Outside Dhaka';
+  }
+
+  async function saveCartDeliveryLocation(entry, thana) {
+    try {
+      const response = await fetch(deliveryLocationUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({ division: entry.division, district: entry.district, thana })
+      });
+      const data = await response.json();
+      if (!response.ok || data.status !== 'success') throw new Error(data.message || 'Location could not be saved.');
+      updateCartDeliveryZone(data.delivery_zone);
+      fetchCartSummary();
+    } catch (error) {
+      console.error('Unable to save delivery location:', error);
+    }
+  }
+
+  function applyCoupon() {
+    const input = document.getElementById('couponCodeInput');
+    const code = input ? input.value.trim() : '';
+    const alertMsg = document.getElementById('couponAlertMsg');
+    const btn = document.getElementById('btnApplyCoupon');
+    const selectedZone = document.getElementById('deliveryZoneSelect') ? document.getElementById('deliveryZoneSelect').value : 'inside';
+
+    if (!code) {
+      if (alertMsg) {
+        alertMsg.className = 'small mt-1 text-danger';
+        alertMsg.innerText = 'অনুগ্রহ করে কুপন কোড লিখুন।';
+        alertMsg.style.display = 'block';
+      }
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    }
+
+    fetch("{% url 'apply_coupon' %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      },
+      body: JSON.stringify({ coupon_code: code, delivery_zone: selectedZone })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = 'Apply';
+      }
+      if (data.status === 'success') {
+        if (alertMsg) alertMsg.style.display = 'none';
+        fetchCartSummary();
+      } else {
+        if (alertMsg) {
+          alertMsg.className = 'small mt-1 text-danger';
+          alertMsg.innerText = data.message || 'ভুল কুপন কোড।';
+          alertMsg.style.display = 'block';
+        }
+      }
+    })
+    .catch(() => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = 'Apply';
+      }
+      if (alertMsg) {
+        alertMsg.className = 'small mt-1 text-danger';
+        alertMsg.innerText = 'সার্ভার এরর। আবার চেষ্টা করুন।';
+        alertMsg.style.display = 'block';
+      }
+    });
+  }
+
+  function removeCoupon() {
+    fetch("{% url 'remove_coupon' %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+      fetchCartSummary();
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    loadCartDeliveryLocation();
+    fetchCartSummary();
+  });
+</script>
+{% endblock %}

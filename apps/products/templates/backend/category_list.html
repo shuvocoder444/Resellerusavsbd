@@ -1,0 +1,390 @@
+{% extends layout_path %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}ক্যাটাগরি তালিকা - অ্যাডমিন প্যানেল{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+    <!-- পেজ হেডার -->
+    <div class="row align-items-center mb-4">
+        <div class="col-sm-6">
+            <h4 class="fw-bold mb-0 d-flex align-items-center">
+                <span class="text-muted fw-light">ইকমার্স /</span> ক্যাটাগরি তালিকা
+                <!-- মোট ক্যাটাগরি ব্যাজ -->
+                <span class="badge bg-label-primary rounded-pill ms-2 fs-6">
+                    মোট: {{ paginator.count|default:categories|length }} টি
+                </span>
+            </h4>
+        </div>
+        <div class="col-sm-6 text-sm-end mt-2 mt-sm-0">
+            <a href="{% url 'category_add' %}" class="btn btn-primary d-inline-flex align-items-center gap-1">
+                <i class="ti ti-plus"></i>
+                <span>নতুন ক্যাটাগরি যোগ করুন</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- অ্যালার্ট মেসেজ -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border-0" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- ফিল্টার ও সার্চ কার্ড -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body py-3">
+            <form method="GET" action="{% url 'category_list' %}" class="row g-2 align-items-center">
+                <!-- সার্চ বক্স -->
+                <div class="col-12 col-md-4 col-lg-3">
+                    <div class="input-group input-group-merge">
+                        <span class="input-group-text"><i class="ti ti-search"></i></span>
+                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="ক্যাটাগরির নাম দিয়ে খুঁজুন...">
+                    </div>
+                </div>
+
+                <!-- প্যারেন্ট ক্যাটাগরি ফিল্টার -->
+                <div class="col-6 col-md-3 col-lg-3">
+                    <select name="parent" class="form-select">
+                        <option value="">-- সকল প্যারেন্ট / ক্যাটাগরি --</option>
+                        <option value="main" {% if selected_parent == 'main' %}selected{% endif %}>★ শুধুমাত্র মূল ক্যাটাগরি (Main Only)</option>
+                        {% for pcat in filter_parent_categories %}
+                            <option value="{{ pcat.id }}" {% if selected_parent == pcat.id|stringformat:"s" %}selected{% endif %}>
+                                {{ pcat.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- স্ট্যাটাস ফিল্টার -->
+                <div class="col-6 col-md-2 col-lg-2">
+                    <select name="status" class="form-select">
+                        <option value="">-- স্ট্যাটাস --</option>
+                        <option value="active" {% if selected_status == 'active' %}selected{% endif %}>সক্রিয় (Active)</option>
+                        <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>নিষ্ক্রিয় (Inactive)</option>
+                    </select>
+                </div>
+
+                <!-- টাইপ ফিল্টার -->
+                <div class="col-6 col-md-2 col-lg-2">
+                    <select name="type" class="form-select">
+                        <option value="">-- টাইপ --</option>
+                        <option value="physical" {% if selected_type == 'physical' %}selected{% endif %}>Physical</option>
+                        <option value="digital" {% if selected_type == 'digital' %}selected{% endif %}>Digital</option>
+                    </select>
+                </div>
+
+                <!-- বাটন গ্রুপ -->
+                <div class="col-12 col-md-2 col-lg-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1" title="ফিল্টার প্রয়োগ করুন">
+                        <i class="ti ti-filter"></i>
+                        <span>ফিল্টার</span>
+                    </button>
+                    {% if q or selected_parent or selected_status or selected_type %}
+                        <a href="{% url 'category_list' %}" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-1 px-3" title="ফিল্টার রিসেট করুন">
+                            <i class="ti ti-rotate-clockwise"></i>
+                            <span>রিসেট</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ক্যাটাগরি টেবিল কার্ড -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+            <h5 class="mb-0 fw-semibold text-primary d-flex align-items-center">
+                <i class="ti ti-category me-2 fs-4"></i> সকল ক্যাটাগরি
+                {% if q or selected_parent or selected_status or selected_type %}
+                    <span class="badge bg-label-warning fs-tiny fw-normal ms-2">ফিল্টার করা ফলাফল</span>
+                {% endif %}
+            </h5>
+
+            <!-- Bulk Delete বাটন -->
+            <button type="button" id="bulkDeleteBtn" class="btn btn-danger btn-sm d-none" data-bs-toggle="modal" data-bs-target="#bulkDeleteModal">
+                <i class="ti ti-trash me-1"></i> নির্বাচিত ডিলিট করুন (<span id="selectedCount">0</span>)
+            </button>
+        </div>
+
+        <div class="card-body px-0 pb-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-uppercase fs-7">
+                        <tr>
+                            <!-- Select All Checkbox -->
+                            <th class="py-3 px-4" style="width: 4%;">
+                                <input class="form-check-input" type="checkbox" id="selectAll">
+                            </th>
+                            <th class="py-3" style="width: 6%;">ক্রম</th>
+                            <th class="py-3" style="width: 8%;">ছবি</th>
+                            <th class="py-3" style="width: 32%;">ক্যাটাগরির নাম (Hierarchy)</th>
+                            <th class="py-3" style="width: 20%;">প্যারেন্ট ক্যাটাগরি</th>
+                            <th class="py-3" style="width: 10%;">টাইপ</th>
+                            <th class="py-3" style="width: 10%;">স্ট্যাটাস</th>
+                            <th class="py-3 text-end px-4" style="width: 10%;">অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in categories %}
+                        <tr class="{% if not cat.parent %}table-row-parent bg-light-subtle{% endif %}">
+                            <!-- Row Checkbox -->
+                            <td class="px-4">
+                                <input class="form-check-input row-checkbox" type="checkbox" value="{{ cat.pk }}">
+                            </td>
+                            <td class="text-muted fw-medium">{{ forloop.counter0|add:page_obj.start_index }}</td>
+                            <td>
+                                {% if cat.cover_image %}
+                                    <img src="{{ cat.cover_image.url }}" alt="{{ cat.name }}" width="40" height="40" class="rounded border object-fit-cover shadow-xs">
+                                {% elif cat.icon %}
+                                    <img src="{{ cat.icon.url }}" alt="{{ cat.name }}" width="40" height="40" class="rounded border object-fit-contain p-1 shadow-xs">
+                                {% elif cat.banner %}
+                                    <img src="{{ cat.banner.url }}" alt="{{ cat.name }}" width="40" height="40" class="rounded border object-fit-cover shadow-xs">
+                                {% else %}
+                                    <div class="bg-label-secondary rounded d-flex align-items-center justify-content-center text-muted fw-bold" style="width: 40px; height: 40px; font-size: 11px;">
+                                        নেই
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center" style="padding-left: {% if cat.level %}{{ cat.level|default:0 }}6px{% else %}0px{% endif %};">
+                                    {% if cat.tree_prefix %}
+                                        <span class="text-muted fw-bold me-1 select-none font-monospace">{{ cat.tree_prefix }}</span>
+                                        <i class="ti ti-corner-down-right text-primary me-1 fs-5"></i>
+                                    {% else %}
+                                        <i class="ti ti-folder text-warning me-2 fs-5"></i>
+                                    {% endif %}
+                                    <span class="{% if not cat.parent %}fw-bold text-dark fs-6{% else %}fw-semibold text-heading{% endif %}">
+                                        {{ cat.name }}
+                                    </span>
+                                </div>
+                                <small class="text-muted d-block ps-{% if cat.level %}{{ cat.level|add:3 }}{% else %}4{% endif %} font-monospace" style="font-size: 11px;">
+                                    /{{ cat.slug }}
+                                </small>
+                            </td>
+                            <td>
+                                {% if cat.parent %}
+                                    <span class="badge bg-label-info px-2 py-1">
+                                        <i class="ti ti-arrow-up-right me-1"></i>{{ cat.parent.name }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-label-success px-2 py-1">
+                                        <i class="ti ti-crown me-1"></i>মূল ক্যাটাগরি
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if cat.category_type == 'digital' %}bg-label-warning{% else %}bg-label-secondary{% endif %} text-capitalize">
+                                    {{ cat.category_type }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if cat.is_active %}
+                                    <span class="badge bg-success bg-glow px-2 py-1">সক্রিয়</span>
+                                {% else %}
+                                    <span class="badge bg-danger bg-glow px-2 py-1">নিষ্ক্রিয়</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end px-4">
+                                <div class="d-inline-flex gap-2">
+                                    <a href="{% url 'category_edit' cat.pk %}" class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1 px-2" title="Edit">
+                                        <i class="ti ti-edit"></i>
+                                        <span>Edit</span>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 px-2 single-delete-btn" data-bs-toggle="modal" data-bs-target="#deleteModal" data-url="{% url 'category_delete' cat.pk %}" title="Delete">
+                                        <i class="ti ti-trash"></i>
+                                        <span>Delete</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="ti ti-folder-off display-4 d-block mb-2 text-light"></i>
+                                কোনো ক্যাটাগরি পাওয়া যায়নি!
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- পেজিনেশন ও এন্ট্রি কাউন্টার -->
+        {% if is_paginated %}
+        <div class="card-footer py-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <small class="text-muted">
+                দেখানো হচ্ছে {{ page_obj.start_index }} থেকে {{ page_obj.end_index }} (মোট {{ paginator.count }} টি)
+            </small>
+
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm mb-0">
+                    <!-- আগের পেজ -->
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if query_string %}&{{ query_string }}{% endif %}" title="প্রথম পেজ">
+                                <i class="ti ti-chevrons-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">
+                                <i class="ti ti-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link"><i class="ti ti-chevron-left"></i></span></li>
+                    {% endif %}
+
+                    <!-- পেজ নম্বর তালিকা -->
+                    {% for num in paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item"><a class="page-link" href="?page={{ num }}{% if query_string %}&{{ query_string }}{% endif %}">{{ num }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- পরের পেজ -->
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">
+                                <i class="ti ti-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ paginator.num_pages }}{% if query_string %}&{{ query_string }}{% endif %}" title="শেষ পেজ">
+                                <i class="ti ti-chevrons-right"></i>
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link"><i class="ti ti-chevron-right"></i></span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ১. সিঙ্গেল ডিলিট কনফার্মেশন মডাল -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content border-0 shadow-lg">
+            <form id="deleteForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-semibold text-danger d-flex align-items-center">
+                        <i class="ti ti-alert-triangle me-2"></i> ক্যাটাগরি ডিলিট কনফার্মেশন
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="mb-0">আপনি কি নিশ্চিতভাবে এই ক্যাটাগরি ডিলিট করতে চান? এর অধীনে থাকা সাব-ক্যাটাগরিগুলোও প্রভাবিত হতে পারে।</p>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-danger px-4">হ্যাঁ, ডিলিট করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ২. বাল্ক ডিলিট কনফার্মেশন মডাল -->
+<div class="modal fade" id="bulkDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content border-0 shadow-lg">
+            <form action="{% url 'category_bulk_delete' %}" method="POST" id="bulkDeleteForm">
+                {% csrf_token %}
+                <div id="bulkDeleteHiddenInputs"></div> <!-- জাভাস্ক্রিপ্ট দিয়ে আইডিগুলো এখানে বসবে -->
+
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-semibold text-danger d-flex align-items-center">
+                        <i class="ti ti-trash me-2"></i> একাধিক ক্যাটাগরি ডিলিট
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="mb-0">আপনি মোট <strong id="modalSelectedCount" class="text-danger">0</strong> টি ক্যাটাগরি সিলেক্ট করেছেন। আপনি কি নিশ্চিতভাবে এগুলো ডিলিট করতে চান?</p>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-danger px-4">হ্যাঁ, সব ডিলিট করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- জাভাস্ক্রিপ্ট -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // ১. সিঙ্গেল ডিলিট মডাল হ্যান্ডলার
+    const singleDeleteBtns = document.querySelectorAll(".single-delete-btn");
+    const deleteForm = document.getElementById("deleteForm");
+
+    singleDeleteBtns.forEach(button => {
+        button.addEventListener("click", function () {
+            deleteForm.setAttribute("action", this.getAttribute("data-url"));
+        });
+    });
+
+    // ২. Select All এবং Bulk Delete হ্যান্ডলার
+    const selectAllCheckbox = document.getElementById("selectAll");
+    const rowCheckboxes = document.querySelectorAll(".row-checkbox");
+    const bulkDeleteBtn = document.getElementById("bulkDeleteBtn");
+    const selectedCountSpan = document.getElementById("selectedCount");
+    const modalSelectedCount = document.getElementById("modalSelectedCount");
+    const bulkDeleteHiddenInputs = document.getElementById("bulkDeleteHiddenInputs");
+
+    function updateBulkDeleteState() {
+        const checkedBoxes = document.querySelectorAll(".row-checkbox:checked");
+        const count = checkedBoxes.length;
+
+        selectedCountSpan.textContent = count;
+        modalSelectedCount.textContent = count;
+
+        if (count > 0) {
+            bulkDeleteBtn.classList.remove("d-none");
+        } else {
+            bulkDeleteBtn.classList.add("d-none");
+        }
+
+        // সব রো সিলেক্ট হলে Select All টিক হবে
+        selectAllCheckbox.checked = (rowCheckboxes.length > 0 && count === rowCheckboxes.length);
+    }
+
+    // Select All ক্লিক করলে
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener("change", function () {
+            rowCheckboxes.forEach(cb => cb.checked = this.checked);
+            updateBulkDeleteState();
+        });
+    }
+
+    // প্রতিটা রো চেকবক্স পরিবর্তন হলে
+    rowCheckboxes.forEach(cb => {
+        cb.addEventListener("change", updateBulkDeleteState);
+    });
+
+    // বাল্ক ডিলিট সাবমিটের আগে ফর্মের ভিতরে সিলেক্টেড আইডিগুলো ইনপুট আকারে পাস করা
+    bulkDeleteBtn.addEventListener("click", function () {
+        bulkDeleteHiddenInputs.innerHTML = "";
+        const checkedBoxes = document.querySelectorAll(".row-checkbox:checked");
+
+        checkedBoxes.forEach(cb => {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "selected_categories";
+            input.value = cb.value;
+            bulkDeleteHiddenInputs.appendChild(input);
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,267 @@
+{% extends layout_path %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}ক্যাটাগরি ইনফরমেশন - অ্যাডমিন প্যানেল{% endblock %}
+
+{% block vendor_css %}
+<link rel="stylesheet" href="{% static 'vendor/libs/select2/select2.css' %}" />
+{% endblock vendor_css %}
+
+{% block content %}
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border-0" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<div class="container-fluid flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center py-3 mb-4">
+    <h4 class="fw-bold mb-0">
+      <span class="text-muted fw-light">ইকমার্স /</span> ক্যাটাগরি ইনফরমেশন
+    </h4>
+    <a href="{% url 'category_list' %}" class="btn btn-secondary btn-sm d-inline-flex align-items-center gap-1">
+      <i class="ti ti-arrow-left"></i>
+      <span>ক্যাটাগরি লিস্টে ফিরে যান</span>
+    </a>
+  </div>
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header border-bottom py-3">
+          <h5 class="card-title mb-0 fw-semibold text-primary">
+            {% if form.instance.pk %}
+              <i class="ti ti-edit me-1"></i> ক্যাটাগরি এডিট করুন
+            {% else %}
+              <i class="ti ti-plus me-1"></i> নতুন ক্যাটাগরি তৈরি করুন
+            {% endif %}
+          </h5>
+        </div>
+        <div class="card-body pt-4">
+          <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <!-- Name -->
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.name.id_for_label }}">
+                Name
+              </label>
+              <div class="col-sm-9">
+                {{ form.name }}
+                {% if form.name.errors %}
+                  <div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Type (Physical / Digital) -->
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-3 col-form-label fw-medium">Type</label>
+              <div class="col-sm-9">
+                <div class="d-flex gap-4">
+                  {% for radio in form.category_type %}
+                    <div class="form-check">
+                      {{ radio.tag }}
+                      <label class="form-check-label" for="{{ radio.id_for_label }}">
+                        {{ radio.choice_label }}
+                      </label>
+                    </div>
+                  {% endfor %}
+                </div>
+                {% if form.category_type.errors %}
+                  <div class="text-danger small mt-1">{{ form.category_type.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Parent Category with Searchable Select2 -->
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.parent.id_for_label }}">
+                Parent Category
+              </label>
+              <div class="col-sm-9">
+                {{ form.parent }}
+                <div class="form-text text-muted small mt-1">
+                  <i class="ti ti-info-circle text-primary"></i> ড্রপডাউনে টাইপ করে যেকোনো ক্যাটাগরি সার্চ করুন। মূল ক্যাটাগরি (Main Category) করতে চাইলে এটি খালি রাখুন।
+                </div>
+                {% if form.parent.errors %}
+                  <div class="text-danger small mt-1">{{ form.parent.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Ordering Number -->
+            <div class="row mb-3">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.order.id_for_label }}">
+                Ordering Number
+              </label>
+              <div class="col-sm-9">
+                {{ form.order }}
+                <div class="form-text text-muted small">Higher number has high priority</div>
+                {% if form.order.errors %}
+                  <div class="text-danger small mt-1">{{ form.order.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Banner -->
+            <div class="row mb-3">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.banner.id_for_label }}">
+                Banner
+              </label>
+              <div class="col-sm-9">
+                {{ form.banner }}
+                <div class="form-text text-muted small mb-2">
+                  <i class="ti ti-info-circle text-primary"></i>
+                  প্রস্তাবিত সাইজ: <strong>1200 × 300 px</strong> বা <strong>1200 × 400 px</strong> (সর্বনিম্ন অনুপাত ৪:১, সর্বোচ্চ ফাইল সাইজ: 2MB)।
+                </div>
+                {% if form.instance.banner %}
+                  <div class="border rounded p-2 d-inline-block bg-light">
+                    <img src="{{ form.instance.banner.url }}" alt="Banner" class="rounded" style="max-height: 80px; object-fit: cover;" />
+                  </div>
+                {% endif %}
+                {% if form.banner.errors %}
+                  <div class="text-danger small mt-1">{{ form.banner.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Icon / Thumbnail Image -->
+            <div class="row mb-3">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.icon.id_for_label }}">
+                Icon / Image
+              </label>
+              <div class="col-sm-9">
+                {{ form.icon }}
+                <div class="form-text text-muted small mb-2">
+                  <i class="ti ti-info-circle text-primary"></i>
+                  প্রস্তাবিত সাইজ: <strong>150 × 150 px</strong> বা <strong>200 × 200 px</strong> (পরিষ্কার থাম্বনেইলের জন্য স্কয়ার ১:১ রেশিও এবং স্বচ্ছ PNG/SVG বা সাদা ব্যাকগ্রাউন্ড ব্যবহার করুন)।
+                </div>
+                {% if form.instance.icon %}
+                  <div class="border rounded p-2 d-inline-block bg-light">
+                    <img src="{{ form.instance.icon.url }}" alt="Icon" style="width: 50px; height: 50px; object-fit: contain;" />
+                  </div>
+                {% endif %}
+                {% if form.icon.errors %}
+                  <div class="text-danger small mt-1">{{ form.icon.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Meta Title -->
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.meta_title.id_for_label }}">
+                Meta Title
+              </label>
+              <div class="col-sm-9">
+                {{ form.meta_title }}
+                {% if form.meta_title.errors %}
+                  <div class="text-danger small mt-1">{{ form.meta_title.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Meta Description -->
+            <div class="row mb-3">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.meta_description.id_for_label }}">
+                Meta Description
+              </label>
+              <div class="col-sm-9">
+                {{ form.meta_description }}
+                {% if form.meta_description.errors %}
+                  <div class="text-danger small mt-1">{{ form.meta_description.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Meta Keywords -->
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.meta_keywords.id_for_label }}">
+                Meta Keywords
+              </label>
+              <div class="col-sm-9">
+                {{ form.meta_keywords }}
+                {% if form.meta_keywords.errors %}
+                  <div class="text-danger small mt-1">{{ form.meta_keywords.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Slug -->
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.slug.id_for_label }}">
+                Slug <span class="text-danger">*</span>
+              </label>
+              <div class="col-sm-9">
+                {{ form.slug }}
+                <div class="form-text text-muted small">Slug আবশ্যক এবং প্রতিটি ক্যাটাগরির জন্য আলাদা হতে হবে।</div>
+                {% if form.slug.errors %}
+                  <div class="text-danger small mt-1">{{ form.slug.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Menu Group -->
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-3 col-form-label fw-medium" for="{{ form.menu_group.id_for_label }}">
+                মেনু গ্রুপ
+              </label>
+              <div class="col-sm-9">
+                {{ form.menu_group }}
+                {% if form.menu_group.errors %}
+                  <div class="text-danger small mt-1">{{ form.menu_group.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Status (Active) -->
+            <div class="row mb-4">
+              <div class="col-sm-9 offset-sm-3">
+                <div class="form-check form-switch">
+                  {{ form.is_active }}
+                  <label class="form-check-label ms-2 fw-medium" for="{{ form.is_active.id_for_label }}">
+                    সক্রিয় (Active)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="row">
+              <div class="col-sm-9 offset-sm-3 text-end">
+                <a href="{% url 'category_list' %}" class="btn btn-outline-secondary me-2">Cancel</a>
+                <button type="submit" class="btn btn-primary px-4">
+                  {% if form.instance.pk %}Update{% else %}Save{% endif %}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block vendor_js %}
+<script src="{% static 'vendor/libs/select2/select2.js' %}"></script>
+{% endblock vendor_js %}
+
+{% block page_js %}
+<script>
+$(document).ready(function () {
+    $('.select2').each(function () {
+        var $this = $(this);
+        $this.select2({
+            placeholder: $this.data('placeholder') || 'সিলেক্ট বা টাইপ করে খুঁজুন...',
+            allowClear: true,
+            width: '100%'
+        });
+    });
+});
+</script>
+{% endblock page_js %}

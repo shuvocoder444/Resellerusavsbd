@@ -1,0 +1,629 @@
+{% extends layout_path %} {% load static %} {% block title %}{{ title|default:"User Management" }} | Admin Panel{% endblock %} {% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<style>
+  .admin-users-shell {
+    background: linear-gradient(180deg, #fffaf7 0%, #fff 40%, #f7f9fc 100%);
+    padding: 18px 0 40px;
+  }
+  .stat-pill {
+    border: 1px solid #eef1f5;
+    border-radius: 16px;
+    background: #fff;
+    padding: 14px 18px;
+    box-shadow: 0 8px 20px rgba(17, 24, 39, 0.02);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.2s ease;
+    text-decoration: none;
+    color: inherit;
+  }
+  .stat-pill:hover {
+    transform: translateY(-2px);
+    color: inherit;
+    box-shadow: 0 12px 24px rgba(17, 24, 39, 0.05);
+  }
+  .stat-pill-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.04em;
+  }
+  .stat-pill-val {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1;
+    margin-top: 4px;
+  }
+  .filter-box {
+    border: 1px solid #eef1f5;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.02);
+    padding: 18px 20px;
+  }
+  .table-shell {
+    border-radius: 20px;
+    border: 1px solid #eef1f5;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(17, 24, 39, 0.03);
+    overflow: hidden;
+  }
+  .table > :not(caption) > * > * {
+    padding: 0.95rem 1.15rem;
+    vertical-align: middle;
+  }
+  .avatar-user {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .btn-action-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    transition: all 0.15s ease;
+    border: none;
+    text-decoration: none;
+  }
+  .btn-soft-primary {
+    background: #e0e7ff;
+    color: #4338ca;
+  }
+  .btn-soft-primary:hover {
+    background: #6366f1;
+    color: #fff;
+  }
+  .btn-soft-danger {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+  .btn-soft-danger:hover {
+    background: #ef4444;
+    color: #fff;
+  }
+  .btn-soft-success {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .btn-soft-success:hover {
+    background: #22c55e;
+    color: #fff;
+  }
+  .btn-soft-info {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .btn-soft-info:hover {
+    background: #0ea5e9;
+    color: #fff;
+  }
+
+  .pulse-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 5px;
+    background-color: currentColor;
+    animation: blinker 1.5s linear infinite;
+  }
+  @keyframes blinker {
+    50% {
+      opacity: 0.2;
+    }
+  }
+</style>
+
+<div class="admin-users-shell">
+  <div class="container-xxl flex-grow-1 container-p-y">
+    {% if messages %} {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %} {% endif %}
+
+    <!-- Header Row -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h3 class="fw-bold text-dark mb-0">All Users Directory</h3>
+          <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold fs-6">
+            {{ total_users_count }}
+          </span>
+        </div>
+        <p class="text-muted mb-0">
+          Search, filter, edit roles, manage store approvals, and control user access across the platform.
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary rounded-pill px-4">
+          <i class="ti ti-arrow-left me-1"></i> Dashboard
+        </a>
+        <a href="{% url 'admin_user_create' %}" class="btn btn-primary rounded-pill px-4 shadow-sm">
+          <i class="ti ti-user-plus me-1"></i> Add New User
+        </a>
+      </div>
+    </div>
+
+    <!-- Quick Stat Pills -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3 col-xl">
+        <a
+          href="{% url 'admin_user_list' %}"
+          class="stat-pill {% if current_role == 'ALL' and current_status == 'ALL' %}border-primary bg-primary-subtle{% endif %}"
+        >
+          <div>
+            <div class="stat-pill-label">Total Users</div>
+            <div class="stat-pill-val">{{ total_users_count }}</div>
+          </div>
+          <div class="avatar-user bg-light text-primary"><i class="ti ti-users"></i></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3 col-xl">
+        <a
+          href="{% url 'admin_user_list' %}?role=CUSTOMER"
+          class="stat-pill {% if current_role == 'CUSTOMER' %}border-primary bg-primary-subtle{% endif %}"
+        >
+          <div>
+            <div class="stat-pill-label">Customers</div>
+            <div class="stat-pill-val">{{ customer_count }}</div>
+          </div>
+          <div class="avatar-user bg-success-subtle text-success"><i class="ti ti-shopping-cart"></i></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3 col-xl">
+        <a
+          href="{% url 'admin_user_list' %}?role=SELLER"
+          class="stat-pill {% if current_role == 'SELLER' and current_status != 'pending' %}border-primary bg-primary-subtle{% endif %}"
+        >
+          <div>
+            <div class="stat-pill-label">Sellers</div>
+            <div class="stat-pill-val">{{ vendor_count }}</div>
+          </div>
+          <div class="avatar-user bg-info-subtle text-info"><i class="ti ti-building-store"></i></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3 col-xl">
+        <a
+          href="{% url 'admin_user_list' %}?status=pending"
+          class="stat-pill {% if current_status == 'pending' %}border-warning bg-warning-subtle{% endif %}"
+        >
+          <div>
+            <div class="stat-pill-label text-warning">Pending Sellers</div>
+            <div class="stat-pill-val text-warning">{{ pending_vendors_count }}</div>
+          </div>
+          <div class="avatar-user bg-warning-subtle text-warning"><i class="ti ti-clock-check"></i></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3 col-xl">
+        <a
+          href="{% url 'admin_user_list' %}?role=ADMIN"
+          class="stat-pill {% if current_role == 'ADMIN' %}border-primary bg-primary-subtle{% endif %}"
+        >
+          <div>
+            <div class="stat-pill-label">Staff & Admin</div>
+            <div class="stat-pill-val">{{ admin_count }}</div>
+          </div>
+          <div class="avatar-user bg-dark-subtle text-dark"><i class="ti ti-shield"></i></div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="filter-box mb-4">
+      <form method="get" class="row g-3 align-items-center">
+        <!-- Search Input -->
+        <div class="col-12 col-md-5">
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0 text-muted"><i class="ti ti-search"></i></span>
+            <input
+              type="text"
+              name="q"
+              value="{{ q }}"
+              class="form-control border-start-0"
+              placeholder="Search by name, username, email, phone, shop..."
+            />
+          </div>
+        </div>
+
+        <!-- Role Filter -->
+        <div class="col-6 col-md-3">
+          <select name="role" class="form-select">
+            <option value="ALL" {% if current_role == 'ALL' %}selected{% endif %}>All Roles</option>
+            <option value="CUSTOMER" {% if current_role == 'CUSTOMER' %}selected{% endif %}>Customer</option>
+            <option value="SELLER" {% if current_role == 'SELLER' or current_role == 'VENDOR' %}selected{% endif %}>
+              All Sellers
+            </option>
+            <option value="BD_VENDOR" {% if current_role == 'BD_VENDOR' %}selected{% endif %}>BD Vendor</option>
+            <option value="USA_VENDOR" {% if current_role == 'USA_VENDOR' %}selected{% endif %}>USA Vendor</option>
+            <option value="WMS" {% if current_role == 'WMS' %}selected{% endif %}>WMS</option>
+            <option value="ADMIN" {% if current_role == 'ADMIN' %}selected{% endif %}>Admin / Staff</option>
+          </select>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="col-6 col-md-2">
+          <select name="status" class="form-select">
+            <option value="ALL" {% if current_status == 'ALL' %}selected{% endif %}>All Status</option>
+            <option value="active" {% if current_status == 'active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %}>Inactive</option>
+            <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Pending Seller</option>
+            <option value="approved" {% if current_status == 'approved' %}selected{% endif %}>Approved Seller</option>
+            <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>Rejected Seller</option>
+          </select>
+        </div>
+
+        <!-- Submit & Reset Buttons -->
+        <div class="col-12 col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-primary rounded-pill w-100">
+            <i class="ti ti-filter me-1"></i> Filter
+          </button>
+          {% if q or current_role != 'ALL' or current_status != 'ALL' %}
+          <a href="{% url 'admin_user_list' %}" class="btn btn-outline-secondary rounded-pill" title="Clear filters">
+            <i class="ti ti-x"></i>
+          </a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+
+    <!-- Users Table -->
+    <div class="table-shell">
+      <div class="table-responsive text-nowrap">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>User</th>
+              <th>Contact Details</th>
+              <th>Role</th>
+              <th>Seller / Store Info</th>
+              <th>Status</th>
+              <th>Joined Date</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users_list %}
+            <tr>
+              <!-- User identity -->
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <div
+                    class="avatar-user {% if u.role == 'SUPER_ADMIN' %}bg-dark text-white{% elif u.role == 'ADMIN' %}bg-primary text-white{% elif u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}bg-info text-white{% elif u.role == 'WMS' %}bg-warning-subtle text-warning{% else %}bg-secondary text-white{% endif %}"
+                  >
+                    {{ u.username|slice:":2"|upper }}
+                  </div>
+                  <div>
+                    <strong class="text-dark d-block">
+                      {{ u.get_full_name|default:u.username }} {% if u.id == request.user.id %}
+                      <span
+                        class="badge bg-primary-subtle text-primary border rounded-pill ms-1"
+                        style="font-size: 0.68rem"
+                        >You</span
+                      >
+                      {% endif %}
+                    </strong>
+                    <small class="text-muted">@{{ u.username }}</small>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Contact -->
+              <td>
+                <div><i class="ti ti-phone me-1 text-muted"></i>{{ u.phone_number|default:"-" }}</div>
+                <small class="text-muted"><i class="ti ti-mail me-1"></i>{{ u.email|default:"-" }}</small>
+              </td>
+
+              <!-- Role Badge -->
+              <td>
+                {% if u.role == 'SUPER_ADMIN' %}
+                <span class="badge bg-dark rounded-pill px-3 py-1">Super Admin</span>
+                {% elif u.role == 'ADMIN' %}
+                <span class="badge bg-primary rounded-pill px-3 py-1">Admin</span>
+                {% elif u.role == 'BD_VENDOR' %}
+                <span class="badge bg-success rounded-pill px-3 py-1">BD Vendor</span>
+                {% elif u.role == 'USA_VENDOR' %}
+                <span class="badge bg-info rounded-pill px-3 py-1">USA Vendor</span>
+                {% elif u.role == 'WMS' %}
+                <span class="badge bg-warning-subtle text-warning rounded-pill px-3 py-1">WMS</span>
+                {% elif u.role == 'SELLER' or u.role == 'VENDOR' %}
+                <span class="badge bg-secondary rounded-pill px-3 py-1">Seller (legacy)</span>
+                {% else %}
+                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1">Customer</span>
+                {% endif %}
+                <small class="d-block text-muted mt-2">
+                  {% if u.role == 'SUPER_ADMIN' %}Full platform access
+                  {% elif u.role == 'ADMIN' %}Users, catalog, orders, vendors and WMS
+                  {% elif u.role == 'BD_VENDOR' %}Own products/orders; WMS access blocked by default
+                  {% elif u.role == 'USA_VENDOR' %}Own products/orders; WMS access blocked by default
+                  {% elif u.role == 'WMS' %}Warehouse inventory and transfers
+                  {% elif u.role == 'SELLER' or u.role == 'VENDOR' %}Own products and orders
+                  {% else %}Own profile, addresses and orders{% endif %}
+                </small>
+              </td>
+
+              <!-- Store Info (if seller) -->
+              <td>
+                {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %} {% if u.store %}
+                <div class="fw-semibold text-dark">{{ u.store.name }}</div>
+                {% else %}
+                <span class="text-muted small">No store profile</span>
+                {% endif %}
+
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                  {% if u.vendor_status == 'PENDING' %}
+                  <span
+                    class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill py-0 px-2"
+                    style="font-size: 0.72rem"
+                  >
+                    <span class="pulse-dot"></span> Pending Approval
+                  </span>
+                  {% elif u.vendor_status == 'APPROVED' %}
+                  <span
+                    class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0 px-2"
+                    style="font-size: 0.72rem"
+                  >
+                    Approved
+                  </span>
+                  {% elif u.vendor_status == 'REJECTED' %}
+                  <span
+                    class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill py-0 px-2"
+                    style="font-size: 0.72rem"
+                  >
+                    Rejected
+                  </span>
+                  {% endif %} {% if u.is_paimart_verified %}
+                  <span class="badge bg-success text-white rounded-pill py-0 px-2" style="font-size: 0.7rem">
+                    <i class="ti ti-check me-1"></i> Verified
+                  </span>
+                  {% endif %}
+                </div>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+
+              <!-- Account Status (Active/Inactive) -->
+              <td>
+                {% if u.is_active %}
+                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
+                  <i class="ti ti-check me-1"></i> Active
+                </span>
+                {% else %}
+                <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1">
+                  <i class="ti ti-x me-1"></i> Inactive
+                </span>
+                {% endif %}
+              </td>
+
+              <!-- Joined Date -->
+              <td>
+                <div class="small">{{ u.date_joined|date:"M d, Y" }}</div>
+                <small class="text-muted">{{ u.date_joined|time:"h:i A" }}</small>
+              </td>
+
+              <!-- Actions -->
+              <td class="text-end">
+                <div class="d-inline-flex gap-1 align-items-center">
+                  <!-- Quick seller approval toggle if seller is pending -->
+                  {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %} {% if u.vendor_status == 'PENDING' %}
+                  <form method="post" action="{% url 'vendor_approval' u.id 'approve' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button
+                      type="submit"
+                      class="btn btn-action-icon btn-soft-success"
+                      title="Approve Seller"
+                      onclick="return confirm('Approve seller {{ u.username }}?');"
+                    >
+                      <i class="ti ti-check"></i>
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'vendor_approval' u.id 'reject' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <button
+                      type="submit"
+                      class="btn btn-action-icon btn-soft-danger"
+                      title="Reject Seller"
+                      onclick="return confirm('Reject seller {{ u.username }}?');"
+                    >
+                      <i class="ti ti-x"></i>
+                    </button>
+                  </form>
+                  {% endif %} {% endif %}
+
+                  <!-- Edit Button -->
+                  <a
+                    href="{% url 'admin_user_edit' u.id %}"
+                    class="btn btn-action-icon btn-soft-primary"
+                    title="Edit User"
+                  >
+                    <i class="ti ti-pencil"></i>
+                  </a>
+
+                  <!-- Delete Button -->
+                  {% if u.id != request.user.id %}
+                  <button
+                    type="button"
+                    class="btn btn-action-icon btn-soft-danger"
+                    title="Delete User"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteUserModal{{ u.id }}"
+                  >
+                    <i class="ti ti-trash"></i>
+                  </button>
+                  {% else %}
+                  <button
+                    class="btn btn-action-icon btn-light text-muted"
+                    title="Cannot delete your own account"
+                    disabled
+                  >
+                    <i class="ti ti-trash"></i>
+                  </button>
+                  {% endif %}
+                </div>
+
+                <!-- Delete Confirmation Modal -->
+                {% if u.id != request.user.id %}
+                <div class="modal fade text-start" id="deleteUserModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+                      <div class="modal-header border-bottom bg-danger text-white p-4">
+                        <div class="d-flex align-items-center gap-2">
+                          <i class="ti ti-alert-triangle fs-3"></i>
+                          <h5 class="modal-title fw-bold text-white mb-0">Confirm Delete User</h5>
+                        </div>
+                        <button
+                          type="button"
+                          class="btn-close btn-close-white"
+                          data-bs-dismiss="modal"
+                          aria-label="Close"
+                        ></button>
+                      </div>
+                      <div class="modal-body p-4">
+                        <div class="text-center mb-3">
+                          <div
+                            class="avatar-sq bg-danger-subtle text-danger fs-3 mx-auto mb-2"
+                            style="
+                              width: 54px;
+                              height: 54px;
+                              border-radius: 50%;
+                              display: flex;
+                              align-items: center;
+                              justify-content: center;
+                            "
+                          >
+                            <i class="ti ti-user-x"></i>
+                          </div>
+                          <h6 class="fw-bold text-dark mb-1">
+                            {% if u.get_full_name %}{{ u.get_full_name }}
+                            <span class="text-muted fw-normal">(@{{ u.username }})</span>{% else %}@{{ u.username }}{% endif %}
+                          </h6>
+                          <span class="badge bg-secondary-subtle text-secondary"
+                            >{{ u.get_role_display|default:u.role }}</span
+                          >
+                          {% if u.email %}
+                          <div class="small text-muted mt-1"><i class="ti ti-mail me-1"></i>{{ u.email }}</div>
+                          {% endif %} {% if u.phone_number %}
+                          <div class="small text-muted"><i class="ti ti-phone me-1"></i>{{ u.phone_number }}</div>
+                          {% endif %}
+                        </div>
+
+                        <p class="text-muted text-center mb-3 small">
+                          Are you sure you want to permanently delete this user account? This action cannot be undone.
+                        </p>
+
+                        {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}
+                        <div
+                          class="alert alert-warning border border-warning-subtle rounded-3 small mb-0 d-flex gap-2 align-items-start"
+                        >
+                          <i class="ti ti-alert-circle text-warning fs-5 flex-shrink-0 mt-1"></i>
+                          <div>
+                            <strong>Seller Account Warning:</strong> This user is a registered seller/vendor. Deleting
+                            this account will also permanently remove their store{% if u.store %} (<strong
+                              >{{ u.store.name }}</strong
+                            >){% endif %}, all associated products, and store settings!
+                          </div>
+                        </div>
+                        {% endif %}
+                      </div>
+                      <div class="modal-footer border-top p-3 bg-light justify-content-between">
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary rounded-pill px-4"
+                          data-bs-dismiss="modal"
+                        >
+                          Cancel
+                        </button>
+                        <form method="post" action="{% url 'admin_user_delete' u.id %}">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                          <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm">
+                            <i class="ti ti-trash me-1"></i> Yes, Delete User
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-5">
+                <div class="text-muted">
+                  <i class="ti ti-users-off fs-1 d-block mb-2 text-secondary"></i>
+                  <h6 class="fw-bold mb-1">No users matched your criteria</h6>
+                  <p class="small mb-3">Try adjusting your search query, role filter, or status filter.</p>
+                  <a href="{% url 'admin_user_list' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    Reset All Filters
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if is_paginated %}
+      <div class="d-flex flex-wrap justify-content-between align-items-center p-3 border-top bg-white">
+        <small class="text-muted">
+          Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ paginator.count }} total users)
+        </small>
+        <nav aria-label="Users page navigation">
+          <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a
+                class="page-link"
+                href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if current_role != 'ALL' %}&role={{ current_role }}{% endif %}{% if current_status != 'ALL' %}&status={{ current_status }}{% endif %}"
+              >
+                <i class="ti ti-chevron-left"></i>
+              </a>
+            </li>
+            {% endif %} {% for p in paginator.page_range %} {% if p == page_obj.number %}
+            <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+            {% elif p > page_obj.number|add:'-3' and p < page_obj.number|add:'3' %}
+            <li class="page-item">
+              <a
+                class="page-link"
+                href="?page={{ p }}{% if q %}&q={{ q }}{% endif %}{% if current_role != 'ALL' %}&role={{ current_role }}{% endif %}{% if current_status != 'ALL' %}&status={{ current_status }}{% endif %}"
+                >{{ p }}</a
+              >
+            </li>
+            {% endif %} {% endfor %} {% if page_obj.has_next %}
+            <li class="page-item">
+              <a
+                class="page-link"
+                href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if current_role != 'ALL' %}&role={{ current_role }}{% endif %}{% if current_status != 'ALL' %}&status={{ current_status }}{% endif %}"
+              >
+                <i class="ti ti-chevron-right"></i>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

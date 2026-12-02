@@ -1,0 +1,94 @@
+{% extends layout_path %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-xxl">
+  <div class="authentication-wrapper authentication-basic container-p-y">
+    <!-- Centering wrapper with max-width -->
+    <div class="d-flex justify-content-center align-items-center py-4">
+      <div class="card shadow-sm" style="max-width: 900px; width: 100%;">
+        <div class="card-body p-4 p-md-5">
+
+          <div class="text-center mb-4">
+            <h3 class="mb-2 fw-bold">Create an account</h3>
+            <p class="text-muted">Choose your account type and complete the form</p>
+          </div>
+
+          <form class="mb-3" method="POST">
+            {% csrf_token %}
+
+            <div class="row">
+              <!-- Username -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                {{ form.username }}
+                {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Email -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                {{ form.email }}
+                {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Phone number -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}<div class="text-danger small">{{ form.phone_number.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Account type -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="{{ form.account_type.id_for_label }}">{{ form.account_type.label }}</label>
+                {{ form.account_type }}
+                {% if form.account_type.errors %}<div class="text-danger small">{{ form.account_type.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Store name -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="{{ form.shop_name.id_for_label }}">{{ form.shop_name.label }}</label>
+                {{ form.shop_name }}
+                <div class="form-text">Required when registering as a seller.</div>
+                {% if form.shop_name.errors %}<div class="text-danger small">{{ form.shop_name.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Password -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="{{ form.password1.id_for_label }}">{{ form.password1.label }}</label>
+                {{ form.password1 }}
+                {% if form.password1.help_text %}
+                  <div class="form-text text-muted" style="font-size: 0.75rem;">{{ form.password1.help_text|safe }}</div>
+                {% endif %}
+                {% if form.password1.errors %}<div class="text-danger small">{{ form.password1.errors.0 }}</div>{% endif %}
+              </div>
+
+              <!-- Password confirmation -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
+                {{ form.password2 }}
+                {% if form.password2.help_text %}
+                  <div class="form-text text-muted" style="font-size: 0.75rem;">{{ form.password2.help_text }}</div>
+                {% endif %}
+                {% if form.password2.errors %}<div class="text-danger small">{{ form.password2.errors.0 }}</div>{% endif %}
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="d-grid mt-3">
+              <button class="btn btn-primary py-2 fw-semibold" type="submit">Register</button>
+            </div>
+          </form>
+
+          <p class="text-center mt-3 mb-0">
+            <span class="text-muted">Already have an account?</span>
+            <a href="{% url 'login' %}" class="text-decoration-none"><span>Sign in instead</span></a>
+          </p>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,220 @@
+{% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Commission & Earnings Report" %} | Control Center{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="ti ti-chart-pie-2 me-2"></i>{% trans "প্ল্যাটফর্ম কমিশন ও সেলার আর্নিংস রিপোর্ট" %}
+      </h4>
+      <p class="text-muted mb-0">{% trans "অর্ডার অনুযায়ী প্ল্যাটফর্মের মোট আয় ও সেলারদের নিট আয়ের বিস্তারিত হিসাব" %}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin_commission_settings' %}" class="btn btn-outline-primary rounded-pill">
+        <i class="ti ti-settings me-1"></i> {% trans "কমিশন সেটিংস" %}
+      </a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Top KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-info border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-info rounded p-2">
+            <i class="ti ti-shopping-cart fs-2 text-info"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">মোট পণ্য বিক্রয় (Gross Sales)</span>
+            <h4 class="mb-0 fw-bold">৳{{ total_sales|floatformat:2 }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-success border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-success rounded p-2">
+            <i class="ti ti-wallet fs-2 text-success"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">অ্যাডমিন কমিশন আয় (Platform Revenue)</span>
+            <h4 class="mb-0 fw-bold text-success">৳{{ total_admin_commission|floatformat:2 }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-primary border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-primary rounded p-2">
+            <i class="ti ti-building-bank fs-2 text-primary"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">সেলার নেট আর্নিংস (Seller Net Payout)</span>
+            <h4 class="mb-0 fw-bold text-primary">৳{{ total_seller_earnings|floatformat:2 }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seller-wise Financial Performance Summary -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header border-bottom bg-transparent">
+      <h5 class="card-title mb-0 fw-bold">
+        <i class="ti ti-users me-2 text-primary"></i>শীর্ষ সেলারদের কমিশন ও আয়ের সামারি
+      </h5>
+    </div>
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>সেলার ও স্টোর</th>
+            <th>বিক্রিত আইটেম সংখ্যা</th>
+            <th>মোট সেলস (৳)</th>
+            <th>কর্তনকৃত কমিশন (৳)</th>
+            <th>সেলার নিট ইনকাম (৳)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in seller_summary %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center">
+                <div class="avatar me-2 bg-label-primary rounded-circle">
+                  <span class="avatar-initial">{{ s.username|make_list|first|upper }}</span>
+                </div>
+                <div>
+                  <span class="fw-bold text-dark d-block">{{ s.store.name|default:s.username }}</span>
+                  <small class="text-muted">@{{ s.username }}</small>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge bg-label-secondary">{{ s.order_items_count }} টি আইটেম</span></td>
+            <td><span class="fw-bold text-dark">৳{{ s.total_sold|floatformat:2 }}</span></td>
+            <td><span class="badge bg-label-success fs-6">৳{{ s.total_commission_paid|floatformat:2 }}</span></td>
+            <td><span class="badge bg-label-primary fs-6 fw-bold">৳{{ s.net_earnings|floatformat:2 }}</span></td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-4 text-muted">
+              এখনো কোনো সেলার অর্ডার ট্রানজেকশন তৈরি হয়নি।
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Detailed Commission Transactions Log -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header border-bottom bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <h5 class="card-title mb-0 fw-bold">
+        <i class="ti ti-receipt me-2 text-primary"></i>অর্ডার কমিশন ট্রানজেকশন লগ
+      </h5>
+      <form method="GET" class="d-flex gap-2">
+        <select name="seller" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">-- সকল সেলার --</option>
+          {% for s in sellers_filter %}
+            <option value="{{ s.id }}" {% if request.GET.seller == s.id|stringformat:"s" %}selected{% endif %}>{{ s.store.name|default:s.username }}</option>
+          {% endfor %}
+        </select>
+        <select name="source" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">-- সকল কমিশন সোর্স --</option>
+          <option value="seller_override" {% if request.GET.source == 'seller_override' %}selected{% endif %}>সেলার স্পেশাল রেট</option>
+          <option value="category" {% if request.GET.source == 'category' %}selected{% endif %}>ক্যাটাগরি রেট</option>
+          <option value="subscription_plan" {% if request.GET.source == 'subscription_plan' %}selected{% endif %}>সাবস্ক্রিপশন রেট</option>
+          <option value="global_default" {% if request.GET.source == 'global_default' %}selected{% endif %}>গ্লোবাল রেট</option>
+        </select>
+      </form>
+    </div>
+
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>অর্ডার আইডি</th>
+            <th>সেলার</th>
+            <th>পণ্য ও পরিমাণ</th>
+            <th>আইটেম মূল্য (৳)</th>
+            <th>কমিশন সোর্স ও রেট</th>
+            <th>অ্যাডমিন কমিশন (৳)</th>
+            <th>সেলার নিট প্রাপ্য (৳)</th>
+            <th>তারিখ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for comm in commissions %}
+          <tr>
+            <td>
+              <a href="{% url 'admin_order_detail' comm.order.pk %}" class="fw-bold text-primary">
+                #{{ comm.order.order_id }}
+              </a>
+            </td>
+            <td>
+              <span class="fw-bold text-dark">{{ comm.seller.store.name|default:comm.seller.username }}</span>
+            </td>
+            <td>
+              <span class="text-dark">{{ comm.order_item.product.title|truncatechars:30 }}</span>
+              <small class="text-muted d-block">× {{ comm.quantity }}</small>
+            </td>
+            <td>৳{{ comm.total_item_amount }}</td>
+            <td>
+              <span class="badge bg-label-info">{{ comm.applied_rate }}{% if comm.commission_type == 'percentage' %}%{% else %}৳{% endif %}</span>
+              <div class="small text-muted mt-1">{{ comm.get_commission_source_display }}</div>
+            </td>
+            <td>
+              <span class="badge bg-label-success fs-6 fw-bold">৳{{ comm.admin_commission_amount }}</span>
+            </td>
+            <td>
+              <span class="badge bg-label-primary fs-6 fw-bold">৳{{ comm.seller_earning_amount }}</span>
+            </td>
+            <td>
+              <small class="text-muted">{{ comm.created_at|date:"d M Y, h:i A" }}</small>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">
+              <i class="ti ti-file-invoice fs-1 d-block mb-2"></i>
+              কোনো কমিশন ট্রানজেকশন রেকর্ড পাওয়া যায়নি।
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <small class="text-muted">পৃষ্ঠা {{ page_obj.number }} / {{ paginator.num_pages }}</small>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">পূর্ববর্তী</a></li>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">পরবর্তী</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

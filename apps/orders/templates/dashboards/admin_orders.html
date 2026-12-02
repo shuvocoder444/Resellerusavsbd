@@ -1,0 +1,376 @@
+{% extends layout_path %}
+{% load i18n %}
+
+{% block title %}{{ title|default:"All Orders Management" }}{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+
+  <!-- Header & Breadcrumbs -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="ti ti-shopping-cart me-2 text-primary"></i>Order Management & Tracking</h4>
+      <p class="text-muted mb-0">Track and manage all customer orders, delivery fulfillment, and tracking stages.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin_order_list' %}" class="btn btn-outline-secondary">
+        <i class="ti ti-refresh me-1"></i> Refresh
+      </a>
+    </div>
+  </div>
+
+  <!-- 1. Key Metrics Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 bg-primary text-white">
+        <div class="card-body p-3 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="d-block text-white-50 small text-uppercase fw-semibold">Total Orders</span>
+            <h3 class="fw-bold text-white mb-0 mt-1">{{ total_orders_count }}</h3>
+            <small class="text-white-50">All time orders</small>
+          </div>
+          <div class="avatar avatar-md bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center text-white">
+            <i class="ti ti-receipt fs-2"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 bg-warning text-dark">
+        <div class="card-body p-3 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="d-block text-dark text-opacity-75 small text-uppercase fw-semibold">Pending / Placed</span>
+            <h3 class="fw-bold text-dark mb-0 mt-1">{{ count_pending }}</h3>
+            <small class="text-dark text-opacity-75">Needs verification</small>
+          </div>
+          <div class="avatar avatar-md bg-dark bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center text-dark">
+            <i class="ti ti-clock-hour-4 fs-2"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 bg-info text-white">
+        <div class="card-body p-3 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="d-block text-white-50 small text-uppercase fw-semibold">In Transit / Shipped</span>
+            <h3 class="fw-bold text-white mb-0 mt-1">{{ count_shipped }}</h3>
+            <small class="text-white-50">On the way to customer</small>
+          </div>
+          <div class="avatar avatar-md bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center text-white">
+            <i class="ti ti-truck fs-2"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="card border-0 shadow-sm rounded-4 h-100 bg-success text-white">
+        <div class="card-body p-3 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="d-block text-white-50 small text-uppercase fw-semibold">Delivered Revenue</span>
+            <h3 class="fw-bold text-white mb-0 mt-1">৳{{ total_revenue|floatformat:0 }}</h3>
+            <small class="text-white-50">{{ count_delivered }} orders delivered</small>
+          </div>
+          <div class="avatar avatar-md bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center text-white">
+            <i class="ti ti-cash fs-2"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Orders Filter Tabs & Search Card -->
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="card-header bg-white border-bottom p-0">
+      <div class="d-flex flex-wrap align-items-center justify-content-between p-3 gap-3">
+        <!-- Status Tabs -->
+        <ul class="nav nav-pills card-header-pills flex-grow-1" style="gap: 6px;">
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'all' or not current_status %}active{% endif %}" href="?status=all{% if search_query %}&q={{ search_query }}{% endif %}">
+              All <span class="badge bg-secondary ms-1">{{ count_all }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'pending' %}active bg-warning text-dark{% endif %}" href="?status=pending{% if search_query %}&q={{ search_query }}{% endif %}">
+              Order Placed <span class="badge bg-dark bg-opacity-10 text-dark ms-1">{{ count_pending }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'confirmed' %}active bg-primary{% endif %}" href="?status=confirmed{% if search_query %}&q={{ search_query }}{% endif %}">
+              Admin Confirmed <span class="badge bg-white bg-opacity-25 ms-1">{{ count_confirmed }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'processing' %}active bg-info text-white{% endif %}" href="?status=processing{% if search_query %}&q={{ search_query }}{% endif %}">
+              Sent to Seller <span class="badge bg-white bg-opacity-25 ms-1">{{ count_processing }}</span>
+            </a>
+          </li>
+          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'packaging' %}active bg-info text-white{% endif %}" href="?status=packaging{% if search_query %}&q={{ search_query }}{% endif %}">Seller Packaging <span class="badge bg-white bg-opacity-25 ms-1">{{ count_packaging }}</span></a></li>
+          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'ready_for_admin' %}active bg-warning text-dark{% endif %}" href="?status=ready_for_admin{% if search_query %}&q={{ search_query }}{% endif %}">Sent to Admin <span class="badge bg-white bg-opacity-25 ms-1">{{ count_ready_for_admin }}</span></a></li>
+          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'pickup' %}active bg-primary{% endif %}" href="?status=pickup{% if search_query %}&q={{ search_query }}{% endif %}">Pickup <span class="badge bg-white bg-opacity-25 ms-1">{{ count_pickup }}</span></a></li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'shipped' %}active bg-info text-white{% endif %}" href="?status=shipped{% if search_query %}&q={{ search_query }}{% endif %}">
+              Delivery <span class="badge bg-white bg-opacity-25 ms-1">{{ count_shipped }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'delivered' %}active bg-success{% endif %}" href="?status=delivered{% if search_query %}&q={{ search_query }}{% endif %}">
+              Delivered <span class="badge bg-white bg-opacity-25 ms-1">{{ count_delivered }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'cancelled' %}active bg-danger{% endif %}" href="?status=cancelled{% if search_query %}&q={{ search_query }}{% endif %}">
+              Cancelled <span class="badge bg-white bg-opacity-25 ms-1">{{ count_cancelled }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'returned' %}active bg-secondary{% endif %}" href="?status=returned{% if search_query %}&q={{ search_query }}{% endif %}">
+              Returned <span class="badge bg-white bg-opacity-25 ms-1">{{ count_returned }}</span>
+            </a>
+          </li>
+        </ul>
+
+        <!-- Search Bar -->
+        <form method="get" class="d-flex align-items-center gap-2" style="min-width: 280px;">
+          {% if current_status %}
+            <input type="hidden" name="status" value="{{ current_status }}">
+          {% endif %}
+          <div class="input-group">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search Order ID, Phone, Customer, Courier...">
+            <button type="submit" class="btn btn-primary"><i class="ti ti-search"></i></button>
+          </div>
+          {% if search_query %}
+            <a href="?status={{ current_status|default:'all' }}" class="btn btn-outline-secondary" title="Clear Search"><i class="ti ti-x"></i></a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    <!-- 3. Orders Table -->
+    <div class="card-body p-0">
+      {% if orders %}
+        <div class="table-responsive text-nowrap">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Order ID & Date</th>
+                <th>Customer Info</th>
+                <th>Items & Store</th>
+                <th>Total (BDT)</th>
+                <th>Payment</th>
+                <th>Tracking Status</th>
+                <th>Courier & Code</th>
+                <th class="text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in orders %}
+                <tr>
+                  <!-- Order ID & Date -->
+                  <td class="ps-4">
+                    <a href="{% url 'admin_order_detail' order.pk %}" class="fw-bold text-primary text-decoration-none d-block">
+                      #{{ order.order_id }}
+                    </a>
+                    <span class="text-muted small"><i class="ti ti-calendar me-1"></i>{{ order.created_at|date:"d M, Y h:i A" }}</span>
+                  </td>
+
+                  <!-- Customer Info -->
+                  <td>
+                    <div class="fw-bold text-dark">{{ order.customer_name }}</div>
+                    {% if order.phone_number %}
+                      <div class="small">
+                        <a href="tel:{{ order.phone_number }}" class="text-muted text-decoration-none me-2">
+                          <i class="ti ti-phone me-1"></i>{{ order.phone_number }}
+                        </a>
+                        <a href="https://wa.me/88{{ order.phone_number }}" target="_blank" class="text-success text-decoration-none" title="Chat on WhatsApp">
+                          <i class="ti ti-brand-whatsapp"></i>
+                        </a>
+                      </div>
+                    {% endif %}
+                    {% if order.district %}
+                      <div class="text-muted small"><i class="ti ti-map-pin me-1"></i>{{ order.district }}{% if order.thana %}, {{ order.thana }}{% endif %}</div>
+                    {% endif %}
+                  </td>
+
+                  <!-- Items & Store -->
+                  <td>
+                    <span class="badge bg-light text-dark fw-bold mb-1">{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
+                    <div class="text-muted small text-truncate" style="max-width: 180px;">
+                      {% for item in order.items.all|slice:":2" %}
+                        {{ item.product.title }}{% if not forloop.last %}, {% endif %}
+                      {% endfor %}
+                    </div>
+                  </td>
+
+                  <!-- Total -->
+                  <td>
+                    <span class="fw-bold text-dark fs-6">৳{{ order.total_amount|floatformat:2 }}</span>
+                    {% if order.discount_amount > 0 %}
+                      <div class="text-success small">-৳{{ order.discount_amount|floatformat:0 }} coupon</div>
+                    {% endif %}
+                  </td>
+
+                  <!-- Payment Status -->
+                  <td>
+                    {% if order.payment_status == 'paid' %}
+                      <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1"><i class="ti ti-check me-1"></i>Paid</span>
+                    {% elif order.payment_status == 'refunded' %}
+                      <span class="badge bg-secondary bg-opacity-10 text-secondary fw-bold px-2 py-1"><i class="ti ti-refresh me-1"></i>Refunded</span>
+                    {% else %}
+                      <span class="badge bg-warning bg-opacity-10 text-warning fw-bold px-2 py-1"><i class="ti ti-clock me-1"></i>Unpaid</span>
+                    {% endif %}
+                    <div class="text-muted small text-capitalize">{{ order.payment_method }}</div>
+                  </td>
+
+                  <!-- Tracking Status Badge -->
+                  <td>
+                    {% if order.status == 'pending' %}
+                      <span class="badge bg-warning text-dark px-2 py-1"><i class="ti ti-receipt me-1"></i>Order Placed</span>
+                    {% elif order.status == 'confirmed' %}
+                      <span class="badge bg-primary px-2 py-1"><i class="ti ti-check me-1"></i>Admin Confirmed</span>
+                    {% elif order.status == 'processing' %}
+                      <span class="badge bg-info text-white px-2 py-1">Processing (Sent to Seller)</span>
+                    {% elif order.status == 'packaging' %}
+                      <span class="badge bg-info text-white px-2 py-1">Seller Packaging</span>
+                    {% elif order.status == 'ready_for_admin' %}
+                      <span class="badge bg-warning text-dark px-2 py-1">Sent to Admin</span>
+                    {% elif order.status == 'pickup' %}
+                      <span class="badge bg-primary px-2 py-1">Pickup</span>
+                    {% elif order.status == 'shipped' %}
+                      <span class="badge bg-info text-white px-2 py-1"><i class="ti ti-truck me-1"></i>Delivery</span>
+                    {% elif order.status == 'delivered' %}
+                      <span class="badge bg-success px-2 py-1"><i class="ti ti-home-check me-1"></i>Delivered</span>
+                    {% elif order.status == 'cancelled' %}
+                      <span class="badge bg-danger px-2 py-1"><i class="ti ti-x me-1"></i>Cancelled</span>
+                    {% elif order.status == 'returned' %}
+                      <span class="badge bg-secondary px-2 py-1"><i class="ti ti-refresh me-1"></i>Returned</span>
+                    {% endif %}
+                  </td>
+
+                  <!-- Courier & Tracking -->
+                  <td>
+                    {% if order.courier_name or order.tracking_number %}
+                      <div class="fw-semibold text-dark small">{{ order.courier_name|default:"Courier" }}</div>
+                      {% if order.tracking_number %}
+                        <div class="text-primary font-monospace small"><i class="ti ti-barcode me-1"></i>{{ order.tracking_number }}</div>
+                      {% endif %}
+                    {% else %}
+                      <span class="text-muted small">— Not Assigned —</span>
+                    {% endif %}
+                  </td>
+
+                  <!-- Action Buttons -->
+                  <td class="text-end pe-4">
+                    <div class="btn-group">
+                      <a href="{% url 'admin_order_detail' order.pk %}" class="btn btn-sm btn-outline-primary" title="View & Manage Order">
+                        <i class="ti ti-eye me-1"></i> Manage
+                      </a>
+                      <button type="button" class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="visually-hidden">Toggle Dropdown</span>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                        <li>
+                          <a class="dropdown-item" href="{% url 'admin_order_detail' order.pk %}">
+                            <i class="ti ti-edit me-2 text-primary"></i> Order Details & Stepper
+                          </a>
+                        </li>
+                        <li>
+                          <a class="dropdown-item" href="{% url 'customer_order_invoice' order.pk %}" target="_blank">
+                            <i class="ti ti-printer me-2 text-dark"></i> Print / Download Invoice
+                          </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li class="dropdown-header text-uppercase small">Quick Status Change</li>
+                        <li>
+                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="confirmed">
+                            <button type="submit" class="dropdown-item text-primary"><i class="ti ti-check me-2"></i> Mark Confirmed</button>
+                          </form>
+                        </li>
+                        <li>
+                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="processing">
+                            <button type="submit" class="dropdown-item text-info"><i class="ti ti-box me-2"></i> Mark Packed</button>
+                          </form>
+                        </li>
+                        <li>
+                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="shipped">
+                            <button type="submit" class="dropdown-item text-info"><i class="ti ti-truck me-2"></i> Mark In Transit (Shipped)</button>
+                          </form>
+                        </li>
+                        <li>
+                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="delivered">
+                            <input type="hidden" name="payment_status" value="paid">
+                            <button type="submit" class="dropdown-item text-success"><i class="ti ti-home-check me-2"></i> Mark Delivered & Paid</button>
+                          </form>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="cancelled">
+                            <input type="hidden" name="cancel_reason" value="Cancelled by Admin">
+                            <button type="submit" class="dropdown-item text-danger"><i class="ti ti-x me-2"></i> Cancel Order</button>
+                          </form>
+                        </li>
+                      </ul>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+          <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ paginator.count }} orders</span>
+            <ul class="pagination pagination-sm mb-0">
+              {% if page_obj.has_previous %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">&laquo;</a>
+                </li>
+              {% endif %}
+              {% for num in paginator.page_range %}
+                {% if page_obj.number == num %}
+                  <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                  <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">{{ num }}</a>
+                  </li>
+                {% endif %}
+              {% endfor %}
+              {% if page_obj.has_next %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">&raquo;</a>
+                </li>
+              {% endif %}
+            </ul>
+          </div>
+        {% endif %}
+
+      {% else %}
+        <div class="text-center py-5 px-3">
+          <div class="avatar avatar-xl bg-light text-muted rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+            <i class="ti ti-receipt-off fs-1"></i>
+          </div>
+          <h5 class="fw-bold text-dark">No orders found</h5>
+          <p class="text-muted mb-3">No customer orders matching the current filter criteria.</p>
+          <a href="{% url 'admin_order_list' %}" class="btn btn-outline-primary btn-sm">Clear All Filters</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

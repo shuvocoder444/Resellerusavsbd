@@ -1,0 +1,92 @@
+{% load static %}
+
+<!DOCTYPE html>
+
+<html lang="en" class="{{style}}-style {{navbar_type_class}} {{header_type_class}} {{menu_fixed_class}} {{menu_collapsed_class}} {{footer_fixed_class}} {{display_customizer_class}} {{content_layout_class}}" dir="{{text_direction_value}}" data-theme="{{theme}}" data-assets-path="{% static '/' %}" data-base-url="{{url}}" data-framework="django" data-template="{{ menu_horizontal|yesno:'horizontal,vertical' }}-menu-{{ is_front|yesno:'front,' }}-{{ theme }}-{{style}}">
+
+  <head>
+    {% block head_title %}
+    <title>{% block title %}{% endblock title %}{% if block.super %}{% else %} | {% endif %}{% get_theme_variables 'template_name' %}</title>
+    {% endblock head_title %}
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+    {% block meta %}
+    <meta name="description" content="{% get_theme_variables 'template_description' %}" />
+    <meta name="keywords" content="{% get_theme_variables 'template_keyword' %}" />
+    {% endblock meta %}
+    <!-- Canonical SEO -->
+    {% block canonical %}
+    <link rel="canonical" href="{{ request.build_absolute_uri }}">
+    {% endblock canonical %}
+
+    {% if global_settings.favicon %}
+    <link rel="icon" type="image/x-icon" href="{{ global_settings.favicon.url }}" />
+    {% else %}
+       <link rel="icon" type="image/x-icon" href="{{ settings.MEDIA_URL }}site_settings/logo_fav/favicon_default.png" />
+    {% endif %}
+    <!-- Favicon -->
+    <link rel="shortcut icon" type="image/x-icon" href="" />
+
+    <!-- Include the styles partial -->
+    {% include is_front|yesno:"./partials/styles_front.html,./partials/styles.html" %}
+
+    {% block vendor_css %}{% endblock vendor_css %}
+
+    <!--Page CSS-->
+    {% block page_css %}{% endblock page_css %}
+
+
+    <!-- Include the scripts partial (required ) -->
+    {% include is_front|yesno:"./partials/scripts_includes_front.html,./partials/scripts_includes.html" %}
+<style>
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+{% if not is_front %}
+/* Use the full workspace width for backend dashboards, user pages and tables,
+   while keeping header and body left/right gaps aligned. */
+.layout-wrapper.layout-content-navbar .content-wrapper .container-xxl {
+  width: 100%;
+  max-width: none !important;
+}
+.layout-wrapper.layout-content-navbar .content-wrapper > .container-xxl .container-xxl,
+.layout-wrapper.layout-content-navbar .content-wrapper > .container-xxl .container-p-y {
+  padding-inline: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.layout-wrapper.layout-content-navbar #layout-navbar.layout-navbar.navbar-detached.container-xxl {
+  max-width: none !important;
+}
+{% endif %}
+
+
+#template-customizer .template-customizer-open-btn {
+
+    display: none !important;
+  }
+
+</style>
+  </head>
+
+  <body>
+
+
+    <!-- beautify ignore:end -->
+
+    {% block layout %}
+    {% endblock layout %}
+
+    {% include is_front|yesno:"./partials/scripts_front.html,./partials/scripts.html" %}
+
+    <!--Vendors Javascript-->
+    {% block vendor_js %} {% endblock vendor_js %}
+
+    <!--Page Javascript-->
+    {% block page_js %} {% endblock page_js %}
+
+  </body>
+
+</html>

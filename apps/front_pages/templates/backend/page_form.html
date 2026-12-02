@@ -1,0 +1,129 @@
+{% extends layout_path %}
+
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% if form.instance.pk %}Edit Page{% else %}Create Page{% endif %} - Backend{% endblock %}
+
+{% block vendor_css %}
+{{ block.super }}
+<style>
+  /* CKEditor 5-কে মডার্ন ও ক্লিন করার জন্য কাস্টম স্টাইল */
+  .django-ckeditor-5-widget {
+    width: 100% !important;
+  }
+  .ck-editor__editable {
+    min-height: 300px !important;
+    border: 1px solid #dbdade !important;
+    border-radius: 0 0 0.375rem 0.375rem !important;
+    box-shadow: none !important;
+  }
+  .ck-toolbar {
+    border: 1px solid #dbdade !important;
+    border-top-left-radius: 0.375rem !important;
+    border-top-right-radius: 0.375rem !important;
+    background: #f8f7fa !important;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- CKEditor Media Files -->
+{{ form.media }}
+
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Page Header / Breadcrumb -->
+  <div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+      <div>
+        <h4 class="fw-bold py-3 mb-1">
+          <span class="text-muted fw-light">Page Management /</span> {% if form.instance.pk %}Edit Page{% else %}Add New Page{% endif %}
+        </h4>
+      </div>
+      <div>
+        <a href="{% url 'page_list' %}" class="btn btn-outline-secondary">
+          <i class="ti ti-arrow-left me-1"></i> Back to List
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Card -->
+  <div class="row">
+    <div class="col-xl-12">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-transparent border-bottom px-4 py-3">
+          <h5 class="card-title mb-0 text-primary fw-semibold">
+            <i class="ti ti-file-text me-2"></i> {% if form.instance.pk %}Edit Page Details{% else %}Page Information{% endif %}
+          </h5>
+        </div>
+
+        <div class="card-body p-4">
+          <form method="POST">
+            {% csrf_token %}
+
+            <!-- Title Field -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-heading" for="{{ form.title.id_for_label }}">Page Title</label>
+              <div class="input-group input-group-merge">
+                <span class="input-group-text"><i class="ti ti-heading"></i></span>
+                {{ form.title }}
+              </div>
+              {% if form.title.errors %}
+                <div class="text-danger small mt-1">{{ form.title.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Slug Field -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-heading" for="{{ form.slug.id_for_label }}">Page Slug (Optional)</label>
+              <div class="input-group input-group-merge">
+                <span class="input-group-text"><i class="ti ti-link"></i></span>
+                {{ form.slug }}
+              </div>
+              <small class="text-muted">If left blank, it will be automatically generated from the title with unique numbers (-1, -2) if duplicated.</small>
+              {% if form.slug.errors %}
+                <div class="text-danger small mt-1">{{ form.slug.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Menu Group Field (নতুন যুক্ত করা হয়েছে) -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-heading" for="{{ form.menu_group.id_for_label }}">Menu Group Selection</label>
+              <div class="input-group input-group-merge">
+                <span class="input-group-text"><i class="ti ti-layout-navbar"></i></span>
+                {{ form.menu_group }}
+              </div>
+              <small class="text-muted">Select where this page will appear (Header, Footer 1, Footer 2, or Footer 3).</small>
+              {% if form.menu_group.errors %}
+                <div class="text-danger small mt-1">{{ form.menu_group.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Content Field with CKEditor 5 -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold text-heading" for="{{ form.content.id_for_label }}">Page Content (Terms, Descriptions, etc.)</label>
+              <div class="mt-1">
+                {{ form.content }}
+              </div>
+              {% if form.content.errors %}
+                <div class="text-danger small mt-1">{{ form.content.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-3 border-top d-flex align-items-center gap-3">
+              <button type="submit" class="btn btn-primary px-4">
+                <i class="ti ti-check me-1"></i> {% if form.instance.pk %}Update Page{% else %}Publish Page{% endif %}
+              </button>
+              <a href="{% url 'page_list' %}" class="btn btn-label-secondary px-4">
+                Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

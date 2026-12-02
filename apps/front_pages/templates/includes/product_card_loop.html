@@ -1,0 +1,57 @@
+{% for product in products %}
+  <div class="prod-card">
+    <div>
+      <div class="prod-img">
+        <a href="{{ product.get_absolute_url }}">
+          {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.title }}">
+          {% else %}
+            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80" alt="{{ product.title }}">
+          {% endif %}
+        </a>
+        {% if product.is_featured %}<span class="badge-new">Featured</span>{% endif %}
+      </div>
+
+      <a href="{{ product.get_absolute_url }}" class="prod-title">
+        {% if product.has_paimart_verification %}
+          <span class="badge-paimart-card" title="DeshiDoor Verified">DeshiDoor</span>
+        {% endif %}
+        {% if product.is_bsti_verified %}
+          <span class="badge-bsti-card" title="BSTI Certified">BSTI</span>
+        {% endif %}
+        {{ product.title }}
+      </a>
+
+      <div class="prod-price-row">
+        <span class="prod-price">৳ {{ product.price }}</span>
+        {% if product.old_price %}
+          <span class="prod-old-price">৳ {{ product.old_price }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Ratings -->
+      <div class="prod-rating" style="display: flex; align-items: center; gap: 2px;">
+        {% for star_val in "12345" %}
+          {% if product.custom_rating >= forloop.counter %}
+            <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
+          {% elif product.custom_rating >= forloop.counter|add:"-0.5" %}
+            <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
+          {% else %}
+            <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
+          {% endif %}
+        {% endfor %}
+        <span class="rating-count" style="color: #757575; font-size: 0.72rem; margin-left: 4px;">
+          ({{ product.custom_review_count|default:"0" }})
+        </span>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'add_to_cart' product.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="btn cart-btn-sm">Add to cart</button>
+    </form>
+  </div>
+{% empty %}
+  <p class="text-muted col-12">No products available.</p>
+{% endfor %}

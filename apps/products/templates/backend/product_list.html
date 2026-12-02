@@ -1,0 +1,737 @@
+{% extends layout_path %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}Product Management | Admin Panel{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  .vendor-product-shell {
+    background: linear-gradient(180deg, #fffaf7 0%, #fff 40%, #f7f9fc 100%);
+    padding: 18px 0 40px;
+  }
+  .stat-card {
+    border: 1px solid #eef1f5;
+    border-radius: 18px;
+    box-shadow: 0 10px 25px rgba(17,24,39,.03);
+    background: #fff;
+    transition: transform 0.2s ease;
+  }
+  .stat-card:hover { transform: translateY(-3px); }
+  .stat-label {
+    color: #64748b;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+  .stat-value {
+    font-size: clamp(1.4rem, 2vw, 2rem);
+    font-weight: 800;
+    margin: 6px 0 0;
+    color: #0f172a;
+  }
+  .filter-bar {
+    border: 1px solid #eef1f5;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(17,24,39,.02);
+  }
+  .table-shell {
+    border-radius: 18px;
+    border: 1px solid #eef1f5;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(17,24,39,.03);
+    overflow: hidden;
+  }
+  .table > :not(caption) > * > * {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+  }
+  .table-thumb {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  .btn-action-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    transition: all 0.15s ease;
+    border: none;
+    text-decoration: none;
+  }
+  .btn-soft-primary { background: #e0e7ff; color: #4338ca; }
+  .btn-soft-primary:hover { background: #6366f1; color: #fff; }
+  .btn-soft-info { background: #e0f2fe; color: #0369a1; }
+  .btn-soft-info:hover { background: #0ea5e9; color: #fff; }
+  .btn-soft-danger { background: #fee2e2; color: #dc2626; }
+  .btn-soft-danger:hover { background: #ef4444; color: #fff; }
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+  }
+  .pagination .page-link {
+    border-radius: 8px !important;
+    margin: 0 3px;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    font-weight: 600;
+  }
+  .pagination .page-item.active .page-link {
+    background-color: #f85606;
+    border-color: #f85606;
+    color: #fff;
+  }
+  .btn-xs {
+    padding: 0.18rem 0.55rem;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+  }
+  .toggle-verify-btn {
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+  }
+  .toggle-verify-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .toast-verify-notify {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1090;
+    min-width: 290px;
+    pointer-events: none;
+  }
+  .toast-verify-item {
+    pointer-events: auto;
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 12px 18px;
+    margin-top: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.85rem;
+    animation: slideInToast 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  @keyframes slideInToast {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+</style>
+
+<div class="vendor-product-shell">
+  <div class="container-xxl flex-grow-1 container-p-y">
+
+    <!-- Messages -->
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+        {{ message|safe }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- 1. ডাইনামিক স্ট্যাটস সেকশন -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="stat-label">Total Products</div>
+              <div class="stat-value">{{ total_products_count|default:0 }}</div>
+            </div>
+            <div class="bg-primary-subtle text-primary p-3 rounded-circle">
+              <i class="fa-solid fa-boxes-stacked fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="stat-label">In Stock</div>
+              <div class="stat-value text-success">{{ in_stock_count|default:0 }}</div>
+            </div>
+            <div class="bg-success-subtle text-success p-3 rounded-circle">
+              <i class="fa-solid fa-circle-check fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="stat-label">Out of Stock</div>
+              <div class="stat-value text-danger">{{ out_of_stock_count|default:0 }}</div>
+            </div>
+            <div class="bg-danger-subtle text-danger p-3 rounded-circle">
+              <i class="fa-solid fa-triangle-exclamation fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="stat-label">Published / Live</div>
+              <div class="stat-value text-info">{{ published_count|default:0 }}</div>
+            </div>
+            <div class="bg-info-subtle text-info p-3 rounded-circle">
+              <i class="fa-solid fa-globe fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. ফিল্টার ও সার্চ বার -->
+    <div class="card filter-bar mb-4">
+      <div class="card-header border-bottom bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h5 class="mb-0 fw-bold text-dark">
+            <i class="fa-solid fa-list-check me-2 text-primary"></i> Product Catalog
+          </h5>
+          <div class="d-flex gap-2">
+            <a href="{% url 'product_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Clear Filters">
+              <i class="fa-solid fa-arrows-rotate me-1"></i> Reset
+            </a>
+            <a href="{% url 'product_add' %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+              <i class="fa-solid fa-plus me-1"></i> Add Product
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body py-3">
+        <form method="get" id="productFilterForm" class="row g-2 align-items-center">
+          <div class="col-lg-3 col-md-6">
+            <div class="input-group input-group-sm">
+              <button type="submit" class="input-group-text bg-light border-end-0 border" style="cursor: pointer;" title="Search">
+                <i class="fa-solid fa-magnifying-glass text-muted"></i>
+              </button>
+              <input type="search" name="search" id="productSearchInput" value="{{ request.GET.search }}" class="form-control border-start-0" placeholder="Search by name, SKU, brand...">
+            </div>
+          </div>
+
+          <div class="col-lg-2 col-md-3 col-6">
+            <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="">All Categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-lg-2 col-md-3 col-6">
+            <select name="collection" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="">All Collections</option>
+              {% for col in collections %}
+                <option value="{{ col.id }}" {% if request.GET.collection == col.id|stringformat:"s" %}selected{% endif %}>{{ col.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-lg-2 col-md-4 col-6">
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="">Status (All)</option>
+              {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if request.GET.status == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-lg-1 col-md-4 col-6">
+            <select name="stock" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="">Stock</option>
+              <option value="in_stock" {% if request.GET.stock == 'in_stock' %}selected{% endif %}>In Stock</option>
+              <option value="out_of_stock" {% if request.GET.stock == 'out_of_stock' %}selected{% endif %}>Out</option>
+            </select>
+          </div>
+
+          <div class="col-lg-2 col-md-4 col-12 d-flex gap-2">
+            <select name="paginate_by" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="10" {% if request.GET.paginate_by == '10' or not request.GET.paginate_by %}selected{% endif %}>10 / page</option>
+              <option value="25" {% if request.GET.paginate_by == '25' %}selected{% endif %}>25 / page</option>
+              <option value="50" {% if request.GET.paginate_by == '50' %}selected{% endif %}>50 / page</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-dark px-3">Filter</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ৩. প্রোডাক্ট ডেটা টেবিল -->
+    <div class="table-shell">
+      <div class="table-responsive text-nowrap">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 300px;">Product</th>
+              <th>Category / Brand</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th style="min-width: 175px;">Verification</th>
+              <th class="text-end" style="width: 140px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in products %}
+            <tr>
+              <!-- Product Title, Image & SKU -->
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.title }}" class="table-thumb">
+                  {% else %}
+                    <div class="table-thumb d-flex align-items-center justify-content-center text-muted">
+                      <i class="fa-solid fa-image"></i>
+                    </div>
+                  {% endif %}
+                  <div class="min-width-0">
+                    <div class="fw-bold text-dark text-truncate" style="max-width: 230px;" title="{{ product.title }}">
+                      {{ product.title }}
+                    </div>
+                    <div class="d-flex align-items-center gap-1.5 flex-wrap mt-1">
+                      <small class="text-muted font-monospace" style="font-size: 0.75rem;">SKU: {{ product.sku|default:'N/A' }}</small>
+                      {% if product.variants.exists %}
+                        <span class="badge bg-light text-secondary border rounded-pill px-1.5 py-0.5" style="font-size: 0.68rem;">
+                          {{ product.variants.count }} variants
+                        </span>
+                      {% endif %}
+                      <span id="badge-paimart-{{ product.pk }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-1.5 py-0.5 {% if not product.has_paimart_verification %}d-none{% endif %}" style="font-size: 0.68rem;" title="DeshiDoor Verified">
+                        <i class="fa-solid fa-shield-check me-0.5"></i> DeshiDoor
+                      </span>
+                      <span id="badge-bsti-{{ product.pk }}" class="{% if product.is_bsti_verified %}badge bg-success-subtle text-success border border-success-subtle rounded-pill px-1.5 py-0.5{% elif product.bsti_document %}badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-1.5 py-0.5{% else %}d-none{% endif %}" style="font-size: 0.68rem;" title="BSTI Status">
+                        {% if product.is_bsti_verified %}
+                          <i class="fa-solid fa-certificate me-0.5"></i> BSTI Verified
+                        {% elif product.bsti_document %}
+                          <i class="fa-solid fa-clock me-0.5"></i> BSTI Review
+                        {% endif %}
+                      </span>
+                      {% if product.detail_banner %}
+                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-1.5 py-0.5" style="font-size: 0.68rem;" title="Single page banner active">
+                          <i class="fa-regular fa-image me-0.5"></i> Banner
+                        </span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Category & Brand -->
+              <td>
+                <div class="fw-semibold text-dark">{{ product.category.name|default:"Uncategorized" }}</div>
+                <small class="text-muted">{{ product.brand|default:"No Brand" }}</small>
+              </td>
+
+              <!-- Price & Discount -->
+              <td>
+                <div class="fw-bold text-dark">৳ {{ product.price }}</div>
+                {% if product.old_price and product.old_price > product.price %}
+                  <small class="text-muted text-decoration-line-through">৳ {{ product.old_price }}</small>
+                {% endif %}
+              </td>
+
+              <!-- Stock Status -->
+              <td>
+                {% if product.is_in_stock %}
+                  <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">
+                    <span class="badge-dot bg-success"></span>{% if product.has_unlimited_stock %}Unlimited stock{% else %}{{ product.stock_qty }} In Stock{% endif %}
+                  </span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">
+                    <span class="badge-dot bg-danger"></span>Out of Stock
+                  </span>
+                {% endif %}
+                {% if product.product_in_transit > 0 %}
+                  <div class="text-warning small mt-0.5" style="font-size: 0.72rem;">+{{ product.product_in_transit }} in transit</div>
+                {% endif %}
+              </td>
+
+              <!-- Status -->
+              <td>
+                {% if product.status == 'published' %}
+                  <span class="badge bg-success-subtle text-success rounded-pill">Published</span>
+                {% elif product.status == 'draft' %}
+                  <span class="badge bg-secondary-subtle text-secondary rounded-pill">Draft</span>
+                {% elif product.status == 'scheduled' %}
+                  <span class="badge bg-info-subtle text-info rounded-pill">Scheduled</span>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-warning rounded-pill">Inactive</span>
+                {% endif %}
+              </td>
+
+              <!-- Verification (BSTI & DeshiDoor Direct Actions) -->
+              <td>
+                <div class="d-flex flex-column gap-2" style="min-width: 165px;">
+                  <!-- DeshiDoor Verification -->
+                  <div class="d-flex align-items-center justify-content-between gap-1">
+                    <span class="text-muted fw-semibold" style="font-size: 0.72rem;">DeshiDoor:</span>
+                    {% if request.user.is_superuser or request.user.role == 'SUPER_ADMIN' or request.user.role == 'ADMIN' or request.user.role == 'admin' %}
+                      <button type="button"
+                              class="btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn {% if product.is_paimart_verified %}btn-success text-white{% else %}btn-outline-secondary text-muted{% endif %}"
+                              data-url="{% url 'toggle_product_verification' product.pk %}"
+                              data-type="paimart"
+                              data-product-id="{{ product.pk }}"
+                              id="btn-paimart-{{ product.pk }}"
+                              title="Click to toggle DeshiDoor Verification">
+                        <i class="fa-solid {% if product.is_paimart_verified %}fa-shield-check{% else %}fa-shield{% endif %} me-1"></i>
+                        <span class="btn-text">{% if product.is_paimart_verified %}Verified{% else %}Unverified{% endif %}</span>
+                      </button>
+                    {% else %}
+                      {% if product.has_paimart_verification %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
+                          <i class="fa-solid fa-shield-check me-0.5"></i> Verified
+                        </span>
+                      {% else %}
+                        <span class="badge bg-light text-muted border rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
+                          Standard
+                        </span>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+
+                  <!-- BSTI Verification -->
+                  <div class="d-flex align-items-center justify-content-between gap-1">
+                    <span class="text-muted fw-semibold" style="font-size: 0.72rem;">BSTI:</span>
+                    <div class="d-flex align-items-center gap-1">
+                      {% if product.bsti_document %}
+                        <a href="{{ product.bsti_document.url }}" target="_blank" class="btn btn-xs btn-light border py-0 px-1.5 rounded text-primary" title="View Uploaded BSTI Document" style="font-size: 0.72rem;">
+                          <i class="fa-solid fa-file-pdf"></i>
+                        </a>
+                      {% endif %}
+                      {% if request.user.is_superuser or request.user.role == 'SUPER_ADMIN' or request.user.role == 'ADMIN' or request.user.role == 'admin' %}
+                        <button type="button"
+                                class="btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn {% if product.is_bsti_verified %}btn-info text-white{% elif product.bsti_document %}btn-warning text-dark{% else %}btn-outline-secondary text-muted{% endif %}"
+                                data-url="{% url 'toggle_product_verification' product.pk %}"
+                                data-type="bsti"
+                                data-product-id="{{ product.pk }}"
+                                id="btn-bsti-{{ product.pk }}"
+                                title="{% if product.is_bsti_verified %}BSTI Approved - Click to unverify{% elif product.bsti_document %}Document Pending Review - Click to approve{% else %}No Document - Click to verify BSTI{% endif %}">
+                          <i class="fa-solid {% if product.is_bsti_verified %}fa-certificate{% elif product.bsti_document %}fa-clock{% else %}fa-certificate{% endif %} me-1"></i>
+                          <span class="btn-text">
+                            {% if product.is_bsti_verified %}
+                              Approved
+                            {% elif product.bsti_document %}
+                              Approve?
+                            {% else %}
+                              Unverified
+                            {% endif %}
+                          </span>
+                        </button>
+                      {% else %}
+                        {% if product.is_bsti_verified %}
+                          <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
+                            <i class="fa-solid fa-certificate me-0.5"></i> Approved
+                          </span>
+                        {% elif product.bsti_document %}
+                          <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
+                            <i class="fa-solid fa-clock me-0.5"></i> Pending
+                          </span>
+                        {% else %}
+                          <span class="badge bg-light text-muted border rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
+                            None
+                          </span>
+                        {% endif %}
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Actions -->
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <!-- Frontend Live View -->
+                  {% if product.slug %}
+                  <a href="{{ product.get_absolute_url }}" target="_blank" class="btn-action-icon btn-soft-info" title="View Live">
+                    <i class="fa-regular fa-eye"></i>
+                  </a>
+                  {% endif %}
+
+                  <!-- Edit -->
+                  <a href="{% url 'product_edit' product.pk %}" class="btn-action-icon btn-soft-primary" title="Edit Product">
+                    <i class="fa-regular fa-pen-to-square"></i>
+                  </a>
+
+                  <!-- Delete Button (Admin বা ভেন্ডার নিজের প্রোডাক্ট ডিলিট করতে পারবে) -->
+                  {% if request.user.is_superuser or request.user.role == 'SUPER_ADMIN' or request.user.role == 'ADMIN' or request.user.role == 'admin' or product.vendor == request.user %}
+                  <button type="button"
+                          class="btn-action-icon btn-soft-danger"
+                          data-bs-toggle="modal"
+                          data-bs-target="#deleteProductModal"
+                          data-product-title="{{ product.title }}"
+                          data-delete-url="{% url 'product_delete' product.pk %}"
+                          title="Delete">
+                    <i class="fa-regular fa-trash-can"></i>
+                  </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-5">
+                <div class="text-muted">
+                  <i class="fa-solid fa-box-open fs-1 mb-2 d-block opacity-50"></i>
+                  <h6 class="fw-semibold mb-1">No products found</h6>
+                  <p class="small mb-3">Try clearing search filters or add a new product.</p>
+                  <a href="{% url 'product_list' %}" class="btn btn-sm btn-outline-primary rounded-pill">Reset Filter</a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ৪. পেজিনেশন সেকশন -->
+      {% if is_paginated %}
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 px-4 py-3 border-top bg-light-subtle">
+        <div class="text-muted small">
+          Showing <strong>{{ page_obj.start_index }}</strong> to <strong>{{ page_obj.end_index }}</strong> of <strong>{{ paginator.count }}</strong> products
+        </div>
+
+        <nav aria-label="Product navigation">
+          <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page=1{% if query_string %}&{{ query_string }}{% endif %}"><i class="fa-solid fa-angles-left"></i></a>
+              </li>
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"><i class="fa-solid fa-chevron-left"></i></a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link"><i class="fa-solid fa-chevron-left"></i></span></li>
+            {% endif %}
+
+            {% for num in paginator.page_range %}
+              {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ num }}{% if query_string %}&{{ query_string }}{% endif %}">{{ num }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"><i class="fa-solid fa-chevron-right"></i></a>
+              </li>
+              <li class="page-item">
+                <a class="page-link" href="?page={{ paginator.num_pages }}{% if query_string %}&{{ query_string }}{% endif %}"><i class="fa-solid fa-angles-right"></i></a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link"><i class="fa-solid fa-chevron-right"></i></span></li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- ৫. একক ডিলিট কনফার্মেশন মডাল (Popup) -->
+<div class="modal fade" id="deleteProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content text-start">
+      <div class="modal-header border-bottom">
+        <h6 class="modal-title fw-bold text-danger">
+          <i class="fa-solid fa-triangle-exclamation me-1"></i> Confirm Delete
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-4">
+        <p class="mb-1 text-dark">Are you sure you want to permanently delete this product?</p>
+        <strong id="modalProductTitle" class="text-dark d-block mb-2"></strong>
+        <span class="text-muted small">This action cannot be undone. All variants and reviews linked to this product will be removed.</span>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+        <form id="modalDeleteForm" action="" method="post" class="d-inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3">Delete Now</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CSRF Token Carrier & Toast Container -->
+<input type="hidden" id="csrfTokenList" value="{{ csrf_token }}">
+<div id="verifyToastContainer" class="toast-verify-notify"></div>
+
+<!-- জাভাস্ক্রিপ্ট হ্যান্ডলার -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Search Input Handler (auto-submit on clear)
+  const searchInput = document.getElementById('productSearchInput');
+  if (searchInput) {
+    searchInput.addEventListener('search', function() {
+      if (this.value === '') {
+        document.getElementById('productFilterForm').submit();
+      }
+    });
+  }
+
+  // Delete Modal
+  const deleteModal = document.getElementById('deleteProductModal');
+  if (deleteModal) {
+    deleteModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      const productTitle = button.getAttribute('data-product-title');
+      const deleteUrl = button.getAttribute('data-delete-url');
+
+      const modalTitleEl = deleteModal.querySelector('#modalProductTitle');
+      const deleteForm = deleteModal.querySelector('#modalDeleteForm');
+
+      modalTitleEl.textContent = `"${productTitle}"`;
+      deleteForm.setAttribute('action', deleteUrl);
+    });
+  }
+
+  // Toast Function
+  function showVerifyToast(message, isSuccess = true) {
+    const container = document.getElementById('verifyToastContainer');
+    if (!container) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast-verify-item';
+    const icon = isSuccess ? '<i class="fa-solid fa-circle-check text-success fs-5"></i>' : '<i class="fa-solid fa-circle-exclamation text-danger fs-5"></i>';
+    toast.innerHTML = `${icon}<div><div class="fw-bold">${isSuccess ? 'Verification Updated' : 'Notice'}</div><div class="text-white-50 small">${message}</div></div>`;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(15px)';
+      setTimeout(() => toast.remove(), 350);
+    }, 3500);
+  }
+
+  // Toggle Verification Buttons via AJAX
+  document.querySelectorAll('.toggle-verify-btn').forEach(button => {
+    button.addEventListener('click', function (e) {
+      e.preventDefault();
+      const btn = this;
+      const url = btn.getAttribute('data-url');
+      const verifyType = btn.getAttribute('data-type');
+      const productId = btn.getAttribute('data-product-id');
+      const originalHtml = btn.innerHTML;
+
+      // Disable & Show spinner
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+      const formData = new FormData();
+      formData.append('verify_type', verifyType);
+      formData.append('ajax', '1');
+
+      const csrfToken = document.getElementById('csrfTokenList')?.value
+        || document.querySelector('[name=csrfmiddlewaretoken]')?.value
+        || (document.cookie.match(/csrftoken=([^;]+)/) || [])[1];
+
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: formData
+      })
+      .then(res => res.json())
+      .then(data => {
+        btn.disabled = false;
+        if (data.success) {
+          if (verifyType === 'paimart') {
+            const paimartBadge = document.getElementById(`badge-paimart-${productId}`);
+            if (data.is_verified) {
+              btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-success text-white';
+              btn.innerHTML = '<i class="fa-solid fa-shield-check me-1"></i><span class="btn-text">Verified</span>';
+              if (paimartBadge) {
+                paimartBadge.classList.remove('d-none');
+              }
+            } else {
+              btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-outline-secondary text-muted';
+              btn.innerHTML = '<i class="fa-solid fa-shield me-1"></i><span class="btn-text">Unverified</span>';
+              if (paimartBadge && !data.has_paimart_verification) {
+                paimartBadge.classList.add('d-none');
+              }
+            }
+          } else if (verifyType === 'bsti') {
+            const bstiBadge = document.getElementById(`badge-bsti-${productId}`);
+            if (data.is_verified) {
+              btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-info text-white';
+              btn.innerHTML = '<i class="fa-solid fa-certificate me-1"></i><span class="btn-text">Approved</span>';
+              if (bstiBadge) {
+                bstiBadge.className = 'badge bg-success-subtle text-success border border-success-subtle rounded-pill px-1.5 py-0.5';
+                bstiBadge.innerHTML = '<i class="fa-solid fa-certificate me-0.5"></i> BSTI Verified';
+                bstiBadge.classList.remove('d-none');
+              }
+            } else {
+              if (data.has_document) {
+                btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-warning text-dark';
+                btn.innerHTML = '<i class="fa-solid fa-clock me-1"></i><span class="btn-text">Approve?</span>';
+                if (bstiBadge) {
+                  bstiBadge.className = 'badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-1.5 py-0.5';
+                  bstiBadge.innerHTML = '<i class="fa-solid fa-clock me-0.5"></i> BSTI Review';
+                  bstiBadge.classList.remove('d-none');
+                }
+              } else {
+                btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-outline-secondary text-muted';
+                btn.innerHTML = '<i class="fa-solid fa-certificate me-1"></i><span class="btn-text">Unverified</span>';
+                if (bstiBadge) {
+                  bstiBadge.classList.add('d-none');
+                }
+              }
+            }
+          }
+          showVerifyToast(data.message || 'Status successfully updated!');
+        } else {
+          btn.innerHTML = originalHtml;
+          showVerifyToast(data.message || 'Verification update failed.', false);
+        }
+      })
+      .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        console.error('Verify error:', err);
+        showVerifyToast('Network error while updating verification.', false);
+      });
+    });
+  });
+});
+</script>
+{% endblock %}

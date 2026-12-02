@@ -1,0 +1,179 @@
+{% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Subscription Plans" %} | Control Center{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1 text-primary">
+        <i class="ti ti-crown me-2"></i>{% trans "সেলার সাবস্ক্রিপশন প্ল্যানসমূহ" %}
+      </h4>
+      <p class="text-muted mb-0">{% trans "প্ল্যাটফর্মের সেলারদের জন্য বিভিন্ন প্যাকেজ ও সুবিধা নির্ধারণ করুন" %}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin_seller_subscriptions' %}" class="btn btn-outline-primary rounded-pill">
+        <i class="ti ti-users me-1"></i> {% trans "সেলার সাবস্ক্রিপশন স্ট্যাটাস" %}
+      </a>
+      <a href="{% url 'admin_subscription_plan_create' %}" class="btn btn-primary rounded-pill">
+        <i class="ti ti-plus me-1"></i> {% trans "নতুন প্ল্যান তৈরি করুন" %}
+      </a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div class="mb-4">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Overview KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-primary border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-primary rounded p-2">
+            <i class="ti ti-box-multiple fs-2 text-primary"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">মোট প্যাকেজ প্ল্যান</span>
+            <h4 class="mb-0 fw-bold">{{ total_plans }}টি</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-success border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-success rounded p-2">
+            <i class="ti ti-check-circle fs-2 text-success"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">সক্রিয় প্ল্যান</span>
+            <h4 class="mb-0 fw-bold">{{ active_plans_count }}টি</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card shadow-sm border-0 border-start border-info border-4">
+        <div class="card-body d-flex align-items-center">
+          <div class="avatar avatar-lg me-3 bg-label-info rounded p-2">
+            <i class="ti ti-user-check fs-2 text-info"></i>
+          </div>
+          <div>
+            <span class="text-muted d-block mb-1">মোট সাবস্ক্রাইবার সেলার</span>
+            <h4 class="mb-0 fw-bold">{{ total_active_subscribers }} জন</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plans Table Card -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header border-bottom bg-transparent d-flex justify-content-between align-items-center">
+      <h5 class="card-title mb-0 fw-bold">
+        <i class="ti ti-list-details me-2 text-primary"></i>প্ল্যান তালিকা
+      </h5>
+    </div>
+
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>প্ল্যানের নাম ও ব্যাজ</th>
+            <th>মূল্য (৳)</th>
+            <th>বিলিং চক্র ও মেয়াদ</th>
+            <th>পণ্য আপলোড সীমা</th>
+            <th>কমিশন রেট</th>
+            <th>বর্তমান সেলার</th>
+            <th>স্ট্যাটাস</th>
+            <th class="text-end">অ্যাকশন</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for plan in plans %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center">
+                <div class="avatar me-2 {% if plan.is_featured %}bg-label-warning{% else %}bg-label-primary{% endif %} rounded p-1">
+                  <i class="ti {% if plan.is_featured %}ti-flame text-warning{% else %}ti-package text-primary{% endif %} fs-4"></i>
+                </div>
+                <div>
+                  <span class="fw-bold text-dark d-block">{{ plan.name }}</span>
+                  {% if plan.badge_text %}
+                    <span class="badge bg-label-info font-monospace py-0 px-2" style="font-size: 0.72rem;">{{ plan.badge_text }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if plan.price == 0 %}
+                <span class="badge bg-label-success fs-6 fw-bold">ফ্রি (Free)</span>
+              {% else %}
+                <span class="fw-bold fs-6 text-dark">৳{{ plan.price|floatformat:2 }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge bg-label-secondary mb-1">{{ plan.get_billing_cycle_display }}</span>
+              <div class="text-muted small">
+                {% if plan.duration_days == 0 %}আজীবন (Lifetime){% else %}{{ plan.duration_days }} দিন{% endif %}
+              </div>
+            </td>
+            <td>
+              {% if plan.product_limit == 0 %}
+                <span class="badge bg-label-success"><i class="ti ti-infinity me-1"></i>আনলিমিটেড</span>
+              {% else %}
+                <span class="badge bg-label-primary"><i class="ti ti-box me-1"></i>{{ plan.product_limit }}টি পণ্য</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge bg-label-info">{{ plan.commission_rate }}%</span>
+            </td>
+            <td>
+              <span class="badge bg-label-dark rounded-pill">{{ plan.subscribers_count }} জন</span>
+            </td>
+            <td>
+              {% if plan.is_active %}
+                <span class="badge bg-success rounded-pill">সক্রিয়</span>
+              {% else %}
+                <span class="badge bg-secondary rounded-pill">নিষ্ক্রিয়</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'admin_subscription_plan_edit' plan.pk %}" class="btn btn-sm btn-icon btn-outline-primary rounded-circle me-1" title="Edit">
+                <i class="ti ti-edit"></i>
+              </a>
+              <form action="{% url 'admin_subscription_plan_delete' plan.pk %}" method="POST" class="d-inline" onsubmit="return confirm('আপনি কি নিশ্চিত এই প্ল্যানটি মুছে ফেলতে চান?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger rounded-circle" title="Delete">
+                  <i class="ti ti-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-5">
+              <i class="ti ti-package-off text-muted fs-1 d-block mb-3"></i>
+              <p class="text-muted mb-3">কোনো সাবস্ক্রিপশন প্ল্যান তৈরি করা হয়নি।</p>
+              <a href="{% url 'admin_subscription_plan_create' %}" class="btn btn-sm btn-primary rounded-pill">
+                <i class="ti ti-plus me-1"></i> প্রথম প্ল্যান তৈরি করুন
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1415 @@
+import json
+import re
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import LoginView, LogoutView
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
+from django.utils.text import slugify
+from django.views import View
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, ListView, TemplateView, UpdateView
+
+from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
+from apps.vendor.models import VendorStore
+
+# VUXY Template Helper Imports (হেডার, ফুটার এবং লেআউট ঠিক রাখার জন্য)
+from web_project import TemplateLayout
+from web_project.template_helpers.theme import TemplateHelper
+
+from .forms import (
+    AdminUserCreateForm,
+    AdminUserEditForm,
+    CustomerRegistrationForm,
+    LoginForm,
+    RegisterForm,
+    VendorRegistrationForm,
+    VendorStoreProfileForm,
+)
+from .models import Account, PhoneOTP
+from .rbac import has_role_permission, is_vendor_role
+
+
+def get_menu_file_by_role(role, is_superuser=False):
+    if is_superuser or role == Account.Role.SUPER_ADMIN:
+        return 'layout/partials/menu/vertical/json/vertical_menu_admin.json'
+
+    role_menu_map = {
+        Account.Role.SUPER_ADMIN: 'layout/partials/menu/vertical/json/vertical_menu_admin.json',
+        Account.Role.ADMIN: 'layout/partials/menu/vertical/json/vertical_menu_admin.json',
+        Account.Role.VENDOR: 'layout/partials/menu/vertical/json/vertical_menu_vendor.json',
+        Account.Role.BD_VENDOR: 'layout/partials/menu/vertical/json/vertical_menu_vendor.json',
+        Account.Role.USA_VENDOR: 'layout/partials/menu/vertical/json/vertical_menu_vendor.json',
+        Account.Role.WMS: 'layout/partials/menu/vertical/json/vertical_menu_wms.json',
+        Account.Role.CUSTOMER: 'layout/partials/menu/vertical/json/vertical_menu_customer.json',
+    }
+    return role_menu_map.get(role, 'layout/partials/menu/vertical/json/vertical_menu.json')
+
+
+
+def is_admin_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    return has_role_permission(user, 'admin.access')
+
+
+class VuxyVerticalLayoutMixin:
+    """Class-Based Views (CBV)-এর জন্য সঠিক VUXY ভার্টিক্যাল লেআউট মিক্সিন"""
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({"user": self.request.user})
+
+        # ১. ইউজারের রোল অনুযায়ী সঠিক জেসন ফাইলের নাম নির্ধারণ করুন
+        user_role = getattr(self.request.user, 'role', None)
+
+        if self.request.user.is_superuser or user_role in [Account.Role.SUPER_ADMIN, Account.Role.ADMIN]:
+            menu_file = 'vertical_menu_admin.json'
+        elif is_vendor_role(user_role):
+            menu_file = 'vertical_menu_vendor.json'
+        elif user_role == Account.Role.WMS:
+            menu_file = 'vertical_menu_wms.json'
+        elif user_role == Account.Role.CUSTOMER:
+            menu_file = 'vertical_menu_customer.json'
+        else:
+            menu_file = 'vertical_menu.json'
+
+        full_menu_path = f"layout/partials/menu/vertical/json/{menu_file}"
+
+        # জেসন ফাইলটি আসলেই কাজ করছে কি না বা খালি কি না তা সেফলি চেক করার জন্য
+        # (যদি VUXY টেমপ্লেট মেকানিজম নিজে ফাইল রিড করে থাকে, তবে ফাইল ফিজিক্যালি চেক করুন)
+
+        context.update({
+            "menu_file": full_menu_path,
+        })
+
+        # ৩. টেমপ্লেট লেআউট ইনিশিয়ালাইজ করুন
+        context = TemplateLayout.init(self, context)
+
+        context.update({
+            "layout": "vertical",
+            "layout_path": TemplateHelper.set_layout("layout_vertical.html", context),
+            "menu_file": full_menu_path,
+        })
+
+        context["menu_file"] = full_menu_path
+
+        TemplateHelper.map_context(context)
+        return context
+
+
+
+class AdminRoleRequiredMixin:
+    """শুধুমাত্র অ্যাডমিন রোল ভেরিফাই করার জন্য সিকিউরিটি মিক্সিন"""
+    def dispatch(self, request, *args, **kwargs):
+        if not has_role_permission(request.user, 'admin.access'):
+            messages.error(request, "You are not authorized to view this page.")
+            if not request.user.is_authenticated:
+                return redirect('login')
+            return redirect('dashboard_redirect')
+        return super().dispatch(request, *args, **kwargs)
+
+
+class VendorRoleRequiredMixin:
+    """শুধুমাত্র ভেন্ডর/সেলার ভেরিফাই করার জন্য সিকিউরিটি মিক্সিন"""
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+            return redirect('login')
+
+        user_role = getattr(request.user, 'role', None)
+        is_vendor = is_vendor_role(user_role)
+
+        if not is_vendor:
+            messages.error(request, "Access denied. Vendor account required.")
+            return redirect('login')
+
+        if request.user.vendor_status != Account.VendorStatus.APPROVED:
+            return redirect('vendor_pending')
+
+        return super().dispatch(request, *args, **kwargs)
+
+
+class CustomerRoleRequiredMixin:
+    """শুধুমাত্র কাস্টমার রোল ভেরিফাই করার জন্য সিকিউরিটি মিক্সিন"""
+    def dispatch(self, request, *args, **kwargs):
+        if not has_role_permission(request.user, 'customer.access'):
+            messages.error(request, "Access denied.")
+            return redirect('login')
+
+        return super().dispatch(request, *args, **kwargs)
+
+
+
+
+
+
+# ==========================================
+# AUTHENTICATION & REGISTRATION VIEWS
+# ==========================================
+class UserLoginView(LoginView):
+    form_class = LoginForm
+    template_name = 'auth/login.html'
+
+    def get_context_data(self, **kwargs):
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        context.update({
+            "layout": "front",
+            "layout_path": TemplateHelper.set_layout("layout_front.html", context),
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+    def get_success_url(self):
+        return reverse_lazy('dashboard_redirect')
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect('dashboard_redirect')
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        return super().form_invalid(form)
+
+
+
+class RegisterView(CreateView):
+    model = Account
+    form_class = RegisterForm
+    template_name = 'auth/register.html'
+    success_url = reverse_lazy('login')
+
+    def get_context_data(self, **kwargs):
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        context.update({
+            "layout": "front",
+            "layout_path": TemplateHelper.set_layout("layout_front.html", context),
+            "title": "Create an account",
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+    def form_valid(self, form):
+        user = form.save()
+        if is_vendor_role(user.role):
+            shop_name = (form.cleaned_data.get('shop_name') or user.username).strip()
+            VendorStore.objects.get_or_create(
+                owner=user,
+                defaults={'name': shop_name, 'slug': f'{slugify(shop_name)}-{user.pk}'},
+            )
+            messages.success(self.request, "সেলার রেজিস্ট্রেশন সফল হয়েছে! অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।")
+        else:
+            messages.success(self.request, "Registration successful! Please login.")
+        return super().form_valid(form)
+
+
+# class CustomerRegisterView(CreateView):
+#     model = Account
+#     form_class = CustomerRegistrationForm
+#     template_name = 'auth/register_customer.html'
+#     success_url = reverse_lazy('login')
+
+#     def get_context_data(self, **kwargs):
+#         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+#         context.update({
+#             "layout": "front",
+#             "layout_path": TemplateHelper.set_layout("layout_front.html", context),
+#             "title": "Customer Registration",
+#         })
+#         TemplateHelper.map_context(context)
+#         return context
+
+#     def form_valid(self, form):
+#         user = form.save()
+#         messages.success(self.request, "Registration successful! Please login.")
+#         return super().form_valid(form)
+
+
+# class VendorRegisterView(CreateView):
+#     model = Account
+#     form_class = VendorRegistrationForm
+#     template_name = 'auth/register_vendor.html'
+#     success_url = reverse_lazy('login')
+
+#     def get_context_data(self, **kwargs):
+#         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+#         context.update({
+#             "layout": "front",
+#             "layout_path": TemplateHelper.set_layout("layout_front.html", context),
+#             "title": "Vendor Registration",
+#         })
+#         TemplateHelper.map_context(context)
+#         return context
+
+#     def form_valid(self, form):
+#         user = form.save()
+#         shop_name = form.cleaned_data['shop_name'].strip()
+#         VendorStore.objects.create(
+#             owner=user,
+#             name=shop_name,
+#             slug=f'{slugify(shop_name)}-{user.pk}',
+#         )
+#         messages.success(self.request, "Vendor registration successful! Please wait for admin approval.")
+#         return super().form_valid(form)
+
+
+class UserLogoutView(LogoutView):
+    next_page = reverse_lazy('login')
+
+    def dispatch(self, request, *args, **kwargs):
+        messages.info(request, "You have been logged out.")
+        return super().dispatch(request, *args, **kwargs)
+
+
+
+
+
+# ==========================================
+# DASHBOARD REDIRECT ROUTER
+# ==========================================
+
+@login_required
+def dashboard_redirect_view(request):
+    if not request.user.is_authenticated:
+        return redirect('login')
+
+    user_role = getattr(request.user, 'role', None)
+
+    if user_role == Account.Role.ADMIN and not request.user.is_staff and not request.user.is_superuser:
+        raise PermissionDenied
+
+    if is_admin_user(request.user):
+        return redirect('admin_dashboard')
+
+    elif is_vendor_role(user_role):
+        if request.user.vendor_status != Account.VendorStatus.APPROVED:
+            return redirect('vendor_pending')
+        return redirect('vendor_dashboard')
+    elif user_role == Account.Role.WMS:
+        return redirect('wms_dashboard')
+
+    return redirect('customer_dashboard')
+
+
+# ==========================================
+# DASHBOARDS & PANEL VIEWS
+# ==========================================
+
+
+
+class AdminDashboardView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/admin_dashboard_modern.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from decimal import Decimal
+        from django.db.models import Count, Q, Sum
+
+        from apps.orders.models import Order
+        from apps.products.models import Brand, Category, Product
+        from apps.vendor.models import SellerOrderCommission, SellerSubscription
+
+        # 1. Multi-Vendor Platform Financial & Order Metrics (Optimized into 1 aggregation query)
+        order_metrics = Order.objects.aggregate(
+            total_revenue=Sum('total_amount'),
+            total_orders=Count('id'),
+            pending_orders=Count('id', filter=Q(status='pending')),
+            processing_orders=Count('id', filter=Q(status__in=['processing', 'confirmed'])),
+            shipped_orders=Count('id', filter=Q(status='shipped')),
+            delivered_orders=Count('id', filter=Q(status='delivered')),
+            cancelled_orders=Count('id', filter=Q(status='cancelled')),
+        )
+
+        # 2. Multi-Vendor Catalog Metrics
+        total_products_count = Product.objects.count()
+        total_categories_count = Category.objects.count()
+        total_brands_count = Brand.objects.count()
+
+        # 3. Sellers & Vendors
+        all_vendors_qs = Account.objects.filter(
+            role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller', 'vendor']
+        ).select_related('store').order_by('-date_joined')
+
+        pending_vendors_qs = all_vendors_qs.filter(
+            vendor_status__in=[Account.VendorStatus.PENDING, 'PENDING', 'pending']
+        )
+
+        approved_vendors_qs = all_vendors_qs.filter(
+            vendor_status__in=[Account.VendorStatus.APPROVED, 'APPROVED', 'approved']
+        )
+
+        top_sellers = Account.objects.filter(
+            role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller', 'vendor']
+        ).annotate(product_count=Count('products')).select_related('store').order_by('-product_count')[:6]
+
+        # 4. Customers & Users (Super Admin excluded)
+        non_super_users = Account.objects.exclude(
+            Q(role=Account.Role.SUPER_ADMIN) | Q(is_superuser=True)
+        )
+        customer_count = non_super_users.filter(role__in=[Account.Role.CUSTOMER, 'customer', 'CUSTOMER']).count()
+        recent_users_qs = non_super_users.select_related('store').order_by('-date_joined')[:7]
+
+        # 5. Recent Multi-Vendor Orders
+        recent_orders = Order.objects.prefetch_related(
+            'items__product__vendor__store'
+        ).select_related('user').order_by('-created_at')[:7]
+
+        # 6. Commission Metrics
+        comm_stats = SellerOrderCommission.objects.aggregate(
+            total_admin_commission=Sum('admin_commission_amount'),
+            total_seller_earnings=Sum('seller_earning_amount'),
+        )
+
+        context.update({
+            'title': 'Multi-Vendor Admin Control Center',
+            # Revenue & Orders
+            'total_revenue': order_metrics['total_revenue'] or Decimal('0.00'),
+            'total_orders_count': order_metrics['total_orders'] or 0,
+            'pending_orders_count': order_metrics['pending_orders'] or 0,
+            'processing_orders_count': order_metrics['processing_orders'] or 0,
+            'shipped_orders_count': order_metrics['shipped_orders'] or 0,
+            'delivered_orders_count': order_metrics['delivered_orders'] or 0,
+            'cancelled_orders_count': order_metrics['cancelled_orders'] or 0,
+            'recent_orders': recent_orders,
+            # Multi-Vendor Catalog
+            'total_products_count': total_products_count,
+            'total_categories_count': total_categories_count,
+            'total_brands_count': total_brands_count,
+            # Sellers
+            'vendor_count': all_vendors_qs.count(),
+            'approved_vendors_count': approved_vendors_qs.count(),
+            'pending_vendors': pending_vendors_qs,
+            'pending_vendors_count': pending_vendors_qs.count(),
+            'top_sellers': top_sellers,
+            # Users (Excluding Super Admin)
+            'customer_count': customer_count,
+            'total_users_count': non_super_users.count(),
+            'recent_users': recent_users_qs,
+            # Subscriptions & Commissions
+            'total_admin_commission': comm_stats['total_admin_commission'] or Decimal('0.00'),
+            'total_seller_earnings': comm_stats['total_seller_earnings'] or Decimal('0.00'),
+            'active_subscriptions_count': SellerSubscription.objects.filter(status='active').count(),
+            'access_roles': [
+                {
+                    'key': Account.Role.SUPER_ADMIN,
+                    'label': 'Super Admin',
+                    'description': 'Full platform access',
+                    'scope': 'All modules and warehouses',
+                    'icon': 'ti ti-crown',
+                    'tone': 'violet',
+                    'count': Account.objects.filter(role=Account.Role.SUPER_ADMIN).count(),
+                    'filterable': False,
+                    'capabilities': ['All permissions'],
+                },
+                {
+                    'key': Account.Role.ADMIN,
+                    'label': 'Admin',
+                    'description': 'Platform operations',
+                    'scope': 'Users, catalog, orders, vendors and WMS',
+                    'icon': 'ti ti-shield-check',
+                    'tone': 'blue',
+                    'count': Account.objects.filter(role=Account.Role.ADMIN).count(),
+                    'filterable': True,
+                    'capabilities': ['Users', 'Catalog', 'Orders', 'Vendors', 'WMS'],
+                },
+                {
+                    'key': Account.Role.SELLER,
+                    'label': 'Seller accounts',
+                    'description': 'Legacy and regional seller accounts',
+                    'scope': 'Own products and orders; WMS access is not granted by default',
+                    'icon': 'ti ti-building-store',
+                    'tone': 'green',
+                    'count': Account.objects.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR]).count(),
+                    'filterable': True,
+                    'capabilities': ['Own products', 'Own orders'],
+                },
+                {
+                    'key': Account.Role.BD_VENDOR,
+                    'label': 'BD Vendor',
+                    'description': 'Bangladesh seller account',
+                    'scope': 'Own products and orders; WMS access is blocked by default',
+                    'icon': 'ti ti-building-store',
+                    'tone': 'green',
+                    'count': Account.objects.filter(role=Account.Role.BD_VENDOR).count(),
+                    'filterable': True,
+                    'capabilities': ['Own products', 'Own orders', 'BD scope if granted WMS'],
+                },
+                {
+                    'key': Account.Role.USA_VENDOR,
+                    'label': 'USA Vendor',
+                    'description': 'United States seller account',
+                    'scope': 'Own products and orders; WMS access is blocked by default',
+                    'icon': 'ti ti-building-store',
+                    'tone': 'cyan',
+                    'count': Account.objects.filter(role=Account.Role.USA_VENDOR).count(),
+                    'filterable': True,
+                    'capabilities': ['Own products', 'Own orders', 'USA scope if granted WMS'],
+                },
+                {
+                    'key': Account.Role.WMS,
+                    'label': 'WMS',
+                    'description': 'Warehouse operations',
+                    'scope': 'Inventory across BD and USA warehouses',
+                    'icon': 'ti ti-building-warehouse',
+                    'tone': 'orange',
+                    'count': Account.objects.filter(role=Account.Role.WMS).count(),
+                    'filterable': True,
+                    'capabilities': ['Warehouse stock', 'Transfers', 'Inventory ledger'],
+                },
+                {
+                    'key': Account.Role.CUSTOMER,
+                    'label': 'Customer',
+                    'description': 'Marketplace buyer account',
+                    'scope': 'Own profile, addresses and orders',
+                    'icon': 'ti ti-user',
+                    'tone': 'rose',
+                    'count': Account.objects.filter(role=Account.Role.CUSTOMER).count(),
+                    'filterable': True,
+                    'capabilities': ['Own profile', 'Own addresses', 'Own orders'],
+                },
+            ],
+        })
+        return context
+
+
+class VendorApprovalView(AdminRoleRequiredMixin, TemplateView):
+    def post(self, request, vendor_id, action):
+        vendor = get_object_or_404(
+            Account,
+            Q(pk=vendor_id) & Q(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller', 'vendor'])
+        )
+        if action == 'approve':
+            vendor.vendor_status = Account.VendorStatus.APPROVED
+            message = f"সেলার '{vendor.username}' সফলভাবে অনুমোদিত হয়েছে।"
+        elif action == 'reject':
+            vendor.vendor_status = Account.VendorStatus.REJECTED
+            message = f"সেলার '{vendor.username}' এর আবেদন বাতিল করা হয়েছে।"
+        else:
+            raise PermissionDenied
+        vendor.save(update_fields=['vendor_status'])
+        messages.success(request, message)
+
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or reverse_lazy('admin_dashboard')
+        return redirect(next_url)
+
+
+class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
+    model = Account
+    template_name = 'dashboards/admin_user_list.html'
+    context_object_name = 'users_list'
+    paginate_by = 15
+
+    def get_queryset(self):
+        # Super Admin is excluded from All Users list
+        qs = Account.objects.select_related('store').exclude(
+            Q(role=Account.Role.SUPER_ADMIN) | Q(is_superuser=True)
+        ).order_by('-date_joined')
+
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            qs = qs.filter(
+                Q(username__icontains=q) |
+                Q(email__icontains=q) |
+                Q(phone_number__icontains=q) |
+                Q(first_name__icontains=q) |
+                Q(last_name__icontains=q) |
+                Q(store__name__icontains=q)
+            )
+
+        role = self.request.GET.get('role', '').strip()
+        if role and role != 'ALL':
+            if role in ['VENDOR', 'SELLER']:
+                qs = qs.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller', 'vendor'])
+            elif role == 'ADMIN':
+                qs = qs.filter(role=Account.Role.ADMIN)
+            elif role == 'CUSTOMER':
+                qs = qs.filter(role=Account.Role.CUSTOMER)
+            else:
+                qs = qs.filter(role=role)
+
+        status = self.request.GET.get('status', '').strip()
+        if status == 'active':
+            qs = qs.filter(is_active=True)
+        elif status == 'inactive':
+            qs = qs.filter(is_active=False)
+        elif status == 'pending':
+            qs = qs.filter(vendor_status__in=[Account.VendorStatus.PENDING, 'PENDING', 'pending'])
+        elif status == 'approved':
+            qs = qs.filter(vendor_status__in=[Account.VendorStatus.APPROVED, 'APPROVED', 'approved'])
+        elif status == 'rejected':
+            qs = qs.filter(vendor_status__in=[Account.VendorStatus.REJECTED, 'REJECTED', 'rejected'])
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        base_qs = Account.objects.exclude(Q(role=Account.Role.SUPER_ADMIN) | Q(is_superuser=True))
+        context.update({
+            'title': 'User Management',
+            'q': self.request.GET.get('q', ''),
+            'current_role': self.request.GET.get('role', 'ALL'),
+            'current_status': self.request.GET.get('status', 'ALL'),
+            'total_users_count': base_qs.count(),
+            'customer_count': base_qs.filter(role__in=[Account.Role.CUSTOMER, 'customer']).count(),
+            'vendor_count': base_qs.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller']).count(),
+            'pending_vendors_count': base_qs.filter(
+                role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller'],
+                vendor_status__in=[Account.VendorStatus.PENDING, 'pending', 'PENDING']
+            ).count(),
+            'admin_count': base_qs.filter(role=Account.Role.ADMIN).count(),
+        })
+        return context
+
+
+class AdminUserCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, CreateView):
+    model = Account
+    form_class = AdminUserCreateForm
+    template_name = 'dashboards/admin_user_form.html'
+    success_url = reverse_lazy('admin_user_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'title': 'Add New User',
+            'mode': 'create',
+        })
+        return context
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"User '{self.object.username}' has been created successfully.")
+        return response
+
+
+class AdminUserEditView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateView):
+    model = Account
+    form_class = AdminUserEditForm
+    template_name = 'dashboards/admin_user_form.html'
+    success_url = reverse_lazy('admin_user_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        obj = self.get_object()
+        if obj.is_superuser or obj.role == Account.Role.SUPER_ADMIN:
+            messages.error(request, "সুপার এডমিন অ্যাকাউন্ট শুধুমাত্র জ্যাঙ্গোর ডিফল্ট এডমিন প্যানেল (/jbdit94/) থেকে পরিচালনা করা সম্ভব।")
+            return redirect('admin_user_list')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'title': f'Edit User: {self.object.username}',
+            'mode': 'edit',
+            'user_obj': self.object,
+        })
+        return context
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"User '{self.object.username}' has been updated successfully.")
+        return response
+
+
+class AdminUserDeleteView(AdminRoleRequiredMixin, TemplateView):
+    def post(self, request, pk):
+        user_to_delete = get_object_or_404(Account, pk=pk)
+
+        if user_to_delete == request.user:
+            messages.error(request, "আপনি নিজের অ্যাকাউন্ট মুছে ফেলতে পারবেন না!")
+            return redirect('admin_user_list')
+
+        if user_to_delete.is_superuser or user_to_delete.role == Account.Role.SUPER_ADMIN:
+            messages.error(request, "সুপার এডমিন অ্যাকাউন্ট ওয়েবসাইট ড্যাশবোর্ড থেকে মুছে ফেলা যাবে না। শুধুমাত্র ডিফল্ট এডমিন প্যানেল থেকে করা যাবে।")
+            return redirect('admin_user_list')
+
+        username = user_to_delete.username
+        user_to_delete.delete()
+        messages.success(request, f"ইউজার '{username}' সফলভাবে মুছে ফেলা হয়েছে।")
+
+        next_url = request.POST.get('next') or reverse_lazy('admin_user_list')
+        return redirect(next_url)
+
+
+
+
+
+class VendorPendingView(LoginRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'auth/vendor_pending.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        user_role = getattr(request.user, 'role', None)
+        if not is_vendor_role(user_role):
+            return redirect('dashboard_redirect')
+        return super().dispatch(request, *args, **kwargs)
+
+
+
+class VendorDashboardView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/vendor_dashboard.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        from decimal import Decimal
+        from django.db.models import Count, Q, Sum
+        from apps.orders.models import Order
+        from apps.products.models import Product
+        from apps.vendor.models import SellerOrderCommission, SellerSubscription
+
+        # 1. Product Stats
+        vendor_products = Product.objects.filter(vendor=user)
+        prod_stats = vendor_products.aggregate(
+            total=Count('id'),
+            published=Count('id', filter=Q(status='published', is_active=True)),
+            out_of_stock=Count('id', filter=Q(is_in_stock=False)),
+        )
+
+        # 2. Seller Orders
+        seller_orders_qs = Order.objects.filter(
+            items__product__vendor=user
+        ).exclude(status=Order.StatusChoice.PENDING).distinct()
+
+        order_stats = seller_orders_qs.aggregate(
+            total=Count('id'),
+            processing=Count('id', filter=Q(status=Order.StatusChoice.PROCESSING)),
+            packaging=Count('id', filter=Q(status=Order.StatusChoice.PACKAGING)),
+            ready_for_admin=Count('id', filter=Q(status=Order.StatusChoice.READY_FOR_ADMIN)),
+            delivered=Count('id', filter=Q(status=Order.StatusChoice.DELIVERED)),
+            cancelled=Count('id', filter=Q(status=Order.StatusChoice.CANCELLED)),
+        )
+
+        # 3. Financial & Earnings Stats
+        commissions = SellerOrderCommission.objects.filter(seller=user)
+        fin_stats = commissions.aggregate(
+            total_sales=Sum('total_item_amount'),
+            total_earnings=Sum('seller_earning_amount'),
+            pending_earnings=Sum('seller_earning_amount', filter=Q(is_settled=False)),
+            settled_earnings=Sum('seller_earning_amount', filter=Q(is_settled=True)),
+            admin_commission=Sum('admin_commission_amount'),
+        )
+
+        # 4. Subscription info
+        subscription = SellerSubscription.objects.filter(seller=user).select_related('plan').first()
+
+        # 5. Recent Orders (with items for this vendor)
+        recent_orders = seller_orders_qs.prefetch_related('items__product').order_by('-created_at')[:6]
+        recent_products = vendor_products.order_by('-created_at')[:5]
+
+        context.update({
+            'title': 'Seller Dashboard',
+            'store': getattr(user, 'store', None),
+            # Products
+            'total_products_count': prod_stats['total'] or 0,
+            'published_products_count': prod_stats['published'] or 0,
+            'out_of_stock_products_count': prod_stats['out_of_stock'] or 0,
+            'recent_products': recent_products,
+            # Orders
+            'total_orders_count': order_stats['total'] or 0,
+            'processing_orders_count': order_stats['processing'] or 0,
+            'packaging_orders_count': order_stats['packaging'] or 0,
+            'ready_for_admin_count': order_stats['ready_for_admin'] or 0,
+            'delivered_orders_count': order_stats['delivered'] or 0,
+            'recent_orders': recent_orders,
+            # Financials
+            'total_sales': fin_stats['total_sales'] or Decimal('0.00'),
+            'total_earnings': fin_stats['total_earnings'] or Decimal('0.00'),
+            'pending_earnings': fin_stats['pending_earnings'] or Decimal('0.00'),
+            'settled_earnings': fin_stats['settled_earnings'] or Decimal('0.00'),
+            'admin_commission': fin_stats['admin_commission'] or Decimal('0.00'),
+            # Subscription
+            'subscription': subscription,
+        })
+        return context
+
+
+from django.contrib.auth import update_session_auth_hash
+from apps.accounts.forms import (
+    CustomerProfileForm,
+    CustomerPasswordChangeForm,
+    CustomerAddressForm,
+)
+from apps.accounts.models import CustomerAddress
+
+
+class CustomerDashboardView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/customer_dashboard.html'
+    login_url = 'login'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        from django.db.models import Count, Q
+        from apps.orders.models import Order, OrderReturn
+        from apps.products.models import Wishlist, ProductReview
+
+        user_orders = Order.objects.filter(user=user)
+        order_stats = user_orders.aggregate(
+            total=Count('id'),
+            pending=Count('id', filter=Q(status__in=[Order.StatusChoice.PENDING, Order.StatusChoice.CONFIRMED])),
+            processing=Count('id', filter=Q(status=Order.StatusChoice.PROCESSING)),
+            shipped=Count('id', filter=Q(status=Order.StatusChoice.SHIPPED)),
+            delivered=Count('id', filter=Q(status=Order.StatusChoice.DELIVERED)),
+            cancelled=Count('id', filter=Q(status=Order.StatusChoice.CANCELLED)),
+            returned=Count('id', filter=Q(status=Order.StatusChoice.RETURNED)),
+        )
+
+        wishlist_count = Wishlist.objects.filter(user=user).count()
+        reviews_count = ProductReview.objects.filter(user=user).count()
+        returns_count = OrderReturn.objects.filter(user=user).count()
+        addresses_count = CustomerAddress.objects.filter(user=user).count()
+
+        recent_orders = user_orders.prefetch_related('items__product').order_by('-created_at')[:5]
+        wishlist_items = Wishlist.objects.filter(user=user).select_related('product')[:4]
+        default_shipping_address = CustomerAddress.objects.filter(user=user, is_default_shipping=True).first() or CustomerAddress.objects.filter(user=user).first()
+        default_billing_address = CustomerAddress.objects.filter(user=user, is_default_billing=True).first()
+
+        context.update({
+            'total_orders': order_stats['total'] or 0,
+            'pending_orders': order_stats['pending'] or 0,
+            'processing_orders': order_stats['processing'] or 0,
+            'shipped_orders': order_stats['shipped'] or 0,
+            'delivered_orders': order_stats['delivered'] or 0,
+            'cancelled_orders': order_stats['cancelled'] or 0,
+            'returned_orders': order_stats['returned'] or 0,
+            'wishlist_count': wishlist_count,
+            'reviews_count': reviews_count,
+            'returns_count': returns_count,
+            'addresses_count': addresses_count,
+            'recent_orders': recent_orders,
+            'wishlist_items': wishlist_items,
+            'default_shipping_address': default_shipping_address,
+            'default_billing_address': default_billing_address,
+            'active_menu': 'customer_dashboard',
+        })
+        return context
+
+
+# ==========================================
+# CUSTOMER PROFILE & SECURITY
+# ==========================================
+
+class CustomerProfileView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/customer_profile.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['profile_form'] = kwargs.get('profile_form') or CustomerProfileForm(instance=user)
+        context['password_form'] = kwargs.get('password_form') or CustomerPasswordChangeForm(user=user)
+        context['active_tab'] = kwargs.get('active_tab', 'profile')
+        context['active_menu'] = 'customer-profile'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get('action', 'update_profile')
+        user = request.user
+
+        if action == 'update_profile':
+            profile_form = CustomerProfileForm(request.POST, request.FILES, instance=user)
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, "Your profile information has been updated successfully!")
+                return redirect('customer_profile')
+            else:
+                messages.error(request, "There were errors updating your profile. Please check the fields and try again.")
+                return self.render_to_response(self.get_context_data(profile_form=profile_form, active_tab='profile'))
+
+        elif action == 'change_password':
+            password_form = CustomerPasswordChangeForm(user, request.POST)
+            if password_form.is_valid():
+                new_password = password_form.cleaned_data['new_password']
+                user.set_password(new_password)
+                user.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, "Your password has been changed successfully!")
+                return redirect('customer_profile')
+            else:
+                messages.error(request, "Password change failed. Please provide valid password details.")
+                return self.render_to_response(self.get_context_data(password_form=password_form, active_tab='password'))
+
+        return redirect('customer_profile')
+
+
+# ==========================================
+# CUSTOMER ADDRESS BOOK
+# ==========================================
+
+class CustomerAddressesView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/customer_addresses.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['addresses'] = CustomerAddress.objects.filter(user=user).order_by('-is_default_shipping', '-created_at')
+        context['form'] = CustomerAddressForm()
+        context['active_menu'] = 'customer-addresses'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get('action', 'add')
+        user = request.user
+
+        if action == 'add':
+            form = CustomerAddressForm(request.POST)
+            if form.is_valid():
+                addr = form.save(commit=False)
+                addr.user = user
+                # If first address, make default shipping automatically
+                if not CustomerAddress.objects.filter(user=user).exists():
+                    addr.is_default_shipping = True
+                    addr.is_default_billing = True
+                addr.save()
+                messages.success(request, "New delivery address added successfully!")
+            else:
+                messages.error(request, "Failed to add address. Please fill in all required fields.")
+
+        elif action == 'edit':
+            address_id = request.POST.get('address_id')
+            addr = get_object_or_404(CustomerAddress, pk=address_id, user=user)
+            form = CustomerAddressForm(request.POST, instance=addr)
+            if form.is_valid():
+                form.save()
+                messages.success(request, "Address updated successfully!")
+            else:
+                messages.error(request, "Failed to update address.")
+
+        elif action == 'delete':
+            address_id = request.POST.get('address_id')
+            addr = get_object_or_404(CustomerAddress, pk=address_id, user=user)
+            addr.delete()
+            messages.success(request, "Address deleted successfully!")
+
+        elif action == 'set_default':
+            address_id = request.POST.get('address_id')
+            default_type = request.POST.get('default_type', 'shipping')
+            addr = get_object_or_404(CustomerAddress, pk=address_id, user=user)
+            if default_type == 'shipping':
+                CustomerAddress.objects.filter(user=user).update(is_default_shipping=False)
+                addr.is_default_shipping = True
+            elif default_type == 'billing':
+                CustomerAddress.objects.filter(user=user).update(is_default_billing=False)
+                addr.is_default_billing = True
+            addr.save()
+            messages.success(request, "Default address set successfully!")
+
+        return redirect('customer_addresses')
+
+
+# ==========================================
+# CUSTOMER WISHLIST
+# ==========================================
+
+class CustomerWishlistView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/customer_wishlist.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from apps.products.models import Wishlist
+        context['wishlist_items'] = Wishlist.objects.filter(
+            user=self.request.user,
+        ).select_related('product', 'product__brand').order_by('-created_at')
+        context['active_menu'] = 'customer-wishlist'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get('action')
+        from apps.products.models import Wishlist, Product
+
+        if action == 'remove':
+            item_id = request.POST.get('item_id')
+            Wishlist.objects.filter(pk=item_id, user=request.user).delete()
+            messages.success(request, "Product removed from your wishlist.")
+
+        elif action == 'add_to_cart':
+            product_id = request.POST.get('product_id')
+            product = get_object_or_404(Product, pk=product_id, is_active=True)
+            from apps.orders.views import get_or_create_cart
+            from apps.orders.models import CartItem
+            cart = get_or_create_cart(request)
+            cart_item, created = CartItem.objects.get_or_create(cart=cart, product=product)
+            if not created:
+                cart_item.quantity += 1
+                cart_item.save()
+            messages.success(request, f"'{product.title}' has been added to your shopping cart!")
+
+        return redirect('customer_wishlist')
+
+
+# ==========================================
+# CUSTOMER REVIEWS & RATINGS
+# ==========================================
+
+class CustomerReviewsView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/customer_reviews.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        from apps.products.models import ProductReview, Product
+        from apps.orders.models import Order, OrderItem
+
+        # User's submitted reviews
+        submitted_reviews = ProductReview.objects.filter(user=user).select_related('product').order_by('-created_at')
+
+        # Delivered order products that can be reviewed
+        delivered_order_items = OrderItem.objects.filter(
+            order__user=user,
+            order__status=Order.StatusChoice.DELIVERED,
+            product__isnull=False
+        ).select_related('product', 'order').order_by('-order__created_at')
+
+        # Collect products already reviewed
+        reviewed_product_ids = set(submitted_reviews.values_list('product_id', flat=True))
+        to_review_items = []
+        for item in delivered_order_items:
+            if item.product_id not in reviewed_product_ids:
+                to_review_items.append(item)
+
+        context.update({
+            'submitted_reviews': submitted_reviews,
+            'to_review_items': to_review_items,
+            'active_menu': 'customer-reviews',
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from apps.products.models import Product, ProductReview
+        product_id = request.POST.get('product_id')
+        rating = request.POST.get('rating', 5)
+        comment = request.POST.get('comment', '').strip()
+
+        product = get_object_or_404(Product, pk=product_id)
+        if comment:
+            ProductReview.objects.update_or_create(
+                user=request.user,
+                product=product,
+                defaults={
+                    'rating': int(rating),
+                    'comment': comment,
+                    'is_approved': True,
+                }
+            )
+            messages.success(request, f"Your review for '{product.title}' has been submitted successfully!")
+        else:
+            messages.error(request, "Please enter your review comments.")
+
+        return redirect('customer_reviews')
+
+
+# ==========================================
+# CUSTOMER RETURNS & CANCELLATIONS TRACKER
+# ==========================================
+
+class CustomerReturnsView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/customer_returns.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        from apps.orders.models import Order, OrderReturn
+
+        returns_list = OrderReturn.objects.filter(user=user).select_related('order', 'product').order_by('-created_at')
+        cancelled_orders = Order.objects.filter(user=user, status=Order.StatusChoice.CANCELLED).order_by('-cancelled_at', '-updated_at')
+
+        context.update({
+            'returns_list': returns_list,
+            'cancelled_orders': cancelled_orders,
+            'active_menu': 'customer-returns',
+        })
+        return context
+
+
+# ==========================================
+# VENDOR PROFILE & ORDERS
+# ==========================================
+
+class VendorProfileView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/vendor_profile.html'
+
+    def get_store(self):
+        from django.utils.text import slugify
+
+        from apps.vendor.models import VendorStore
+        store = getattr(self.request.user, 'store', None)
+        if not store:
+            shop_name = f"{self.request.user.username}'s Store"
+            store, _ = VendorStore.objects.get_or_create(
+                owner=self.request.user,
+                defaults={
+                    'name': shop_name,
+                    'slug': f"{slugify(shop_name) or 'store'}-{self.request.user.pk}",
+                }
+            )
+        return store
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        store = self.get_store()
+        if 'form' not in context:
+            context['form'] = VendorStoreProfileForm(instance=store, user=self.request.user)
+        context['store'] = store
+        context['title'] = 'Seller Profile & Payout Settings'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        store = self.get_store()
+        form = VendorStoreProfileForm(request.POST, instance=store, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'প্রোফাইল এবং ব্যাংক ও পেমেন্ট তথ্য সফলভাবে সংরক্ষিত হয়েছে।')
+            return redirect('vendor_profile')
+        return self.render_to_response(self.get_context_data(form=form))
+
+
+class VendorCustomerListView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/vendor_customers.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['customers'] = Account.objects.filter(
+            orders__items__product__vendor=self.request.user,
+            role=Account.Role.CUSTOMER,
+        ).distinct().order_by('username')
+        return context
+
+
+from django.views.generic import TemplateView
+
+
+class VendorCustomerDetailView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/vendor_customer_detail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # .distinct() যুক্ত করে কোয়েরিসেট পাস করা হয়েছে যাতে ডুপ্লিকেট রো বাদ পড়ে
+        from apps.orders.models import Order
+
+        customer_qs = Account.objects.filter(
+            pk=kwargs['customer_id'],
+            role=Account.Role.CUSTOMER,
+            orders__items__product__vendor=self.request.user,
+        ).distinct()
+
+        customer = get_object_or_404(customer_qs)
+
+        context['customer'] = customer
+        context['orders'] = Order.objects.filter(
+            user=customer,
+            items__product__vendor=self.request.user,
+        ).prefetch_related('items__product').distinct().order_by('-created_at')
+
+        return context
+
+class VendorOrdersView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/vendor_orders.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from apps.orders.models import Order
+
+        context['orders'] = Order.objects.filter(
+            items__product__vendor=self.request.user,
+        ).prefetch_related('items__product').select_related('user').distinct().order_by('-created_at')
+        return context
+
+
+
+
+
+
+
+
+
+
+# ==========================================
+# OTP & REGISTRATION VIEWS
+# ==========================================
+
+def _get_otp_phone(request):
+    """Extract and validate a Bangladeshi mobile number from an AJAX request."""
+    try:
+        data = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        return None
+
+    phone = str(data.get('phone', '')).strip()
+    clean_11, _ = clean_bangladeshi_phone(phone)
+    return clean_11 if (clean_11.startswith('01') and len(clean_11) == 11) else None
+
+
+@require_POST
+def send_checkout_otp(request):
+    """Send an OTP through the configured SMS gateway for checkout or registration."""
+    phone = _get_otp_phone(request)
+    if not phone:
+        return JsonResponse({'status': 'error', 'message': 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।'}, status=400)
+
+    try:
+        data = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        data = {}
+
+    clean_11, full_88 = clean_bangladeshi_phone(phone)
+
+    if data.get('purpose') == 'registration':
+        from django.db.models import Q
+        if Account.objects.filter(Q(phone_number__in=[clean_11, full_88, f"+{full_88}"]) | Q(username=clean_11)).exists():
+            return JsonResponse({'status': 'error', 'message': 'এই মোবাইল নাম্বারে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।'}, status=400)
+        username = data.get('username')
+        if username and Account.objects.filter(username__iexact=username).exists():
+            return JsonResponse({'status': 'error', 'message': 'এই ইউজারনেমটি ইতিমধ্যে ব্যবহৃত হয়েছে। অন্য ইউজারনেম বেছে নিন।'}, status=400)
+
+    otp_res = generate_and_send_otp(clean_11)
+    success = otp_res[0] if isinstance(otp_res, (list, tuple)) and len(otp_res) > 0 else False
+    result = otp_res[1] if isinstance(otp_res, (list, tuple)) and len(otp_res) > 1 else 'Failed'
+
+    if not success:
+        return JsonResponse({'status': 'error', 'message': f'OTP পাঠানো যায়নি: {result}'}, status=502)
+
+    request.session['otp_phone'] = clean_11
+    request.session['otp_verified'] = False
+    return JsonResponse({'status': 'success', 'message': 'OTP পাঠানো হয়েছে।'})
+
+
+@require_POST
+def verify_checkout_otp(request):
+    """Verify the latest unexpired OTP issued to the submitted phone number."""
+    phone = _get_otp_phone(request)
+    try:
+        data = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        data = {}
+    otp = str(data.get('otp', '')).strip()
+
+    if not phone or not re.fullmatch(r'\d{6}', otp):
+        return JsonResponse({'status': 'error', 'message': 'সঠিক ফোন নম্বর ও ৬ ডিজিটের OTP দিন।'}, status=400)
+
+    clean_11, full_88 = clean_bangladeshi_phone(phone)
+
+    session_otp_phone = request.session.get('otp_phone')
+    if session_otp_phone:
+        clean_session_phone, _ = clean_bangladeshi_phone(session_otp_phone)
+        if clean_session_phone != clean_11:
+            return JsonResponse({'status': 'error', 'message': 'এই নম্বরের জন্য নতুন করে OTP পাঠান।'}, status=400)
+
+    record = PhoneOTP.objects.filter(phone__in=[clean_11, full_88], otp=otp, is_verified=False).order_by('-created_at').first()
+    if not record or not record.is_valid():
+        return JsonResponse({'status': 'error', 'message': 'OTP ভুল অথবা মেয়াদ শেষ। আবার OTP পাঠান।'}, status=400)
+
+    record.is_verified = True
+    record.save(update_fields=['is_verified'])
+    request.session['otp_verified'] = True
+    request.session['otp_verified_phone'] = clean_11
+    request.session['checkout_otp_verified'] = True
+    request.session['checkout_verified_phone'] = clean_11
+    return JsonResponse({'status': 'success', 'message': 'মোবাইল নম্বর যাচাই হয়েছে।'})
+
+
+class RequestRegistrationOTPView(View):
+    template_name = 'auth/send_otp.html'
+
+    def get_context(self, role):
+        context = {
+            "layout": "front",
+            "layout_path": TemplateHelper.set_layout("layout_front.html", {}) if TemplateHelper else "layout_front.html",
+            "title": "Phone Verification",
+            "role": role,
+        }
+        return context
+
+    def get(self, request, role='customer'):
+        return render(request, self.template_name, self.get_context(role))
+
+    def post(self, request, role='customer'):
+        phone = request.POST.get('phone', '').strip()
+        context = self.get_context(role)
+
+        clean_11, full_88 = clean_bangladeshi_phone(phone)
+
+        # ১. ফোন নম্বর ভ্যালিডেশন
+        if not clean_11 or len(clean_11) != 11 or not clean_11.startswith('01'):
+            messages.error(request, "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01XXXXXXXXX)।")
+            return render(request, self.template_name, context)
+
+        # ২. ফোন নম্বরটি দিয়ে পূর্বেই অ্যাকাউন্ট খোলা আছে কিনা যাচাই
+        if Account.objects.filter(Q(phone_number__in=[clean_11, full_88, f"+{full_88}"]) | Q(username=clean_11)).exists():
+            messages.error(request, "এই নাম্বার দিয়ে ইতিপূর্বে অ্যাকাউন্ট খোলা হয়েছে। অনুগ্রহ করে লগইন করুন।")
+            return redirect('login')
+
+        # ৩. OTP জেনারেট এবং সেন্ড
+        otp_res = generate_and_send_otp(clean_11)
+        success = otp_res[0] if isinstance(otp_res, (list, tuple)) and len(otp_res) > 0 else False
+        otp_or_msg = otp_res[1] if isinstance(otp_res, (list, tuple)) and len(otp_res) > 1 else 'Failed'
+
+        if success:
+            request.session['reg_phone'] = clean_11
+            request.session['reg_role'] = role
+            request.session['reg_otp'] = PhoneOTP.objects.filter(phone=clean_11).order_by('-created_at').values_list('otp', flat=True).first()
+
+            messages.success(request, f"{clean_11} নম্বরে একটি OTP কোড পাঠানো হয়েছে।")
+            return redirect('verify_otp')
+
+        messages.error(request, f"SMS পাঠাতে ব্যর্থ হয়েছে: {otp_or_msg}")
+        return render(request, self.template_name, context)
+
+
+class VerifyRegistrationOTPView(View):
+    template_name = 'auth/verify_otp.html'
+
+    def get_context(self):
+        return {
+            "layout": "front",
+            "layout_path": TemplateHelper.set_layout("layout_front.html", {}) if TemplateHelper else "layout_front.html",
+            "title": "Verify OTP",
+            "phone": self.request.session.get('reg_phone', ''),
+        }
+
+    def get(self, request):
+        if not request.session.get('reg_phone'):
+            messages.warning(request, "অনুগ্রহ করে প্রথমে ফোন নাম্বার সাবমিট করুন।")
+            return redirect('request_otp', role='customer')
+        return render(request, self.template_name, self.get_context())
+
+    def post(self, request):
+        entered_otp = request.POST.get('otp', '').strip()
+        saved_otp = request.session.get('reg_otp')
+        phone = request.session.get('reg_phone')
+
+        if not entered_otp or entered_otp != str(saved_otp):
+            messages.error(request, "ভুল OTP কোড দিয়েছেন! আবার চেষ্টা করুন।")
+            return render(request, self.template_name, self.get_context())
+
+        # ওটিপি ভেরিফাইড হলে মূল রেজিস্ট্রেশন ফর্মে পাঠানো
+        request.session['phone_verified'] = True
+        request.session['otp_verified'] = True
+        request.session['otp_verified_phone'] = phone
+        request.session['checkout_otp_verified'] = True
+        request.session['checkout_verified_phone'] = phone
+        messages.success(request, "মোবাইল নম্বর সফলভাবে যাচাই করা হয়েছে। রেজিস্ট্রেশন সম্পন্ন করুন।")
+        return redirect('register_vendor' if request.session.get('reg_role') == 'vendor' else 'register_customer')
+
+
+class CustomerRegisterView(CreateView):
+    model = Account
+    form_class = CustomerRegistrationForm
+    template_name = 'auth/register_customer.html'
+    success_url = reverse_lazy('login')
+
+    def get_context_data(self, **kwargs):
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': 'Customer Registration',
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+    def form_valid(self, form):
+        verified_phone = self.request.session.get('checkout_verified_phone') or self.request.session.get('otp_verified_phone')
+        is_verified = self.request.session.get('checkout_otp_verified') or self.request.session.get('otp_verified')
+
+        form_phone, _ = clean_bangladeshi_phone(form.cleaned_data.get('phone_number'))
+        verified_phone_clean = ''
+        if verified_phone:
+            verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
+
+        if not is_verified or form_phone != verified_phone_clean:
+            form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করা হয়নি। অনুগ্রহ করে আবার যাচাই করুন।')
+            messages.error(self.request, "ফোন নম্বর ভেরিফিকেশন ব্যর্থ হয়েছে। পুনরায় ওটিপি দিন।")
+            return self.form_invalid(form)
+
+        user = form.save(commit=False)
+        user.phone_number = form_phone
+        user.username = (form.cleaned_data.get('username') or form_phone).strip()
+        user.role = Account.Role.CUSTOMER
+        user.save()
+
+        # Registration SMS
+        name = user.get_full_name() or user.username
+        try:
+            send_custom_sms(user.phone_number, sms_type='reg', context_data={'name': name, 'phone': user.phone_number})
+        except Exception:
+            pass
+
+        # সেশন ক্লিনআপ
+        self.request.session.pop('checkout_otp_verified', None)
+        self.request.session.pop('checkout_verified_phone', None)
+        self.request.session.pop('otp_verified', None)
+        self.request.session.pop('otp_verified_phone', None)
+        self.request.session.pop('reg_phone', None)
+        self.request.session.pop('reg_otp', None)
+
+        messages.success(self.request, "রেজিস্ট্রেশন সফল হয়েছে! অনুগ্রহ করে লগইন করুন।")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, "ফর্মে কিছু ভুল রয়েছে। অনুগ্রহ করে লাল চিহ্নিত ফিল্ডগুলো সংশোধন করুন।")
+        return super().form_invalid(form)
+
+
+class VendorRegisterView(CreateView):
+    model = Account
+    form_class = VendorRegistrationForm
+    template_name = 'auth/register_vendor.html'
+    success_url = reverse_lazy('login')
+
+    def get_context_data(self, **kwargs):
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': 'Seller Registration',
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+    def form_valid(self, form):
+        verified_phone = self.request.session.get('otp_verified_phone') or self.request.session.get('checkout_verified_phone')
+        is_verified = self.request.session.get('otp_verified') or self.request.session.get('checkout_otp_verified')
+
+        form_phone, _ = clean_bangladeshi_phone(form.cleaned_data.get('phone_number'))
+        verified_phone_clean = ''
+        if verified_phone:
+            verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
+
+        if not is_verified or form_phone != verified_phone_clean:
+            form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করুন।')
+            return self.form_invalid(form)
+
+        user = form.save(commit=False)
+        user.phone_number = form_phone
+        user.role = Account.Role.SELLER
+        user.vendor_status = Account.VendorStatus.PENDING
+        user.save()
+
+        shop_name = form.cleaned_data['shop_name'].strip()
+        VendorStore.objects.get_or_create(
+            owner=user,
+            defaults={
+                'name': shop_name,
+                'slug': f'{slugify(shop_name)}-{user.pk}',
+            }
+        )
+
+        # Registration SMS পাঠানো
+        name = user.get_full_name() or user.username
+        try:
+            send_custom_sms(user.phone_number, sms_type='reg', context_data={'name': name, 'phone': user.phone_number})
+        except Exception:
+            pass
+
+        # সেশন ক্লিনআপ
+        self.request.session.pop('reg_phone', None)
+        self.request.session.pop('otp_verified', None)
+        self.request.session.pop('otp_verified_phone', None)
+        self.request.session.pop('checkout_otp_verified', None)
+        self.request.session.pop('checkout_verified_phone', None)
+        self.request.session.pop('reg_otp', None)
+
+        messages.success(self.request, "সেলার রেজিস্ট্রেশন সফল হয়েছে! অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।")
+        return super().form_valid(form)

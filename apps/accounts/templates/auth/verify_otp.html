@@ -1,0 +1,137 @@
+{% extends layout_path %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-color: #ff2751;
+    --primary-hover: #e01f45;
+    --primary-light: rgba(255, 39, 81, 0.08);
+  }
+
+  .auth-shell {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 15px;
+  }
+
+  .auth-card {
+    width: min(500px, 100%);
+    border: 1px solid #eaeaea;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+    background: #ffffff;
+  }
+
+  .auth-card .card-body {
+    padding: 40px 35px;
+  }
+
+  .auth-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: var(--primary-light);
+    color: var(--primary-color);
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+
+  .otp-field {
+    letter-spacing: 8px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-align: center;
+    border-radius: 12px;
+    padding: 10px;
+    border: 2px solid #e5e7eb;
+    transition: all 0.2s ease;
+  }
+
+  .otp-field:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem rgba(255, 39, 81, 0.15);
+    outline: none;
+  }
+
+  .btn-verify {
+    background-color: var(--primary-color);
+    color: #ffffff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 1rem;
+    width: 100%;
+    transition: all 0.3s ease;
+  }
+
+  .btn-verify:hover {
+    background-color: var(--primary-hover);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(255, 39, 81, 0.3);
+  }
+
+  .brand-link {
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .brand-link:hover { text-decoration: underline; }
+</style>
+
+<div class="container-xxl auth-shell">
+  <div class="card auth-card">
+    <div class="card-body text-center">
+      <div class="auth-badge">🔒</div>
+
+      <h3 class="fw-bold text-dark mb-1">ওটিপি (OTP) যাচাই</h3>
+      <p class="text-muted small mb-3">
+        <strong class="text-dark">{{ phone }}</strong> নাম্বারে ৬ ডিজিটের ওটিপি পাঠানো হয়েছে। কোডটি নিচে লিখুন।
+      </p>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} p-2 small text-start mb-3 rounded-3" role="alert">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="POST" class="text-start">
+        {% csrf_token %}
+        <div class="mb-4">
+          <input
+            type="text"
+            name="otp"
+            class="form-control otp-field"
+            placeholder="------"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            required
+            autofocus
+            autocomplete="one-time-code"
+          >
+          <div class="text-center text-muted small mt-2">কোডের মেয়াদ ৫ মিনিট</div>
+        </div>
+
+        <button type="submit" class="btn btn-verify">
+          যাচাই করুন ও এগিয়ে যান
+        </button>
+      </form>
+
+      <div class="text-center mt-4 pt-2 border-top">
+        <p class="mb-1 text-secondary small">
+          কোড পাননি অথবা ভুল নাম্বার দিয়েছেন?
+          <a href="{% url 'request_otp' role='customer' %}" class="brand-link">পুনরায় চেষ্টা করুন</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
