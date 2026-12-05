@@ -27,6 +27,7 @@ urlpatterns = [
     # --- Admin Dashboard & User Management URLs ---
     path('dashboard/admin/', views.AdminDashboardView.as_view(), name='admin_dashboard'),
     path('dashboard/admin/vendors/<int:vendor_id>/<str:action>/', views.VendorApprovalView.as_view(), name='vendor_approval'),
+    path('dashboard/admin/vendors/kyc/', views.AdminVendorKYCListView.as_view(), name='admin_vendor_kyc'),
     path('dashboard/admin/users/', views.AdminUserListView.as_view(), name='admin_user_list'),
     path('dashboard/admin/users/create/', views.AdminUserCreateView.as_view(), name='admin_user_create'),
     path('dashboard/admin/users/<int:pk>/edit/', views.AdminUserEditView.as_view(), name='admin_user_edit'),

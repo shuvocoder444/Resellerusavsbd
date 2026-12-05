@@ -1,7 +1,10 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.core.exceptions import ValidationError
 
-from .models import Account
+from apps.setting.utils import clean_bangladeshi_phone
+from .models import Account, CustomerAddress, PhoneOTP
 from .rbac import is_vendor_role
 
 
@@ -132,12 +135,6 @@ class LoginForm(AuthenticationForm):
 
 
 import re
-
-from django import forms
-from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-
-from .models import PhoneOTP
 
 User = get_user_model()
 
@@ -301,6 +298,16 @@ class CustomerRegistrationForm(forms.ModelForm):
 # ==========================================
 
 class VendorRegistrationForm(forms.ModelForm):
+    COUNTRY_CHOICES = [
+        ('BD', 'Bangladesh (BD Vendor - BDT)'),
+        ('US', 'United States (USA Vendor - USD)'),
+    ]
+    country = forms.ChoiceField(
+        choices=COUNTRY_CHOICES,
+        initial='BD',
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_vendor_country'}),
+        label='Vendor Country / Region'
+    )
     shop_name = forms.CharField(
         max_length=200,
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your store name'}),
@@ -315,10 +322,10 @@ class VendorRegistrationForm(forms.ModelForm):
     phone_number = forms.CharField(
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': '01XXXXXXXXX',
-            'maxlength': '11',
+            'placeholder': '01XXXXXXXXX or +1XXXXXXXXXX',
+            'maxlength': '20',
         }),
-        label='Mobile number'
+        label='Mobile / Phone number'
     )
     email = forms.EmailField(
         required=False,
@@ -341,7 +348,7 @@ class VendorRegistrationForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ['username', 'first_name', 'phone_number', 'email', 'shop_name', 'password1', 'password2']
+        fields = ['username', 'country', 'first_name', 'phone_number', 'email', 'shop_name', 'password1', 'password2']
         labels = {
             'shop_name': 'Your store name',
             'first_name': 'Your name',
@@ -410,8 +417,9 @@ class VendorRegistrationForm(forms.ModelForm):
         email = self.cleaned_data.get('email')
         user.email = email if email else None
 
+        country = self.cleaned_data.get('country', 'BD')
         if hasattr(user, 'role') and hasattr(User, 'Role'):
-            user.role = User.Role.VENDOR
+            user.role = User.Role.USA_VENDOR if country == 'US' else User.Role.BD_VENDOR
 
         if hasattr(user, 'phone'):
             user.phone = self.cleaned_data['phone_number']
@@ -459,11 +467,39 @@ class VendorStoreProfileForm(forms.ModelForm):
         from apps.vendor.models import VendorStore
         model = VendorStore
         fields = [
+            'country', 'payout_currency',
+            'bd_district', 'bd_city', 'bd_address',
+            'nid_number', 'nid_front_document', 'nid_back_document',
+            'trade_license_number', 'trade_license_document', 'tin_number',
+            'us_street_address', 'us_city', 'us_state', 'us_zip_code',
+            'ein_or_ssn_last4', 'us_business_license_document', 'us_gov_id_document',
+            'ach_routing_number', 'ach_account_number', 'us_payout_email',
             'account_holder_name', 'bank_name', 'bank_account_number',
             'bank_branch_name', 'bank_routing_number',
             'mobile_banking_provider', 'mobile_banking_number'
         ]
         widgets = {
+            'country': forms.Select(attrs={'class': 'form-select', 'id': 'id_store_country'}),
+            'payout_currency': forms.Select(attrs={'class': 'form-select'}),
+            'bd_district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Dhaka'}),
+            'bd_city': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Gulshan'}),
+            'bd_address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'বিস্তারিত ঠিকানা'}),
+            'nid_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'NID নম্বর'}),
+            'nid_front_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'nid_back_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'trade_license_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ট্রেড লাইসেন্স নম্বর'}),
+            'trade_license_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'tin_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'TIN / BIN নম্বর (ঐচ্ছিক)'}),
+            'us_street_address': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '123 Main St, Suite 100'}),
+            'us_city': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'New York'}),
+            'us_state': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'NY'}),
+            'us_zip_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '10001'}),
+            'ein_or_ssn_last4': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'XX-XXXXXXX or Last 4 SSN'}),
+            'us_business_license_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'us_gov_id_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'ach_routing_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '9-digit ACH Routing'}),
+            'ach_account_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'US Bank Account Number'}),
+            'us_payout_email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'payout@usstore.com'}),
             'account_holder_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: MD. RAHIM'}),
             'bank_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Dutch-Bangla Bank'}),
             'bank_account_number': forms.TextInput(attrs={'class': 'form-control', 'inputmode': 'numeric', 'placeholder': 'ব্যাংক হিসাব নম্বর'}),
@@ -496,15 +532,31 @@ class VendorStoreProfileForm(forms.ModelForm):
             self.fields['email'].initial = self.user.email
 
     def save(self, commit=True):
+        from django.utils import timezone
+        from apps.vendor.models import VendorStore
+
         store = super().save(commit=False)
         store.name = self.cleaned_data['shop_name'].strip()
+        has_bd_kyc = bool(store.nid_number or store.trade_license_number or store.nid_front_document)
+        has_us_kyc = bool(store.ein_or_ssn_last4 or store.us_business_license_document or store.us_gov_id_document)
+        if (has_bd_kyc or has_us_kyc) and store.kyc_status in (
+            VendorStore.KYCStatus.NOT_SUBMITTED,
+            VendorStore.KYCStatus.REJECTED,
+        ):
+            store.kyc_status = VendorStore.KYCStatus.PENDING
+            store.kyc_submitted_at = timezone.now()
+            store.kyc_rejection_reason = ''
+
         if commit:
             store.save()
             if self.user:
                 self.user.first_name = self.cleaned_data.get('first_name', '').strip()
                 self.user.last_name = self.cleaned_data.get('last_name', '').strip()
-                self.user.email = self.cleaned_data.get('email', '').strip()
-                self.user.save(update_fields=['first_name', 'last_name', 'email'])
+                self.user.email = self.cleaned_data.get('email', '').strip() or None
+                new_role = Account.Role.USA_VENDOR if store.country == VendorStore.Country.US else Account.Role.BD_VENDOR
+                if self.user.role in (Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR):
+                    self.user.role = new_role
+                self.user.save(update_fields=['first_name', 'last_name', 'email', 'role'])
         return store
 
 
@@ -877,9 +929,6 @@ class CustomerPasswordChangeForm(forms.Form):
         if new_pass and confirm_pass and new_pass != confirm_pass:
             self.add_error('confirm_password', "The two passwords do not match.")
         return cleaned_data
-
-
-from .models import CustomerAddress
 
 
 class CustomerAddressForm(forms.ModelForm):

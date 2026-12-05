@@ -360,6 +360,9 @@
               <td>
                 {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %} {% if u.store %}
                 <div class="fw-semibold text-dark">{{ u.store.name }}</div>
+                <a href="{% url 'admin_vendor_kyc' %}?country={{ u.store.country }}" class="badge {% if u.store.kyc_status == 'VERIFIED' %}bg-success-subtle text-success{% elif u.store.kyc_status == 'PENDING' %}bg-warning-subtle text-warning{% elif u.store.kyc_status == 'REJECTED' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %} rounded-pill mt-1 text-decoration-none" style="font-size: 0.72rem">
+                  {{ u.store.country }} · KYC {{ u.store.kyc_completion_percent }}% ({{ u.store.get_kyc_status_display }})
+                </a>
                 {% else %}
                 <span class="text-muted small">No store profile</span>
                 {% endif %}

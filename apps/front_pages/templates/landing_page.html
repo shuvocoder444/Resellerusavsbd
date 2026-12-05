@@ -4,1111 +4,251 @@
 {% block title %}DeshiDoor | Smart shopping in Bangladesh{% endblock %}
 
 {% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopNest - Landing Page</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <style>
-  :root {
-    --primary: #f85606;
-    --primary-hover: #e04d05;
-    --bg-light: #f5f5f5;
-    --bg-soft: #fff7f2;
-    --card: #ffffff;
-    --text-dark: #1d1d1f;
-    --text-muted: #6b7280;
-    --line: #ececec;
-    --success: #198754;
-    --badge-red: #ff3838;
-    --star-filled: #ffb703;
-    --star-empty: #d1d5db;
-  }
-
-  .premium-shell {
-    background: linear-gradient(180deg, #fffaf7 0%, #fff 30%, #f7f9fc 100%);
-    padding-bottom: 48px;
-    overflow-x: hidden;
-  }
-
-  .wrap {
-    max-width: 1368px;
-    margin: 0 auto;
-    padding: 0 16px;
-  }
-
-  /* ================= 1. Hero Layout ================= */
-  .hero-wrap {
-    padding: 16px 0 10px 0;
-  }
-
-  .hero-carousel {
-    height: 380px;
-    border-radius: 16px;
-    overflow: hidden;
-    background: #111;
-    box-shadow: 0 8px 25px rgba(17, 24, 39, 0.08);
-  }
-
-  .hero-carousel .carousel-item {
-    height: 380px;
-  }
-
-  .hero-carousel .carousel-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .hero-carousel .carousel-caption {
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    padding: 16px 20px;
-    border-radius: 12px;
-    bottom: 20px;
-    left: 20px;
-    right: auto;
-    max-width: 440px;
-    text-align: left;
-  }
-
-  .hero-carousel .carousel-caption h3 {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 4px;
-    line-height: 1.25;
-  }
-
-  .hero-carousel .carousel-caption p {
-    font-size: 0.85rem;
-    color: #f1f1f1;
-    margin-bottom: 10px;
-  }
-
-  .btn-primary-soft {
-    background: linear-gradient(135deg, #f85606, #ff6b1a);
-    color: #fff;
-    border: none;
-    border-radius: 999px;
-    padding: 0.45rem 1.1rem;
-    font-weight: 700;
-    font-size: 0.82rem;
-    text-decoration: none;
-    display: inline-block;
-  }
-
-  /* Side Banners */
-  .side-banners-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    height: 100%;
-  }
-
-  .side-banner-card {
-    position: relative;
-    height: 183px;
-    border-radius: 16px;
-    overflow: hidden;
-    background: #222;
-    box-shadow: 0 6px 20px rgba(17, 24, 39, 0.06);
-    display: block;
-    text-decoration: none;
-  }
-
-  .side-banner-card img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0.9;
-    transition: transform 0.3s ease;
-  }
-
-  .side-banner-card:hover img {
-    transform: scale(1.03);
-  }
-
-  .side-banner-overlay {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 12px 14px;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.2) 70%, transparent 100%);
-    color: #fff;
-  }
-
-  .side-banner-overlay .badge-tag {
-    background: var(--primary);
-    color: #fff;
-    font-size: 9px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 4px;
-    text-transform: uppercase;
-    display: inline-block;
-    margin-bottom: 3px;
-  }
-
-  .side-banner-overlay h4 {
-    font-size: 0.92rem;
-    font-weight: 700;
-    margin: 0;
-    color: #fff;
-    line-height: 1.2;
-  }
-
-  /* ================= 2. Feature Strip ================= */
-  .feature-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin: 18px 0 28px;
-  }
-
-  .feature-chip {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 12px 14px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .feature-chip i {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-    color: var(--primary);
-    background: rgba(248, 86, 6, 0.08);
-    flex-shrink: 0;
-  }
-
-  .feature-chip strong {
-    display: block;
-    color: var(--text-dark);
-    font-size: 0.88rem;
-    font-weight: 700;
-  }
-
-  .feature-chip span {
-    display: block;
-    color: var(--text-muted);
-    font-size: 0.72rem;
-  }
-
-  /* Section Title */
-  .section-title {
-    margin-bottom: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .section-title h2 {
-    font-size: 1.35rem;
-    font-weight: 800;
-    margin: 0;
-    color: var(--text-dark);
-  }
-
-  .section-title a {
-    font-size: 0.85rem;
-    color: var(--primary);
-    text-decoration: none;
-    font-weight: 700;
-  }
-
-  /* ================= 3. Flash Sale Section ================= */
-  .flash-sale-card {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 30px;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
-  }
-
-  .flash-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 12px;
-    margin-bottom: 16px;
-  }
-
-  .flash-title-area {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .flash-title-area h2 {
-    font-size: 1.3rem;
-    font-weight: 800;
-    color: var(--primary);
-    margin: 0;
-  }
-
-  .flash-timer {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-
-  .timer-box {
-    background: #111;
-    color: #fff;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 0.75rem;
-  }
-
-
-
-  /* ================= 4. Daraz-Style Category Grid ================= */
-  .cat-container {
-    background: #ffffff;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    overflow: hidden;
-    margin-bottom: 32px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
-  }
-
-  .cat-grid {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 0; /* Daraz-style: কোনো অতিরিক্ত ফাঁকা গ্যাপ থাকবে না */
-    margin-bottom: 0;
-  }
-
-  .cat-tile {
-    background: #ffffff;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    text-align: center;
-    padding: 16px 8px 14px;
-    text-decoration: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    transition: background 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .cat-tile:hover {
-    background: #fbfbfb;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
-    position: relative;
-    z-index: 2;
-  }
-
-  /* বড় সাইজের ক্যাটাগরি ইমেজ বক্স */
-  .cat-tile .ico {
-    height: 85px;
-    width: 100px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 10px;
-    background: transparent;
-    border-radius: 0;
-    overflow: hidden;
-  }
-
-  .cat-tile .ico img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain; /* ছবি প্রোপোরশন ঠিক রাখবে */
-    transition: transform 0.25s ease;
-  }
-
-  .cat-tile:hover .ico img {
-    transform: scale(1.06);
-  }
-
-  .cat-tile .ico i {
-    font-size: 42px;
-    color: var(--primary);
-  }
-
-  .cat-tile .name {
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--text-dark);
-    line-height: 1.25;
-    text-align: center;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    height: 32px; /* সর্বোচ্চ দুই লাইনে সুন্দর দেখাবে */
-    width: 100%;
-    padding: 0 4px;
-  }
-
-  /* Responsive Rules */
-  @media (max-width: 1200px) {
-    .cat-grid {
-      grid-template-columns: repeat(6, 1fr);
-    }
-  }
-
-  @media (max-width: 991px) {
-    .cat-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .cat-tile .ico {
-      height: 72px;
-      width: 72px;
-    }
-  }
-
-  @media (max-width: 576px) {
-    .cat-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .cat-tile {
-      padding: 10px 4px 8px;
-    }
-    .cat-tile .ico {
-      height: 56px;
-      width: 56px;
-      margin-bottom: 6px;
-    }
-    .cat-tile .ico img {
-      width: 100% !important;
-      height: 100% !important;
-    }
-    .cat-tile .ico i {
-      font-size: 26px;
-    }
-    .cat-tile .name {
-      font-size: 0.7rem;
-      height: 28px;
-      line-height: 1.2;
-    }
-  }
-
-  /* ================= 5. Universal Product Card ================= */
-  .grid-6-col {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 12px;
-  }
-
-  .prod-card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 10px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-  }
-
-  .prod-card:hover {
-    box-shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
-    transform: translateY(-3px);
-    border-color: rgba(248, 86, 6, 0.35);
-  }
-
-  .prod-img {
-    position: relative;
-    width: 100%;
-    padding-top: 100%;
-    overflow: hidden;
-    background: #f8fafc;
-    border-radius: 10px;
-    margin-bottom: 8px;
-  }
-
-  .prod-img img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .badge-tag-red {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    background: var(--badge-red);
-    color: #fff;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  .badge-new {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    background: var(--success);
-    color: #fff;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  .prod-title {
-    font-size: 0.84rem;
-    color: var(--text-dark);
-    line-height: 1.35;
-    height: 36px;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    margin-bottom: 6px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .prod-title:hover {
-    color: var(--primary);
-  }
-  .badge-paimart-card {
-    background: linear-gradient(135deg, #14a800 0%, #0d7300 100%);
-    color: #ffffff !important;
-    font-size: 9px;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 3px;
-    display: inline-block;
-    vertical-align: 1px;
-    margin-right: 4px;
-    letter-spacing: 0.2px;
-    line-height: 1.3;
-    text-transform: uppercase;
-  }
-  .badge-bsti-card {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    color: #ffffff !important;
-    font-size: 9px;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 3px;
-    display: inline-block;
-    vertical-align: 1px;
-    margin-right: 4px;
-    letter-spacing: 0.2px;
-    line-height: 1.3;
-    text-transform: uppercase;
-  }
-
-  .prod-price-row {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    margin-bottom: 4px;
-  }
-
-  .prod-price {
-    font-size: 0.96rem;
-    font-weight: 800;
-    color: var(--primary);
-  }
-
-  .prod-old-price {
-    font-size: 0.74rem;
-    color: var(--text-muted);
-    text-decoration: line-through;
-  }
-
-  /* Dynamic Star Ratings */
-  .prod-rating {
-    font-size: 0.68rem;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .prod-rating .star-filled {
-    color: var(--star-filled);
-  }
-
-  .prod-rating .star-empty {
-    color: var(--star-empty);
-  }
-
-  .prod-rating span.rating-count {
-    color: var(--text-muted);
-    font-size: 0.7rem;
-    margin-left: 3px;
-  }
-
-  .cart-btn-sm {
-    width: 100%;
-    font-weight: 700;
-    border-radius: 8px;
-    padding: 0.42rem 0.5rem;
-    font-size: 0.78rem;
-    background: var(--primary);
-    border: none;
-    color: #fff;
-    transition: background 0.2s;
-  }
-
-  .cart-btn-sm:hover {
-    background: var(--primary-hover);
-    color: #fff;
-  }
-
-  .load-more-wrap {
-    text-align: center;
-    margin: 32px 0;
-  }
-
-  .btn-load-more {
-    border: 2px solid var(--primary);
-    color: var(--primary);
-    background: transparent;
-    padding: 8px 36px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    border-radius: 999px;
-    transition: all 0.2s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    text-decoration: none;
-  }
-
-  .btn-load-more:hover {
-    background: var(--primary);
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(248, 86, 6, 0.25);
-  }
-
-  /* ================= RESPONSIVE ================= */
-  @media (max-width: 1200px) {
-    .grid-6-col {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .cat-grid {
-      grid-template-columns: repeat(6, 1fr);
-    }
-  }
-
-  @media (max-width: 991px) {
-    .hero-carousel, .hero-carousel .carousel-item {
-      height: 250px;
-    }
-    .side-banners-stack {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    .side-banner-card {
-      height: 140px;
-    }
-    .grid-6-col {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .cat-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    .feature-strip {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 576px) {
-    .wrap {
-      padding: 0 10px;
-    }
-    .hero-wrap {
-      padding: 8px 0;
-    }
-    .hero-carousel, .hero-carousel .carousel-item {
-      height: 175px;
-      border-radius: 12px;
-    }
-    .hero-carousel .carousel-caption {
-      display: none !important;
-    }
-    .side-banners-stack {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .side-banner-card {
-      height: 95px;
-      border-radius: 10px;
-    }
-    .side-banner-overlay {
-      padding: 6px 8px;
-    }
-    .side-banner-overlay .badge-tag {
-      font-size: 7.5px;
-      padding: 1px 5px;
-      margin-bottom: 2px;
-    }
-    .side-banner-overlay h4 {
-      font-size: 0.72rem;
-    }
-    .feature-strip {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin: 12px 0 20px;
-    }
-    .feature-chip {
-      padding: 8px 10px;
-      gap: 8px;
-      border-radius: 10px;
-    }
-    .feature-chip i {
-      width: 30px;
-      height: 30px;
-      font-size: 0.9rem;
-      border-radius: 8px;
-    }
-    .feature-chip strong {
-      font-size: 0.76rem;
-    }
-    .feature-chip span {
-      font-size: 0.65rem;
-    }
-    .flash-sale-card {
-      padding: 10px;
-      border-radius: 12px;
-      margin-bottom: 20px;
-    }
-    .flash-title-area h2 {
-      font-size: 1.05rem;
-    }
-    .flash-header {
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-    }
-    .grid-6-col {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .prod-card {
-      padding: 8px;
-      border-radius: 10px;
-    }
-    .prod-title {
-      font-size: 0.78rem;
-      height: 32px;
-      margin-bottom: 4px;
-    }
-    .prod-price {
-      font-size: 0.88rem;
-    }
-    .prod-old-price {
-      font-size: 0.68rem;
-    }
-    .cart-btn-sm {
-      padding: 0.38rem;
-      font-size: 0.72rem;
-      border-radius: 6px;
-    }
-    .cat-grid {
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-    .cat-tile {
-      padding: 8px 4px;
-      border-radius: 10px;
-    }
-    .cat-tile .ico {
-      height: 38px;
-      width: 38px;
-      margin-bottom: 4px;
-    }
-    .cat-tile .ico img {
-      width: 24px !important;
-      height: 24px !important;
-    }
-    .cat-tile .ico i {
-      font-size: 18px;
-    }
-    .cat-tile .name {
-      font-size: 0.72rem;
-    }
-    .btn-load-more {
-      padding: 8px 24px;
-      font-size: 0.82rem;
-    }
-  }
-
-
-
-
-
-
+  :root{--primary:#7367f0;--primary-dark:#5e50ee;--bg:#f8f7fa;--ink:#444050;}
+  body{background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;}
+  .wrap{max-width:1500px;margin:auto;padding:12px;}
+  /* hero banners */
+  .hero-slider{position:relative}
+  .hero-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-behavior:smooth}
+  .hero-row::-webkit-scrollbar{display:none}
+  .banner{flex:0 0 311px;height:463px;border-radius:8px;color:#fff;padding:16px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;scroll-snap-align:start}
+  .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.48),transparent 42%,rgba(0,0,0,.55));z-index:1}
+  .banner h3{font-weight:800;font-size:1.35rem;line-height:1.15;margin:0;position:relative;z-index:2}
+  .banner .banner-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:0}
+  .banner-badges{position:relative;z-index:2}
+  .hero-control{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:#333;font-size:1.75rem;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
+  .hero-control:hover{background:#f1f0f5}
+  .hero-control-prev{left:8px}
+  .hero-control-next{right:8px}
+  .pill{display:inline-block;background:#fff;color:#333;font-size:.7rem;font-weight:600;padding:2px 6px;border-radius:4px;margin-right:4px}
+  .b1{background:linear-gradient(160deg,#2b6b4f,#0f3d2b)}
+  .b2{background:#d9c8ff;color:#2d2350}
+  .b3{background:linear-gradient(160deg,#7367f0,#3d2fb8)}
+  .b4{background:linear-gradient(160deg,#ff9f43,#e0731a)}
+  .b5{background:linear-gradient(160deg,#a8429c,#5b1d63)}
+  .b6{background:linear-gradient(160deg,#00bad1,#007a8a)}
+  .section-title{font-weight:700;font-size:1.1rem;margin:18px 0 10px}
+  .product-slider-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .product-slider-heading .section-title{margin:18px 0 10px}
+  .product-slider-controls{display:flex;gap:8px;margin:18px 0 10px}
+  .product-slider-control{width:34px;height:34px;border:1px solid #dedde3;border-radius:50%;background:#fff;color:#444050;font-size:1.25rem;line-height:1;display:flex;align-items:center;justify-content:center}
+  .product-slider-control:hover{background:#f1f0f5}
+  .product-slider-control:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  /* 4-box card */
+  .card-grid{background:#fff;border-radius:8px;padding:12px;height:100%;box-shadow:0 2px 6px rgba(75,70,92,.1);border:solid 2px #dfdfdf}
+  .card-grid h6{font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-grid h6 .card-arrow{flex:0 0 24px;width:24px;height:24px;border:1px solid #dedde3;border-radius:50%;display:grid;place-items:center;font-size:1.15rem;line-height:1;text-decoration:none;color:inherit}
+  .card-grid h6 .card-arrow:hover{background:#f1f0f5}
+  .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  .mini .p{font-size:.78rem;min-width:0;background:#ededed;padding:10px;border-radius:5px}
+  .mini .thumb{aspect-ratio:1;background:#f1f0f5;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:2.3rem;margin-bottom:3px}
+  .mini .thumb img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+  .mini .price{font-weight:600}
+  .badge-off{background:#ea5455;color:#fff;font-size:.68rem;padding:1px 5px;border-radius:3px}
+  /* promo big card */
+  .promo{border-radius:8px;color:#fff;padding:16px;height:100%;min-height:380px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+  .promo:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.68),rgba(0,0,0,.05) 55%,rgba(0,0,0,.55));z-index:1}
+  .promo .promo-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#f1f0f5;z-index:0}
+  .promo>*{position:relative;z-index:2}
+  .promo h4{font-weight:800}
+  /* quick links */
+  .quick{display:flex;gap:12px;justify-content:center;overflow-x:auto;scrollbar-width:none}
+  .quick .q{flex:0 0 140px;text-align:center;font-size:.8rem}
+  .quick .qi{height:80px;border-radius:8px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2.2rem;margin-bottom:4px}
+  /* product strip */
+  .strip{display:flex;gap:8px;overflow-x:auto;background:#fff;border-radius:8px;padding:10px;scrollbar-width:none;scroll-behavior:smooth;scroll-snap-type:x mandatory;box-shadow:0 2px 6px rgba(75,70,92,.1)}
+  .strip .item{scroll-snap-align:start;border:solid 1px #e7e7e7;padding:15px;border-radius:5px}
+  .item{flex:0 0 170px;font-size:.78rem}
+  .item .thumb{height:130px;background:#f1f0f5;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:3rem;margin-bottom:4px}
+  .item .thumb img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+  .item .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stars{color:#ff9f43}
+  .delivery{color:#82868b;font-size:.72rem}
+  .btn-primary{background:var(--primary);border-color:var(--primary)}
+  .btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark)}
 </style>
+</head>
+<body>
 
-<div class="premium-shell">
+<div class="wrap">
 
-  <!-- ================= Hero Section ================= -->
-  <section class="wrap hero-wrap">
-    <div class="row g-2 g-lg-3 align-items-stretch">
-
-      <!-- Main Slider -->
-      <div class="col-12 col-lg-9">
-        <div id="mainHeroSlider" class="carousel slide hero-carousel" data-bs-ride="carousel" data-bs-interval="4000">
-          <div class="carousel-indicators">
-            {% if sliders %}
-              {% for slider in sliders %}
-                <button type="button" data-bs-target="#mainHeroSlider" data-bs-slide-to="{{ forloop.counter0 }}" {% if forloop.first %}class="active"{% endif %} aria-label="Slide {{ forloop.counter }}"></button>
-              {% endfor %}
-            {% else %}
-              <button type="button" data-bs-target="#mainHeroSlider" data-bs-slide-to="0" class="active" aria-label="Slide 1"></button>
-            {% endif %}
-          </div>
-
-          <div class="carousel-inner h-100">
-            {% if sliders %}
-              {% for slider in sliders %}
-                <div class="carousel-item h-100 {% if forloop.first %}active{% endif %}">
-                  <img src="{{ slider.image.url }}" class="d-block w-100 h-100" alt="{{ slider.title|default:'DeshiDoor Slider' }}">
-                  {% if slider.title or slider.subtitle %}
-                    <div class="carousel-caption">
-                      {% if slider.title %}<h3>{{ slider.title }}</h3>{% endif %}
-                      {% if slider.subtitle %}<p>{{ slider.subtitle }}</p>{% endif %}
-                      {% if slider.button_url and slider.button_text %}
-                        <a href="{{ slider.button_url }}" class="btn btn-primary-soft">{{ slider.button_text }}</a>
-                      {% endif %}
-                    </div>
-                  {% endif %}
-                </div>
-              {% endfor %}
-            {% else %}
-              <div class="carousel-item h-100 active">
-                <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80" class="d-block w-100 h-100" alt="Default Slider">
-                <div class="carousel-caption">
-                  <h3>Smart shopping for everyday life</h3>
-                  <p>Discover trusted local products with fast delivery.</p>
-                  <a href="{% url 'public_product_list' %}" class="btn btn-primary-soft">Shop Now</a>
-                </div>
-              </div>
-            {% endif %}
-          </div>
-
-          <button class="carousel-control-prev" type="button" data-bs-target="#mainHeroSlider" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Previous</span>
-          </button>
-          <button class="carousel-control-next" type="button" data-bs-target="#mainHeroSlider" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Next</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 2 Side Banners -->
-      <div class="col-12 col-lg-3">
-        <div class="side-banners-stack">
-
-          <a href="{{ global_settings.left_banner_url|default:'#' }}" class="side-banner-card">
-            {% if global_settings.left_banner %}
-              <img src="{{ global_settings.left_banner.url }}" alt="Left Promo Banner">
-            {% else %}
-              <img src="https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=600&q=80" alt="Top Promo">
-            {% endif %}
-            <div class="side-banner-overlay">
-              <span class="badge-tag">Download App</span>
-              <h4>Get Exclusive Offers</h4>
-            </div>
-          </a>
-
-          <a href="{{ global_settings.right_banner_url|default:'#' }}" class="side-banner-card">
-            {% if global_settings.right_banner %}
-              <img src="{{ global_settings.right_banner.url }}" alt="Right Promo Banner">
-            {% else %}
-              <img src="https://images.unsplash.com/photo-1607083206869-4c7672e72a8a?auto=format&fit=crop&w=600&q=80" alt="Bottom Promo">
-            {% endif %}
-            <div class="side-banner-overlay">
-              <span class="badge-tag">Today Deal</span>
-              <h4>Up to 50% Off</h4>
-            </div>
-          </a>
-
-        </div>
-      </div>
-
+  <!-- hero banners -->
+  <div class="hero-slider" aria-label="Featured promotions">
+    <button class="hero-control hero-control-prev" type="button" aria-label="Previous banners">&lsaquo;</button>
+    <div class="hero-row">
+      <div class="banner b1"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-jute-baskets.jpg" alt="পাটের ঝুড়ি" loading="lazy"><h3>পাটজাত পণ্য</h3></div>
+      <div class="banner b2"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-muslim-clothing.jpg" alt="মুসলিম পোশাক" loading="lazy"><h3>মুসলিম পোশাক</h3></div>
+      <div class="banner b3"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-dried-fish.webp" alt="কক্সবাজারের শুঁটকি" loading="lazy"><h3>কক্সবাজারের শুঁটকি</h3></div>
+      <div class="banner b4"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-sundarbans-honey.jpg" alt="সুন্দরবনের মধু" loading="lazy"><h3>সুন্দরবনের মধু</h3></div>
+      <div class="banner b5"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-tant-saree.jpg" alt="তাঁতের শাড়ি" loading="lazy"><h3>তাঁতের শাড়ি</h3></div>
     </div>
-  </section>
+    <button class="hero-control hero-control-next" type="button" aria-label="Next banners">&rsaquo;</button>
+  </div>
 
-  <!-- ================= Feature Strip ================= -->
-  <section class="wrap">
-    <div class="feature-strip">
-      <div class="feature-chip">
-        <i class="fa-solid fa-shipping-fast"></i>
-        <div><strong>Free delivery</strong><span>Orders ৳1,000+</span></div>
-      </div>
-      <div class="feature-chip">
-        <i class="fa-solid fa-wallet"></i>
-        <div><strong>Cashless pay</strong><span>bKash, Nagad, cards</span></div>
-      </div>
-      <div class="feature-chip">
-        <i class="fa-solid fa-shield-heart"></i>
-        <div><strong>Buyer Protect</strong><span>100% Guaranteed</span></div>
-      </div>
-      <div class="feature-chip">
-        <i class="fa-solid fa-rotate-left"></i>
-        <div><strong>Easy return</strong><span>7-day policy</span></div>
+  <!-- 4 card row -->
+  <div class="row g-3 mt-1">
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6>Shop by category</h6><div class="mini">
+      {% for category in recent_categories|slice:":4" %}
+      <a class="p text-decoration-none text-dark" href="{{ category.get_absolute_url }}"><div class="thumb">{% if category.icon %}<img src="{{ category.icon.url }}" alt="{{ category.name }}">{% else %}{{ category.name|slice:":1" }}{% endif %}</div>{{ category.name }}</a>
+      {% empty %}<div class="p">No categories available</div>{% endfor %}
+      </div></div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.0.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.0.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.0.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.0.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.1.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.1.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.1.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.1.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.2.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.2.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.2.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.2.products %}</div></div>
+  </div>
+
+
+
+  <!-- beauty strip -->
+  <div class="product-slider">
+    <div class="product-slider-heading">
+      <div class="section-title">Top-rated beauty products</div>
+      <div class="product-slider-controls">
+        <button class="product-slider-control" type="button" data-direction="-1" aria-label="Previous top-rated products">&lsaquo;</button>
+        <button class="product-slider-control" type="button" data-direction="1" aria-label="Next top-rated products">&rsaquo;</button>
       </div>
     </div>
-  </section>
-
-  <!-- ================= 1. Flash Sale Section ================= -->
-  <section class="wrap">
-    <div class="flash-sale-card">
-      <div class="flash-header">
-        <div class="flash-title-area">
-          <h2><i class="fa-solid fa-bolt text-warning me-1"></i> Flash Sale</h2>
-          <div class="flash-timer">
-            <span class="text-muted d-none d-sm-inline me-1">Ending in:</span>
-            <span class="timer-box">08</span> :
-            <span class="timer-box">45</span> :
-            <span class="timer-box">12</span>
-          </div>
-        </div>
-        <a href="{% url 'flash_sale_page' %}" class="text-primary fw-bold text-decoration-none">SEE MORE &rarr;</a>
+    <div class="strip" id="strip1">
+    {% for product in flash_sale_products %}
+    <a class="item text-decoration-none text-dark" href="{{ product.get_absolute_url }}">
+      <div class="thumb">
+        {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.title }}">
+        {% else %}📦{% endif %}
       </div>
+      <div class="name">{{ product.title }}</div>
+      <div><span class="stars">{% if product.custom_review_count %}★{% endif %}</span> <small>{% if product.custom_review_count %}{{ product.custom_rating|floatformat:1 }} ({{ product.custom_review_count }}){% else %}New{% endif %}</small></div>
+      <div class="fw-bold">৳{{ product.price|floatformat:0 }}</div>
+      {% if product.is_free_delivery %}<div class="delivery">FREE delivery</div>{% endif %}
+    </a>
+    {% empty %}
+    <div class="item">No published products yet</div>
+    {% endfor %}
+  </div>
+  </div>
 
-      <div class="grid-6-col">
-        {% for product in flash_sale_products %}
-          <div class="prod-card">
-            <div>
-              <div class="prod-img">
-                <a href="{{ product.get_absolute_url }}">
-                  {% if product.image %}
-                    <img src="{{ product.image.url }}" alt="{{ product.title }}">
-                  {% else %}
-                    <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80" alt="{{ product.title }}">
-                  {% endif %}
-                </a>
-                <span class="badge-tag-red">HOT</span>
-              </div>
-              <a href="{{ product.get_absolute_url }}" class="prod-title">
-                {% if product.has_paimart_verification %}
-                  <span class="badge-paimart-card" title="DeshiDoor Verified">DeshiDoor</span>
-                {% endif %}
-                {% if product.is_bsti_verified %}
-                  <span class="badge-bsti-card" title="BSTI Certified">BSTI</span>
-                {% endif %}
-                {{ product.title }}
-              </a>
+  <div class="row g-3 mt-2">
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.3.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.3.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.3.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.3.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.4.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.4.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.4.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.4.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.5.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.5.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.5.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.5.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.6.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.6.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.6.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.6.products %}</div></div>
+  </div>
 
-              <div class="prod-price-row">
-                <span class="prod-price">৳ {{ product.price }}</span>
-                {% if product.old_price %}
-                  <span class="prod-old-price">৳ {{ product.old_price }}</span>
-                {% endif %}
-              </div>
+  <div class="row g-3 mt-1">
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.7.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.7.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.7.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.7.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.8.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.8.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.8.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.8.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.9.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.9.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.9.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.9.products %}</div></div>
+  </div>
 
-              <!-- ডাইনামিক রেটিং (Flash Sale) -->
-<div class="prod-rating" style="display: flex; align-items: center; gap: 2px;">
-  <!-- Star 1 -->
-  {% if product.custom_rating >= 1 %}
-    <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
-  {% elif product.custom_rating >= 0.5 %}
-    <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
-  {% else %}
-    <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
-  {% endif %}
+  <div class="row g-3 mt-2">
+    <div class="col-12 col-md-6 col-xl-3"><div class="promo"><img class="promo-photo" src="{% get_media_prefix %}products/user-panjabi-white-model.jpg" alt="সাদা পাঞ্জাবি" loading="lazy"><div><h4>পাঞ্জাবির সংগ্রহ</h4><span class="pill">দেশি পোশাক</span></div></div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="promo"><img class="promo-photo" src="{% get_media_prefix %}products/user-lungi-grey-blue.jpg" alt="নীল ধূসর লুঙ্গি" loading="lazy"><div><h4>লুঙ্গি ও গামছা</h4><span class="pill">দেশি বস্ত্র</span></div></div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="promo"><img class="promo-photo" src="{% get_media_prefix %}products/user-honey-comb.jpg" alt="মধু" loading="lazy"><div><h4>দেশি মধু</h4><span class="pill">খাদ্যপণ্য</span></div></div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="promo"><img class="promo-photo" src="{% get_media_prefix %}products/user-saree-black-red.jpg" alt="কালো লাল নকশার শাড়ি" loading="lazy"><div><h4>রঙিন শাড়ির কালেকশন</h4><span class="pill">দেশি পোশাক</span></div></div></div>
+  </div>
 
-  <!-- Star 2 -->
-  {% if product.custom_rating >= 2 %}
-    <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
-  {% elif product.custom_rating >= 1.5 %}
-    <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
-  {% else %}
-    <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
-  {% endif %}
-
-  <!-- Star 3 -->
-  {% if product.custom_rating >= 3 %}
-    <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
-  {% elif product.custom_rating >= 2.5 %}
-    <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
-  {% else %}
-    <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
-  {% endif %}
-
-  <!-- Star 4 -->
-  {% if product.custom_rating >= 4 %}
-    <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
-  {% elif product.custom_rating >= 3.5 %}
-    <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
-  {% else %}
-    <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
-  {% endif %}
-
-  <!-- Star 5 -->
-  {% if product.custom_rating >= 5 %}
-    <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
-  {% elif product.custom_rating >= 4.5 %}
-    <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
-  {% else %}
-    <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
-  {% endif %}
-
-  <span class="rating-count" style="color: #757575; font-size: 0.72rem; margin-left: 4px;">
-    ({{ product.custom_review_count|default:"0" }})
-  </span>
-</div>
-            </div>
-
-            <form method="post" action="{% url 'add_to_cart' product.pk %}">
-              {% csrf_token %}
-              <input type="hidden" name="next" value="{{ request.path }}">
-              <button type="submit" class="btn cart-btn-sm">Add to Cart</button>
-            </form>
-          </div>
-        {% empty %}
-          <p class="text-muted col-12 py-2">No flash sale items right now.</p>
-        {% endfor %}
+  <!-- influencer strip -->
+  <div class="product-slider">
+    <div class="product-slider-heading">
+      <div class="section-title">Influencer favorites</div>
+      <div class="product-slider-controls">
+        <button class="product-slider-control" type="button" data-direction="-1" aria-label="Previous influencer favorites">&lsaquo;</button>
+        <button class="product-slider-control" type="button" data-direction="1" aria-label="Next influencer favorites">&rsaquo;</button>
       </div>
     </div>
-  </section>
-
-  <!-- ================= Mega Deals Promotional Banner ================= -->
-  <section class="wrap my-4">
-    <div class="mega-deals-home-banner" style="background: linear-gradient(135deg, #370678 0%, #5b13b9 50%, #881ec9 100%); border-radius: 14px; padding: 24px 30px; color: #fff; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; box-shadow: 0 8px 24px rgba(91, 19, 185, 0.25); position: relative; overflow: hidden;">
-      <div style="position: absolute; right: -20px; bottom: -30px; opacity: 0.12; font-size: 14rem; pointer-events: none;">
-        <i class="fa-solid fa-bolt"></i>
+    <div class="strip" id="strip2">
+    {% for product in just_for_you_products %}
+    <a class="item text-decoration-none text-dark" href="{{ product.get_absolute_url }}">
+      <div class="thumb">
+        {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.title }}">
+        {% else %}📦{% endif %}
       </div>
-      <div style="z-index: 2;">
-        <span class="badge bg-warning text-dark fw-bold px-3 py-1 mb-2 rounded-pill text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">
-          <i class="fa-solid fa-fire text-danger me-1"></i> Mega Deals Campaign
-        </span>
-        <h3 class="fw-bold mb-1 text-white" style="font-size: 1.8rem; letter-spacing: 0.5px;">
-          <span style="color: #ffeb3b;">MEGA DEALS</span> — সেরা অফারে কেনাকাটা করুন!
-        </h3>
-        <p class="text-white-50 mb-0 small">দারুণ সব ডিসকাউন্ট ও মেগা সেভিংস সহ শত শত সেরা পণ্য এক ঠিকানায়।</p>
-      </div>
-      <div style="z-index: 2;">
-        <a href="{% url 'mega_deals_page' %}" class="btn btn-warning fw-bold px-4 py-2 rounded-pill shadow-sm" style="color: #370678; font-size: 0.95rem;">
-          SEE MORE <i class="fa-solid fa-arrow-right ms-1"></i>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= 2. Dynamic Categories Section ================= -->
-  <section class="wrap">
-    <div class="section-title">
-      <h2>Categories</h2>
-      <a href="{% url 'public_category_list' %}">View all &rarr;</a>
-    </div>
-
-    <div class="cat-container">
-      <div class="cat-grid">
-        {% for category in recent_categories %}
-          <a href="{% url 'category_detail' category.slug %}" class="cat-tile">
-            <div class="ico">
-              {% if category.icon %}
-                <img src="{{ category.icon.url }}" alt="{{ category.name }}">
-              {% elif category.cover_image %}
-                <img src="{{ category.cover_image.url }}" alt="{{ category.name }}">
-              {% elif category.banner %}
-                <img src="{{ category.banner.url }}" alt="{{ category.name }}">
-              {% else %}
-                <i class="fa-solid fa-layer-group"></i>
-              {% endif %}
-            </div>
-            <div class="name" title="{{ category.name }}">{{ category.name }}</div>
-          </a>
-        {% empty %}
-          <p class="text-muted col-12 p-3 text-center mb-0">No categories available yet.</p>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-
-
-  <!-- ================= 3. Just For You Section (Dynamic Real Ratings) ================= -->
-  <section class="wrap">
-    <div class="section-title">
-      <h2>Just For You</h2>
-    </div>
-
-    <div class="grid-6-col" id="justForYouGrid">
-      {% include 'includes/product_card_loop.html' with products=just_for_you_products %}
-    </div>
-
-    <!-- Centered Load More Button -->
-    {% if has_more_products %}
-    <div class="load-more-wrap" id="loadMoreContainer">
-      <button type="button" id="btnLoadMore" class="btn btn-load-more">
-        <span class="btn-text">Load More <i class="fa-solid fa-angle-down"></i></span>
-        <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
-      </button>
-    </div>
-    {% endif %}
-  </section>
+      <div class="name">{{ product.title }}</div>
+      <div><span class="stars">{% if product.custom_review_count %}★{% endif %}</span> <small>{% if product.custom_review_count %}{{ product.custom_rating|floatformat:1 }} ({{ product.custom_review_count }}){% else %}New{% endif %}</small></div>
+      <div class="fw-bold">৳{{ product.price|floatformat:0 }}</div>
+      {% if product.is_free_delivery %}<div class="delivery">FREE delivery</div>{% endif %}
+    </a>
+    {% empty %}
+    <div class="item">No products available</div>
+    {% endfor %}
+  </div>
+  </div>
 
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-  const btn = document.getElementById('btnLoadMore');
-  const container = document.getElementById('justForYouGrid');
-  const btnWrap = document.getElementById('loadMoreContainer');
-  if (!btn || !container) return;
-  const btnText = btn.querySelector('.btn-text');
-  const spinner = btn.querySelector('.spinner-border');
+  (() => {
+    const slider = document.querySelector(".hero-slider");
+    const track = slider?.querySelector(".hero-row");
+    const banners = track?.querySelectorAll(".banner");
+    if (!slider || !track || !banners.length) return;
 
-  let currentPage = 2; // প্রথম ১২টি পেজ লোডের সময় রেন্ডার হয়, তাই ২ থেকে শুরু
-  let isLoading = false;
+    const move = (direction) => {
+      const step = banners[0].getBoundingClientRect().width + parseFloat(getComputedStyle(track).gap || 0);
+      const end = track.scrollWidth - track.clientWidth;
+      if (direction > 0 && track.scrollLeft >= end - 1) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+      } else if (direction < 0 && track.scrollLeft <= 1) {
+        track.scrollTo({ left: end, behavior: "smooth" });
+      } else {
+        track.scrollBy({ left: direction * step, behavior: "smooth" });
+      }
+    };
 
-  btn.addEventListener('click', function () {
-    if (isLoading) return;
+    slider.querySelector(".hero-control-prev").addEventListener("click", () => move(-1));
+    slider.querySelector(".hero-control-next").addEventListener("click", () => move(1));
 
-    isLoading = true;
-    btn.disabled = true;
-    btnText.classList.add('d-none');
-    spinner.classList.remove('d-none');
+    let autoplay;
+    const startAutoplay = () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      window.clearInterval(autoplay);
+      autoplay = window.setInterval(() => move(1), 5000);
+    };
+    const stopAutoplay = () => window.clearInterval(autoplay);
 
-    fetch(`{% url 'load_more_products' %}?page=${currentPage}`)
-      .then(response => response.json())
-      .then(data => {
-        if (data.html && data.html.trim() !== '') {
-          container.insertAdjacentHTML('beforeend', data.html);
-          currentPage++;
-        }
+    slider.addEventListener("mouseenter", stopAutoplay);
+    slider.addEventListener("mouseleave", startAutoplay);
+    slider.addEventListener("focusin", stopAutoplay);
+    slider.addEventListener("focusout", (event) => {
+      if (!slider.contains(event.relatedTarget)) startAutoplay();
+    });
+    startAutoplay();
+  })();
 
-        // আর কোনো প্রোডাক্ট না থাকলে বা শেষ পেজ হলে বাটন হাইড হবে
-        if (!data.has_next) {
-          if (btnWrap) btnWrap.style.display = 'none';
-        }
-      })
-      .catch(error => {
-        console.error('Error loading products:', error);
-      })
-      .finally(() => {
-        isLoading = false;
-        btn.disabled = false;
-        btnText.classList.remove('d-none');
-        spinner.classList.add('d-none');
-      });
+  document.querySelectorAll(".product-slider").forEach((slider) => {
+    const track = slider.querySelector(".strip");
+    const items = track?.querySelectorAll(".item");
+    const controls = slider.querySelectorAll(".product-slider-control");
+    if (!track || !items?.length || !controls.length) return;
+
+    const move = (direction) => {
+      const step = items[0].getBoundingClientRect().width + parseFloat(getComputedStyle(track).gap || 0);
+      const end = track.scrollWidth - track.clientWidth;
+      if (end <= 0) return;
+
+      if (direction > 0 && track.scrollLeft >= end - 1) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+      } else if (direction < 0 && track.scrollLeft <= 1) {
+        track.scrollTo({ left: end, behavior: "smooth" });
+      } else {
+        track.scrollBy({ left: direction * step, behavior: "smooth" });
+      }
+    };
+
+    controls.forEach((control) => {
+      control.addEventListener("click", () => move(Number(control.dataset.direction)));
+    });
   });
-});
 </script>
+
+</body>
+</html>
+
 {% endblock %}

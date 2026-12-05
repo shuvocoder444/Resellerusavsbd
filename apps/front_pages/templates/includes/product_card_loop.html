@@ -30,20 +30,24 @@
       </div>
 
       <!-- Ratings -->
-      <div class="prod-rating" style="display: flex; align-items: center; gap: 2px;">
-        {% for star_val in "12345" %}
-          {% if product.custom_rating >= forloop.counter %}
-            <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
-          {% elif product.custom_rating >= forloop.counter|add:"-0.5" %}
-            <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
-          {% else %}
-            <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
-          {% endif %}
-        {% endfor %}
-        <span class="rating-count" style="color: #757575; font-size: 0.72rem; margin-left: 4px;">
-          ({{ product.custom_review_count|default:"0" }})
-        </span>
-      </div>
+      {% if product.custom_review_count %}
+        <div class="prod-rating" style="display: flex; align-items: center; gap: 2px;">
+          {% for star_val in "12345" %}
+            {% if product.custom_rating >= forloop.counter %}
+              <i class="fa-solid fa-star" style="color: #faca51 !important;"></i>
+            {% elif product.custom_rating >= forloop.counter|add:"-0.5" %}
+              <i class="fa-solid fa-star-half-stroke" style="color: #faca51 !important;"></i>
+            {% else %}
+              <i class="fa-regular fa-star" style="color: #dadada !important;"></i>
+            {% endif %}
+          {% endfor %}
+          <span class="rating-count" style="color: #757575; font-size: 0.72rem; margin-left: 4px;">
+            ({{ product.custom_review_count }})
+          </span>
+        </div>
+      {% else %}
+        <div class="prod-rating text-muted">New</div>
+      {% endif %}
     </div>
 
     <form method="post" action="{% url 'add_to_cart' product.pk %}">

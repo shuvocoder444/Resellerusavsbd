@@ -1,6 +1,3 @@
-# আপনার প্রোজেক্টের মডেল ও হেল্পার ইম্পোর্ট নিশ্চিত করুন
-import random
-
 from django.core.paginator import EmptyPage, Paginator
 from django.db.models import Avg, Count
 from django.views.generic import TemplateView
@@ -33,11 +30,11 @@ class FrontPagesView(TemplateView):
             ).select_related('vendor', 'vendor__store', 'category').annotate(
                 db_avg_rating=Avg('reviews__rating'),
                 db_review_count=Count('reviews', distinct=True)
-            ).order_by('-created_at')[:6]
+            ).order_by('-created_at')[:10]
         except Exception:
             flash_sale_qs = Product.objects.filter(
                 is_active=True, status='published'
-            ).select_related('vendor', 'vendor__store', 'category').order_by('-created_at')[:6]
+            ).select_related('vendor', 'vendor__store', 'category').order_by('-created_at')[:10]
 
         # ৪. Just For You প্রোডাক্ট
         try:
@@ -61,26 +58,51 @@ class FrontPagesView(TemplateView):
             just_for_you_list = []
             has_more_products = False
 
-        sample_counts = [15, 18, 20, 22, 25, 28, 30, 35, 42, 50]
-        sample_ratings = [4.5, 4.7, 4.8, 4.9, 5.0]
-
         def assign_reviews(products_list):
             for prod in products_list:
-                # মডেলে থাকা নিজস্ব মেথড বা অ্যানোটেশন চেক
-                real_count = getattr(prod, 'db_review_count', None) or getattr(prod, 'display_review_count', 0)
-                real_rating = getattr(prod, 'db_avg_rating', None) or getattr(prod, 'rating', None)
-
-                if real_count and real_count > 0:
-                    prod.custom_review_count = real_count
-                    prod.custom_rating = round(float(real_rating), 1) if real_rating else 5.0
-                else:
-                    rng = random.Random(prod.id)
-                    prod.custom_review_count = rng.choice(sample_counts)
-                    prod.custom_rating = rng.choice(sample_ratings)
+                prod.custom_review_count = getattr(prod, 'db_review_count', 0) or 0
+                real_rating = getattr(prod, 'db_avg_rating', None)
+                prod.custom_rating = round(float(real_rating), 1) if real_rating is not None else 0
             return products_list
 
         flash_sale_products = assign_reviews(list(flash_sale_qs))
         just_for_you_products = assign_reviews(just_for_you_list)
+        category_product_categories = list(
+            Category.objects.filter(
+                is_active=True,
+                products__is_active=True,
+                products__status=Product.StatusChoice.PUBLISHED,
+            )
+            .exclude(slug__in=['jamdani-saree', 'tant-saree'])
+            .annotate(published_product_count=Count('products'))
+            .order_by('-published_product_count', 'order', 'name')[:10]
+        )
+        category_products_by_id = {
+            category.pk: [] for category in category_product_categories
+        }
+        category_products = Product.objects.filter(
+            category_id__in=category_products_by_id,
+            is_active=True,
+            status=Product.StatusChoice.PUBLISHED,
+        ).select_related(
+            'vendor', 'vendor__store', 'category'
+        ).annotate(
+            db_avg_rating=Avg('reviews__rating'),
+            db_review_count=Count('reviews', distinct=True),
+        ).order_by('category_id', '-created_at', '-pk')
+
+        for product in category_products:
+            products_for_category = category_products_by_id[product.category_id]
+            if len(products_for_category) < 4:
+                products_for_category.append(product)
+
+        homepage_category_groups = [
+            {
+                'category': category,
+                'products': assign_reviews(category_products_by_id[category.pk]),
+            }
+            for category in category_product_categories
+        ]
 
         context.update(
             {
@@ -91,6 +113,7 @@ class FrontPagesView(TemplateView):
                 "recent_categories": recent_categories,
                 "flash_sale_products": flash_sale_products,
                 "just_for_you_products": just_for_you_products,
+                "homepage_category_groups": homepage_category_groups,
                 "has_more_products": has_more_products,
             }
         )
@@ -118,9 +141,6 @@ def load_more_just_for_you(request):
         db_review_count=Count('reviews', distinct=True)
     ).order_by('-created_at') # '?' দিলে প্রতি রিকোয়েস্টে ডুপ্লিকেট আসতে পারে, তাই নির্দিষ্ট ফিল্ডে সর্ট করা নিরাপদ
 
-    sample_counts = [15, 18, 20, 22, 25, 28, 30, 35, 42, 50]
-    sample_ratings = [4.5, 4.7, 4.8, 4.9, 5.0]
-
     paginator = Paginator(products_qs, 12)
 
     try:
@@ -128,17 +148,10 @@ def load_more_just_for_you(request):
     except EmptyPage:
         return JsonResponse({'html': '', 'has_next': False})
 
-    # আপনার ভিউয়ের রিভিউ লজিক অ্যাপ্লাই
     for prod in products:
-        real_count = getattr(prod, 'db_review_count', None) or getattr(prod, 'display_review_count', 0)
-        real_rating = getattr(prod, 'db_avg_rating', None) or getattr(prod, 'rating', None)
-        if real_count and real_count > 0:
-            prod.custom_review_count = real_count
-            prod.custom_rating = round(float(real_rating), 1) if real_rating else 5.0
-        else:
-            rng = random.Random(prod.id)
-            prod.custom_review_count = rng.choice(sample_counts)
-            prod.custom_rating = rng.choice(sample_ratings)
+        prod.custom_review_count = getattr(prod, 'db_review_count', 0) or 0
+        real_rating = getattr(prod, 'db_avg_rating', None)
+        prod.custom_rating = round(float(real_rating), 1) if real_rating is not None else 0
 
     html = render_to_string(
         'includes/product_card_loop.html',

@@ -606,3 +606,55 @@ class PublicStorefrontTests(TestCase):
         response = self.client.get(reverse('public_product_list'))
         self.assertContains(response, 'Pai')
         self.assertContains(response, 'About us')
+
+
+class ProductWeightAndCartonTests(TestCase):
+    def setUp(self):
+        self.vendor = Account.objects.create_user(
+            username='weight_vendor',
+            password='StrongPass123!',
+            role=Account.Role.BD_VENDOR,
+            vendor_status=Account.VendorStatus.APPROVED,
+        )
+        self.category = Category.objects.create(name='Logistics', slug='logistics')
+
+    def test_actual_and_volumetric_weight_calculation(self):
+        product = Product.objects.create(
+            vendor=self.vendor,
+            category=self.category,
+            title='Carton Box Item',
+            price=Decimal('1200.00'),
+            actual_weight=Decimal('1.500'),
+            weight_unit='kg',
+            carton_length=Decimal('30.00'),
+            carton_width=Decimal('20.00'),
+            carton_height=Decimal('25.00'),
+            dimension_unit='cm',
+        )
+        # (30 * 20 * 25) / 5000 = 3.000 kg
+        self.assertEqual(product.actual_weight_kg, Decimal('1.500'))
+        self.assertEqual(product.volumetric_weight_kg, Decimal('3.000'))
+        self.assertEqual(product.chargeable_weight_kg, Decimal('3.000'))
+
+    def test_variant_stores_weight_and_carton_dimensions(self):
+        product = Product.objects.create(
+            vendor=self.vendor,
+            category=self.category,
+            title='Variant Carton Item',
+            price=Decimal('800.00'),
+        )
+        variant = ProductVariant.objects.create(
+            product=product,
+            color_name='Black',
+            price=Decimal('850.00'),
+            stock=10,
+            variant_sku='VCI-BLK',
+            actual_weight=Decimal('0.750'),
+            carton_length=Decimal('20.00'),
+            carton_width=Decimal('15.00'),
+            carton_height=Decimal('10.00'),
+        )
+        self.assertEqual(variant.actual_weight, Decimal('0.750'))
+        self.assertEqual(variant.carton_length, Decimal('20.00'))
+        self.assertEqual(variant.carton_width, Decimal('15.00'))
+        self.assertEqual(variant.carton_height, Decimal('10.00'))

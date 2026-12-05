@@ -1,266 +1,557 @@
 <style>
-footer {
-  background-color: #ffffff !important;
-  color: #222222 !important;
-  padding-top: 40px;
+/* Amazon-Style 3-Tier Footer */
+.amazon-footer-wrapper {
   font-family: 'Public Sans', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   width: 100%;
   box-sizing: border-box;
-  border-top: 1px solid #eaeaea;
-  padding-bottom: 10px;
+  margin-top: 40px;
 }
 
-.footer-flex-container {
-  max-width: 1368px;
+/* Tier 1: Back to Top */
+.amz-back-to-top {
+  display: block;
+  width: 100%;
+  background-color: #37475A;
+  color: #ffffff !important;
+  text-align: center;
+  padding: 15px 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+  cursor: pointer;
+  border: none;
+}
+
+.amz-back-to-top:hover {
+  background-color: #485769;
+  color: #ffffff !important;
+}
+
+/* Tier 2: Main Dark Navy Navigation */
+.amz-footer-main {
+  background-color: #232F3E;
+  color: #DDDDDD;
+  padding: 45px 20px 40px 20px;
+}
+
+.amz-footer-container {
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 20px;
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 30px;
 }
 
-.footer-column {
+.amz-footer-col {
   flex: 1;
   min-width: 180px;
 }
 
-.footer-column h4 {
-  font-size: 15px;
+.amz-footer-col h4 {
+  font-size: 16px;
   font-weight: 700;
-  color: #111111;
-  margin-bottom: 16px;
+  color: #FFFFFF;
+  margin-bottom: 14px;
+  letter-spacing: 0.2px;
 }
 
-.footer-column ul {
+.amz-footer-col ul {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.footer-column ul li {
+.amz-footer-col ul li {
   margin-bottom: 10px;
+  line-height: 1.35;
 }
 
-.footer-column ul li a {
-  color: #555555;
+.amz-footer-col ul li a {
+  color: #DDDDDD;
   text-decoration: none;
-  font-size: 13px;
-  transition: color 0.2s ease;
+  font-size: 13.5px;
+  transition: color 0.15s ease;
 }
 
-.footer-column ul li a:hover {
-  color: #f85606;
+.amz-footer-col ul li a:hover {
+  text-decoration: underline;
+  color: #FFFFFF;
 }
 
-/* Pay with & App Images specific styling */
-.pay-badges {
+/* Social Icons inside Dark Theme */
+.amz-social-row {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 25px;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
-.pay-badge-item {
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  padding: 4px 8px;
+.amz-social-row a {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: #37475A;
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  font-size: 15px;
+  text-decoration: none;
+  transition: all 0.2s ease;
 }
 
-.app-images-container {
+.amz-social-row a:hover {
+  background-color: #ff9900;
+  color: #111111;
+  transform: translateY(-2px);
+}
+
+/* App Download Badges */
+.amz-app-badges {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  align-items: flex-start;
 }
 
-.social-icons-row {
+.amz-app-badges img {
+  max-height: 36px;
+  width: auto;
+  border: 1px solid #485769;
+  border-radius: 6px;
+  transition: border-color 0.2s;
+}
+
+.amz-app-badges img:hover {
+  border-color: #ff9900;
+}
+
+/* Tier 3: Middle Brand & Payment Strip */
+.amz-footer-middle {
+  background-color: #232F3E;
+  border-top: 1px solid #3a4553;
+  padding: 25px 20px;
+}
+
+.amz-middle-inner {
+  max-width: 1200px;
+  margin: 0 auto;
   display: flex;
-  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
 }
 
-.social-icons-row a {
-  color: #222222;
-  font-size: 18px;
-  transition: color 0.2s ease;
+.amz-brand-logo {
+  font-size: 22px;
+  font-weight: 800;
+  color: #FFFFFF;
   text-decoration: none;
+  letter-spacing: -0.5px;
 }
 
-.social-icons-row a:hover {
-  color: #f85606;
+.amz-brand-logo span {
+  color: #ff9900;
 }
 
-/* Footer Bottom Copyright row */
-.footer-bottom-row {
-  max-width: 1368px;
-  margin: 30px auto 0 auto;
-  padding: 20px 20px 14px 20px;
+.amz-pay-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amz-pay-label {
+  color: #CCCCCC;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.amz-pay-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.amz-pay-item {
+  background: #FFFFFF;
+  border-radius: 4px;
+  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+}
+
+/* Tier 4: Bottom Deep Dark Copyright */
+.amz-footer-bottom {
+  background-color: #131A22;
+  color: #DDDDDD;
+  padding: 22px 20px;
   text-align: center;
   font-size: 12px;
-  color: #777777;
-  border-top: 1px solid #f2f2f2;
+}
+
+.amz-footer-bottom p {
+  margin: 0;
+  color: #999999;
+}
+
+/* Enhanced Tier 1: Interactive Full-Width Back to Top Bar */
+.amz-back-to-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: linear-gradient(180deg, #3b4d63 0%, #314052 100%);
+  color: #ffffff !important;
+  padding: 14px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-decoration: none;
+  border-top: 1px solid #4a5d75;
+  border-bottom: 1px solid #232f3e;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.amz-back-to-top i {
+  font-size: 17px;
+  color: #ff9900;
+  transition: transform 0.25s ease;
+}
+
+.amz-back-to-top:hover {
+  background: linear-gradient(180deg, #485b73 0%, #3b4d63 100%);
+  color: #ffffff !important;
+}
+
+.amz-back-to-top:hover i {
+  transform: translateY(-3px);
+}
+
+/* Floating Scroll-to-Top Button with Circular Progress Ring */
+.floating-scroll-top {
+  position: fixed;
+  right: 24px;
+  bottom: 28px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: #232F3E;
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 6px 18px rgba(19, 26, 34, 0.28);
+  cursor: pointer;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(15px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.floating-scroll-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.floating-scroll-top:hover {
+  background-color: #131A22;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(19, 26, 34, 0.38);
+}
+
+.floating-scroll-top svg.progress-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.floating-scroll-top svg.progress-ring circle {
+  fill: none;
+  stroke: #ff9900;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-dasharray: 132;
+  stroke-dashoffset: 132;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.floating-scroll-top i {
+  font-size: 20px;
+  color: #ffffff;
+  z-index: 2;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.floating-scroll-top:hover i {
+  color: #ff9900;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 576px) {
+  .floating-scroll-top {
+    right: 16px;
+    bottom: 20px;
+    width: 42px;
+    height: 42px;
+  }
+  .floating-scroll-top svg.progress-ring {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media (max-width: 768px) {
+  .amz-middle-inner {
+    flex-direction: column;
+    text-align: center;
+  }
+  .amz-pay-section {
+    justify-content: center;
+  }
 }
 </style>
 
-<footer>
-  <div class="footer-flex-container">
+<footer class="amazon-footer-wrapper">
+  <!-- Tier 1: Back to Top Button -->
+  <!-- Tier 1: Enhanced Back to Top Bar -->
+{% comment %} <button type="button" onclick="scrollToTopSmooth()" class="amz-back-to-top" aria-label="Scroll back to top">
+  <i class="ti ti-arrow-up"></i>
+  <span>Back to topp</span>
+</button> {% endcomment %}
 
-    <!-- Section 1: About us (Footer 1) -->
-    <div class="footer-column">
-      <h4>About us</h4>
-      <ul class="mb-3">
-        {# 1. Pages #}
-        {% for page in footer_1_pages %}
-          <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
-        {% endfor %}
+  <!-- Tier 2: Main 5-Column Links -->
+  <div class="amz-footer-main">
+    <div class="amz-footer-container">
 
-        {# 2. Categories #}
-        {% for cat in footer_1_categories %}
-          <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
-        {% endfor %}
+      <!-- Column 1: About us (Footer 1) -->
+      <div class="amz-footer-col">
+        <h4>Get to Know Us</h4>
+        <ul>
+          {% for page in footer_1_pages %}
+            <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
+          {% endfor %}
 
-        {# 3. Fallback (বক্স পুরোপুরি খালি থাকলে এটি দেখাবে) #}
-        {% if not footer_1_pages and not footer_1_categories %}
-          <li><a href="/about-us/">About DeshiDoor</a></li>
-          <li><a href="#">Contact Us</a></li>
-        {% endif %}
-      </ul>
-    </div>
+          {% for cat in footer_1_categories %}
+            <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+          {% endfor %}
 
-    <!-- Section 2: Customer service (Footer 2) -->
-    <div class="footer-column">
-      <h4>Customer service</h4>
-      <ul class="mb-3">
-        {# Pages #}
-        {% for page in footer_2_pages %}
-          <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
-        {% endfor %}
+          {% if not footer_1_pages and not footer_1_categories %}
+            <li><a href="/about-us/">About DeshDoor</a></li>
+            <li><a href="#">Contact Us</a></li>
+          {% endif %}
+        </ul>
+      </div>
 
-        {# Categories #}
-        {% for cat in footer_2_categories %}
-          <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
-        {% endfor %}
+      <!-- Column 2: Customer service (Footer 2) -->
+      <div class="amz-footer-col">
+        <h4>Customer Service</h4>
+        <ul>
+          {% for page in footer_2_pages %}
+            <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
+          {% endfor %}
 
-        {# Fallback #}
-        {% if not footer_2_pages and not footer_2_categories %}
-          <li><a href="#">Help & Support</a></li>
-          <li><a href="#">Delivery options</a></li>
-        {% endif %}
-      </ul>
-    </div>
+          {% for cat in footer_2_categories %}
+            <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+          {% endfor %}
 
-    <!-- Section 3: Guidelines (Footer 3) -->
-    <div class="footer-column">
-      <h4>Guidelines</h4>
-      <ul class="mb-3">
-        {# Pages #}
-        {% for page in footer_3_pages %}
-          <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
-        {% endfor %}
+          {% if not footer_2_pages and not footer_2_categories %}
+            <li><a href="#">Help & Support</a></li>
+            <li><a href="#">Delivery Options</a></li>
+          {% endif %}
+        </ul>
+      </div>
 
-        {# Categories #}
-        {% for cat in footer_3_categories %}
-          <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
-        {% endfor %}
+      <!-- Column 3: Guidelines (Footer 3) -->
+      <div class="amz-footer-col">
+        <h4>Guidelines & Policies</h4>
+        <ul>
+          {% for page in footer_3_pages %}
+            <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
+          {% endfor %}
 
-        {# Fallback #}
-        {% if not footer_3_pages and not footer_3_categories %}
-          <li><a href="#">Terms & Conditions</a></li>
-          <li><a href="#">Privacy Policy</a></li>
-        {% endif %}
-      </ul>
-    </div>
+          {% for cat in footer_3_categories %}
+            <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
+          {% endfor %}
 
-    <!-- Section 4: More Info (Footer 4) & Pay with -->
-    <div class="footer-column">
-      <div>
+          {% if not footer_3_pages and not footer_3_categories %}
+            <li><a href="#">Terms & Conditions</a></li>
+            <li><a href="#">Privacy Policy</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <!-- Column 4: More Info (Footer 4) -->
+      <div class="amz-footer-col">
         <h4>More Info</h4>
-        <ul class="mb-3">
-          {# Pages #}
+        <ul>
           {% for page in footer_4_pages %}
             <li><a href="{% url 'page_detail' page.slug %}">{{ page.title }}</a></li>
           {% endfor %}
 
-          {# Categories #}
           {% for cat in footer_4_categories %}
             <li><a href="{% url 'public_product_list' %}?category={{ cat.slug }}">{{ cat.name }}</a></li>
           {% endfor %}
+
+          {% if not footer_4_pages and not footer_4_categories %}
+            <li><a href="#">Track Your Order</a></li>
+            <li><a href="#">Return & Refund</a></li>
+          {% endif %}
         </ul>
       </div>
 
-      <!-- Pay with -->
+      <!-- Column 5: Stay Connected & Apps -->
+      <div class="amz-footer-col">
+      <h4>Connect With Us</h4>
+        <div class="amz-social-row">
+        {% if global_settings.facebook_url %}
+          <a href="{{ global_settings.facebook_url }}" target="_blank" aria-label="Facebook"><i class="ti ti-brand-facebook"></i></a>
+        {% else %}
+          <a href="#" target="_blank" aria-label="Facebook"><i class="ti ti-brand-facebook"></i></a>
+        {% endif %}
+
+        {% if global_settings.twitter_url %}
+          <a href="{{ global_settings.twitter_url }}" target="_blank" aria-label="Twitter"><i class="ti ti-brand-twitter"></i></a>
+        {% else %}
+          <a href="#" target="_blank" aria-label="Twitter"><i class="ti ti-brand-twitter"></i></a>
+        {% endif %}
+
+        {% if global_settings.instagram_url %}
+          <a href="{{ global_settings.instagram_url }}" target="_blank" aria-label="Instagram"><i class="ti ti-brand-instagram"></i></a>
+        {% else %}
+          <a href="#" target="_blank" aria-label="Instagram"><i class="ti ti-brand-instagram"></i></a>
+        {% endif %}
+
+        {% if global_settings.youtube_url %}
+          <a href="{{ global_settings.youtube_url }}" target="_blank" aria-label="YouTube"><i class="ti ti-brand-youtube"></i></a>
+        {% else %}
+          <a href="#" target="_blank" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>
+        {% endif %}
+      </div>
+
+  <!-- Download App Section (Always Visible with Free CDN Fallback) -->
+  {% comment %} <h4 class="mt-2">Download App</h4>
+  <div class="amz-app-badges">
+    <!-- Google Play Badge -->
+    <a href="{{ global_settings.android_app_url|default:'#' }}" target="_blank">
+      {% if global_settings.android_app_image %}
+        <img src="{{ global_settings.android_app_image.url }}" alt="Get it on Google Play" style="height: 38px; width: auto;">
+      {% else %}
+        <img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" style="height: 38px; width: auto;">
+      {% endif %}
+    </a>
+
+    <!-- Apple App Store Badge -->
+    <a href="{{ global_settings.apple_app_url|default:'#' }}" target="_blank">
+      {% if global_settings.apple_app_image %}
+        <img src="{{ global_settings.apple_app_image.url }}" alt="Download on the App Store" style="height: 38px; width: auto;">
+      {% else %}
+        <img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" alt="Download on the App Store" style="height: 38px; width: auto;">
+      {% endif %}
+    </a>
+  </div> {% endcomment %}
+</div>
+
+    </div>
+  </div>
+
+  <!-- Tier 3: Brand Logo & Payment Methods Strip -->
+  <div class="amz-footer-middle">
+    <div class="amz-middle-inner">
+      <div>
+        {% if global_settings.logo %}
+          <a href="/"><img src="{{ global_settings.logo.url }}" alt="Logo" style="max-height: 36px;"></a>
+        {% else %}
+          <a href="/" class="amz-brand-logo">Desh<span>Door</span></a>
+        {% endif %}
+      </div>
+
       {% if show_pay_with_menu|default:True %}
-      <div class="mt-3">
-        <h4>Pay with</h4>
-        <div class="pay-badges">
+      <div class="amz-pay-section">
+        <span class="amz-pay-label">Pay With:</span>
+        <div class="amz-pay-badges">
           {% if global_settings.payment_image %}
-            <img src="{{ global_settings.payment_image.url }}" alt="Payment Methods" style="max-height: 22px;">
+            <img src="{{ global_settings.payment_image.url }}" alt="Payment Methods" style="max-height: 26px; background: #fff; padding: 2px 6px; border-radius: 4px;">
           {% else %}
-            <span class="pay-badge-item"><i class="fa-brands fa-cc-visa" style="color: #1434cb; font-size: 18px;"></i></span>
-            <span class="pay-badge-item"><i class="fa-brands fa-cc-mastercard" style="color: #eb001b; font-size: 18px;"></i></span>
-            <span class="pay-badge-item"><i class="fa-solid fa-credit-card" style="color: #0079c1; font-size: 15px;"></i></span>
-            <span class="pay-badge-item"><i class="fa-brands fa-cc-amex" style="color: #016fd0; font-size: 15px;"></i></span>
+            <span class="amz-pay-item" title="Visa"><i class="ti ti-brand-visa" style="color: #1434cb; font-size: 22px;"></i></span>
+            <span class="amz-pay-item" title="Mastercard"><i class="ti ti-brand-mastercard" style="color: #eb001b; font-size: 22px;"></i></span>
+            <span class="amz-pay-item" title="PayPal"><i class="ti ti-brand-paypal" style="color: #0079c1; font-size: 20px;"></i></span>
+            <span class="amz-pay-item" title="Credit / Debit Card"><i class="ti ti-credit-card" style="color: #016fd0; font-size: 20px;"></i></span>
           {% endif %}
         </div>
       </div>
       {% endif %}
     </div>
+  </div>
 
-    <!-- Section 5: Stay connected & App Download -->
-    <div class="footer-column">
-      <h4>Stay connected</h4>
-      <div class="social-icons-row mb-4">
-        {% if global_settings.facebook_url %}
-          <a href="{{ global_settings.facebook_url }}" target="_blank"><i class="fab fa-facebook-f"></i></a>
-        {% else %}
-          <a href="#" target="_blank"><i class="fab fa-facebook-f"></i></a>
-        {% endif %}
-
-        {% if global_settings.twitter_url %}
-          <a href="{{ global_settings.twitter_url }}" target="_blank"><i class="fab fa-twitter"></i></a>
-        {% else %}
-          <a href="#" target="_blank"><i class="fab fa-twitter"></i></a>
-        {% endif %}
-
-        {% if global_settings.instagram_url %}
-          <a href="{{ global_settings.instagram_url }}" target="_blank"><i class="fab fa-instagram"></i></a>
-        {% else %}
-          <a href="#" target="_blank"><i class="fab fa-instagram"></i></a>
-        {% endif %}
-
-        {% if global_settings.youtube_url %}
-          <a href="{{ global_settings.youtube_url }}" target="_blank"><i class="fab fa-youtube"></i></a>
-        {% else %}
-          <a href="#" target="_blank"><i class="fab fa-whatsapp"></i></a>
-        {% endif %}
-      </div>
-
-      <!-- App Download -->
-      {% if global_settings.android_app_image or global_settings.apple_app_image %}
-      <h4>App Download</h4>
-      <div class="app-images-container">
-        {% if global_settings.android_app_image %}
-          <img src="{{ global_settings.android_app_image.url }}" alt="Android App" style="max-height: 35px; width: auto;">
-        {% endif %}
-        {% if global_settings.apple_app_image %}
-          <img src="{{ global_settings.apple_app_image.url }}" alt="Apple App" style="max-height: 35px; width: auto;">
-        {% endif %}
-      </div>
+  <!-- Tier 4: Bottom Copyright Bar -->
+  <div class="amz-footer-bottom">
+    <p>
+      {% if global_settings.copyright_text %}
+        {{ global_settings.copyright_text }}
+      {% else %}
+        © 2026 DeshDoor. All rights reserved.
       {% endif %}
-    </div>
-
+    </p>
   </div>
 
-  <!-- Copyright Bottom Line -->
-  <div class="footer-bottom-row">
-    {% if global_settings.copyright_text %}
-      {{ global_settings.copyright_text }}
-    {% else %}
-      © 2026 DeshiDoor. All rights reserved.
-    {% endif %}
-  </div>
+  <!-- Floating Scroll Progress Button -->
+<button type="button" id="floatingScrollTop" class="floating-scroll-top" onclick="scrollToTopSmooth()" aria-label="Back to top" title="Back to top">
+  <svg class="progress-ring" viewBox="0 0 46 46">
+    <circle id="scrollProgressCircle" cx="23" cy="23" r="21"></circle>
+  </svg>
+  <i class="ti ti-chevron-up"></i>
+</button>
+
+<script>
+  function scrollToTopSmooth() {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const scrollBtn = document.getElementById('floatingScrollTop');
+    const progressCircle = document.getElementById('scrollProgressCircle');
+    const circumference = 2 * Math.PI * 21; // ~131.95
+
+    if (progressCircle) {
+      progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+      progressCircle.style.strokeDashoffset = circumference;
+    }
+
+    window.addEventListener('scroll', function () {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+
+      // Show button after 350px scroll
+      if (scrollTop > 350) {
+        scrollBtn.classList.add('is-visible');
+      } else {
+        scrollBtn.classList.remove('is-visible');
+      }
+
+      // Update circular scroll progress
+      if (docHeight > 0 && progressCircle) {
+        const scrollPercent = scrollTop / docHeight;
+        const offset = circumference - scrollPercent * circumference;
+        progressCircle.style.strokeDashoffset = offset;
+      }
+    }, { passive: true });
+  });
+</script>
 </footer>

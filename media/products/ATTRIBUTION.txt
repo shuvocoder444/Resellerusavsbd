@@ -1,0 +1,33 @@
+Product image attribution
+
+The following product images are Wikimedia Commons thumbnails. They are
+distributed under the licenses listed below; the detail crop is a derivative
+of the same source image.
+
+Gamcha
+  Local file: products/commons-gamcha-red-white.jpg
+  Original: GAMUCHA.jpg
+  Author: Hellohappy
+  License: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0
+  Source: https://commons.wikimedia.org/wiki/File:GAMUCHA.jpg
+  Change: downloaded 1280px thumbnail.
+
+  Local file: products/commons-gamcha-assam-design.jpg
+  Original: Gamcha Assamese Japi Design.jpg
+  Author: Kasyap
+  License: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0
+  Source: https://commons.wikimedia.org/wiki/File:Gamcha_Assamese_Japi_Design.jpg
+  Change: downloaded 1280px thumbnail.
+
+Nakshi Kantha
+  Local files:
+    products/commons-nakshi-kantha-bed.jpg
+    products/commons-nakshi-kantha-bed-detail.jpg
+  Original: Bed Kantha.jpg
+  Author: Auyon
+  License: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0
+  Source: https://commons.wikimedia.org/wiki/File:Bed_Kantha.jpg
+  Change: downloaded 1280px thumbnail; detail image is a crop.
+
+  The existing category images reused in product listings are credited in
+  media/category/bangladesh-specialties/ATTRIBUTION.txt.

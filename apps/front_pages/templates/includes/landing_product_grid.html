@@ -1,0 +1,14 @@
+<div class="mini">
+  {% for product in products %}
+  <a class="p text-decoration-none text-dark" href="{{ product.get_absolute_url }}">
+    <div class="thumb">
+      {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.title }}">
+      {% else %}📦{% endif %}
+    </div>
+    {{ product.title }}
+    <div class="price">৳{{ product.price|floatformat:0 }}</div>
+  </a>
+  {% empty %}
+  <div class="p">No products available</div>
+  {% endfor %}
+</div>

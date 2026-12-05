@@ -211,6 +211,17 @@
         />
         <input type="hidden" name="username" id="hiddenSellerUsername" value="{{ form.username.value|default:'' }}" />
 
+        <!-- Country Selection: Bangladesh vs USA -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">
+            {{ form.country.label }} <span class="text-danger">*</span>
+          </label>
+          {{ form.country }}
+          {% if form.country.errors %}
+          <div class="text-danger small mt-1">{{ form.country.errors.0 }}</div>
+          {% endif %}
+        </div>
+
         <!-- Line 1: Your store name, Your name, Mobile number -->
         <div class="row g-3 mb-3">
           <div class="col-md-4">
@@ -239,8 +250,8 @@
               type="tel"
               id="displaySellerPhoneInput"
               class="form-control"
-              placeholder="01XXXXXXXXX"
-              maxlength="11"
+              placeholder="01XXXXXXXXX or +1XXXXXXXXXX"
+              maxlength="20"
               required
               value="{{ form.phone_number.value|default:'' }}"
             />
@@ -545,8 +556,27 @@
     hiddenSellerPhone.value = this.value.trim();
   });
 
+  const countrySelect = document.getElementById('id_vendor_country');
+
+  function syncCountryMode() {
+    const isUS = countrySelect && countrySelect.value === 'US';
+    displaySellerPhoneInput.placeholder = isUS ? '+1 (555) 123-4567' : '01XXXXXXXXX';
+    btnSellerSubmit.innerText = isUS
+      ? 'Create USA Seller Account ✓'
+      : 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
+  }
+  if (countrySelect) {
+    countrySelect.addEventListener('change', syncCountryMode);
+    syncCountryMode();
+  }
+
   // Intercept form submit (e.g. on pressing Enter in an input)
   sellerRegisterForm.addEventListener('submit', function (e) {
+    const isUS = countrySelect && countrySelect.value === 'US';
+    if (isUS) {
+      hiddenSellerPhone.value = displaySellerPhoneInput.value.trim();
+      return;
+    }
     if (!hiddenSellerPhone.value || hiddenSellerPhone.value.length < 11) {
       e.preventDefault();
       if (validateSellerForm()) {
@@ -555,8 +585,33 @@
     }
   });
 
-  // Click Submit -> validate -> Send OTP -> open modal
+  // Click Submit -> BD: OTP modal | US: direct submit
   btnSellerSubmit.addEventListener('click', function () {
+    const isUS = countrySelect && countrySelect.value === 'US';
+    if (isUS) {
+      hiddenSellerPhone.value = displaySellerPhoneInput.value.trim();
+      const shopName = document.getElementById('{{ form.shop_name.id_for_label }}');
+      const p1 = document.getElementById('{{ form.password1.id_for_label }}');
+      const p2 = document.getElementById('{{ form.password2.id_for_label }}');
+      sellerAlertBox.style.display = 'none';
+      if (!shopName || shopName.value.trim().length < 3) {
+        sellerAlertBox.innerText = 'শপের নাম কমপক্ষে ৩ অক্ষরের হতে হবে।';
+        sellerAlertBox.style.display = 'block';
+        return;
+      }
+      if (!hiddenSellerPhone.value || hiddenSellerPhone.value.length < 10) {
+        sellerAlertBox.innerText = 'সঠিক USA ফোন নাম্বার দিন।';
+        sellerAlertBox.style.display = 'block';
+        return;
+      }
+      if (!p1 || p1.value.length < 8 || !p2 || p1.value !== p2.value) {
+        sellerAlertBox.innerText = 'কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন এবং উভয় পাসওয়ার্ড এক রাখুন।';
+        sellerAlertBox.style.display = 'block';
+        return;
+      }
+      sellerRegisterForm.submit();
+      return;
+    }
     if (validateSellerForm()) {
       requestSellerOtp();
     }

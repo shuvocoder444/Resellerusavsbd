@@ -1617,6 +1617,10 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
         old_prices = self.request.POST.getlist("variant_old_price[]")
         stocks = self.request.POST.getlist("variant_stock[]")
         skus = self.request.POST.getlist("variant_sku[]")
+        v_weights = self.request.POST.getlist("variant_actual_weight[]")
+        v_lengths = self.request.POST.getlist("variant_carton_length[]")
+        v_widths = self.request.POST.getlist("variant_carton_width[]")
+        v_heights = self.request.POST.getlist("variant_carton_height[]")
         variant_gallery_images = self.request.POST.getlist("variant_gallery_image[]")
 
         total_variant_stock = 0
@@ -1682,6 +1686,15 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
                 elif gal_val.isdigit():
                     gal_obj = ProductImage.objects.filter(pk=int(gal_val), product=self.object).first()
 
+            def _opt_dec(lst, idx):
+                raw = lst[idx].strip() if idx < len(lst) else ""
+                if not raw:
+                    return None
+                try:
+                    return float(raw)
+                except ValueError:
+                    return None
+
             variant_inst = ProductVariant.objects.create(
                 product=self.object,
                 color_name=color_names[i].strip() if i < len(color_names) and color_names[i].strip() else None,
@@ -1691,6 +1704,10 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
                 old_price=old_price_num,
                 stock=stock_num,
                 variant_sku=skus[i].strip() if i < len(skus) and skus[i].strip() else None,
+                actual_weight=_opt_dec(v_weights, i),
+                carton_length=_opt_dec(v_lengths, i),
+                carton_width=_opt_dec(v_widths, i),
+                carton_height=_opt_dec(v_heights, i),
                 variant_image=v_img,
                 gallery_image=gal_obj,
             )
@@ -1804,6 +1821,10 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
         old_prices = self.request.POST.getlist("variant_old_price[]")
         stocks = self.request.POST.getlist("variant_stock[]")
         skus = self.request.POST.getlist("variant_sku[]")
+        v_weights = self.request.POST.getlist("variant_actual_weight[]")
+        v_lengths = self.request.POST.getlist("variant_carton_length[]")
+        v_widths = self.request.POST.getlist("variant_carton_width[]")
+        v_heights = self.request.POST.getlist("variant_carton_height[]")
         variant_gallery_images = self.request.POST.getlist("variant_gallery_image[]")
 
         submitted_ids = []
@@ -1871,6 +1892,15 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
                 elif gal_val.isdigit():
                     gal_obj = ProductImage.objects.filter(pk=int(gal_val), product=self.object).first()
 
+            def _opt_dec(lst, idx):
+                raw = lst[idx].strip() if idx < len(lst) else ""
+                if not raw:
+                    return None
+                try:
+                    return float(raw)
+                except ValueError:
+                    return None
+
             variant_data = {
                 'color_name': color_names[i].strip() if i < len(color_names) and color_names[i].strip() else None,
                 'color_code': color_codes[i].strip() if i < len(color_codes) and color_codes[i].strip() else None,
@@ -1879,6 +1909,10 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
                 'old_price': old_price_num,
                 'stock': stock_num,
                 'variant_sku': skus[i].strip() if i < len(skus) and skus[i].strip() else None,
+                'actual_weight': _opt_dec(v_weights, i),
+                'carton_length': _opt_dec(v_lengths, i),
+                'carton_width': _opt_dec(v_widths, i),
+                'carton_height': _opt_dec(v_heights, i),
                 'gallery_image': gal_obj,
             }
 

@@ -472,6 +472,8 @@ class AdminDashboardView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Templa
                     'capabilities': ['Own profile', 'Own addresses', 'Own orders'],
                 },
             ],
+            'vendor_stores_kyc': VendorStore.objects.select_related('owner').order_by('-updated_at')[:10],
+            'pending_kyc_count': VendorStore.objects.filter(kyc_status=VendorStore.KYCStatus.PENDING).count(),
         })
         return context
 
@@ -1056,10 +1058,10 @@ class VendorProfileView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Templa
 
     def post(self, request, *args, **kwargs):
         store = self.get_store()
-        form = VendorStoreProfileForm(request.POST, instance=store, user=request.user)
+        form = VendorStoreProfileForm(request.POST, request.FILES, instance=store, user=request.user)
         if form.is_valid():
             form.save()
-            messages.success(request, 'প্রোফাইল এবং ব্যাংক ও পেমেন্ট তথ্য সফলভাবে সংরক্ষিত হয়েছে।')
+            messages.success(request, 'প্রোফাইল, KYC ডকুমেন্ট এবং পেমেন্ট তথ্য সফলভাবে সংরক্ষিত হয়েছে।')
             return redirect('vendor_profile')
         return self.render_to_response(self.get_context_data(form=form))
 
@@ -1369,21 +1371,28 @@ class VendorRegisterView(CreateView):
         return context
 
     def form_valid(self, form):
-        verified_phone = self.request.session.get('otp_verified_phone') or self.request.session.get('checkout_verified_phone')
-        is_verified = self.request.session.get('otp_verified') or self.request.session.get('checkout_otp_verified')
+        country = form.cleaned_data.get('country', 'BD')
+        raw_phone = form.cleaned_data.get('phone_number', '').strip()
 
-        form_phone, _ = clean_bangladeshi_phone(form.cleaned_data.get('phone_number'))
-        verified_phone_clean = ''
-        if verified_phone:
-            verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
+        if country == 'BD':
+            verified_phone = self.request.session.get('otp_verified_phone') or self.request.session.get('checkout_verified_phone')
+            is_verified = self.request.session.get('otp_verified') or self.request.session.get('checkout_otp_verified')
 
-        if not is_verified or form_phone != verified_phone_clean:
-            form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করুন।')
-            return self.form_invalid(form)
+            form_phone, _ = clean_bangladeshi_phone(raw_phone)
+            verified_phone_clean = ''
+            if verified_phone:
+                verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
+
+            if not is_verified or form_phone != verified_phone_clean:
+                form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করুন।')
+                return self.form_invalid(form)
+            final_phone = form_phone
+        else:
+            final_phone = raw_phone
 
         user = form.save(commit=False)
-        user.phone_number = form_phone
-        user.role = Account.Role.SELLER
+        user.phone_number = final_phone
+        user.role = Account.Role.USA_VENDOR if country == 'US' else Account.Role.BD_VENDOR
         user.vendor_status = Account.VendorStatus.PENDING
         user.save()
 
@@ -1393,6 +1402,8 @@ class VendorRegisterView(CreateView):
             defaults={
                 'name': shop_name,
                 'slug': f'{slugify(shop_name)}-{user.pk}',
+                'country': VendorStore.Country.US if country == 'US' else VendorStore.Country.BD,
+                'payout_currency': VendorStore.PayoutCurrency.USD if country == 'US' else VendorStore.PayoutCurrency.BDT,
             }
         )
 
@@ -1413,3 +1424,51 @@ class VendorRegisterView(CreateView):
 
         messages.success(self.request, "সেলার রেজিস্ট্রেশন সফল হয়েছে! অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।")
         return super().form_valid(form)
+
+
+class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Admin review queue for BD & USA vendor KYC verification."""
+    template_name = 'dashboards/admin_vendor_kyc.html'
+
+    def get_context_data(self, **kwargs):
+        from django.utils import timezone
+        context = super().get_context_data(**kwargs)
+        country_filter = self.request.GET.get('country', '').strip().upper()
+        kyc_filter = self.request.GET.get('kyc_status', '').strip().upper()
+
+        stores = VendorStore.objects.select_related('owner', 'kyc_verified_by').order_by('-updated_at')
+        if country_filter in ('BD', 'US'):
+            stores = stores.filter(country=country_filter)
+        if kyc_filter in ('NOT_SUBMITTED', 'PENDING', 'VERIFIED', 'REJECTED'):
+            stores = stores.filter(kyc_status=kyc_filter)
+
+        context['stores'] = stores
+        context['country_filter'] = country_filter
+        context['kyc_filter'] = kyc_filter
+        context['title'] = 'BD & USA Vendor KYC Verification'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from django.utils import timezone
+        store_id = request.POST.get('store_id')
+        action = request.POST.get('action')
+        reason = request.POST.get('rejection_reason', '').strip()
+        store = get_object_or_404(VendorStore, pk=store_id)
+
+        if action == 'approve':
+            store.kyc_status = VendorStore.KYCStatus.VERIFIED
+            store.kyc_verified_at = timezone.now()
+            store.kyc_verified_by = request.user
+            store.kyc_rejection_reason = ''
+            store.save(update_fields=['kyc_status', 'kyc_verified_at', 'kyc_verified_by', 'kyc_rejection_reason'])
+            if store.owner.vendor_status != Account.VendorStatus.APPROVED:
+                store.owner.vendor_status = Account.VendorStatus.APPROVED
+                store.owner.save(update_fields=['vendor_status'])
+            messages.success(request, f"'{store.name}' ({store.country}) KYC ভেরিফিকেশন অনুমোদিত হয়েছে।")
+        elif action == 'reject':
+            store.kyc_status = VendorStore.KYCStatus.REJECTED
+            store.kyc_rejection_reason = reason or 'KYC documents did not meet verification requirements.'
+            store.save(update_fields=['kyc_status', 'kyc_rejection_reason'])
+            messages.warning(request, f"'{store.name}' ({store.country}) KYC বাতিল করা হয়েছে।")
+
+        return redirect('admin_vendor_kyc')

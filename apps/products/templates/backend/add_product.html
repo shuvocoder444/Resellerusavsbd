@@ -499,6 +499,8 @@
                     <th style="min-width: 110px;">Old Price (৳)</th>
                     <th style="min-width: 85px;">Stock <span class="text-danger">*</span></th>
                     <th style="min-width: 115px;">Variant SKU</th>
+                    <th style="min-width: 90px;">Weight</th>
+                    <th style="min-width: 165px;">Carton (L × W × H)</th>
                     <th style="min-width: 195px;">Image (গ্যালারি বা আপলোড)</th>
                     <th style="width: 45px;">Action</th>
                   </tr>
@@ -548,6 +550,16 @@
                         </td>
                         <td>
                           <input type="text" name="variant_sku[]" class="form-control form-control-sm" value="{{ variant.variant_sku|default:'' }}" placeholder="VAR-SKU">
+                        </td>
+                        <td>
+                          <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm text-end" value="{{ variant.actual_weight|default:'' }}" placeholder="0.000">
+                        </td>
+                        <td>
+                          <div class="d-flex gap-1">
+                            <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm text-center" value="{{ variant.carton_length|default:'' }}" placeholder="L">
+                            <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm text-center" value="{{ variant.carton_width|default:'' }}" placeholder="W">
+                            <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm text-center" value="{{ variant.carton_height|default:'' }}" placeholder="H">
+                          </div>
                         </td>
                         <td>
                           <div class="d-flex align-items-center gap-2 mb-1">
@@ -622,6 +634,16 @@
                       </td>
                       <td>
                         <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="SKU-001">
+                      </td>
+                      <td>
+                        <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm text-end" placeholder="0.000">
+                      </td>
+                      <td>
+                        <div class="d-flex gap-1">
+                          <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm text-center" placeholder="L">
+                          <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm text-center" placeholder="W">
+                          <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm text-center" placeholder="H">
+                        </div>
                       </td>
                       <td>
                         <div class="d-flex align-items-center gap-2 mb-1">
@@ -701,6 +723,72 @@
             </div>
           </div>
         </div>
+
+        <!-- 4.5. Shipping Weight & Carton Dimensions -->
+        <div class="card mb-4 shadow-sm border-0">
+          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="card-title mb-0 fw-bold"><i class="ti ti-package text-primary me-1"></i> Shipping Weight & Carton Dimensions</h5>
+              <small class="text-muted">আসল ওজন ও কার্টনের দৈর্ঘ্য-প্রস্থ-উচ্চতা দিন (BD ↔ USA শিপিং ও ভলিউমেট্রিক ওজন হিসাবের জন্য)</small>
+            </div>
+            <span class="badge bg-label-info" id="volumetricPreviewBadge">Volumetric: 0.000 kg</span>
+          </div>
+          <div class="card-body pt-3">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.actual_weight.id_for_label }}">আসল ওজন (Actual Weight)</label>
+                <div class="input-group">
+                  {{ form.actual_weight }}
+                  {{ form.weight_unit }}
+                </div>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold" for="{{ form.carton_length.id_for_label }}">দৈর্ঘ্য (Length)</label>
+                {{ form.carton_length }}
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold" for="{{ form.carton_width.id_for_label }}">প্রস্থ (Width)</label>
+                {{ form.carton_width }}
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold" for="{{ form.carton_height.id_for_label }}">উচ্চতা (Height)</label>
+                {{ form.carton_height }}
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold" for="{{ form.dimension_unit.id_for_label }}">একক (Unit)</label>
+                {{ form.dimension_unit }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <script>
+          (function () {
+            const ids = [
+              '{{ form.carton_length.id_for_label }}',
+              '{{ form.carton_width.id_for_label }}',
+              '{{ form.carton_height.id_for_label }}',
+              '{{ form.dimension_unit.id_for_label }}'
+            ];
+            const badge = document.getElementById('volumetricPreviewBadge');
+            function updateVolumetric() {
+              const l = parseFloat((document.getElementById(ids[0]) || {}).value) || 0;
+              const w = parseFloat((document.getElementById(ids[1]) || {}).value) || 0;
+              const h = parseFloat((document.getElementById(ids[2]) || {}).value) || 0;
+              const unit = (document.getElementById(ids[3]) || {}).value || 'cm';
+              const f = unit === 'in' ? 2.54 : 1;
+              const vol = ((l * f) * (w * f) * (h * f)) / 5000;
+              if (badge) badge.textContent = 'Volumetric: ' + vol.toFixed(3) + ' kg';
+            }
+            ids.forEach(function (id) {
+              const el = document.getElementById(id);
+              if (el) {
+                el.addEventListener('input', updateVolumetric);
+                el.addEventListener('change', updateVolumetric);
+              }
+            });
+            updateVolumetric();
+          })();
+        </script>
 
         <!-- 5. Specifications & Warranty -->
         <div class="card mb-4 shadow-sm border-0">
@@ -1976,6 +2064,16 @@
             </td>
             <td>
               <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="VAR-SKU">
+            </td>
+            <td>
+              <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm text-end" placeholder="0.000">
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm text-center" placeholder="L">
+                <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm text-center" placeholder="W">
+                <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm text-center" placeholder="H">
+              </div>
             </td>
             <td>
               <div class="d-flex align-items-center gap-2 mb-1">

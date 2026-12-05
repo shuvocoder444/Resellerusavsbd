@@ -133,6 +133,32 @@ class Category(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def actual_weight_kg(self):
+        if self.actual_weight is None:
+            return Decimal('0.000')
+        factors = {
+            'kg': Decimal('1'),
+            'g': Decimal('0.001'),
+            'lb': Decimal('0.453592'),
+            'oz': Decimal('0.0283495'),
+        }
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+
+    @property
+    def volumetric_weight_kg(self):
+        if not (self.carton_length and self.carton_width and self.carton_height):
+            return Decimal('0.000')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        l_cm = self.carton_length * factor
+        w_cm = self.carton_width * factor
+        h_cm = self.carton_height * factor
+        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+
+    @property
+    def chargeable_weight_kg(self):
+        return max(self.actual_weight_kg, self.volumetric_weight_kg)
+
     def get_absolute_url(self):
         return reverse('category_detail', kwargs={'slug': self.slug})
 
@@ -397,6 +423,36 @@ class Product(models.Model):
     is_frozen = models.BooleanField(default=False, verbose_name="ফ্রোজেন প্রোডাক্ট")
     expiry_date = models.DateField(blank=True, null=True, verbose_name="মেয়াদোত্তীর্ণের তারিখ")
 
+    # আসল ওজন ও কার্টনের মাপ (Shipping Weight & Carton Dimensions)
+    WEIGHT_UNIT_CHOICES = (
+        ('kg', 'kg'),
+        ('g', 'g'),
+        ('lb', 'lb'),
+        ('oz', 'oz'),
+    )
+    DIMENSION_UNIT_CHOICES = (
+        ('cm', 'cm'),
+        ('in', 'inch'),
+    )
+    actual_weight = models.DecimalField(
+        max_digits=10, decimal_places=3, blank=True, null=True, verbose_name="আসল ওজন (Actual Weight)"
+    )
+    weight_unit = models.CharField(
+        max_length=5, choices=WEIGHT_UNIT_CHOICES, default='kg', verbose_name="ওজনের একক"
+    )
+    carton_length = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="কার্টনের দৈর্ঘ্য (Length)"
+    )
+    carton_width = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="কার্টনের প্রস্থ (Width)"
+    )
+    carton_height = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="কার্টনের উচ্চতা (Height)"
+    )
+    dimension_unit = models.CharField(
+        max_length=5, choices=DIMENSION_UNIT_CHOICES, default='cm', verbose_name="মাপের একক"
+    )
+
     image = models.ImageField(upload_to='products/', verbose_name="প্রধান ছবি (Thumbnail)")
     detail_banner = models.ImageField(
         upload_to='products/banners/',
@@ -539,6 +595,32 @@ class Product(models.Model):
 
         self._cached_store_url_slug = res
         return res
+
+    @property
+    def actual_weight_kg(self):
+        if self.actual_weight is None:
+            return Decimal('0.000')
+        factors = {
+            'kg': Decimal('1'),
+            'g': Decimal('0.001'),
+            'lb': Decimal('0.453592'),
+            'oz': Decimal('0.0283495'),
+        }
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+
+    @property
+    def volumetric_weight_kg(self):
+        if not (self.carton_length and self.carton_width and self.carton_height):
+            return Decimal('0.000')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        l_cm = self.carton_length * factor
+        w_cm = self.carton_width * factor
+        h_cm = self.carton_height * factor
+        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+
+    @property
+    def chargeable_weight_kg(self):
+        return max(self.actual_weight_kg, self.volumetric_weight_kg)
 
     def get_absolute_url(self):
         if hasattr(self, '_cached_absolute_url'):
@@ -859,6 +941,18 @@ class ProductVariant(models.Model):
         verbose_name="স্টক পরিমাণ",
     )
     variant_sku = models.CharField(max_length=100, blank=True, null=True, verbose_name="ভ্যারিয়েন্ট SKU")
+    actual_weight = models.DecimalField(
+        max_digits=10, decimal_places=3, blank=True, null=True, verbose_name="ভ্যারিয়েন্ট ওজন"
+    )
+    carton_length = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="কার্টন দৈর্ঘ্য"
+    )
+    carton_width = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="কার্টন প্রস্থ"
+    )
+    carton_height = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="কার্টন উচ্চতা"
+    )
     variant_image = models.ImageField(upload_to='products/variants/', blank=True, null=True, verbose_name="ভ্যারিয়েন্ট নির্দিষ্ট ছবি")
     gallery_image = models.ForeignKey(
         'ProductImage',
@@ -868,6 +962,32 @@ class ProductVariant(models.Model):
         related_name="variant_associations",
         verbose_name="গ্যালারি ইমেজ"
     )
+
+    @property
+    def actual_weight_kg(self):
+        if self.actual_weight is None:
+            return Decimal('0.000')
+        factors = {
+            'kg': Decimal('1'),
+            'g': Decimal('0.001'),
+            'lb': Decimal('0.453592'),
+            'oz': Decimal('0.0283495'),
+        }
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+
+    @property
+    def volumetric_weight_kg(self):
+        if not (self.carton_length and self.carton_width and self.carton_height):
+            return Decimal('0.000')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        l_cm = self.carton_length * factor
+        w_cm = self.carton_width * factor
+        h_cm = self.carton_height * factor
+        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+
+    @property
+    def chargeable_weight_kg(self):
+        return max(self.actual_weight_kg, self.volumetric_weight_kg)
 
     @property
     def effective_price(self):
@@ -1103,6 +1223,32 @@ class DealCampaign(models.Model):
                 counter += 1
             self.slug = slug
         super().save(*args, **kwargs)
+
+    @property
+    def actual_weight_kg(self):
+        if self.actual_weight is None:
+            return Decimal('0.000')
+        factors = {
+            'kg': Decimal('1'),
+            'g': Decimal('0.001'),
+            'lb': Decimal('0.453592'),
+            'oz': Decimal('0.0283495'),
+        }
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+
+    @property
+    def volumetric_weight_kg(self):
+        if not (self.carton_length and self.carton_width and self.carton_height):
+            return Decimal('0.000')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        l_cm = self.carton_length * factor
+        w_cm = self.carton_width * factor
+        h_cm = self.carton_height * factor
+        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+
+    @property
+    def chargeable_weight_kg(self):
+        return max(self.actual_weight_kg, self.volumetric_weight_kg)
 
     def get_absolute_url(self):
         from django.urls import reverse

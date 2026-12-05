@@ -11,12 +11,24 @@
         {% trans "আপনার শপের তথ্য এবং ব্যাংক ও মোবাইল ব্যাংকিং পেমেন্ট অ্যাকাউন্ট পরিচালনা করুন।" %}
       </p>
     </div>
-    <div>
+    <div class="d-flex gap-2 flex-wrap">
+      <span class="badge bg-label-primary px-3 py-2 fs-6">
+        <i class="ti ti-world me-1"></i>{{ store.get_country_display }} ({{ store.payout_currency }})
+      </span>
+      <span class="badge {% if store.kyc_status == 'VERIFIED' %}bg-label-success{% elif store.kyc_status == 'PENDING' %}bg-label-warning{% elif store.kyc_status == 'REJECTED' %}bg-label-danger{% else %}bg-label-secondary{% endif %} px-3 py-2 fs-6">
+        <i class="ti ti-id me-1"></i>KYC: {{ store.get_kyc_status_display }}
+      </span>
       <span class="badge bg-label-success px-3 py-2 fs-6">
         <i class="ti ti-shield-check me-1"></i>{{ user.get_vendor_status_display }}
       </span>
     </div>
   </div>
+
+  {% if store.kyc_status == 'REJECTED' and store.kyc_rejection_reason %}
+  <div class="alert alert-danger rounded-3 shadow-sm mb-4">
+    <strong><i class="ti ti-alert-triangle me-1"></i>KYC Rejected:</strong> {{ store.kyc_rejection_reason }}
+  </div>
+  {% endif %}
 
   {% if messages %}
   <div class="mb-4">
@@ -29,7 +41,7 @@
   </div>
   {% endif %}
 
-  <form method="POST" novalidate>
+  <form method="POST" enctype="multipart/form-data" novalidate>
     {% csrf_token %} {% if form.non_field_errors %}
     <div class="alert alert-danger p-3 mb-4 rounded-3">{% for err in form.non_field_errors %}{{ err }}{% endfor %}</div>
     {% endif %}
@@ -89,6 +101,15 @@
                 {{ form.email }} {% if form.email.errors %}
                 <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
                 {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">ভেন্ডরের দেশ (BD / USA)</label>
+                {{ form.country }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.payout_currency.id_for_label }}">পেআউট কারেন্সি (BDT / USD)</label>
+                {{ form.payout_currency }}
               </div>
             </div>
           </div>
@@ -196,6 +217,111 @@
         </div>
       </div>
 
+      <!-- 4. BD & USA KYC Verification & Address -->
+      <div class="col-12" id="bdKycSection">
+        <div class="card shadow-sm border-0">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-id-badge-2 text-primary me-2"></i>৪. বাংলাদেশ (BD) KYC ভেরিফিকেশন ও ঠিকানা
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">NID নম্বর</label>
+                {{ form.nid_number }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">ট্রেড লাইসেন্স নম্বর</label>
+                {{ form.trade_license_number }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">TIN / BIN নম্বর (ঐচ্ছিক)</label>
+                {{ form.tin_number }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">NID সামনের ছবি</label>
+                {{ form.nid_front_document }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">NID পেছনের ছবি</label>
+                {{ form.nid_back_document }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">ট্রেড লাইসেন্স ফাইল</label>
+                {{ form.trade_license_document }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">জেলা</label>
+                {{ form.bd_district }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">শহর / থানা</label>
+                {{ form.bd_city }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">বিস্তারিত ঠিকানা</label>
+                {{ form.bd_address }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12" id="usKycSection">
+        <div class="card shadow-sm border-0">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-flag text-primary me-2"></i>৪. USA KYC Verification, Address & USD Payout
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">EIN / SSN (Last 4)</label>
+                {{ form.ein_or_ssn_last4 }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">US Business / LLC Document</label>
+                {{ form.us_business_license_document }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">US Driver License / Passport</label>
+                {{ form.us_gov_id_document }}
+              </div>
+              <div class="col-md-5">
+                <label class="form-label fw-semibold">US Street Address</label>
+                {{ form.us_street_address }}
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">City</label>
+                {{ form.us_city }}
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold">State</label>
+                {{ form.us_state }}
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold">ZIP Code</label>
+                {{ form.us_zip_code }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">ACH Routing Number</label>
+                {{ form.ach_routing_number }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">ACH Account Number</label>
+                {{ form.ach_account_number }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">PayPal / Stripe Payout Email</label>
+                {{ form.us_payout_email }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Submit Button -->
       <div class="col-12 text-end">
         <button type="submit" class="btn btn-primary btn-lg px-5 rounded-pill shadow-sm">
@@ -205,4 +331,22 @@
     </div>
   </form>
 </div>
+
+<script>
+  (function () {
+    const countryEl = document.getElementById('id_store_country');
+    const bdBox = document.getElementById('bdKycSection');
+    const usBox = document.getElementById('usKycSection');
+    function toggleKyc() {
+      if (!countryEl || !bdBox || !usBox) return;
+      const isUS = countryEl.value === 'US';
+      bdBox.style.display = isUS ? 'none' : 'block';
+      usBox.style.display = isUS ? 'block' : 'none';
+    }
+    if (countryEl) {
+      countryEl.addEventListener('change', toggleKyc);
+      toggleKyc();
+    }
+  })();
+</script>
 {% endblock %}

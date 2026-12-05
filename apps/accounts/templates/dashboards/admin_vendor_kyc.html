@@ -1,0 +1,107 @@
+{% extends layout_path %}
+{% load i18n %}
+
+{% block title %}BD & USA Vendor KYC Verification | DeshiDoor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1"><i class="ti ti-id-badge-2 text-primary me-2"></i>BD & USA Vendor KYC Verification</h4>
+    <p class="text-muted mb-0">বাংলাদেশ ও USA ভেন্ডরদের KYC ডকুমেন্ট রিভিউ ও অ্যাপ্রুভাল।</p>
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <select name="country" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Countries</option>
+      <option value="BD" {% if country_filter == 'BD' %}selected{% endif %}>Bangladesh (BD)</option>
+      <option value="US" {% if country_filter == 'US' %}selected{% endif %}>USA (US)</option>
+    </select>
+    <select name="kyc_status" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All KYC Status</option>
+      <option value="PENDING" {% if kyc_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+      <option value="VERIFIED" {% if kyc_filter == 'VERIFIED' %}selected{% endif %}>Verified</option>
+      <option value="REJECTED" {% if kyc_filter == 'REJECTED' %}selected{% endif %}>Rejected</option>
+      <option value="NOT_SUBMITTED" {% if kyc_filter == 'NOT_SUBMITTED' %}selected{% endif %}>Not Submitted</option>
+    </select>
+  </form>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Store & Owner</th>
+          <th>Country</th>
+          <th>KYC Progress</th>
+          <th>KYC Details & Docs</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for store in stores %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ store.name }}</div>
+            <small class="text-muted">{{ store.owner.username }} · {{ store.owner.phone_number|default:store.owner.email }}</small>
+          </td>
+          <td>
+            <span class="badge bg-label-primary">{{ store.country }} ({{ store.payout_currency }})</span>
+          </td>
+          <td style="min-width: 170px;">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-bold">{{ store.kyc_completion_percent }}%</span>
+              <span class="text-muted">{% if store.kyc_missing_items %}{{ store.kyc_missing_items|length }} missing{% else %}Complete{% endif %}</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar {% if store.kyc_completion_percent == 100 %}bg-success{% elif store.kyc_completion_percent >= 50 %}bg-primary{% else %}bg-warning{% endif %}" role="progressbar" style="width: {{ store.kyc_completion_percent }}%;"></div>
+            </div>
+          </td>
+          <td>
+            {% if store.country == 'BD' %}
+              <div class="small">NID: <strong>{{ store.nid_number|default:"-" }}</strong> · TL: <strong>{{ store.trade_license_number|default:"-" }}</strong></div>
+              <div class="d-flex gap-2 mt-1">
+                {% if store.nid_front_document %}<a href="{{ store.nid_front_document.url }}" target="_blank" class="badge bg-label-info">NID Front</a>{% endif %}
+                {% if store.nid_back_document %}<a href="{{ store.nid_back_document.url }}" target="_blank" class="badge bg-label-info">NID Back</a>{% endif %}
+                {% if store.trade_license_document %}<a href="{{ store.trade_license_document.url }}" target="_blank" class="badge bg-label-info">Trade License</a>{% endif %}
+              </div>
+            {% else %}
+              <div class="small">EIN/SSN: <strong>{{ store.ein_or_ssn_last4|default:"-" }}</strong> · {{ store.us_city }}, {{ store.us_state }}</div>
+              <div class="d-flex gap-2 mt-1">
+                {% if store.us_business_license_document %}<a href="{{ store.us_business_license_document.url }}" target="_blank" class="badge bg-label-info">US LLC/Biz</a>{% endif %}
+                {% if store.us_gov_id_document %}<a href="{{ store.us_gov_id_document.url }}" target="_blank" class="badge bg-label-info">US Gov ID</a>{% endif %}
+              </div>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if store.kyc_status == 'VERIFIED' %}bg-success{% elif store.kyc_status == 'PENDING' %}bg-warning text-dark{% elif store.kyc_status == 'REJECTED' %}bg-danger{% else %}bg-secondary{% endif %}">
+              {{ store.get_kyc_status_display }}
+            </span>
+          </td>
+          <td class="text-end">
+            <form method="post" class="d-inline-flex gap-1 align-items-center">
+              {% csrf_token %}
+              <input type="hidden" name="store_id" value="{{ store.pk }}">
+              <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+              <input type="text" name="rejection_reason" placeholder="Rejection reason" class="form-control form-control-sm" style="width: 140px;">
+              <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">কোনো ভেন্ডর স্টোর পাওয়া যায়নি।</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

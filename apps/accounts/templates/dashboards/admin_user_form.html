@@ -180,6 +180,35 @@
                 </div>
               </div>
 
+              {% if form.instance.pk and form.instance.store %}
+              <div class="p-3 bg-light rounded border mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <div>
+                    <span class="fw-bold text-dark"><i class="ti ti-id-badge-2 text-primary me-1"></i> KYC Verification ({{ form.instance.store.country }} · {{ form.instance.store.payout_currency }})</span>
+                    <span class="badge ms-2 {% if form.instance.store.kyc_status == 'VERIFIED' %}bg-success{% elif form.instance.store.kyc_status == 'PENDING' %}bg-warning text-dark{% elif form.instance.store.kyc_status == 'REJECTED' %}bg-danger{% else %}bg-secondary{% endif %}">
+                      {{ form.instance.store.get_kyc_status_display }}
+                    </span>
+                  </div>
+                  <a href="{% url 'admin_vendor_kyc' %}?country={{ form.instance.store.country }}" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="ti ti-external-link me-1"></i> Review KYC Docs
+                  </a>
+                </div>
+                <div class="d-flex justify-content-between small mb-1">
+                  <span class="fw-semibold">Completion: {{ form.instance.store.kyc_completion_percent }}%</span>
+                  <span class="text-muted">
+                    {% if form.instance.store.kyc_missing_items %}
+                      Missing: {{ form.instance.store.kyc_missing_items|join:", " }}
+                    {% else %}
+                      All required KYC items submitted
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="progress" style="height: 7px;">
+                  <div class="progress-bar {% if form.instance.store.kyc_completion_percent == 100 %}bg-success{% elif form.instance.store.kyc_completion_percent >= 50 %}bg-primary{% else %}bg-warning{% endif %}" role="progressbar" style="width: {{ form.instance.store.kyc_completion_percent }}%;"></div>
+                </div>
+              </div>
+              {% endif %}
+
               <!-- Bank Account Information -->
               <h6 class="fw-bold text-primary mb-3">
                 <i class="ti ti-building-bank me-1"></i> Bank Account Information

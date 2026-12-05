@@ -6,6 +6,20 @@ from apps.accounts.models import Account
 
 
 class VendorStore(models.Model):
+    class Country(models.TextChoices):
+        BD = 'BD', 'Bangladesh (BD)'
+        US = 'US', 'United States (USA)'
+
+    class KYCStatus(models.TextChoices):
+        NOT_SUBMITTED = 'NOT_SUBMITTED', 'Not Submitted'
+        PENDING = 'PENDING', 'Pending Review'
+        VERIFIED = 'VERIFIED', 'Verified'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    class PayoutCurrency(models.TextChoices):
+        BDT = 'BDT', 'Bangladeshi Taka (BDT)'
+        USD = 'USD', 'US Dollar (USD)'
+
     owner = models.OneToOneField(
         Account,
         on_delete=models.CASCADE,  # এখানে অবশ্যই on_delete হতে হবে
@@ -13,6 +27,61 @@ class VendorStore(models.Model):
     )
     name = models.CharField(max_length=150)
     slug = models.SlugField(max_length=170, unique=True)
+    country = models.CharField(
+        max_length=2,
+        choices=Country.choices,
+        default=Country.BD,
+        db_index=True,
+        verbose_name="ভেন্ডরের দেশ (BD / USA)"
+    )
+    payout_currency = models.CharField(
+        max_length=3,
+        choices=PayoutCurrency.choices,
+        default=PayoutCurrency.BDT,
+        verbose_name="পেআউট কারেন্সি"
+    )
+    kyc_status = models.CharField(
+        max_length=20,
+        choices=KYCStatus.choices,
+        default=KYCStatus.NOT_SUBMITTED,
+        db_index=True,
+        verbose_name="KYC ভেরিফিকেশন স্ট্যাটাস"
+    )
+    kyc_submitted_at = models.DateTimeField(null=True, blank=True)
+    kyc_verified_at = models.DateTimeField(null=True, blank=True)
+    kyc_verified_by = models.ForeignKey(
+        Account,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='verified_vendor_stores',
+    )
+    kyc_rejection_reason = models.TextField(blank=True)
+
+    # Bangladesh (BD) KYC & Address Fields
+    nid_number = models.CharField(max_length=50, blank=True, verbose_name="NID নম্বর")
+    nid_front_document = models.FileField(upload_to='vendor_kyc/bd/', blank=True, null=True, verbose_name="NID সামনের অংশ")
+    nid_back_document = models.FileField(upload_to='vendor_kyc/bd/', blank=True, null=True, verbose_name="NID পেছনের অংশ")
+    trade_license_number = models.CharField(max_length=80, blank=True, verbose_name="ট্রেড লাইসেন্স নম্বর")
+    trade_license_document = models.FileField(upload_to='vendor_kyc/bd/', blank=True, null=True, verbose_name="ট্রেড লাইসেন্স ডকুমেন্ট")
+    tin_number = models.CharField(max_length=50, blank=True, verbose_name="TIN / BIN নম্বর")
+    bd_district = models.CharField(max_length=100, blank=True, verbose_name="জেলা")
+    bd_city = models.CharField(max_length=100, blank=True, verbose_name="শহর / থানা")
+    bd_address = models.TextField(blank=True, verbose_name="বাংলাদেশ ঠিকানা")
+
+    # USA (US) KYC & Address Fields
+    ein_or_ssn_last4 = models.CharField(max_length=30, blank=True, verbose_name="EIN / SSN (Last 4)")
+    us_business_license_document = models.FileField(upload_to='vendor_kyc/us/', blank=True, null=True, verbose_name="US Business / LLC Document")
+    us_gov_id_document = models.FileField(upload_to='vendor_kyc/us/', blank=True, null=True, verbose_name="US Driver License / Passport")
+    us_street_address = models.CharField(max_length=255, blank=True, verbose_name="US Street Address")
+    us_city = models.CharField(max_length=100, blank=True, verbose_name="US City")
+    us_state = models.CharField(max_length=50, blank=True, verbose_name="US State")
+    us_zip_code = models.CharField(max_length=20, blank=True, verbose_name="US ZIP Code")
+    ach_routing_number = models.CharField(max_length=50, blank=True, verbose_name="ACH Routing Number")
+    ach_account_number = models.CharField(max_length=50, blank=True, verbose_name="ACH Account Number")
+    us_payout_email = models.EmailField(blank=True, verbose_name="PayPal / Stripe Payout Email")
+
+    # BD Bank & Mobile Banking Payout Fields
     account_holder_name = models.CharField(max_length=150, blank=True)
     bank_name = models.CharField(max_length=150, blank=True)
     bank_account_number = models.CharField(max_length=50, blank=True)
@@ -49,6 +118,38 @@ class VendorStore(models.Model):
     @property
     def vendor_id(self):
         return self.owner_id
+
+    @property
+    def kyc_checklist(self):
+        if self.country == self.Country.US:
+            return [
+                ('EIN / SSN (Last 4)', bool(self.ein_or_ssn_last4)),
+                ('US Business / LLC Doc', bool(self.us_business_license_document)),
+                ('US Gov ID / Passport', bool(self.us_gov_id_document)),
+                ('US Street Address', bool(self.us_street_address)),
+                ('US City / State / ZIP', bool(self.us_city and self.us_state and self.us_zip_code)),
+                ('ACH or PayPal/Stripe Payout', bool((self.ach_routing_number and self.ach_account_number) or self.us_payout_email)),
+            ]
+        return [
+            ('NID Number', bool(self.nid_number)),
+            ('NID Front Doc', bool(self.nid_front_document)),
+            ('NID Back Doc', bool(self.nid_back_document)),
+            ('Trade License Number', bool(self.trade_license_number)),
+            ('Trade License Doc', bool(self.trade_license_document)),
+            ('BD Address / District', bool(self.bd_address or self.bd_district)),
+        ]
+
+    @property
+    def kyc_completion_percent(self):
+        items = self.kyc_checklist
+        if not items:
+            return 0
+        done = sum(1 for _, ok in items if ok)
+        return round((done / len(items)) * 100)
+
+    @property
+    def kyc_missing_items(self):
+        return [label for label, ok in self.kyc_checklist if not ok]
 
 
 class VendorStoreFollow(models.Model):

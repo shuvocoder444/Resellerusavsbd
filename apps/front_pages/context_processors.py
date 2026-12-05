@@ -5,7 +5,7 @@ from apps.products.models import Category
 
 
 def footer_pages_processor(request):
-    cache_key = 'global_footer_menu_context_v1'
+    cache_key = 'global_footer_menu_context_v2'
     cached_context = cache.get(cache_key)
     if cached_context is not None:
         return cached_context
