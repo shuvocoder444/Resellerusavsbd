@@ -52,6 +52,48 @@ urlpatterns = [
         FrontPagesView.as_view(template_name="help_center_article.html"),
         name="help-center-article",
     ),
+    path(
+        "help-support/",
+        views.PageDetailView.as_view(),
+        {"slug": "help-support"},
+        name="help-support",
+    ),
+    path(
+        "delivery-options/",
+        views.PageDetailView.as_view(),
+        {"slug": "delivery-options"},
+        name="delivery-options",
+    ),
+    path(
+        "careers/",
+        views.PageDetailView.as_view(),
+        {"slug": "careers"},
+        name="careers",
+    ),
+    path(
+        "terms-conditions/",
+        views.PageDetailView.as_view(),
+        {"slug": "terms-conditions"},
+        name="terms-conditions",
+    ),
+    path(
+        "privacy-policy/",
+        views.PageDetailView.as_view(),
+        {"slug": "privacy-policy"},
+        name="privacy-policy",
+    ),
+    path(
+        "track-your-order/",
+        views.PageDetailView.as_view(),
+        {"slug": "track-your-order"},
+        name="track-your-order",
+    ),
+    path(
+        "return-refund/",
+        views.PageDetailView.as_view(),
+        {"slug": "return-refund"},
+        name="return-refund",
+    ),
 
     path('sliders/', views.SliderListView.as_view(), name='slider_list'),
     path('sliders/create/', views.SliderCreateView.as_view(), name='slider_create'),

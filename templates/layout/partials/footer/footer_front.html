@@ -352,6 +352,7 @@
           {% if not footer_1_pages and not footer_1_categories %}
             <li><a href="/about-us/">About DeshDoor</a></li>
             <li><a href="#">Contact Us</a></li>
+            <li><a href="{% url 'careers' %}">Careers</a></li>
           {% endif %}
         </ul>
       </div>
@@ -369,8 +370,8 @@
           {% endfor %}
 
           {% if not footer_2_pages and not footer_2_categories %}
-            <li><a href="#">Help & Support</a></li>
-            <li><a href="#">Delivery Options</a></li>
+            <li><a href="{% url 'help-support' %}">Help & Support</a></li>
+            <li><a href="{% url 'delivery-options' %}">Delivery Options</a></li>
           {% endif %}
         </ul>
       </div>
@@ -388,8 +389,8 @@
           {% endfor %}
 
           {% if not footer_3_pages and not footer_3_categories %}
-            <li><a href="#">Terms & Conditions</a></li>
-            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="{% url 'terms-conditions' %}">Terms & Conditions</a></li>
+            <li><a href="{% url 'privacy-policy' %}">Privacy Policy</a></li>
           {% endif %}
         </ul>
       </div>
@@ -407,8 +408,8 @@
           {% endfor %}
 
           {% if not footer_4_pages and not footer_4_categories %}
-            <li><a href="#">Track Your Order</a></li>
-            <li><a href="#">Return & Refund</a></li>
+            <li><a href="{% url 'track-your-order' %}">Track Your Order</a></li>
+            <li><a href="{% url 'return-refund' %}">Return & Refund</a></li>
           {% endif %}
         </ul>
       </div>

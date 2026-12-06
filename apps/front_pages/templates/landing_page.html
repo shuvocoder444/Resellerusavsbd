@@ -35,7 +35,7 @@
   .b4{background:linear-gradient(160deg,#ff9f43,#e0731a)}
   .b5{background:linear-gradient(160deg,#a8429c,#5b1d63)}
   .b6{background:linear-gradient(160deg,#00bad1,#007a8a)}
-  .section-title{font-weight:700;font-size:1.1rem;margin:18px 0 10px}
+  .section-title{color:#000;font-weight:800;font-size:1.1rem;margin:18px 0 10px}
   .product-slider-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .product-slider-heading .section-title{margin:18px 0 10px}
   .product-slider-controls{display:flex;gap:8px;margin:18px 0 10px}
@@ -44,7 +44,7 @@
   .product-slider-control:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
   /* 4-box card */
   .card-grid{background:#fff;border-radius:8px;padding:12px;height:100%;box-shadow:0 2px 6px rgba(75,70,92,.1);border:solid 2px #dfdfdf}
-  .card-grid h6{font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-grid h6{color:#000;font-weight:800;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
   .card-grid h6 .card-arrow{flex:0 0 24px;width:24px;height:24px;border:1px solid #dedde3;border-radius:50%;display:grid;place-items:center;font-size:1.15rem;line-height:1;text-decoration:none;color:inherit}
   .card-grid h6 .card-arrow:hover{background:#f1f0f5}
   .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
@@ -145,6 +145,7 @@
     <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.7.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.7.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.7.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.7.products %}</div></div>
     <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.8.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.8.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.8.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.8.products %}</div></div>
     <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.9.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.9.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.9.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.9.products %}</div></div>
+    <div class="col-12 col-md-6 col-xl-3"><div class="card-grid"><h6><span>{{ homepage_category_groups.0.category.name }}</span><a class="card-arrow" href="{{ homepage_category_groups.0.category.get_absolute_url }}" aria-label="{{ homepage_category_groups.0.category.name }} ক্যাটাগরি দেখুন">&rsaquo;</a></h6>{% include "includes/landing_product_grid.html" with products=homepage_category_groups.0.products %}</div></div>
   </div>
 
   <div class="row g-3 mt-2">
