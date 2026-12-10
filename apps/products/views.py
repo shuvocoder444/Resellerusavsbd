@@ -1592,7 +1592,9 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
                     self.object.bsti_approval_status = 'pending'
 
             if self.request.POST.get("status") == "draft":
-                self.object.status = "draft"
+                self.object.status = Product.StatusChoice.DRAFT
+            elif not is_admin:
+                self.object.status = Product.StatusChoice.PENDING_APPROVAL
 
             self.object.save()
             form.save_m2m()
@@ -1657,7 +1659,7 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
                 min_variant_price = price_num
 
             v_img = self.request.FILES.get(f"variant_image_{i}")
-            
+
             # একাধিক সাইজ (Multiple sizes) অথবা একক সাইজ সাপোর্ট
             row_size_ids = self.request.POST.getlist(f"variant_sizes_{i}[]")
             primary_size = None
@@ -1791,7 +1793,9 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
                     self.object.bsti_approval_status = 'pending'
 
             if self.request.POST.get("status") == "draft":
-                self.object.status = "draft"
+                self.object.status = Product.StatusChoice.DRAFT
+            elif not is_admin:
+                self.object.status = Product.StatusChoice.PENDING_APPROVAL
             self.object.save()
             form.save_m2m()
 
@@ -1863,7 +1867,7 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
                 min_variant_price = price_num
 
             v_img = self.request.FILES.get(f"variant_image_{i}")
-            
+
             # একাধিক সাইজ (Multiple sizes) অথবা একক সাইজ সাপোর্ট
             row_size_ids = self.request.POST.getlist(f"variant_sizes_{i}[]")
             primary_size = None
@@ -2414,6 +2418,75 @@ class MegaDealsRedirectView(View):
         return redirect('public_product_list')
 
 
+class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Admin Product Approval Workflow & Profit Margin Control (Commission + Subscription)."""
+    template_name = 'backend/admin_product_approval.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.vendor.models import CommissionSetting
+        context = super().get_context_data(**kwargs)
+        status_filter = self.request.GET.get('status', 'pending_approval').strip().lower()
+        qs = Product.objects.select_related('vendor', 'vendor__store', 'category').order_by('-created_at')
+        if status_filter in ('pending_approval', 'published', 'rejected', 'draft'):
+            qs = qs.filter(status=status_filter)
+
+        context.update({
+            'products': qs[:100],
+            'status_filter': status_filter,
+            'pending_count': Product.objects.filter(status=Product.StatusChoice.PENDING_APPROVAL).count(),
+            'global_commission': CommissionSetting.get_solo(),
+            'title': 'Product Approval & Profit Margin',
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from decimal import Decimal, InvalidOperation
+
+        from django.utils import timezone
+
+        from apps.setting.notifications import notify_user_email_and_sms
+
+        product = get_object_or_404(Product, pk=request.POST.get('product_id'))
+        action = request.POST.get('action', '').strip().lower()
+        note = request.POST.get('approval_note', '').strip()
+        margin_raw = request.POST.get('profit_margin_percent', '').strip()
+
+        if margin_raw:
+            try:
+                product.profit_margin_percent = Decimal(margin_raw)
+            except InvalidOperation:
+                messages.error(request, 'সঠিক Profit Margin (%) দিন।')
+                return redirect('admin_product_approval')
+
+        if action == 'approve':
+            product.status = Product.StatusChoice.PUBLISHED
+            product.is_active = True
+            product.approved_at = timezone.now()
+            product.approved_by = request.user
+            product.approval_note = note
+            product.save()
+            notify_user_email_and_sms(
+                product.vendor,
+                f"Product Approved: {product.title}",
+                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshiDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
+                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
+            )
+            messages.success(request, f"'{product.title}' অনুমোদিত ও প্রকাশিত হয়েছে।")
+        elif action == 'reject':
+            product.status = Product.StatusChoice.REJECTED
+            product.approval_note = note or 'Product did not meet marketplace guidelines.'
+            product.save()
+            notify_user_email_and_sms(
+                product.vendor,
+                f"Product Rejected: {product.title}",
+                f"দুঃখিত, আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়নি। কারণ: {product.approval_note}",
+                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
+            )
+            messages.warning(request, f"'{product.title}' রিজেক্ট করা হয়েছে।")
+
+        return redirect('admin_product_approval')
+
+
 class FlashSaleRedirectView(View):
     def get(self, request, *args, **kwargs):
         camp = DealCampaign.objects.filter(campaign_type='flash_sale', is_active=True).first()
@@ -2423,3 +2496,72 @@ class FlashSaleRedirectView(View):
         if camp:
             return redirect('deal_campaign_detail', slug=camp.slug)
         return redirect('public_product_list')
+
+
+class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Admin Product Approval Workflow & Profit Margin Control (Commission + Subscription)."""
+    template_name = 'backend/admin_product_approval.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.vendor.models import CommissionSetting
+        context = super().get_context_data(**kwargs)
+        status_filter = self.request.GET.get('status', 'pending_approval').strip().lower()
+        qs = Product.objects.select_related('vendor', 'vendor__store', 'category').order_by('-created_at')
+        if status_filter in ('pending_approval', 'published', 'rejected', 'draft'):
+            qs = qs.filter(status=status_filter)
+
+        context.update({
+            'products': qs[:100],
+            'status_filter': status_filter,
+            'pending_count': Product.objects.filter(status=Product.StatusChoice.PENDING_APPROVAL).count(),
+            'global_commission': CommissionSetting.get_solo(),
+            'title': 'Product Approval & Profit Margin',
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from decimal import Decimal, InvalidOperation
+
+        from django.utils import timezone
+
+        from apps.setting.notifications import notify_user_email_and_sms
+
+        product = get_object_or_404(Product, pk=request.POST.get('product_id'))
+        action = request.POST.get('action', '').strip().lower()
+        note = request.POST.get('approval_note', '').strip()
+        margin_raw = request.POST.get('profit_margin_percent', '').strip()
+
+        if margin_raw:
+            try:
+                product.profit_margin_percent = Decimal(margin_raw)
+            except InvalidOperation:
+                messages.error(request, 'সঠিক Profit Margin (%) দিন।')
+                return redirect('admin_product_approval')
+
+        if action == 'approve':
+            product.status = Product.StatusChoice.PUBLISHED
+            product.is_active = True
+            product.approved_at = timezone.now()
+            product.approved_by = request.user
+            product.approval_note = note
+            product.save()
+            notify_user_email_and_sms(
+                product.vendor,
+                f"Product Approved: {product.title}",
+                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshiDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
+                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
+            )
+            messages.success(request, f"'{product.title}' অনুমোদিত ও প্রকাশিত হয়েছে।")
+        elif action == 'reject':
+            product.status = Product.StatusChoice.REJECTED
+            product.approval_note = note or 'Product did not meet marketplace guidelines.'
+            product.save()
+            notify_user_email_and_sms(
+                product.vendor,
+                f"Product Rejected: {product.title}",
+                f"দুঃখিত, আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়নি। কারণ: {product.approval_note}",
+                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
+            )
+            messages.warning(request, f"'{product.title}' রিজেক্ট করা হয়েছে।")
+
+        return redirect('admin_product_approval')

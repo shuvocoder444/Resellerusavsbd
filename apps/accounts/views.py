@@ -535,6 +535,21 @@ class VendorApprovalView(AdminRoleRequiredMixin, TemplateView):
         else:
             raise PermissionDenied
         vendor.save(update_fields=['vendor_status'])
+        from apps.setting.notifications import notify_user_email_and_sms
+        if action == 'approve':
+            notify_user_email_and_sms(
+                vendor,
+                'DeshiDoor Seller Account Approved',
+                f"অভিনন্দন {vendor.username}! আপনার DeshiDoor সেলার অ্যাকাউন্ট অনুমোদিত হয়েছে। এখন আপনি প্রোডাক্ট আপলোড করতে পারবেন।",
+                f"DeshiDoor: অভিনন্দন! আপনার সেলার অ্যাকাউন্ট ({vendor.username}) অনুমোদিত হয়েছে।",
+            )
+        else:
+            notify_user_email_and_sms(
+                vendor,
+                'DeshiDoor Seller Application Update',
+                f"দুঃখিত {vendor.username}, আপনার DeshiDoor সেলার আবেদনটি অনুমোদিত হয়নি।",
+                f"DeshiDoor: আপনার সেলার আবেদন ({vendor.username}) বাতিল করা হয়েছে।",
+            )
         messages.success(request, message)
 
         next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or reverse_lazy('admin_dashboard')
@@ -701,6 +716,7 @@ class VendorDashboardView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
 
         from django.db.models import Count, Q, Sum
 
+        from apps.inventory_ledger.models import WarehouseStock
         from apps.orders.models import Order
         from apps.products.models import Product
         from apps.vendor.models import SellerOrderCommission, SellerSubscription
@@ -710,8 +726,35 @@ class VendorDashboardView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
         prod_stats = vendor_products.aggregate(
             total=Count('id'),
             published=Count('id', filter=Q(status='published', is_active=True)),
+            pending_approval=Count('id', filter=Q(status='pending_approval')),
+            rejected=Count('id', filter=Q(status='rejected')),
             out_of_stock=Count('id', filter=Q(is_in_stock=False)),
         )
+
+        # 1b. Dual-Warehouse Inventory (BD & USA) & Low Stock Alerts
+        wh_stocks = WarehouseStock.objects.filter(product__vendor=user).select_related('warehouse', 'product')
+        bd_stock_total = sum(s.quantity_on_hand for s in wh_stocks if s.warehouse.country_code == 'BD')
+        usa_stock_total = sum(s.quantity_on_hand for s in wh_stocks if s.warehouse.country_code == 'US')
+        low_stock_alerts = [
+            {
+                'product': s.product,
+                'warehouse': s.warehouse.code,
+                'qty': s.quantity_on_hand,
+                'reorder_level': s.reorder_level,
+            }
+            for s in wh_stocks
+            if s.quantity_on_hand <= s.reorder_level
+        ][:8]
+        if not low_stock_alerts:
+            low_stock_alerts = [
+                {
+                    'product': p,
+                    'warehouse': 'Catalog',
+                    'qty': p.stock_qty if p.stock_qty is not None else 0,
+                    'reorder_level': 5,
+                }
+                for p in vendor_products.filter(Q(is_in_stock=False) | Q(stock_qty__lte=5))[:8]
+            ]
 
         # 2. Seller Orders
         seller_orders_qs = Order.objects.filter(
@@ -750,7 +793,12 @@ class VendorDashboardView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
             # Products
             'total_products_count': prod_stats['total'] or 0,
             'published_products_count': prod_stats['published'] or 0,
+            'pending_approval_products_count': prod_stats['pending_approval'] or 0,
+            'rejected_products_count': prod_stats['rejected'] or 0,
             'out_of_stock_products_count': prod_stats['out_of_stock'] or 0,
+            'bd_stock_total': bd_stock_total,
+            'usa_stock_total': usa_stock_total,
+            'low_stock_alerts': low_stock_alerts,
             'recent_products': recent_products,
             # Orders
             'total_orders_count': order_stats['total'] or 0,
@@ -1606,11 +1654,25 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
             if store.owner.vendor_status != Account.VendorStatus.APPROVED:
                 store.owner.vendor_status = Account.VendorStatus.APPROVED
                 store.owner.save(update_fields=['vendor_status'])
+            from apps.setting.notifications import notify_user_email_and_sms
+            notify_user_email_and_sms(
+                store.owner,
+                f"DeshiDoor KYC Verified: {store.name}",
+                f"অভিনন্দন! আপনার স্টোর '{store.name}' ({store.country}) KYC ভেরিফিকেশন অনুমোদিত হয়েছে।",
+                f"DeshiDoor: আপনার স্টোর '{store.name}' এর KYC ভেরিফিকেশন সম্পন্ন হয়েছে।",
+            )
             messages.success(request, f"'{store.name}' ({store.country}) KYC ভেরিফিকেশন অনুমোদিত হয়েছে।")
         elif action == 'reject':
             store.kyc_status = VendorStore.KYCStatus.REJECTED
             store.kyc_rejection_reason = reason or 'KYC documents did not meet verification requirements.'
             store.save(update_fields=['kyc_status', 'kyc_rejection_reason'])
+            from apps.setting.notifications import notify_user_email_and_sms
+            notify_user_email_and_sms(
+                store.owner,
+                f"DeshiDoor KYC Rejected: {store.name}",
+                f"দুঃখিত, আপনার স্টোর '{store.name}' এর KYC ভেরিফিকেশন বাতিল হয়েছে। কারণ: {store.kyc_rejection_reason}",
+                f"DeshiDoor: আপনার স্টোর '{store.name}' এর KYC বাতিল হয়েছে। কারণ: {store.kyc_rejection_reason}",
+            )
             messages.warning(request, f"'{store.name}' ({store.country}) KYC বাতিল করা হয়েছে।")
 
         return redirect('admin_vendor_kyc')

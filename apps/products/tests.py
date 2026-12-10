@@ -2,8 +2,8 @@ import base64
 from datetime import timedelta
 from decimal import Decimal
 
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -678,3 +678,73 @@ class ProductWeightAndCartonTests(TestCase):
         self.assertEqual(variant.carton_length, Decimal('20.00'))
         self.assertEqual(variant.carton_width, Decimal('15.00'))
         self.assertEqual(variant.carton_height, Decimal('10.00'))
+
+
+class ProductApprovalProfitMarginAndAlertTests(TestCase):
+    def setUp(self):
+        self.admin = Account.objects.create_superuser(
+            username='prod_admin', email='prod_admin@deshidoor.com', password='StrongPass123!'
+        )
+        self.vendor = Account.objects.create_user(
+            username='margin_vendor',
+            email='margin_vendor@example.com',
+            phone_number='01700000099',
+            password='StrongPass123!',
+            role=Account.Role.BD_VENDOR,
+            vendor_status=Account.VendorStatus.APPROVED,
+        )
+        self.category = Category.objects.create(name='MarginCat', slug='margin-cat')
+
+    def test_effective_profit_margin_uses_subscription_commission_and_override(self):
+        from apps.vendor.models import CommissionSetting, SellerSubscription, SubscriptionPlan
+        CommissionSetting.objects.create(default_rate=Decimal('12.00'))
+        plan = SubscriptionPlan.objects.create(
+            name='Gold Plan', price=Decimal('500.00'), commission_rate=Decimal('7.50')
+        )
+        SellerSubscription.objects.create(seller=self.vendor, plan=plan, status='active')
+
+        prod = Product.objects.create(
+            vendor=self.vendor,
+            category=self.category,
+            title='Margin Test Item',
+            price=Decimal('1000.00'),
+            status=Product.StatusChoice.PENDING_APPROVAL,
+        )
+        # Uses active subscription commission rate (7.50%)
+        self.assertEqual(prod.effective_profit_margin_percent, Decimal('7.50'))
+
+        # Admin approves with per-product margin override (9.00%)
+        self.client.force_login(self.admin)
+        res = self.client.post(reverse('admin_product_approval'), {
+            'product_id': prod.pk,
+            'action': 'approve',
+            'profit_margin_percent': '9.00',
+            'approval_note': 'Approved with 9% margin',
+        })
+        self.assertEqual(res.status_code, 302)
+        prod.refresh_from_db()
+        self.assertEqual(prod.status, Product.StatusChoice.PUBLISHED)
+        self.assertEqual(prod.effective_profit_margin_percent, Decimal('9.00'))
+
+    def test_vendor_dashboard_shows_bd_usa_inventory_and_low_stock_alert(self):
+        from apps.inventory_ledger.models import Currency, Warehouse, WarehouseStock
+        bdt = Currency.objects.create(code='BDT', name='Taka', symbol='৳', is_base=True)
+        usd = Currency.objects.create(code='USD', name='Dollar', symbol='$', is_base=False)
+        bd_wh = Warehouse.objects.create(code='BD', name='BD WH', country_code='BD', default_currency=bdt)
+        us_wh = Warehouse.objects.create(code='US', name='US WH', country_code='US', default_currency=usd)
+
+        prod = Product.objects.create(
+            vendor=self.vendor,
+            category=self.category,
+            title='Low Stock Alert Item',
+            price=Decimal('500.00'),
+        )
+        WarehouseStock.objects.create(warehouse=bd_wh, product=prod, quantity_on_hand=2, reorder_level=5, cost_currency=bdt)
+        WarehouseStock.objects.create(warehouse=us_wh, product=prod, quantity_on_hand=15, reorder_level=3, cost_currency=usd)
+
+        self.client.force_login(self.vendor)
+        res = self.client.get(reverse('vendor_dashboard'))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'BD Stock: 2')
+        self.assertContains(res, 'USA Stock: 15')
+        self.assertContains(res, 'Low Stock Alert Item')

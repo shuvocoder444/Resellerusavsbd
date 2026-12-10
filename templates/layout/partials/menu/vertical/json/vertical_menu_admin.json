@@ -53,6 +53,11 @@
           "slug": "product_list"
         },
         {
+          "url": "admin_product_approval",
+          "name": "Product Approval",
+          "slug": "admin_product_approval"
+        },
+        {
           "url": "product_add",
           "name": "Add Product",
           "slug": "product_add"

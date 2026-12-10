@@ -546,6 +546,14 @@
         </a>
       {% endif %}
 
+      <!-- Become a Seller (Desktop & wide tablet; also in sub-bar on mobile) -->
+      <a href="{% url 'register_vendor' %}" class="dd-nav-box dd-hide-md" aria-label="Become a Seller Account">
+        <div>
+          <span class="dd-account-sub">Become a</span>
+          <span class="dd-account-main">Seller Account</span>
+        </div>
+      </a>
+
       <!-- Returns & Orders (Desktop & wide tablet; also in the Account menu on small screens) -->
       <a href="#" class="dd-nav-box dd-hide-md">
         <div>
@@ -586,7 +594,7 @@
     <a href="{% url 'todays_deals' %}" class="dd-sub-link">Today's Deals</a>
     <a href="#" class="dd-sub-link">Registry</a>
     <a href="#" class="dd-sub-link">Gift Cards</a>
-    <a href="{% url 'register_vendor' %}" class="dd-sub-link">Sell</a>
+    <a href="{% url 'register_vendor' %}" class="dd-sub-link fw-semibold">Become a Seller</a>
     {% for hp in header_pages %}
       <a href="{% url 'page_detail' hp.slug %}" class="dd-sub-link">{{ hp.title }}</a>
     {% endfor %}

@@ -229,6 +229,35 @@
         </div>
       </div>
 
+      <!-- Inventory Overview (BD & USA) & Stock Alerts -->
+      <div class="card table-card mb-4">
+        <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center border-bottom flex-wrap gap-2">
+          <h5 class="card-title mb-0 fw-bold"><i class="fa-solid fa-warehouse me-2 text-primary"></i>Inventory Overview &amp; Stock Alerts</h5>
+          <div class="d-flex gap-2">
+            <span class="badge bg-success-subtle text-success px-2 py-1">BD Stock: {{ bd_stock_total }}</span>
+            <span class="badge bg-info-subtle text-info px-2 py-1">USA Stock: {{ usa_stock_total }}</span>
+            <span class="badge bg-warning-subtle text-warning px-2 py-1">Pending Approval: {{ pending_approval_products_count }}</span>
+          </div>
+        </div>
+        <div class="card-body">
+          {% if low_stock_alerts %}
+            <div class="alert alert-warning mb-0 py-2 px-3 small">
+              <strong><i class="fa-solid fa-triangle-exclamation me-1"></i>Low / Out-of-Stock Alerts:</strong>
+              <ul class="mb-0 mt-1 ps-3">
+                {% for alert in low_stock_alerts %}
+                  <li>
+                    <a href="{% url 'product_edit' alert.product.pk %}" class="fw-semibold text-dark text-decoration-none">{{ alert.product.title }}</a>
+                    ({{ alert.warehouse }}) — Qty: <strong>{{ alert.qty }}</strong> (Alert ≤ {{ alert.reorder_level }})
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% else %}
+            <div class="text-success small"><i class="fa-solid fa-circle-check me-1"></i>সব প্রোডাক্টের স্টক পর্যাপ্ত আছে (কোনো Low Stock অ্যালার্ট নেই)।</div>
+          {% endif %}
+        </div>
+      </div>
+
       <!-- Recent Products Card -->
       <div class="card table-card">
         <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3 border-bottom">

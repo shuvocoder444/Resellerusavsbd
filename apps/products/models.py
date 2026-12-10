@@ -139,26 +139,50 @@ class Category(models.Model):
         if self.actual_weight is None:
             return Decimal('0.000')
         factors = {
-            'kg': Decimal('1'),
+            'kg': Decimal(1),
             'g': Decimal('0.001'),
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor
-        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+        return ((l_cm * w_cm * h_cm) / Decimal(5000)).quantize(Decimal('0.001'))
 
     @property
     def chargeable_weight_kg(self):
         return max(self.actual_weight_kg, self.volumetric_weight_kg)
+
+    @property
+    def effective_profit_margin_percent(self):
+        """Resolve platform profit margin from product override, seller/category commission, subscription plan, or global commission."""
+        if self.profit_margin_percent is not None:
+            return self.profit_margin_percent
+        from apps.vendor.models import (
+            CategoryCommission,
+            CommissionSetting,
+            SellerCommissionOverride,
+            SellerSubscription,
+        )
+        if self.vendor_id:
+            override = SellerCommissionOverride.objects.filter(seller_id=self.vendor_id).first()
+            if override:
+                return override.commission_value
+            sub = SellerSubscription.objects.filter(seller_id=self.vendor_id, status='active').select_related('plan').first()
+            if sub and sub.plan:
+                return sub.plan.commission_rate
+        if self.category_id:
+            cat_comm = CategoryCommission.objects.filter(category_id=self.category_id).first()
+            if cat_comm:
+                return cat_comm.commission_value
+        return CommissionSetting.get_solo().default_rate
 
     def get_absolute_url(self):
         return reverse('category_detail', kwargs={'slug': self.slug})
@@ -295,6 +319,8 @@ class Tag(models.Model):
 class Product(models.Model):
     class StatusChoice(models.TextChoices):
         PUBLISHED = 'published', 'Published'
+        PENDING_APPROVAL = 'pending_approval', 'Pending Approval'
+        REJECTED = 'rejected', 'Rejected'
         SCHEDULED = 'scheduled', 'Scheduled'
         INACTIVE = 'inactive', 'Inactive'
         DRAFT = 'draft', 'Draft'
@@ -507,6 +533,22 @@ class Product(models.Model):
         default=StatusChoice.PUBLISHED,
         verbose_name="স্ট্যাটাস"
     )
+    profit_margin_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="প্ল্যাটফর্ম প্রফিট মার্জিন (%)"
+    )
+    approval_note = models.TextField(blank=True, verbose_name="অ্যাডমিন অ্যাপ্রুভাল / রিজেকশন নোট")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='approved_products',
+    )
     is_active = models.BooleanField(default=True, verbose_name="অ্যাক্টিভ আছে?")
     is_featured = models.BooleanField(default=False, verbose_name="ফিচার্ড প্রোডাক্ট?")
 
@@ -614,26 +656,50 @@ class Product(models.Model):
         if self.actual_weight is None:
             return Decimal('0.000')
         factors = {
-            'kg': Decimal('1'),
+            'kg': Decimal(1),
             'g': Decimal('0.001'),
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor
-        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+        return ((l_cm * w_cm * h_cm) / Decimal(5000)).quantize(Decimal('0.001'))
 
     @property
     def chargeable_weight_kg(self):
         return max(self.actual_weight_kg, self.volumetric_weight_kg)
+
+    @property
+    def effective_profit_margin_percent(self):
+        """Resolve platform profit margin from product override, seller/category commission, subscription plan, or global commission."""
+        if self.profit_margin_percent is not None:
+            return self.profit_margin_percent
+        from apps.vendor.models import (
+            CategoryCommission,
+            CommissionSetting,
+            SellerCommissionOverride,
+            SellerSubscription,
+        )
+        if self.vendor_id:
+            override = SellerCommissionOverride.objects.filter(seller_id=self.vendor_id).first()
+            if override:
+                return override.commission_value
+            sub = SellerSubscription.objects.filter(seller_id=self.vendor_id, status='active').select_related('plan').first()
+            if sub and sub.plan:
+                return sub.plan.commission_rate
+        if self.category_id:
+            cat_comm = CategoryCommission.objects.filter(category_id=self.category_id).first()
+            if cat_comm:
+                return cat_comm.commission_value
+        return CommissionSetting.get_solo().default_rate
 
     def get_absolute_url(self):
         if hasattr(self, '_cached_absolute_url'):
@@ -822,7 +888,7 @@ class Product(models.Model):
         if not self.pk:
             return Product.objects.none()
 
-        from django.db.models import Q, Case, When, Value, IntegerField
+        from django.db.models import Case, IntegerField, Q, Value, When
 
         base_qs = Product.objects.filter(
             is_active=True,
@@ -981,26 +1047,50 @@ class ProductVariant(models.Model):
         if self.actual_weight is None:
             return Decimal('0.000')
         factors = {
-            'kg': Decimal('1'),
+            'kg': Decimal(1),
             'g': Decimal('0.001'),
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor
-        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+        return ((l_cm * w_cm * h_cm) / Decimal(5000)).quantize(Decimal('0.001'))
 
     @property
     def chargeable_weight_kg(self):
         return max(self.actual_weight_kg, self.volumetric_weight_kg)
+
+    @property
+    def effective_profit_margin_percent(self):
+        """Resolve platform profit margin from product override, seller/category commission, subscription plan, or global commission."""
+        if self.profit_margin_percent is not None:
+            return self.profit_margin_percent
+        from apps.vendor.models import (
+            CategoryCommission,
+            CommissionSetting,
+            SellerCommissionOverride,
+            SellerSubscription,
+        )
+        if self.vendor_id:
+            override = SellerCommissionOverride.objects.filter(seller_id=self.vendor_id).first()
+            if override:
+                return override.commission_value
+            sub = SellerSubscription.objects.filter(seller_id=self.vendor_id, status='active').select_related('plan').first()
+            if sub and sub.plan:
+                return sub.plan.commission_rate
+        if self.category_id:
+            cat_comm = CategoryCommission.objects.filter(category_id=self.category_id).first()
+            if cat_comm:
+                return cat_comm.commission_value
+        return CommissionSetting.get_solo().default_rate
 
     @property
     def effective_price(self):
@@ -1242,26 +1332,50 @@ class DealCampaign(models.Model):
         if self.actual_weight is None:
             return Decimal('0.000')
         factors = {
-            'kg': Decimal('1'),
+            'kg': Decimal(1),
             'g': Decimal('0.001'),
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal('1'))).quantize(Decimal('0.001'))
+        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal('1')
+        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor
-        return ((l_cm * w_cm * h_cm) / Decimal('5000')).quantize(Decimal('0.001'))
+        return ((l_cm * w_cm * h_cm) / Decimal(5000)).quantize(Decimal('0.001'))
 
     @property
     def chargeable_weight_kg(self):
         return max(self.actual_weight_kg, self.volumetric_weight_kg)
+
+    @property
+    def effective_profit_margin_percent(self):
+        """Resolve platform profit margin from product override, seller/category commission, subscription plan, or global commission."""
+        if self.profit_margin_percent is not None:
+            return self.profit_margin_percent
+        from apps.vendor.models import (
+            CategoryCommission,
+            CommissionSetting,
+            SellerCommissionOverride,
+            SellerSubscription,
+        )
+        if self.vendor_id:
+            override = SellerCommissionOverride.objects.filter(seller_id=self.vendor_id).first()
+            if override:
+                return override.commission_value
+            sub = SellerSubscription.objects.filter(seller_id=self.vendor_id, status='active').select_related('plan').first()
+            if sub and sub.plan:
+                return sub.plan.commission_rate
+        if self.category_id:
+            cat_comm = CategoryCommission.objects.filter(category_id=self.category_id).first()
+            if cat_comm:
+                return cat_comm.commission_value
+        return CommissionSetting.get_solo().default_rate
 
     def get_absolute_url(self):
         from django.urls import reverse
