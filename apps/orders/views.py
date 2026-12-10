@@ -587,15 +587,24 @@ def verify_checkout_otp_view(request):
         return JsonResponse({'status': 'error', 'message': f"ত্রুটি: {e!s}"}, status=500)
 
 def checkout_view(request):
+    from apps.accounts.models import EmailVerificationOTP
+    from apps.setting.models import EmailOTPSettings
+
     cart = get_or_create_cart(request)
     if not cart.items.exists():
         messages.error(request, "আপনার কার্ট খালি।")
         return redirect('public_product_list')
 
+    email_otp_settings = EmailOTPSettings.get_solo()
+    require_checkout_email_otp = (
+        not request.user.is_authenticated and email_otp_settings.email_otp_enabled
+    )
     coupon_code = request.session.get('applied_coupon_code')
 
     if request.method == 'POST':
         form = CheckoutForm(request.POST)
+        if require_checkout_email_otp:
+            form.fields['email'].required = True
         if form.is_valid():
             selected_location = find_delivery_location(
                 '',
@@ -608,6 +617,8 @@ def checkout_view(request):
             raw_phone = form.cleaned_data.get('phone_number')
             clean_11, _ = clean_bangladeshi_phone(raw_phone)
             user = request.user if request.user.is_authenticated else None
+            pending_email_user = None
+            new_email_otp_user = False
 
             # ইউজার লগইন না থাকলে ওটিপি ভেরিফিকেশন যাচাই ও অটো একাউন্ট তৈরি
             if not user:
@@ -626,8 +637,24 @@ def checkout_view(request):
                     existing_user = Account.objects.filter(phone_number=clean_11).first() or \
                                     Account.objects.filter(username=clean_11).first()
 
-                    if existing_user:
+                    if require_checkout_email_otp and existing_user:
+                        if existing_user.is_active:
+                            user = existing_user
+                            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                        elif (
+                            (existing_user.email or '').casefold() == email.casefold()
+                            and EmailVerificationOTP.objects.filter(user=existing_user).exists()
+                        ):
+                            user = existing_user
+                            pending_email_user = existing_user
+                        else:
+                            user = None
+                    elif require_checkout_email_otp and Account.objects.filter(email__iexact=email).exists():
+                        # Do not silently link a verified email to a different phone account.
+                        user = None
+                    elif existing_user:
                         user = existing_user
+                        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                     else:
                         generated_password = get_random_string(10)
                         first_name = full_name.split(' ')[0] if full_name else ''
@@ -640,8 +667,12 @@ def checkout_view(request):
                             role=getattr(Account.Role, 'CUSTOMER', 'CUSTOMER'),
                             phone_number=clean_11,
                             first_name=first_name,
-                            last_name=last_name
+                            last_name=last_name,
+                            is_active=not require_checkout_email_otp,
                         )
+                        if require_checkout_email_otp:
+                            pending_email_user = user
+                            new_email_otp_user = True
 
                         # নতুন ইউজারকে রেজিস্ট্রেশন এসএমএস পাঠানো
                         try:
@@ -649,8 +680,9 @@ def checkout_view(request):
                         except Exception:
                             pass
 
-                    # ইউজারকে সরাসরি লগইন করানো
-                    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                        if not require_checkout_email_otp:
+                            # ইউজারকে সরাসরি লগইন করানো
+                            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
 
                 # সেশন ডাটা রিসেট ও OTP রেকর্ড ডিলিট
                 PhoneOTP.objects.filter(phone=clean_11).delete()
@@ -711,11 +743,29 @@ def checkout_view(request):
 
             # কনফার্মেশন এসএমএস পাঠানো
             try:
-                send_custom_sms(clean_11, 'order', {'name': user.get_full_name() or clean_11, 'phone': clean_11, 'order_id': order.id})
+                customer_name = user.get_full_name() if user else full_name
+                send_custom_sms(clean_11, 'order', {'name': customer_name or clean_11, 'phone': clean_11, 'order_id': order.id})
             except Exception:
                 pass
 
             messages.success(request, f"অর্ডার #{order.id} সফলভাবে সম্পন্ন হয়েছে!")
+            if pending_email_user:
+                request.session['pending_email_verification_user_id'] = pending_email_user.pk
+                if new_email_otp_user:
+                    from apps.accounts.views import registration_success_response
+
+                    return registration_success_response(
+                        request,
+                        pending_email_user,
+                        "Order সফল হয়েছে। Email verify করে account চালু করুন।",
+                    )
+                return redirect('verify_email')
+            if require_checkout_email_otp and not user:
+                messages.info(
+                    request,
+                    "আপনার order guest হিসেবে নেওয়া হয়েছে। Order update SMS-এ পাঠানো হবে।",
+                )
+                return redirect('public_product_list')
             return redirect('customer_orders')
 
     else:
@@ -732,6 +782,8 @@ def checkout_view(request):
                 'phone_number': getattr(request.user, 'phone_number', '') or getattr(request.user, 'phone', ''),
             })
         form = CheckoutForm(initial=initial)
+        if require_checkout_email_otp:
+            form.fields['email'].required = True
 
     location = get_delivery_location(request)
     delivery_zone = delivery_zone_for_district(location.get('district'))
@@ -744,6 +796,7 @@ def checkout_view(request):
     context['delivery_location'] = location
     context['delivery_zone'] = delivery_zone
     context['applied_coupon_code'] = coupon_code if totals['coupon_valid'] else None
+    context['checkout_email_required'] = require_checkout_email_otp
     return render(request, 'orders/checkout.html', context)
 
 

@@ -143,3 +143,46 @@ class SiteSetting(models.Model):
     class Meta:
         verbose_name = "Site Setting"
         verbose_name_plural = "Site Settings"
+
+
+class EmailOTPSettings(models.Model):
+    email_otp_enabled = models.BooleanField(
+        default=False,
+        verbose_name="Require email OTP for registration",
+    )
+    smtp_host = models.CharField(max_length=255, blank=True, default="cpsrv.webskill.com")
+    smtp_port = models.PositiveIntegerField(default=465)
+    smtp_username = models.EmailField(blank=True)
+    smtp_password_encrypted = models.TextField(blank=True, editable=False)
+    from_email = models.EmailField(blank=True)
+    use_ssl = models.BooleanField(default=True)
+    use_tls = models.BooleanField(default=False)
+    otp_expiry_minutes = models.PositiveSmallIntegerField(default=5)
+    resend_cooldown_seconds = models.PositiveSmallIntegerField(default=60)
+    max_otp_attempts = models.PositiveSmallIntegerField(default=5)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Email OTP Settings"
+        verbose_name_plural = "Email OTP Settings"
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    def set_smtp_password(self, password):
+        if password:
+            from apps.setting.secrets import encrypt_secret
+
+            self.smtp_password_encrypted = encrypt_secret(password)
+
+    def get_smtp_password(self):
+        if not self.smtp_password_encrypted:
+            return ""
+
+        from apps.setting.secrets import decrypt_secret
+
+        return decrypt_secret(self.smtp_password_encrypted)
+
+    def __str__(self):
+        return "Email OTP Settings"

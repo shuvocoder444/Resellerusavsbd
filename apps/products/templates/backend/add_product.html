@@ -731,7 +731,7 @@
               <h5 class="card-title mb-0 fw-bold"><i class="ti ti-package text-primary me-1"></i> Shipping Weight & Carton Dimensions</h5>
               <small class="text-muted">আসল ওজন ও কার্টনের দৈর্ঘ্য-প্রস্থ-উচ্চতা দিন (BD ↔ USA শিপিং ও ভলিউমেট্রিক ওজন হিসাবের জন্য)</small>
             </div>
-            <span class="badge bg-label-info" id="volumetricPreviewBadge">Volumetric: 0.000 kg</span>
+            <span class="badge bg-label-info" id="volumetricPreviewBadge">Volumetric: 0.000 kg | Billable: 0.000 kg</span>
           </div>
           <div class="card-body pt-3">
             <div class="row g-3">
@@ -759,11 +759,21 @@
                 {{ form.dimension_unit }}
               </div>
             </div>
+            <div class="row g-3 mt-1">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.hs_code.id_for_label }}">HS Code</label>
+                {{ form.hs_code }}
+                <small class="form-text text-muted">Enter the verified 6-12 digit tariff code for this product and destination country. This does not calculate customs duties.</small>
+                {% if form.hs_code.errors %}<div class="text-danger small mt-1">{{ form.hs_code.errors }}</div>{% endif %}
+              </div>
+            </div>
           </div>
         </div>
         <script>
           (function () {
             const ids = [
+              '{{ form.actual_weight.id_for_label }}',
+              '{{ form.weight_unit.id_for_label }}',
               '{{ form.carton_length.id_for_label }}',
               '{{ form.carton_width.id_for_label }}',
               '{{ form.carton_height.id_for_label }}',
@@ -771,13 +781,20 @@
             ];
             const badge = document.getElementById('volumetricPreviewBadge');
             function updateVolumetric() {
-              const l = parseFloat((document.getElementById(ids[0]) || {}).value) || 0;
-              const w = parseFloat((document.getElementById(ids[1]) || {}).value) || 0;
-              const h = parseFloat((document.getElementById(ids[2]) || {}).value) || 0;
-              const unit = (document.getElementById(ids[3]) || {}).value || 'cm';
-              const f = unit === 'in' ? 2.54 : 1;
-              const vol = ((l * f) * (w * f) * (h * f)) / 5000;
-              if (badge) badge.textContent = 'Volumetric: ' + vol.toFixed(3) + ' kg';
+              const actual = parseFloat((document.getElementById(ids[0]) || {}).value) || 0;
+              const weightUnit = (document.getElementById(ids[1]) || {}).value || 'kg';
+              const l = parseFloat((document.getElementById(ids[2]) || {}).value) || 0;
+              const w = parseFloat((document.getElementById(ids[3]) || {}).value) || 0;
+              const h = parseFloat((document.getElementById(ids[4]) || {}).value) || 0;
+              const unit = (document.getElementById(ids[5]) || {}).value || 'cm';
+              const dimensionFactor = unit === 'in' ? 2.54 : 1;
+              const weightFactors = { kg: 1, g: 0.001, lb: 0.453592, oz: 0.0283495 };
+              const actualKg = actual * (weightFactors[weightUnit] || 1);
+              const volumetric = ((l * dimensionFactor) * (w * dimensionFactor) * (h * dimensionFactor)) / 5000;
+              const billable = Math.max(actualKg, volumetric);
+              if (badge) {
+                badge.textContent = 'Volumetric: ' + volumetric.toFixed(3) + ' kg | Billable: ' + billable.toFixed(3) + ' kg';
+              }
             }
             ids.forEach(function (id) {
               const el = document.getElementById(id);

@@ -67,3 +67,63 @@ class Slider(models.Model):
         verbose_name = "স্লাইডার"
         verbose_name_plural = "স্লাইডারসমূহ"
         ordering = ['-created_at']
+
+
+class CustomerServiceSettings(models.Model):
+    """Admin-controlled Customer Service & Contact Page configuration."""
+
+    hero_title = models.CharField(max_length=150, default="DeshiDoor Customer Service")
+    hero_subtitle = models.CharField(
+        max_length=300,
+        default="Need help with an order, shipping (USA to BD), or seller support? Our team is ready to assist you.",
+    )
+    support_email = models.EmailField(default="support@deshidoor.com")
+    bd_phone = models.CharField(max_length=40, default="+880 1700-000000")
+    usa_phone = models.CharField(max_length=40, default="+1 (555) 000-0000")
+    whatsapp_number = models.CharField(max_length=40, blank=True, default="+880 1700-000000")
+    bd_office_address = models.CharField(max_length=255, default="Dhaka, Bangladesh")
+    usa_office_address = models.CharField(max_length=255, default="New York, USA")
+    support_hours = models.CharField(max_length=120, default="Sat – Thu · 9:00 AM – 8:00 PM (BST)")
+    is_contact_form_enabled = models.BooleanField(default=True)
+    announcement_note = models.TextField(blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Customer Service Setting"
+        verbose_name_plural = "Customer Service Settings"
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return self.hero_title
+
+
+class ContactMessage(models.Model):
+    """Customer inquiry / support ticket submitted from Customer Service contact form."""
+
+    class Status(models.TextChoices):
+        NEW = 'NEW', 'New'
+        IN_PROGRESS = 'IN_PROGRESS', 'In Progress'
+        RESOLVED = 'RESOLVED', 'Resolved'
+
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    phone = models.CharField(max_length=30, blank=True)
+    order_id = models.CharField(max_length=60, blank=True)
+    subject = models.CharField(max_length=200)
+    message = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW, db_index=True)
+    admin_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Contact Message"
+        verbose_name_plural = "Contact Messages"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.subject} ({self.name} - {self.status})"

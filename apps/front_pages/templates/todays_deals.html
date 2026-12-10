@@ -1,0 +1,174 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}Today's Deals | DeshiDoor{% endblock %}
+
+{% block content %}
+<style>
+  .deals-shell { max-width: 1368px; margin: 24px auto 48px; padding: 0 16px; }
+  .deals-hero {
+    background: linear-gradient(135deg, #be123c 0%, #e11d48 55%, #f97316 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .deals-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1199px) { .deals-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 991px)  { .deals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 575px)  { .deals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .deals-shell {
+    --card: #ffffff;
+    --line: #e5e7eb;
+    --text-dark: #111827;
+    --text-muted: #6b7280;
+    --primary: #f85606;
+    --primary-hover: #e04d05;
+    --success: #16a34a;
+  }
+  .prod-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+  }
+  .prod-card:hover {
+    box-shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
+    transform: translateY(-3px);
+    border-color: rgba(248, 86, 6, 0.35);
+  }
+  .prod-img {
+    position: relative;
+    width: 100%;
+    padding-top: 100%;
+    overflow: hidden;
+    background: #f8fafc;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .prod-img img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .badge-new {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: var(--success);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .prod-title {
+    font-size: 0.84rem;
+    color: var(--text-dark);
+    line-height: 1.35;
+    height: 36px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin-bottom: 6px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .prod-title:hover { color: var(--primary); }
+  .badge-paimart-card {
+    background: linear-gradient(135deg, #14a800 0%, #0d7300 100%);
+    color: #ffffff !important;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    display: inline-block;
+    vertical-align: 1px;
+    margin-right: 4px;
+    text-transform: uppercase;
+  }
+  .badge-bsti-card {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    color: #ffffff !important;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    display: inline-block;
+    vertical-align: 1px;
+    margin-right: 4px;
+    text-transform: uppercase;
+  }
+  .prod-price-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
+  .prod-price { font-size: 0.96rem; font-weight: 800; color: var(--primary); }
+  .prod-old-price { font-size: 0.74rem; color: var(--text-muted); text-decoration: line-through; }
+  .prod-rating { font-size: 0.68rem; margin-bottom: 8px; display: flex; align-items: center; gap: 2px; }
+  .cart-btn-sm {
+    width: 100%;
+    font-weight: 700;
+    border-radius: 8px;
+    padding: 0.42rem 0.5rem;
+    font-size: 0.78rem;
+    background: var(--primary);
+    border: none;
+    color: #fff;
+    transition: background 0.2s;
+  }
+  .cart-btn-sm:hover { background: var(--primary-hover); color: #fff; }
+</style>
+
+<div class="deals-shell">
+  <div class="deals-hero">
+    <div>
+      <span class="badge bg-white text-danger fw-bold px-3 py-1 rounded-pill mb-2">LIMITED TIME OFFERS</span>
+      <h1 class="h3 fw-bold text-white mb-1">Today's Deals</h1>
+      <p class="mb-0 text-white-50">সেরা ডিসকাউন্ট ও আজকের বিশেষ অফারের প্রোডাক্টসমূহ।</p>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+      <select name="sort" class="form-select form-select-sm bg-white text-dark border-0 rounded-pill px-3" onchange="this.form.submit()">
+        <option value="discount" {% if sort == 'discount' %}selected{% endif %}>Featured Deals</option>
+        <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest Deals</option>
+      </select>
+    </form>
+  </div>
+
+  {% if active_campaigns %}
+  <div class="row g-3 mb-4">
+    {% for camp in active_campaigns %}
+    <div class="col-md-4">
+      <a href="{% url 'deal_campaign_detail' camp.slug %}" class="card border-0 shadow-sm text-decoration-none h-100">
+        <div class="card-body d-flex justify-content-between align-items-center">
+          <div>
+            <span class="badge bg-danger-subtle text-danger mb-1">{{ camp.badge_text|default:"Deal" }}</span>
+            <h5 class="fw-bold text-dark mb-1">{{ camp.title|default:camp.name }}</h5>
+            <small class="text-muted">Explore campaign deals →</small>
+          </div>
+          <i class="fa-solid fa-tags text-danger fs-3"></i>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="deals-grid">
+    {% include "includes/product_card_loop.html" with products=products %}
+  </div>
+</div>
+{% endblock %}

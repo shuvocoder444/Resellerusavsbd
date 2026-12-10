@@ -272,7 +272,7 @@ class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = [
-            'vendor', 'title', 'slug', 'sku', 'barcode',
+            'vendor', 'title', 'slug', 'sku', 'barcode', 'hs_code',
             'short_description', 'description', 'image',
             'price', 'old_price', 'charge_tax',
             'delivery_charge_inside_dhaka', 'delivery_charge_outside_dhaka',
@@ -298,6 +298,11 @@ class ProductForm(forms.ModelForm):
             'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Custom slug (leave empty to auto-generate)'}),
             'sku': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'SKU'}),
             'barcode': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Barcode'}),
+            'hs_code': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': '6-12 digit HS Code',
+                'inputmode': 'numeric',
+            }),
 
             'short_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Short summary of the product'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 6, 'placeholder': 'Detailed product description'}),

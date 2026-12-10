@@ -68,7 +68,7 @@ class ProductAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Basic Information', {
-            'fields': ('vendor', 'title', 'slug', 'category', 'collection', 'brand', 'sku', 'barcode', 'image')
+            'fields': ('vendor', 'title', 'slug', 'category', 'collection', 'brand', 'sku', 'barcode', 'hs_code', 'image')
         }),
         ('Verification & Compliance (BSTI & DeshiDoor)', {
             'fields': (
@@ -87,7 +87,9 @@ class ProductAdmin(admin.ModelAdmin):
         ('Shipping & Delivery', {
             'fields': (
                 'shipping_type', 'delivery_charge_inside_dhaka', 'delivery_charge_outside_dhaka',
-                'cash_on_delivery', 'online_payment', 'shipped_from', 'delivery_option'
+                'cash_on_delivery', 'online_payment', 'shipped_from', 'delivery_option',
+                'actual_weight', 'weight_unit', 'carton_length', 'carton_width',
+                'carton_height', 'dimension_unit'
             ),
             'description': 'প্রোডাক্টের আলাদা চার্জ দিতে চাইলে সংখ্যা লিখুন। গ্লোবাল চার্জ ব্যবহার করতে ফাঁকা রাখুন।'
         }),

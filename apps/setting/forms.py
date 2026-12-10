@@ -1,6 +1,7 @@
 from django import forms
+from django.conf import settings
 
-from .models import AttendenceSetting, SiteSetting
+from .models import AttendenceSetting, EmailOTPSettings, SiteSetting
 
 
 class AttendanceSettingForm(forms.ModelForm):
@@ -121,3 +122,86 @@ class SiteSettingForm(forms.ModelForm):
             'student_admission_pdf_banner': forms.ClearableFileInput(attrs={'class': 'form-control'}),
             'invoice_pdf_banner': forms.ClearableFileInput(attrs={'class': 'form-control'}),
         }
+
+
+class EmailOTPSettingsForm(forms.ModelForm):
+    smtp_password = forms.CharField(
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password'}),
+        help_text="ফাঁকা রাখলে আগের সংরক্ষিত password অপরিবর্তিত থাকবে।",
+    )
+    test_recipient = forms.EmailField(
+        required=False,
+        widget=forms.EmailInput(attrs={'class': 'form-control'}),
+        label="Test email recipient",
+    )
+
+    class Meta:
+        model = EmailOTPSettings
+        fields = [
+            'email_otp_enabled',
+            'smtp_host',
+            'smtp_port',
+            'smtp_username',
+            'from_email',
+            'use_ssl',
+            'use_tls',
+            'otp_expiry_minutes',
+            'resend_cooldown_seconds',
+            'max_otp_attempts',
+        ]
+        widgets = {
+            'email_otp_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'smtp_host': forms.TextInput(attrs={'class': 'form-control'}),
+            'smtp_port': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 65535}),
+            'smtp_username': forms.EmailInput(attrs={'class': 'form-control', 'autocomplete': 'username'}),
+            'from_email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'use_ssl': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'use_tls': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'otp_expiry_minutes': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 60}),
+            'resend_cooldown_seconds': forms.NumberInput(attrs={'class': 'form-control', 'min': 30, 'max': 3600}),
+            'max_otp_attempts': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 10}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('use_ssl') and cleaned_data.get('use_tls'):
+            raise forms.ValidationError("SSL এবং TLS একই সাথে চালু করা যাবে না।")
+
+        for field_name, lower, upper in (
+            ('smtp_port', 1, 65535),
+            ('otp_expiry_minutes', 1, 60),
+            ('resend_cooldown_seconds', 30, 3600),
+            ('max_otp_attempts', 1, 10),
+        ):
+            value = cleaned_data.get(field_name)
+            if value is not None and not lower <= value <= upper:
+                self.add_error(field_name, f"মানটি {lower} থেকে {upper}-এর মধ্যে হতে হবে।")
+
+        password = cleaned_data.get('smtp_password')
+        if password and not settings.SECRET_KEY:
+            self.add_error(
+                'smtp_password',
+                "SMTP password নিরাপদে সংরক্ষণের জন্য server-এর SECRET_KEY সেট করা নেই। Hosting environment-এ SECRET_KEY দিন।",
+            )
+
+        if cleaned_data.get('email_otp_enabled'):
+            required_fields = ('smtp_host', 'smtp_username', 'from_email')
+            for field_name in required_fields:
+                if not cleaned_data.get(field_name):
+                    self.add_error(field_name, "Email OTP চালু করতে এই তথ্যটি প্রয়োজন।")
+            if not cleaned_data.get('use_ssl') and not cleaned_data.get('use_tls'):
+                self.add_error('use_ssl', "Email OTP চালু করতে SSL অথবা TLS ব্যবহার করুন।")
+
+            if not password and not self.instance.smtp_password_encrypted:
+                self.add_error('smtp_password', "Email OTP চালু করতে SMTP password দিন।")
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.set_smtp_password(self.cleaned_data.get('smtp_password', ''))
+        if commit:
+            instance.save()
+        return instance

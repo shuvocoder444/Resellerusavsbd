@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -134,6 +135,9 @@ class SizeManagementTests(TestCase):
                 'title': 'Managed size product',
                 'description': 'A product with a managed size.',
                 'price': '150.00',
+                'hs_code': '620442',
+                'weight_unit': 'kg',
+                'dimension_unit': 'cm',
                 'product_in_transit': '0',
                 'status': Product.StatusChoice.PUBLISHED,
                 'shipping_type': Product.ShippingType.SELLER,
@@ -154,6 +158,7 @@ class SizeManagementTests(TestCase):
         self.assertEqual(response.status_code, 302)
         variant = ProductVariant.objects.get(product__title='Managed size product')
         self.assertEqual(variant.size, size)
+        self.assertEqual(variant.product.hs_code, '620442')
 
 
 class ProductCategoryLabelTests(TestCase):
@@ -635,6 +640,21 @@ class ProductWeightAndCartonTests(TestCase):
         self.assertEqual(product.actual_weight_kg, Decimal('1.500'))
         self.assertEqual(product.volumetric_weight_kg, Decimal('3.000'))
         self.assertEqual(product.chargeable_weight_kg, Decimal('3.000'))
+
+    def test_hs_code_is_saved_and_validated(self):
+        product = Product.objects.create(
+            vendor=self.vendor,
+            category=self.category,
+            title='Classified Item',
+            price=Decimal('500.00'),
+            hs_code='620442',
+        )
+        product.refresh_from_db()
+        self.assertEqual(product.hs_code, '620442')
+        hs_code_field = Product._meta.get_field('hs_code')
+        self.assertEqual(hs_code_field.clean('620442', product), '620442')
+        with self.assertRaises(ValidationError):
+            hs_code_field.clean('12345', product)
 
     def test_variant_stores_weight_and_carton_dimensions(self):
         product = Product.objects.create(

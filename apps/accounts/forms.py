@@ -38,6 +38,12 @@ class RegisterForm(UserCreationForm):
         for field in self.fields.values():
             field.widget.attrs.update({'class': 'form-control'})
 
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip()
+        if email and Account.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("এই ইমেইল অ্যাড্রেসে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+        return email or None
+
     def save(self, commit=True):
         user = super().save(commit=False)
         account_type = self.cleaned_data.get('account_type') or Account.Role.CUSTOMER
@@ -232,6 +238,12 @@ class CustomerRegistrationForm(forms.ModelForm):
             'password1': 'পাসওয়ার্ড *',
             'password2': 'পাসওয়ার্ড নিশ্চিত করুন *',
         }
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip()
+        if email and User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("এই ইমেইল অ্যাড্রেসে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+        return email or None
 
     def clean_phone_number(self):
         phone = self.cleaned_data.get('phone_number', '').strip()

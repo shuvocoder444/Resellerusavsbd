@@ -1,7 +1,15 @@
 from django.test import TestCase
 from django.urls import reverse
+from django.contrib.auth.hashers import check_password
+from django.test import override_settings
+from django.contrib.auth.hashers import make_password
+from django.utils import timezone
+from datetime import timedelta
+from unittest.mock import patch
 
-from .models import Account, VendorStore
+from apps.setting.models import EmailOTPSettings
+
+from .models import Account, EmailVerificationOTP, VendorStore
 
 
 class AccountAccessTests(TestCase):
@@ -274,3 +282,91 @@ class AdminUserManagementTests(TestCase):
 		response = self.client.post(reverse('admin_user_delete', args=[target.pk]), follow=True)
 		self.assertRedirects(response, reverse('admin_user_list'))
 		self.assertFalse(Account.objects.filter(pk=target.pk).exists())
+
+
+@override_settings(SECRET_KEY='email-otp-tests-secret')
+class EmailRegistrationTests(TestCase):
+	@patch('apps.accounts.email_verification.send_configured_email')
+	def test_registration_requires_email_otp_before_account_is_active(self, send_email):
+		email_settings = EmailOTPSettings.get_solo()
+		email_settings.email_otp_enabled = True
+		email_settings.set_smtp_password('test-smtp-password')
+		email_settings.save()
+
+		with patch('apps.accounts.email_verification.secrets.randbelow', return_value=123456):
+			response = self.client.post(reverse('register'), {
+				'account_type': Account.Role.CUSTOMER,
+				'username': 'email_pending_user',
+				'email': 'pending@example.com',
+				'phone_number': '01700000000',
+				'password1': 'StrongPass123!',
+				'password2': 'StrongPass123!',
+			})
+
+		self.assertRedirects(response, reverse('verify_email'))
+		user = Account.objects.get(username='email_pending_user')
+		self.assertFalse(user.is_active)
+		verification = EmailVerificationOTP.objects.get(user=user)
+		self.assertTrue(check_password('123456', verification.otp_hash))
+		send_email.assert_called_once()
+
+		self.assertEqual(self.client.get(reverse('verify_email')).status_code, 200)
+		response = self.client.post(reverse('verify_email'), {
+			'email': user.email,
+			'otp': '123456',
+			'action': 'verify',
+		})
+		self.assertRedirects(response, reverse('login'))
+		user.refresh_from_db()
+		self.assertTrue(user.is_active)
+		self.assertFalse(EmailVerificationOTP.objects.filter(user=user).exists())
+
+	def test_registration_rejects_missing_email_when_email_otp_is_enabled(self):
+		email_settings = EmailOTPSettings.get_solo()
+		email_settings.email_otp_enabled = True
+		email_settings.set_smtp_password('test-smtp-password')
+		email_settings.save()
+
+		response = self.client.post(reverse('register'), {
+			'account_type': Account.Role.CUSTOMER,
+			'username': 'email_missing_user',
+			'phone_number': '01700000000',
+			'password1': 'StrongPass123!',
+			'password2': 'StrongPass123!',
+		})
+
+		self.assertEqual(response.status_code, 200)
+		self.assertFalse(Account.objects.filter(username='email_missing_user').exists())
+
+	def test_customer_and_seller_signup_require_email_when_email_otp_is_enabled(self):
+		email_settings = EmailOTPSettings.get_solo()
+		email_settings.email_otp_enabled = True
+		email_settings.set_smtp_password('test-smtp-password')
+		email_settings.save()
+
+		for route_name in ('register_customer', 'register_vendor'):
+			response = self.client.get(reverse(route_name))
+			self.assertTrue(response.context['form'].fields['email'].required)
+
+	def test_expired_email_otp_does_not_activate_account(self):
+		user = Account.objects.create_user(
+			username='expired_otp_user',
+			email='expired@example.com',
+			password='StrongPass123!',
+			is_active=False,
+		)
+		EmailVerificationOTP.objects.create(
+			user=user,
+			otp_hash=make_password('123456'),
+			expires_at=timezone.now() - timedelta(seconds=1),
+		)
+
+		response = self.client.post(reverse('verify_email'), {
+			'email': user.email,
+			'otp': '123456',
+			'action': 'verify',
+		})
+
+		self.assertEqual(response.status_code, 200)
+		user.refresh_from_db()
+		self.assertFalse(user.is_active)

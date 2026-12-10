@@ -33,12 +33,12 @@
   }
 
   /* Side padding: min var(--dd-pad-x), respects phone notches,
-     and keeps content centered on very wide (>1500px) monitors */
+     and keeps content centered on very wide (>1700px) monitors */
   .dd-top-bar,
   .dd-sub-bar,
   .dd-mobile-location {
-    padding-left: max(var(--dd-pad-x), env(safe-area-inset-left), calc((100% - 1500px) / 2));
-    padding-right: max(var(--dd-pad-x), env(safe-area-inset-right), calc((100% - 1500px) / 2));
+    padding-left: max(var(--dd-pad-x), env(safe-area-inset-left), calc((100% - 1700px) / 2));
+    padding-right: max(var(--dd-pad-x), env(safe-area-inset-right), calc((100% - 1700px) / 2));
   }
 
   /* ---------- Top Main Bar ---------- */
@@ -581,12 +581,15 @@
       All
     </a>
 
-    <a href="#" class="dd-sub-link">DashDoor Live</a>
-    <a href="#" class="dd-sub-link">Customer Service</a>
-    <a href="#" class="dd-sub-link">Today's Deals</a>
+    <a href="{% url 'deshidoor_live' %}" class="dd-sub-link">DeshiDoor Live</a>
+    <a href="{% url 'customer_service' %}" class="dd-sub-link">Customer Service</a>
+    <a href="{% url 'todays_deals' %}" class="dd-sub-link">Today's Deals</a>
     <a href="#" class="dd-sub-link">Registry</a>
     <a href="#" class="dd-sub-link">Gift Cards</a>
-    <a href="#" class="dd-sub-link">Sell</a>
+    <a href="{% url 'register_vendor' %}" class="dd-sub-link">Sell</a>
+    {% for hp in header_pages %}
+      <a href="{% url 'page_detail' hp.slug %}" class="dd-sub-link">{{ hp.title }}</a>
+    {% endfor %}
   </nav>
 
   <!-- Mobile-Only Deliver To Bar -->

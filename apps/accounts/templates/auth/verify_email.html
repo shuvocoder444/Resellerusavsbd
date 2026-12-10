@@ -1,0 +1,66 @@
+{% extends layout_path %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <h3 class="fw-bold mb-2">Email verification</h3>
+          <p class="text-muted mb-4">আপনার email-এ পাঠানো ৬ ডিজিটের OTP দিয়ে account verify করুন।</p>
+
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label" for="email">Email address</label>
+              <input
+                class="form-control"
+                id="email"
+                name="email"
+                type="email"
+                value="{{ email }}"
+                autocomplete="email"
+                required
+              >
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="otp">৬ ডিজিটের OTP</label>
+              <input
+                class="form-control text-center fw-bold"
+                id="otp"
+                name="otp"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                autocomplete="one-time-code"
+              >
+            </div>
+            <button class="btn btn-primary w-100 mb-3" type="submit" name="action" value="verify">
+              Verify email
+            </button>
+            <button class="btn btn-outline-secondary w-100" type="submit" name="action" value="resend">
+              নতুন OTP পাঠান
+            </button>
+          </form>
+
+          <p class="text-center mt-4 mb-0">
+            <a href="{% url 'login' %}">Login page-এ ফিরে যান</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

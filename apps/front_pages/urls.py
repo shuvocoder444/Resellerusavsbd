@@ -21,6 +21,10 @@ urlpatterns = [
     path("campaign/<slug:slug>/category/<slug:cat_slug>/", product_views.DealCampaignDealsView.as_view(), name="deal_campaign_category"),
     path("mega-deals/", product_views.MegaDealsRedirectView.as_view(), name="mega_deals_page"),
     path("flash-sale/", product_views.FlashSaleRedirectView.as_view(), name="flash_sale_page"),
+    path("live/", views.DeshiDoorLiveView.as_view(), name="deshidoor_live"),
+    path("todays-deals/", views.TodaysDealsView.as_view(), name="todays_deals"),
+    path("customer-service/", views.CustomerServiceView.as_view(), name="customer_service"),
+    path("dashboard/admin/customer-service/", views.AdminCustomerServiceView.as_view(), name="admin_customer_service"),
 
     path(
         "",

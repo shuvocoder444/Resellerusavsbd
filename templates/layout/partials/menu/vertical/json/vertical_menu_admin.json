@@ -6,6 +6,14 @@
       "icon": "menu-icon tf-icons ti ti-smart-home",
       "slug": "dashboard_redirect"
     },
+    {
+      "url": "/",
+      "name": "Visit Website",
+      "icon": "menu-icon tf-icons ti ti-world",
+      "slug": "visit_website",
+      "external": true,
+      "target": "_blank"
+    },
 
     {
       "name": "Page Management",
@@ -75,8 +83,19 @@
           "url": "admin_vendor_kyc",
           "name": "Vendor KYC Queue",
           "slug": "admin_vendor_kyc"
+        },
+        {
+          "url": "email_otp_settings",
+          "name": "Email & OTP Settings",
+          "slug": "email_otp_settings"
         }
       ]
+    },
+    {
+      "url": "admin_customer_service",
+      "name": "Customer Service",
+      "icon": "menu-icon tf-icons ti ti-headset",
+      "slug": "admin_customer_service"
     }
 
   ]

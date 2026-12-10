@@ -375,3 +375,182 @@ class SliderDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteVi
     def delete(self, request, *kwargs):
         messages.success(self.request, "স্লাইডার সফলভাবে ডিলিট করা হয়েছে!")
         return super().delete(request, *kwargs)
+
+
+class DeshiDoorLiveView(TemplateView):
+    """DeshiDoor Live: Latest arrivals and Best/Featured products."""
+    template_name = 'deshidoor_live.html'
+
+    def get_context_data(self, **kwargs):
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        tab = self.request.GET.get('tab', 'all').strip().lower()
+
+        base_qs = Product.objects.filter(
+            is_active=True, status='published'
+        ).select_related('vendor', 'vendor__store', 'category')
+
+        latest_products = list(base_qs.order_by('-created_at')[:16])
+        best_products = list(
+            base_qs.filter(is_featured=True).order_by('-created_at')[:16]
+        )
+        if not best_products:
+            best_products = list(base_qs.order_by('-is_paimart_verified', '-created_at')[:16])
+
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': 'DeshiDoor Live — Latest & Best Products',
+            'active_tab': tab,
+            'latest_products': latest_products,
+            'best_products': best_products,
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+
+class TodaysDealsView(TemplateView):
+    """Today's Deals: Active Deal Campaigns & Discounted Products."""
+    template_name = 'todays_deals.html'
+
+    def get_context_data(self, **kwargs):
+        from django.db.models import F
+        from apps.products.models import DealCampaign
+
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        sort = self.request.GET.get('sort', 'discount').strip().lower()
+
+        base_qs = Product.objects.filter(
+            is_active=True, status='published'
+        ).select_related('vendor', 'vendor__store', 'category')
+
+        deals_qs = base_qs.filter(old_price__isnull=False, old_price__gt=F('price'))
+        if sort == 'price_asc':
+            deals_qs = deals_qs.order_by('price')
+        elif sort == 'newest':
+            deals_qs = deals_qs.order_by('-created_at')
+        else:
+            deals_qs = deals_qs.order_by('-is_featured', '-created_at')
+
+        deal_products = list(deals_qs[:24])
+        if not deal_products:
+            deal_products = list(base_qs.order_by('-is_featured', '-created_at')[:24])
+
+        active_campaigns = DealCampaign.objects.filter(is_active=True).order_by('-created_at')[:6]
+
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': "Today's Deals | DeshiDoor",
+            'sort': sort,
+            'products': deal_products,
+            'active_campaigns': active_campaigns,
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+
+class CustomerServiceView(TemplateView):
+    """Public Customer Service & Contact Page (controlled from Admin Dashboard)."""
+    template_name = 'customer_service.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.front_pages.models import CustomerServiceSettings
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        cs_settings = CustomerServiceSettings.get_solo()
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': cs_settings.hero_title,
+            'cs_settings': cs_settings,
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from django.shortcuts import redirect
+        from apps.front_pages.models import ContactMessage, CustomerServiceSettings
+
+        cs_settings = CustomerServiceSettings.get_solo()
+        if not cs_settings.is_contact_form_enabled:
+            messages.error(request, 'Contact form is currently disabled by administration.')
+            return redirect('customer_service')
+
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        order_id = request.POST.get('order_id', '').strip()
+        subject = request.POST.get('subject', '').strip()
+        message_body = request.POST.get('message', '').strip()
+
+        if not name or not email or not subject or not message_body:
+            messages.error(request, 'অনুগ্রহ করে নাম, ইমেইল, বিষয় এবং মেসেজ পূরণ করুন।')
+            return self.render_to_response(self.get_context_data())
+
+        ContactMessage.objects.create(
+            name=name,
+            email=email,
+            phone=phone,
+            order_id=order_id,
+            subject=subject,
+            message=message_body,
+        )
+        messages.success(request, 'আপনার বার্তাটি সফলভাবে পাঠানো হয়েছে! আমাদের সাপোর্ট টিম শীঘ্রই যোগাযোগ করবে।')
+        return redirect('customer_service')
+
+
+class AdminCustomerServiceView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Admin Dashboard control panel for Customer Service page & Contact Messages."""
+    template_name = 'backend/admin_customer_service.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.front_pages.models import ContactMessage, CustomerServiceSettings
+        context = super().get_context_data(**kwargs)
+        cs_settings = CustomerServiceSettings.get_solo()
+        status_filter = self.request.GET.get('status', '').strip().upper()
+        msgs = ContactMessage.objects.all()
+        if status_filter in ('NEW', 'IN_PROGRESS', 'RESOLVED'):
+            msgs = msgs.filter(status=status_filter)
+
+        context.update({
+            'cs_settings': cs_settings,
+            'contact_messages': msgs[:100],
+            'status_filter': status_filter,
+            'new_count': ContactMessage.objects.filter(status=ContactMessage.Status.NEW).count(),
+            'title': 'Customer Service Control Center',
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from django.shortcuts import get_object_or_404, redirect
+        from apps.front_pages.models import ContactMessage, CustomerServiceSettings
+
+        action = request.POST.get('action', '')
+        if action == 'save_settings':
+            cs = CustomerServiceSettings.get_solo()
+            cs.hero_title = request.POST.get('hero_title', cs.hero_title).strip() or cs.hero_title
+            cs.hero_subtitle = request.POST.get('hero_subtitle', cs.hero_subtitle).strip()
+            cs.support_email = request.POST.get('support_email', cs.support_email).strip() or cs.support_email
+            cs.bd_phone = request.POST.get('bd_phone', cs.bd_phone).strip()
+            cs.usa_phone = request.POST.get('usa_phone', cs.usa_phone).strip()
+            cs.whatsapp_number = request.POST.get('whatsapp_number', cs.whatsapp_number).strip()
+            cs.bd_office_address = request.POST.get('bd_office_address', cs.bd_office_address).strip()
+            cs.usa_office_address = request.POST.get('usa_office_address', cs.usa_office_address).strip()
+            cs.support_hours = request.POST.get('support_hours', cs.support_hours).strip()
+            cs.announcement_note = request.POST.get('announcement_note', '').strip()
+            cs.is_contact_form_enabled = request.POST.get('is_contact_form_enabled') == 'on'
+            cs.save()
+            messages.success(request, 'Customer Service পেজের সেটিংস আপডেট হয়েছে।')
+        elif action == 'update_message':
+            msg_obj = get_object_or_404(ContactMessage, pk=request.POST.get('message_id'))
+            new_status = request.POST.get('status', msg_obj.status)
+            if new_status in ('NEW', 'IN_PROGRESS', 'RESOLVED'):
+                msg_obj.status = new_status
+            msg_obj.admin_note = request.POST.get('admin_note', msg_obj.admin_note).strip()
+            msg_obj.save(update_fields=['status', 'admin_note', 'updated_at'])
+            messages.success(request, f"টিকেট #{msg_obj.pk} আপডেট করা হয়েছে।")
+        elif action == 'delete_message':
+            msg_obj = get_object_or_404(ContactMessage, pk=request.POST.get('message_id'))
+            msg_obj.delete()
+            messages.info(request, 'মেসেজটি ডিলিট করা হয়েছে।')
+
+        return redirect('admin_customer_service')

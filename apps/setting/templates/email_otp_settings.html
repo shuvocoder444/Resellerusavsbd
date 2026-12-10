@@ -1,0 +1,96 @@
+{% extends layout_path %}
+
+{% block title %}Email & OTP Settings{% endblock %}
+
+{% block content %}
+<div class="container-xxl py-4">
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h4 class="mb-1">Email & OTP Settings</h4>
+      <p class="text-muted mb-0">SMTP configuration and registration email verification.</p>
+    </div>
+    <div class="card-body">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <div class="alert alert-info">
+        cPanel-এর <strong>Email Accounts → Connect Devices / Set Up Mail Client</strong> থেকে SMTP host ও port নিন।
+        Mailbox-এর পূর্ণ email address এবং mailbox password ব্যবহার করুন—মূল cPanel password নয়।
+        সাধারণত port 465 SSL অথবা 587 TLS; cPanel-এ দেখানো মান অনুসরণ করুন।
+      </div>
+
+      <form method="post" action="{% url 'email_otp_settings' %}">
+        {% csrf_token %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="col-md-6">
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check mt-2">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% else %}
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {% if field.name == 'smtp_password' %}
+                  <div class="input-group">
+                    {{ field }}
+                    <button
+                      class="btn btn-outline-secondary"
+                      type="button"
+                      data-password-toggle="{{ field.id_for_label }}"
+                      aria-controls="{{ field.id_for_label }}"
+                      aria-label="Show SMTP password"
+                      aria-pressed="false"
+                    >Show</button>
+                  </div>
+                {% else %}
+                  {{ field }}
+                {% endif %}
+              {% endif %}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if has_smtp_password %}
+          <p class="small text-success mt-3 mb-0">SMTP password সংরক্ষিত আছে; password field ফাঁকা রাখলে আগেরটি থাকবে।</p>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <button class="btn btn-primary" type="submit" name="action" value="save">Settings সংরক্ষণ করুন</button>
+          <button class="btn btn-outline-primary" type="submit" name="action" value="test">Save & test email</button>
+        </div>
+      </form>
+
+      <hr class="my-4">
+      <p class="small text-muted mb-0">
+        Email OTP চালু থাকলে নতুন account email verify না করা পর্যন্ত inactive থাকবে।
+        Password database-এ encrypted আকারে সংরক্ষিত হয়; SMTP connection test করতে test recipient email দিন।
+        SMTP password decrypt করার জন্য deployment-এ ব্যবহৃত SECRET_KEY বদলাবেন না।
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input) return;
+
+    button.addEventListener('click', () => {
+      const showPassword = input.type === 'password';
+      input.type = showPassword ? 'text' : 'password';
+      button.textContent = showPassword ? 'Hide' : 'Show';
+      button.setAttribute('aria-label', `${showPassword ? 'Hide' : 'Show'} SMTP password`);
+      button.setAttribute('aria-pressed', String(showPassword));
+    });
+  });
+</script>
+{% endblock %}

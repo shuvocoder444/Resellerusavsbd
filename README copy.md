@@ -1,26 +1,22 @@
-
-
-Super Admin  	demo_superadmin	     B-I8p815i18huOi1b8e_HJVZGkukq!
-Admin	        demo_admin	        aT25XI_Q_O+oCIhZQ+RBF80tta1bGi
-BD Vendor	    demo_bd_vendor	    _MJPZd2I9W8-jSIp7+AKRI-!Gghcw5
-USA Vendor  	demo_usa_vendor	     V+E1GY_UOZj4L3rVf80IQ+TWz8kgmm
-WMS	         demo_wms            	HdebhQ-14arUgtYuIQwfk9bTTG9-Ss
-Customer	   demo_customer      	2mSYMn+N_cz31R6ikwnUqalGEvs3Eg
+Super Admin demo_superadmin B-I8p815i18huOi1b8e_HJVZGkukq!
+Admin demo_admin aT25XI_Q_O+oCIhZQ+RBF80tta1bGi
+BD Vendor demo_bd_vendor \_MJPZd2I9W8-jSIp7+AKRI-!Gghcw5
+USA Vendor demo_usa_vendor V+E1GY_UOZj4L3rVf80IQ+TWz8kgmm
+WMS demo_wms HdebhQ-14arUgtYuIQwfk9bTTG9-Ss
+Customer demo_customer 2mSYMn+N_cz31R6ikwnUqalGEvs3Eg
 
 {
-      "name": "Order Management",
-      "icon": "menu-icon tf-icons ti ti-shopping-cart",
-      "slug": "order_management",
-      "submenu": [
-        {
-          "url": "admin_order_list",
-          "name": "All Orders & Tracking",
-          "slug": "admin_order_list"
-        }
-      ]
-    },
-
-
+"name": "Order Management",
+"icon": "menu-icon tf-icons ti ti-shopping-cart",
+"slug": "order_management",
+"submenu": [
+{
+"url": "admin_order_list",
+"name": "All Orders & Tracking",
+"slug": "admin_order_list"
+}
+]
+},
 
     {
       "name": "Page Management",
@@ -155,5 +151,22 @@ Customer	   demo_customer      	2mSYMn+N_cz31R6ikwnUqalGEvs3Eg
         }
       ]
     }
+
 # Resellerusavsbd
+
 # Resellerusavsbd
+
+এই নিয়মটি এখনো পুরোপুরি করা নেই।
+
+বর্তমানে checkout মোট হিসাব করে calculate_cart_totals থেকে। এখানে প্রতিটি seller-এর পণ্যের মধ্যে সর্বোচ্চ একটি delivery charge নেওয়া হচ্ছে—সবগুলো fee যোগ হচ্ছে না (লাইন 211)। Charge আসে পণ্যের BD-র ভেতরে/বাইরের delivery rate বা global settings থেকে (Product model)।
+
+BD ও USA seller—দুই ধরনের country আলাদা করে চেনার field আছে (VendorStore.Country), কিন্তু checkout হিসাবের এই অংশে সেই অনুযায়ী আলাদা fee যোগ হচ্ছে না। ship delivery বা service charge-ও বর্তমান হিসাবের মধ্যে নেই।
+
+কাজের পরিকল্পনা:
+
+BD seller ও USA seller-এর জন্য আলাদা fee calculation করা।
+BD seller-এর পণ্যে BD delivery + ship delivery + USA delivery + service charge যোগ করা।
+USA seller-এর পণ্যে শুধু USA delivery + service charge যোগ করা।
+Cart ও checkout-এর একই total calculation ব্যবহার করা এবং order-এ সঠিক মোট সংরক্ষণ করা।
+fee-গুলো customer-কে আলাদা লাইনে দেখানো এবং হিসাব যাচাইয়ের test যোগ করা।
+এখনো কোনো ফাইল পরিবর্তন করিনি। আপনি অনুমতি দিলে কাজ শুরু করব; আপনার fee-গুলোর নির্দিষ্ট rate ও কীভাবে সেট হবে—সেটাও তখন নিশ্চিত করে নেব।

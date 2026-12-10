@@ -36,12 +36,21 @@ DEBUG = os.environ.get("DEBUG", 'True').lower() in ['true', 'yes', '1']
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = [
+    "deshdoor.com",
+    "www.deshdoor.com",
     "deshidoor.com.bd",
     "www.deshidoor.com.bd",
     "localhost",
     "127.0.0.1",
     "0.0.0.0",
     "testserver",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://deshdoor.com",
+    "https://www.deshdoor.com",
+    "https://deshidoor.com.bd",
+    "https://www.deshidoor.com.bd",
 ]
 
 # Current DJANGO_ENVIRONMENT

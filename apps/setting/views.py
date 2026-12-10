@@ -1,5 +1,8 @@
+import smtplib
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.shortcuts import redirect  # 🎯 এখানে redirect যোগ করা হয়েছে
 from django.urls import reverse_lazy
@@ -8,8 +11,9 @@ from django.views.generic import ListView, TemplateView, UpdateView
 
 from apps.accounts.views import AdminRoleRequiredMixin, VuxyVerticalLayoutMixin
 
-from .forms import AttendanceSettingForm, SiteSettingForm
-from .models import AttendenceSetting, SiteSetting, SMSLog
+from .emailing import send_configured_email
+from .forms import AttendanceSettingForm, EmailOTPSettingsForm, SiteSettingForm
+from .models import AttendenceSetting, EmailOTPSettings, SiteSetting, SMSLog
 
 
 # ==========================================
@@ -99,6 +103,48 @@ class UpdateSiteSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVer
     def form_invalid(self, form):
         messages.error(self.request, "ফর্মে ভুল রয়েছে! দয়া করে সঠিক তথ্য প্রদান করুন।")
         return super().form_invalid(form)
+
+
+class EmailOTPSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'email_otp_settings.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        settings_obj = EmailOTPSettings.get_solo()
+        context['form'] = kwargs.get('form') or EmailOTPSettingsForm(instance=settings_obj)
+        context['has_smtp_password'] = bool(settings_obj.smtp_password_encrypted)
+        context['active_menu'] = 'email_otp_settings'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        settings_obj = EmailOTPSettings.get_solo()
+        form = EmailOTPSettingsForm(request.POST, instance=settings_obj)
+        action = request.POST.get('action', 'save')
+        if not form.is_valid():
+            messages.error(request, "Email/OTP settings-এ ভুল আছে।")
+            return self.render_to_response(self.get_context_data(form=form))
+
+        if action == 'test' and not form.cleaned_data.get('test_recipient'):
+            form.add_error('test_recipient', "Test email পাঠানোর জন্য recipient email দিন।")
+            return self.render_to_response(self.get_context_data(form=form))
+
+        settings_obj = form.save()
+        if action == 'test':
+            try:
+                send_configured_email(
+                    settings_obj,
+                    "DeshiDoor SMTP test",
+                    "আপনার DeshiDoor SMTP settings থেকে test email পাঠানো হয়েছে।",
+                    form.cleaned_data['test_recipient'],
+                )
+            except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValueError) as exc:
+                messages.error(request, f"Test email পাঠানো যায়নি: {exc}")
+            else:
+                messages.success(request, "Test email সফলভাবে পাঠানো হয়েছে।")
+        else:
+            messages.success(request, "Email/OTP settings সংরক্ষণ করা হয়েছে।")
+
+        return redirect('email_otp_settings')
 
 
 # ==========================================

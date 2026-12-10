@@ -18,6 +18,7 @@ urlpatterns = [
 
     path('register/otp/<str:role>/', views.RequestRegistrationOTPView.as_view(), name='request_otp'),
     path('register/verify-otp/', views.VerifyRegistrationOTPView.as_view(), name='verify_otp'),
+    path('register/verify-email/', views.VerifyEmailView.as_view(), name='verify_email'),
     path('register/customer/', views.CustomerRegisterView.as_view(), name='register_customer'),
     path('register/vendor/', views.VendorRegisterView.as_view(), name='register_vendor'),
     path('logout/', views.UserLogoutView.as_view(), name='logout'),

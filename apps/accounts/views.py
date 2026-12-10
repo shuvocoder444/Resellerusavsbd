@@ -1,11 +1,13 @@
 import json
+import logging
 import re
+import smtplib
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,6 +18,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
 from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
+from apps.setting.models import EmailOTPSettings
 from apps.vendor.models import VendorStore
 
 # VUXY Template Helper Imports (হেডার, ফুটার এবং লেআউট ঠিক রাখার জন্য)
@@ -31,8 +34,37 @@ from .forms import (
     VendorRegistrationForm,
     VendorStoreProfileForm,
 )
-from .models import Account, PhoneOTP
+from .email_verification import send_registration_email_otp, verify_registration_email_otp
+from .models import Account, EmailVerificationOTP, PhoneOTP
 from .rbac import has_role_permission, is_vendor_role
+
+
+logger = logging.getLogger(__name__)
+
+
+def registration_success_response(request, user, success_message):
+    email_settings = EmailOTPSettings.get_solo()
+    if not email_settings.email_otp_enabled:
+        messages.success(request, success_message)
+        return redirect('login')
+
+    user.is_active = False
+    user.save(update_fields=['is_active'])
+    request.session['pending_email_verification_user_id'] = user.pk
+
+    try:
+        send_registration_email_otp(user)
+    except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValidationError, ValueError):
+        logger.exception("Could not send registration email OTP for account %s", user.pk)
+        messages.error(
+            request,
+            "অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু verification email পাঠানো যায়নি। "
+            "Email verification page থেকে কিছুক্ষণ পর আবার OTP পাঠান।",
+        )
+    else:
+        messages.success(request, "আপনার email-এ OTP পাঠানো হয়েছে। OTP verify করে account চালু করুন।")
+
+    return redirect('verify_email')
 
 
 def get_menu_file_by_role(role, is_superuser=False):
@@ -108,9 +140,7 @@ class AdminRoleRequiredMixin:
     def dispatch(self, request, *args, **kwargs):
         if not has_role_permission(request.user, 'admin.access'):
             messages.error(request, "You are not authorized to view this page.")
-            if not request.user.is_authenticated:
-                return redirect('login')
-            return redirect('dashboard_redirect')
+            return redirect('/')
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -119,14 +149,14 @@ class VendorRoleRequiredMixin:
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
-            return redirect('login')
+            return redirect('/')
 
         user_role = getattr(request.user, 'role', None)
         is_vendor = is_vendor_role(user_role)
 
         if not is_vendor:
             messages.error(request, "Access denied. Vendor account required.")
-            return redirect('login')
+            return redirect('/')
 
         if request.user.vendor_status != Account.VendorStatus.APPROVED:
             return redirect('vendor_pending')
@@ -139,7 +169,7 @@ class CustomerRoleRequiredMixin:
     def dispatch(self, request, *args, **kwargs):
         if not has_role_permission(request.user, 'customer.access'):
             messages.error(request, "Access denied.")
-            return redirect('login')
+            return redirect('/')
 
         return super().dispatch(request, *args, **kwargs)
 
@@ -183,28 +213,38 @@ class RegisterView(CreateView):
     template_name = 'auth/register.html'
     success_url = reverse_lazy('login')
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if EmailOTPSettings.get_solo().email_otp_enabled:
+            form.fields['email'].required = True
+        return form
+
     def get_context_data(self, **kwargs):
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
         context.update({
             "layout": "front",
             "layout_path": TemplateHelper.set_layout("layout_front.html", context),
             "title": "Create an account",
+            "email_verification_required": EmailOTPSettings.get_solo().email_otp_enabled,
         })
         TemplateHelper.map_context(context)
         return context
 
     def form_valid(self, form):
-        user = form.save()
+        user = form.save(commit=False)
+        if EmailOTPSettings.get_solo().email_otp_enabled:
+            user.is_active = False
+        user.save()
         if is_vendor_role(user.role):
             shop_name = (form.cleaned_data.get('shop_name') or user.username).strip()
             VendorStore.objects.get_or_create(
                 owner=user,
                 defaults={'name': shop_name, 'slug': f'{slugify(shop_name)}-{user.pk}'},
             )
-            messages.success(self.request, "সেলার রেজিস্ট্রেশন সফল হয়েছে! অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।")
+            success_message = "সেলার রেজিস্ট্রেশন হয়েছে! Email verify করার পর অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।"
         else:
-            messages.success(self.request, "Registration successful! Please login.")
-        return super().form_valid(form)
+            success_message = "Registration successful! Please login."
+        return registration_success_response(self.request, user, success_message)
 
 
 # class CustomerRegisterView(CreateView):
@@ -280,7 +320,7 @@ def dashboard_redirect_view(request):
     user_role = getattr(request.user, 'role', None)
 
     if user_role == Account.Role.ADMIN and not request.user.is_staff and not request.user.is_superuser:
-        raise PermissionDenied
+        return redirect('/')
 
     if is_admin_user(request.user):
         return redirect('admin_dashboard')
@@ -289,10 +329,12 @@ def dashboard_redirect_view(request):
         if request.user.vendor_status != Account.VendorStatus.APPROVED:
             return redirect('vendor_pending')
         return redirect('vendor_dashboard')
-    elif user_role == Account.Role.WMS:
+    elif user_role == Account.Role.WMS and has_role_permission(request.user, 'wms.access'):
         return redirect('wms_dashboard')
+    elif user_role == Account.Role.CUSTOMER and has_role_permission(request.user, 'customer.access'):
+        return redirect('customer_dashboard')
 
-    return redirect('customer_dashboard')
+    return redirect('/')
 
 
 # ==========================================
@@ -1301,12 +1343,19 @@ class CustomerRegisterView(CreateView):
     template_name = 'auth/register_customer.html'
     success_url = reverse_lazy('login')
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if EmailOTPSettings.get_solo().email_otp_enabled:
+            form.fields['email'].required = True
+        return form
+
     def get_context_data(self, **kwargs):
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
         context.update({
             'layout': 'front',
             'layout_path': TemplateHelper.set_layout('layout_front.html', context),
             'title': 'Customer Registration',
+            'email_verification_required': EmailOTPSettings.get_solo().email_otp_enabled,
         })
         TemplateHelper.map_context(context)
         return context
@@ -1329,6 +1378,8 @@ class CustomerRegisterView(CreateView):
         user.phone_number = form_phone
         user.username = (form.cleaned_data.get('username') or form_phone).strip()
         user.role = Account.Role.CUSTOMER
+        if EmailOTPSettings.get_solo().email_otp_enabled:
+            user.is_active = False
         user.save()
 
         # Registration SMS
@@ -1346,8 +1397,11 @@ class CustomerRegisterView(CreateView):
         self.request.session.pop('reg_phone', None)
         self.request.session.pop('reg_otp', None)
 
-        messages.success(self.request, "রেজিস্ট্রেশন সফল হয়েছে! অনুগ্রহ করে লগইন করুন।")
-        return super().form_valid(form)
+        return registration_success_response(
+            self.request,
+            user,
+            "রেজিস্ট্রেশন সফল হয়েছে। Email verify করে লগইন করুন।",
+        )
 
     def form_invalid(self, form):
         messages.error(self.request, "ফর্মে কিছু ভুল রয়েছে। অনুগ্রহ করে লাল চিহ্নিত ফিল্ডগুলো সংশোধন করুন।")
@@ -1360,12 +1414,19 @@ class VendorRegisterView(CreateView):
     template_name = 'auth/register_vendor.html'
     success_url = reverse_lazy('login')
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if EmailOTPSettings.get_solo().email_otp_enabled:
+            form.fields['email'].required = True
+        return form
+
     def get_context_data(self, **kwargs):
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
         context.update({
             'layout': 'front',
             'layout_path': TemplateHelper.set_layout('layout_front.html', context),
             'title': 'Seller Registration',
+            'email_verification_required': EmailOTPSettings.get_solo().email_otp_enabled,
         })
         TemplateHelper.map_context(context)
         return context
@@ -1394,6 +1455,8 @@ class VendorRegisterView(CreateView):
         user.phone_number = final_phone
         user.role = Account.Role.USA_VENDOR if country == 'US' else Account.Role.BD_VENDOR
         user.vendor_status = Account.VendorStatus.PENDING
+        if EmailOTPSettings.get_solo().email_otp_enabled:
+            user.is_active = False
         user.save()
 
         shop_name = form.cleaned_data['shop_name'].strip()
@@ -1422,8 +1485,79 @@ class VendorRegisterView(CreateView):
         self.request.session.pop('checkout_verified_phone', None)
         self.request.session.pop('reg_otp', None)
 
-        messages.success(self.request, "সেলার রেজিস্ট্রেশন সফল হয়েছে! অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।")
-        return super().form_valid(form)
+        return registration_success_response(
+            self.request,
+            user,
+            "সেলার রেজিস্ট্রেশন হয়েছে! Email verify করার পর অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।",
+        )
+
+
+class VerifyEmailView(View):
+    template_name = 'auth/verify_email.html'
+
+    def get_context(self, email=''):
+        return {
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', {}),
+            'title': 'Verify email address',
+            'email': email,
+        }
+
+    def get(self, request):
+        pending_user_id = request.session.get('pending_email_verification_user_id')
+        email = ''
+        if pending_user_id:
+            email = Account.objects.filter(
+                pk=pending_user_id,
+                is_active=False,
+            ).values_list('email', flat=True).first() or ''
+        return render(request, self.template_name, self.get_context(email))
+
+    def post(self, request):
+        email = request.POST.get('email', '').strip()
+        otp = request.POST.get('otp', '').strip()
+        action = request.POST.get('action', 'verify')
+        context = self.get_context(email)
+
+        if not email:
+            messages.error(request, "আপনার account-এর email address দিন।")
+            return render(request, self.template_name, context)
+
+        user = Account.objects.filter(
+            email__iexact=email,
+            is_active=False,
+            email_verification_otp__isnull=False,
+        ).first()
+        if not user:
+            messages.error(request, "এই email-এর জন্য pending verification পাওয়া যায়নি।")
+            return render(request, self.template_name, context)
+
+        if action == 'resend':
+            try:
+                send_registration_email_otp(user, enforce_cooldown=True)
+            except ValidationError as exc:
+                messages.error(request, str(exc))
+            except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValueError):
+                logger.exception("Could not resend registration email OTP for account %s", user.pk)
+                messages.error(request, "Email পাঠানো যায়নি। SMTP settings যাচাই করে পরে আবার চেষ্টা করুন।")
+            else:
+                request.session['pending_email_verification_user_id'] = user.pk
+                messages.success(request, "নতুন OTP email-এ পাঠানো হয়েছে।")
+            return render(request, self.template_name, context)
+
+        if not re.fullmatch(r'\d{6}', otp):
+            messages.error(request, "৬ ডিজিটের OTP দিন।")
+            return render(request, self.template_name, context)
+
+        try:
+            verify_registration_email_otp(user, otp)
+        except ValidationError as exc:
+            messages.error(request, str(exc))
+            return render(request, self.template_name, context)
+
+        request.session.pop('pending_email_verification_user_id', None)
+        messages.success(request, "Email verify হয়েছে। এখন account-এ লগইন করতে পারবেন।")
+        return redirect('login')
 
 
 class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):

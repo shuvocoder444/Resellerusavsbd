@@ -299,12 +299,16 @@
             </div>
 
             <div class="col-12">
-              <label class="form-label small fw-semibold text-dark">Email Address <span class="text-muted small">(Optional)</span></label>
+              <label class="form-label small fw-semibold text-dark">
+                Email Address
+                {% if checkout_email_required %}<span class="text-danger">*</span>{% else %}<span class="text-muted small">(Optional)</span>{% endif %}
+              </label>
               {% if form.email %}
                 {{ form.email }}
               {% else %}
                 <input type="email" name="email" class="form-control" placeholder="yourname@gmail.com" value="{{ request.user.email }}">
               {% endif %}
+              {% if checkout_email_required %}<div class="form-text">Checkout-এ account তৈরি হবে; চালু করতে email OTP verify করতে হবে।</div>{% endif %}
             </div>
 
             <!-- District & Thana Fields -->

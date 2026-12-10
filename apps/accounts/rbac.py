@@ -73,8 +73,34 @@ class RoleAccessMiddleware:
             permission = "orders.manage"
         elif path.startswith(("/orders/vendor/", "/orders/seller/", "/orders/dashboard/vendor/", "/orders/dashboard/coupons/", "/orders/dashboard/delivery-settings/")):
             permission = "orders.manage_own"
+        elif path in {"/pa", "/page_2/"}:
+            # These starter-kit pages are part of the private dashboard shell.
+            permission = "admin.access"
 
         if permission and not has_role_permission(request.user, permission):
-            from django.core.exceptions import PermissionDenied
-            raise PermissionDenied
-        return self.get_response(request)
+            # Unauthorized users should leave the restricted area entirely.
+            from django.shortcuts import redirect
+            response = redirect("/")
+        else:
+            response = self.get_response(request)
+
+        # Prevent a previously viewed dashboard from being restored from the
+        # browser cache after access is denied or the user signs out.
+        private_dashboard_path = (
+            request.path_info.startswith(("/dashboard/", "/accounts/dashboard"))
+            or request.path_info in {"/pa", "/page_2/"}
+        )
+        if request.user.is_authenticated and private_dashboard_path:
+            response["Cache-Control"] = "private, no-store, no-cache, must-revalidate, max-age=0"
+            response["Pragma"] = "no-cache"
+            response["Expires"] = "0"
+        return response
+
+    def process_exception(self, request, exception):
+        """Send permission failures from role-protected views back to the site home."""
+        from django.core.exceptions import PermissionDenied
+        from django.shortcuts import redirect
+
+        if isinstance(exception, PermissionDenied):
+            return redirect("/")
+        return None

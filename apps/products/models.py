@@ -7,6 +7,7 @@ from functools import cached_property
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.html import strip_tags
@@ -349,6 +350,18 @@ class Product(models.Model):
     )
     sku = models.CharField(max_length=100, unique=True, blank=True, null=True, verbose_name="SKU")
     barcode = models.CharField(max_length=100, blank=True, null=True, verbose_name="Barcode")
+    hs_code = models.CharField(
+        max_length=12,
+        blank=True,
+        validators=[
+            RegexValidator(
+                regex=r'^[0-9]{6,12}$',
+                message="Enter a valid HS Code containing 6 to 12 digits.",
+            )
+        ],
+        verbose_name="HS Code",
+        help_text="Enter the verified tariff code for this product and destination country.",
+    )
 
     wattage = models.CharField(max_length=50, blank=True, null=True, verbose_name="ওয়াটেজ (Wattage)")
     color_family = models.CharField(max_length=50, blank=True, null=True, verbose_name="কালার ফ্যামিলি")

@@ -264,10 +264,13 @@
         <!-- Line 2: Email address, Password, Confirm password -->
         <div class="row g-3">
           <div class="col-md-4">
-            <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}"> {{ form.email.label }} </label>
+            <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">
+              {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (ঐচ্ছিক){% endif %}
+            </label>
             {{ form.email }} {% if form.email.errors %}
             <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
             {% endif %}
+            {% if email_verification_required %}<div class="form-text">রেজিস্ট্রেশনের পর এই email-এ verification OTP যাবে।</div>{% endif %}
           </div>
 
           <div class="col-md-4">
@@ -401,6 +404,7 @@
   const displaySellerPhoneInput = document.getElementById('displaySellerPhoneInput');
   const hiddenSellerPhone = document.getElementById('hiddenSellerPhone');
   const sellerAlertBox = document.getElementById('sellerAlertBox');
+  const emailVerificationRequired = '{{ email_verification_required|yesno:"true,false" }}' === 'true';
 
   // Modal elements
   const sellerOtpModal = document.getElementById('sellerOtpModal');
@@ -477,8 +481,14 @@
       return false;
     }
 
-    // Email if provided
+    // Email if provided or required for OTP verification
     const emailInput = document.getElementById('{{ form.email.id_for_label }}');
+    if (emailVerificationRequired && (!emailInput || !emailInput.value.trim())) {
+      sellerAlertBox.innerText = 'Email OTP verification-এর জন্য email address দিন।';
+      sellerAlertBox.style.display = 'block';
+      if (emailInput) emailInput.focus();
+      return false;
+    }
     if (emailInput && emailInput.value.trim()) {
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailPattern.test(emailInput.value.trim())) {
