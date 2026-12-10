@@ -571,9 +571,15 @@
   function syncCountryMode() {
     const isUS = countrySelect && countrySelect.value === 'US';
     displaySellerPhoneInput.placeholder = isUS ? '+1 (555) 123-4567' : '01XXXXXXXXX';
-    btnSellerSubmit.innerText = isUS
-      ? 'Create USA Seller Account ✓'
-      : 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
+    if (emailVerificationRequired) {
+      btnSellerSubmit.innerText = isUS
+        ? 'Create USA Seller Account (Email OTP)'
+        : 'রেজিস্ট্রেশন সম্পন্ন করুন (Email OTP)';
+    } else {
+      btnSellerSubmit.innerText = isUS
+        ? 'Create USA Seller Account ✓'
+        : 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
+    }
   }
   if (countrySelect) {
     countrySelect.addEventListener('change', syncCountryMode);
@@ -583,8 +589,8 @@
   // Intercept form submit (e.g. on pressing Enter in an input)
   sellerRegisterForm.addEventListener('submit', function (e) {
     const isUS = countrySelect && countrySelect.value === 'US';
-    if (isUS) {
-      hiddenSellerPhone.value = displaySellerPhoneInput.value.trim();
+    hiddenSellerPhone.value = displaySellerPhoneInput.value.trim();
+    if (isUS || emailVerificationRequired) {
       return;
     }
     if (!hiddenSellerPhone.value || hiddenSellerPhone.value.length < 11) {
@@ -595,12 +601,13 @@
     }
   });
 
-  // Click Submit -> BD: OTP modal | US: direct submit
+  // Click Submit -> Email OTP or US: direct submit | BD without Email OTP: SMS OTP modal
   btnSellerSubmit.addEventListener('click', function () {
     const isUS = countrySelect && countrySelect.value === 'US';
-    if (isUS) {
+    if (isUS || emailVerificationRequired) {
       hiddenSellerPhone.value = displaySellerPhoneInput.value.trim();
       const shopName = document.getElementById('{{ form.shop_name.id_for_label }}');
+      const emailEl = document.getElementById('{{ form.email.id_for_label }}');
       const p1 = document.getElementById('{{ form.password1.id_for_label }}');
       const p2 = document.getElementById('{{ form.password2.id_for_label }}');
       sellerAlertBox.style.display = 'none';
@@ -610,7 +617,12 @@
         return;
       }
       if (!hiddenSellerPhone.value || hiddenSellerPhone.value.length < 10) {
-        sellerAlertBox.innerText = 'সঠিক USA ফোন নাম্বার দিন।';
+        sellerAlertBox.innerText = isUS ? 'সঠিক USA ফোন নাম্বার দিন।' : 'সঠিক মোবাইল নাম্বার দিন।';
+        sellerAlertBox.style.display = 'block';
+        return;
+      }
+      if (emailVerificationRequired && (!emailEl || !emailEl.value.trim() || !emailEl.value.includes('@'))) {
+        sellerAlertBox.innerText = 'Email OTP যাচাইয়ের জন্য সঠিক ইমেইল অ্যাড্রেস দিন।';
         sellerAlertBox.style.display = 'block';
         return;
       }
@@ -619,6 +631,8 @@
         sellerAlertBox.style.display = 'block';
         return;
       }
+      btnSellerSubmit.disabled = true;
+      btnSellerSubmit.innerText = emailVerificationRequired ? 'Email OTP পাঠানো হচ্ছে...' : 'অ্যাকাউন্ট তৈরি হচ্ছে...';
       sellerRegisterForm.submit();
       return;
     }

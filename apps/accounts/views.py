@@ -17,14 +17,15 @@ from django.views import View
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
-from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
 from apps.setting.models import EmailOTPSettings
+from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
 from apps.vendor.models import VendorStore
 
 # VUXY Template Helper Imports (হেডার, ফুটার এবং লেআউট ঠিক রাখার জন্য)
 from web_project import TemplateLayout
 from web_project.template_helpers.theme import TemplateHelper
 
+from .email_verification import send_registration_email_otp, verify_registration_email_otp
 from .forms import (
     AdminUserCreateForm,
     AdminUserEditForm,
@@ -34,10 +35,8 @@ from .forms import (
     VendorRegistrationForm,
     VendorStoreProfileForm,
 )
-from .email_verification import send_registration_email_otp, verify_registration_email_otp
-from .models import Account, EmailVerificationOTP, PhoneOTP
+from .models import Account, PhoneOTP
 from .rbac import has_role_permission, is_vendor_role
-
 
 logger = logging.getLogger(__name__)
 
@@ -349,6 +348,7 @@ class AdminDashboardView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Templa
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         from decimal import Decimal
+
         from django.db.models import Count, Q, Sum
 
         from apps.orders.models import Order
@@ -698,7 +698,9 @@ class VendorDashboardView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
         context = super().get_context_data(**kwargs)
         user = self.request.user
         from decimal import Decimal
+
         from django.db.models import Count, Q, Sum
+
         from apps.orders.models import Order
         from apps.products.models import Product
         from apps.vendor.models import SellerOrderCommission, SellerSubscription
@@ -770,10 +772,11 @@ class VendorDashboardView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
 
 
 from django.contrib.auth import update_session_auth_hash
+
 from apps.accounts.forms import (
-    CustomerProfileForm,
-    CustomerPasswordChangeForm,
     CustomerAddressForm,
+    CustomerPasswordChangeForm,
+    CustomerProfileForm,
 )
 from apps.accounts.models import CustomerAddress
 
@@ -786,8 +789,9 @@ class CustomerDashboardView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, 
         context = super().get_context_data(**kwargs)
         user = self.request.user
         from django.db.models import Count, Q
+
         from apps.orders.models import Order, OrderReturn
-        from apps.products.models import Wishlist, ProductReview
+        from apps.products.models import ProductReview, Wishlist
 
         user_orders = Order.objects.filter(user=user)
         order_stats = user_orders.aggregate(
@@ -960,7 +964,7 @@ class CustomerWishlistView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, T
 
     def post(self, request, *args, **kwargs):
         action = request.POST.get('action')
-        from apps.products.models import Wishlist, Product
+        from apps.products.models import Product, Wishlist
 
         if action == 'remove':
             item_id = request.POST.get('item_id')
@@ -970,8 +974,8 @@ class CustomerWishlistView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, T
         elif action == 'add_to_cart':
             product_id = request.POST.get('product_id')
             product = get_object_or_404(Product, pk=product_id, is_active=True)
-            from apps.orders.views import get_or_create_cart
             from apps.orders.models import CartItem
+            from apps.orders.views import get_or_create_cart
             cart = get_or_create_cart(request)
             cart_item, created = CartItem.objects.get_or_create(cart=cart, product=product)
             if not created:
@@ -992,8 +996,8 @@ class CustomerReviewsView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
-        from apps.products.models import ProductReview, Product
         from apps.orders.models import Order, OrderItem
+        from apps.products.models import ProductReview
 
         # User's submitted reviews
         submitted_reviews = ProductReview.objects.filter(user=user).select_related('product').order_by('-created_at')
@@ -1361,24 +1365,26 @@ class CustomerRegisterView(CreateView):
         return context
 
     def form_valid(self, form):
-        verified_phone = self.request.session.get('checkout_verified_phone') or self.request.session.get('otp_verified_phone')
-        is_verified = self.request.session.get('checkout_otp_verified') or self.request.session.get('otp_verified')
-
+        email_otp_on = EmailOTPSettings.get_solo().email_otp_enabled
         form_phone, _ = clean_bangladeshi_phone(form.cleaned_data.get('phone_number'))
-        verified_phone_clean = ''
-        if verified_phone:
-            verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
 
-        if not is_verified or form_phone != verified_phone_clean:
-            form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করা হয়নি। অনুগ্রহ করে আবার যাচাই করুন।')
-            messages.error(self.request, "ফোন নম্বর ভেরিফিকেশন ব্যর্থ হয়েছে। পুনরায় ওটিপি দিন।")
-            return self.form_invalid(form)
+        if not email_otp_on:
+            verified_phone = self.request.session.get('checkout_verified_phone') or self.request.session.get('otp_verified_phone')
+            is_verified = self.request.session.get('checkout_otp_verified') or self.request.session.get('otp_verified')
+            verified_phone_clean = ''
+            if verified_phone:
+                verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
+
+            if not is_verified or form_phone != verified_phone_clean:
+                form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করা হয়নি। অনুগ্রহ করে আবার যাচাই করুন।')
+                messages.error(self.request, "ফোন নম্বর ভেরিফিকেশন ব্যর্থ হয়েছে। পুনরায় ওটিপি দিন।")
+                return self.form_invalid(form)
 
         user = form.save(commit=False)
         user.phone_number = form_phone
         user.username = (form.cleaned_data.get('username') or form_phone).strip()
         user.role = Account.Role.CUSTOMER
-        if EmailOTPSettings.get_solo().email_otp_enabled:
+        if email_otp_on:
             user.is_active = False
         user.save()
 
@@ -1434,19 +1440,20 @@ class VendorRegisterView(CreateView):
     def form_valid(self, form):
         country = form.cleaned_data.get('country', 'BD')
         raw_phone = form.cleaned_data.get('phone_number', '').strip()
+        email_otp_on = EmailOTPSettings.get_solo().email_otp_enabled
 
         if country == 'BD':
-            verified_phone = self.request.session.get('otp_verified_phone') or self.request.session.get('checkout_verified_phone')
-            is_verified = self.request.session.get('otp_verified') or self.request.session.get('checkout_otp_verified')
-
             form_phone, _ = clean_bangladeshi_phone(raw_phone)
-            verified_phone_clean = ''
-            if verified_phone:
-                verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
+            if not email_otp_on:
+                verified_phone = self.request.session.get('otp_verified_phone') or self.request.session.get('checkout_verified_phone')
+                is_verified = self.request.session.get('otp_verified') or self.request.session.get('checkout_otp_verified')
+                verified_phone_clean = ''
+                if verified_phone:
+                    verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
 
-            if not is_verified or form_phone != verified_phone_clean:
-                form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করুন।')
-                return self.form_invalid(form)
+                if not is_verified or form_phone != verified_phone_clean:
+                    form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করুন।')
+                    return self.form_invalid(form)
             final_phone = form_phone
         else:
             final_phone = raw_phone
@@ -1455,7 +1462,7 @@ class VendorRegisterView(CreateView):
         user.phone_number = final_phone
         user.role = Account.Role.USA_VENDOR if country == 'US' else Account.Role.BD_VENDOR
         user.vendor_status = Account.VendorStatus.PENDING
-        if EmailOTPSettings.get_solo().email_otp_enabled:
+        if email_otp_on:
             user.is_active = False
         user.save()
 
@@ -1496,12 +1503,14 @@ class VerifyEmailView(View):
     template_name = 'auth/verify_email.html'
 
     def get_context(self, email=''):
-        return {
+        context = TemplateLayout.init(self, {
             'layout': 'front',
-            'layout_path': TemplateHelper.set_layout('layout_front.html', {}),
             'title': 'Verify email address',
             'email': email,
-        }
+        })
+        context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
+        TemplateHelper.map_context(context)
+        return context
 
     def get(self, request):
         pending_user_id = request.session.get('pending_email_verification_user_id')
@@ -1565,7 +1574,6 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
     template_name = 'dashboards/admin_vendor_kyc.html'
 
     def get_context_data(self, **kwargs):
-        from django.utils import timezone
         context = super().get_context_data(**kwargs)
         country_filter = self.request.GET.get('country', '').strip().upper()
         kyc_filter = self.request.GET.get('kyc_status', '').strip().upper()

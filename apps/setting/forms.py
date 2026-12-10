@@ -150,6 +150,8 @@ class EmailOTPSettingsForm(forms.ModelForm):
             'otp_expiry_minutes',
             'resend_cooldown_seconds',
             'max_otp_attempts',
+            'email_otp_subject',
+            'email_otp_template',
         ]
         widgets = {
             'email_otp_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -162,6 +164,8 @@ class EmailOTPSettingsForm(forms.ModelForm):
             'otp_expiry_minutes': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 60}),
             'resend_cooldown_seconds': forms.NumberInput(attrs={'class': 'form-control', 'min': 30, 'max': 3600}),
             'max_otp_attempts': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 10}),
+            'email_otp_subject': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'DeshiDoor email verification code'}),
+            'email_otp_template': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'আপনার DeshiDoor verification OTP: [otp]'}),
         }
 
     def clean(self):

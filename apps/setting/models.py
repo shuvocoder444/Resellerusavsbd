@@ -160,6 +160,22 @@ class EmailOTPSettings(models.Model):
     otp_expiry_minutes = models.PositiveSmallIntegerField(default=5)
     resend_cooldown_seconds = models.PositiveSmallIntegerField(default=60)
     max_otp_attempts = models.PositiveSmallIntegerField(default=5)
+    email_otp_subject = models.CharField(
+        max_length=200,
+        blank=True,
+        default="DeshiDoor email verification code",
+        verbose_name="Email OTP Subject",
+    )
+    email_otp_template = models.TextField(
+        blank=True,
+        default=(
+            "আপনার DeshiDoor verification OTP: [otp]\n\n"
+            "এই কোডটি [expiry] মিনিটের মধ্যে ব্যবহার করুন। "
+            "আপনি account তৈরি না করলে এই email উপেক্ষা করুন।"
+        ),
+        verbose_name="Email OTP Message Template",
+        help_text="ব্যবহারযোগ্য ভেরিয়েবল: [otp] এবং [expiry] (মিনিট)",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

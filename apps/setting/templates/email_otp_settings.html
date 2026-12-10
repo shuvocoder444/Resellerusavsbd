@@ -29,7 +29,7 @@
         {% csrf_token %}
         <div class="row g-3">
           {% for field in form %}
-            <div class="col-md-6">
+            <div class="{% if field.name == 'email_otp_template' or field.name == 'email_otp_enabled' %}col-12{% else %}col-md-6{% endif %}">
               {% if field.field.widget.input_type == 'checkbox' %}
                 <div class="form-check mt-2">
                   {{ field }}

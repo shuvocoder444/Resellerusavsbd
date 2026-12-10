@@ -3,63 +3,112 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-  <div class="row justify-content-center">
-    <div class="col-md-7 col-lg-5">
-      <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
-          <h3 class="fw-bold mb-2">Email verification</h3>
-          <p class="text-muted mb-4">আপনার email-এ পাঠানো ৬ ডিজিটের OTP দিয়ে account verify করুন।</p>
+<style>
+  .verify-shell {
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 15px;
+  }
+  .verify-card {
+    width: min(480px, 100%);
+    border: 1px solid #eaeaea;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06);
+    background: #ffffff;
+  }
+  .verify-badge {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: rgba(255, 39, 81, 0.09);
+    color: #ff2751;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 14px;
+  }
+  .verify-otp-input {
+    letter-spacing: 8px;
+    font-size: 1.45rem;
+    font-weight: 700;
+    text-align: center;
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .btn-verify-submit {
+    background-color: #ff2751;
+    color: #ffffff;
+    border: none;
+    border-radius: 50px;
+    font-weight: 600;
+    padding: 11px 20px;
+  }
+  .btn-verify-submit:hover {
+    background-color: #e01f45;
+    color: #ffffff;
+  }
+</style>
 
-          {% if messages %}
-            {% for message in messages %}
-              <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-              </div>
-            {% endfor %}
-          {% endif %}
-
-          <form method="post">
-            {% csrf_token %}
-            <div class="mb-3">
-              <label class="form-label" for="email">Email address</label>
-              <input
-                class="form-control"
-                id="email"
-                name="email"
-                type="email"
-                value="{{ email }}"
-                autocomplete="email"
-                required
-              >
-            </div>
-            <div class="mb-3">
-              <label class="form-label" for="otp">৬ ডিজিটের OTP</label>
-              <input
-                class="form-control text-center fw-bold"
-                id="otp"
-                name="otp"
-                type="text"
-                inputmode="numeric"
-                pattern="[0-9]{6}"
-                maxlength="6"
-                autocomplete="one-time-code"
-              >
-            </div>
-            <button class="btn btn-primary w-100 mb-3" type="submit" name="action" value="verify">
-              Verify email
-            </button>
-            <button class="btn btn-outline-secondary w-100" type="submit" name="action" value="resend">
-              নতুন OTP পাঠান
-            </button>
-          </form>
-
-          <p class="text-center mt-4 mb-0">
-            <a href="{% url 'login' %}">Login page-এ ফিরে যান</a>
-          </p>
-        </div>
+<div class="container-xxl verify-shell">
+  <div class="card verify-card">
+    <div class="card-body p-4 p-sm-5">
+      <div class="text-center mb-4">
+        <div class="verify-badge"><i class="fa-solid fa-envelope-open-text"></i></div>
+        <h3 class="fw-bold text-dark mb-1">Email Verification</h3>
+        <p class="text-muted small mb-0">আপনার email-এ পাঠানো ৬ ডিজিটের OTP দিয়ে account verify করুন।</p>
       </div>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="email">Email address</label>
+          <input
+            class="form-control"
+            id="email"
+            name="email"
+            type="email"
+            value="{{ email }}"
+            autocomplete="email"
+            required
+          >
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="otp">৬ ডিজিটের OTP</label>
+          <input
+            class="form-control verify-otp-input"
+            id="otp"
+            name="otp"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            placeholder="------"
+            autocomplete="one-time-code"
+          >
+        </div>
+        <button class="btn btn-verify-submit w-100 mb-2" type="submit" name="action" value="verify">
+          Verify Email ✓
+        </button>
+        <button class="btn btn-outline-secondary w-100 rounded-pill" type="submit" name="action" value="resend">
+          নতুন OTP পাঠান
+        </button>
+      </form>
+
+      <p class="text-center mt-4 mb-0 small">
+        <a href="{% url 'login' %}" class="text-decoration-none fw-semibold">← Login page-এ ফিরে যান</a>
+      </p>
     </div>
   </div>
 </div>

@@ -546,8 +546,19 @@
     hiddenCustomerPhone.value = this.value.trim();
   });
 
+  if (emailVerificationRequired && btnCustomerSubmit) {
+    btnCustomerSubmit.innerText = 'রেজিস্ট্রেশন সম্পন্ন করুন (Email OTP)';
+  }
+
   // Intercept form submit (e.g. on pressing Enter in an input)
   customerRegisterForm.addEventListener('submit', function (e) {
+    hiddenCustomerPhone.value = displayPhoneInput.value.trim();
+    if (emailVerificationRequired) {
+      if (!validateCustomerForm()) {
+        e.preventDefault();
+      }
+      return;
+    }
     if (!hiddenCustomerPhone.value || hiddenCustomerPhone.value.length < 11) {
       e.preventDefault();
       if (validateCustomerForm()) {
@@ -556,10 +567,17 @@
     }
   });
 
-  // Click Submit -> validate -> Send OTP -> open modal
+  // Click Submit -> Email OTP: submit form directly | SMS OTP: validate -> Send OTP -> open modal
   btnCustomerSubmit.addEventListener('click', function () {
+    hiddenCustomerPhone.value = displayPhoneInput.value.trim();
     if (validateCustomerForm()) {
-      requestCustomerOtp();
+      if (emailVerificationRequired) {
+        btnCustomerSubmit.disabled = true;
+        btnCustomerSubmit.innerText = 'Email OTP পাঠানো হচ্ছে...';
+        customerRegisterForm.submit();
+      } else {
+        requestCustomerOtp();
+      }
     }
   });
 
