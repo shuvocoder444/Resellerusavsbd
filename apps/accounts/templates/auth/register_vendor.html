@@ -252,6 +252,7 @@
               class="form-control"
               placeholder="01XXXXXXXXX or +1XXXXXXXXXX"
               maxlength="20"
+              autocomplete="tel"
               required
               value="{{ form.phone_number.value|default:'' }}"
             />
@@ -320,9 +321,9 @@
           </div>
         </div>
 
-        <div class="mt-4">
-          <button class="btn btn-seller-submit w-100 py-3 rounded-pill fw-semibold" type="button" id="btnSellerSubmit">
-            Complete Registration (Get OTP)
+        <div class="mt-4 text-center">
+          <button class="btn btn-seller-submit px-5 py-2 rounded-pill fw-semibold" type="button" id="btnSellerSubmit" style="min-width: 190px; font-size: 0.95rem;">
+            Registration
           </button>
         </div>
       </form>
@@ -472,30 +473,45 @@
     }
 
     // Phone
+    const isUS = countrySelect && countrySelect.value === 'US';
     const phone = displaySellerPhoneInput.value.trim();
-    if (!phone || phone.length < 11 || !phone.startsWith('01')) {
-      sellerAlertBox.innerText = 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
+    const cleanPhone = isUS ? phone.replace(/[\s\-().]/g, '') : phone.replace(/[\s\-]/g, '');
+    const phoneValid = isUS
+      ? /^(?:\+?1)?\d{10}$/.test(cleanPhone)
+      : /^(?:\+?88)?01[3-9]\d{8}$/.test(cleanPhone);
+    displaySellerPhoneInput.classList.remove('is-invalid');
+    if (!phoneValid) {
+      sellerAlertBox.innerText = isUS
+        ? 'Please enter a valid 10-digit USA phone number (e.g., +1 555 123 4567).'
+        : 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
       sellerAlertBox.style.display = 'block';
+      displaySellerPhoneInput.classList.add('is-invalid');
       displaySellerPhoneInput.focus();
       return false;
     }
 
     // Email if provided or required for OTP verification
     const emailInput = document.getElementById('{{ form.email.id_for_label }}');
-    if (emailVerificationRequired && (!emailInput || !emailInput.value.trim())) {
+    const emailVal = emailInput ? emailInput.value.trim() : '';
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (emailInput) emailInput.classList.remove('is-invalid');
+    if (emailVerificationRequired && !emailVal) {
       sellerAlertBox.innerText = 'Please enter an email address for Email OTP verification.';
       sellerAlertBox.style.display = 'block';
-      if (emailInput) emailInput.focus();
+      if (emailInput) {
+        emailInput.classList.add('is-invalid');
+        emailInput.focus();
+      }
       return false;
     }
-    if (emailInput && emailInput.value.trim()) {
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailPattern.test(emailInput.value.trim())) {
-        sellerAlertBox.innerText = 'Please enter a valid email address.';
-        sellerAlertBox.style.display = 'block';
+    if (emailVal && !emailPattern.test(emailVal)) {
+      sellerAlertBox.innerText = 'Please enter a valid email address (e.g., seller@example.com).';
+      sellerAlertBox.style.display = 'block';
+      if (emailInput) {
+        emailInput.classList.add('is-invalid');
         emailInput.focus();
-        return false;
       }
+      return false;
     }
 
     // Passwords
@@ -537,7 +553,7 @@
       .then(res => res.json())
       .then(data => {
         btnSellerSubmit.disabled = false;
-        btnSellerSubmit.innerText = 'Complete Registration (Get OTP)';
+        btnSellerSubmit.innerText = 'Registration';
 
         if (data.status === 'success') {
           // Open Modal
@@ -555,7 +571,7 @@
       })
       .catch(() => {
         btnSellerSubmit.disabled = false;
-        btnSellerSubmit.innerText = 'Complete Registration (Get OTP)';
+        btnSellerSubmit.innerText = 'Registration';
         sellerAlertBox.innerText = 'Network error. Please try again.';
         sellerAlertBox.style.display = 'block';
       });
@@ -570,15 +586,7 @@
   function syncCountryMode() {
     const isUS = countrySelect && countrySelect.value === 'US';
     displaySellerPhoneInput.placeholder = isUS ? '+1 (555) 123-4567' : '01XXXXXXXXX';
-    if (emailVerificationRequired) {
-      btnSellerSubmit.innerText = isUS
-        ? 'Create USA Seller Account (Email OTP)'
-        : 'Complete Registration (Email OTP)';
-    } else {
-      btnSellerSubmit.innerText = isUS
-        ? 'Create USA Seller Account ✓'
-        : 'Complete Registration (Get OTP)';
-    }
+    btnSellerSubmit.innerText = 'Registration';
   }
   if (countrySelect) {
     countrySelect.addEventListener('change', syncCountryMode);
@@ -610,28 +618,51 @@
       const p1 = document.getElementById('{{ form.password1.id_for_label }}');
       const p2 = document.getElementById('{{ form.password2.id_for_label }}');
       sellerAlertBox.style.display = 'none';
+      displaySellerPhoneInput.classList.remove('is-invalid');
+      if (emailEl) emailEl.classList.remove('is-invalid');
+
       if (!shopName || shopName.value.trim().length < 3) {
         sellerAlertBox.innerText = 'Shop name must be at least 3 characters long.';
         sellerAlertBox.style.display = 'block';
+        if (shopName) shopName.focus();
         return;
       }
-      if (!hiddenSellerPhone.value || hiddenSellerPhone.value.length < 10) {
-        sellerAlertBox.innerText = isUS ? 'Please enter a valid USA phone number.' : 'Please enter a valid phone number.';
+
+      const rawPhone = hiddenSellerPhone.value;
+      const cleanPhone = isUS ? rawPhone.replace(/[\s\-().]/g, '') : rawPhone.replace(/[\s\-]/g, '');
+      const phoneValid = isUS
+        ? /^(?:\+?1)?\d{10}$/.test(cleanPhone)
+        : /^(?:\+?88)?01[3-9]\d{8}$/.test(cleanPhone);
+      if (!phoneValid) {
+        sellerAlertBox.innerText = isUS
+          ? 'Please enter a valid 10-digit USA phone number (e.g., +1 555 123 4567).'
+          : 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
         sellerAlertBox.style.display = 'block';
+        displaySellerPhoneInput.classList.add('is-invalid');
+        displaySellerPhoneInput.focus();
         return;
       }
-      if (emailVerificationRequired && (!emailEl || !emailEl.value.trim() || !emailEl.value.includes('@'))) {
-        sellerAlertBox.innerText = 'Please enter a valid email address for Email OTP verification.';
+
+      const emailVal = emailEl ? emailEl.value.trim() : '';
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      if ((emailVerificationRequired && !emailVal) || (emailVal && !emailPattern.test(emailVal))) {
+        sellerAlertBox.innerText = 'Please enter a valid email address (e.g., seller@example.com).';
         sellerAlertBox.style.display = 'block';
+        if (emailEl) {
+          emailEl.classList.add('is-invalid');
+          emailEl.focus();
+        }
         return;
       }
+
       if (!p1 || p1.value.length < 8 || !p2 || p1.value !== p2.value) {
         sellerAlertBox.innerText = 'Enter a password of at least 8 characters and make sure both passwords match.';
         sellerAlertBox.style.display = 'block';
+        if (p1) p1.focus();
         return;
       }
       btnSellerSubmit.disabled = true;
-      btnSellerSubmit.innerText = emailVerificationRequired ? 'Email Sending OTP...' : 'Creating account...';
+      btnSellerSubmit.innerText = emailVerificationRequired ? 'Sending Email OTP...' : 'Creating account...';
       sellerRegisterForm.submit();
       return;
     }

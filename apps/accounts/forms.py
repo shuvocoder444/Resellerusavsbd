@@ -247,6 +247,15 @@ class CustomerRegistrationForm(forms.ModelForm):
 
     def clean_phone_number(self):
         phone = self.cleaned_data.get('phone_number', '').strip()
+        country = (self.data.get('country') or 'BD').upper()
+        if country == 'US':
+            clean_phone = re.sub(r'[\s\-().]', '', phone)
+            if not re.match(r'^(?:\+?1)?\d{10}$', clean_phone):
+                raise ValidationError("Please enter a valid 10-digit USA phone number (e.g. +1 555 123 4567).")
+        else:
+            clean_phone = re.sub(r'[\s\-]', '', phone)
+            if not re.match(r'^(?:\+?88)?01[3-9]\d{8}$', clean_phone):
+                raise ValidationError("Please enter a valid 11-digit mobile number (e.g. 017XXXXXXXX).")
         user_model_fields = [f.name for f in User._meta.get_fields()]
         phone_field = 'phone' if 'phone' in user_model_fields else 'phone_number'
 
@@ -336,12 +345,17 @@ class VendorRegistrationForm(forms.ModelForm):
             'class': 'form-control',
             'placeholder': '01XXXXXXXXX or +1XXXXXXXXXX',
             'maxlength': '20',
+            'autocomplete': 'tel',
         }),
         label='Mobile / Phone number'
     )
     email = forms.EmailField(
         required=False,
-        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'seller@example.com'}),
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'seller@example.com',
+            'autocomplete': 'email',
+        }),
         label='Email address'
     )
     password1 = forms.CharField(
@@ -378,6 +392,15 @@ class VendorRegistrationForm(forms.ModelForm):
 
     def clean_phone_number(self):
         phone = self.cleaned_data.get('phone_number', '').strip()
+        country = (self.data.get('country') or 'BD').upper()
+        if country == 'US':
+            clean_phone = re.sub(r'[\s\-().]', '', phone)
+            if not re.match(r'^(?:\+?1)?\d{10}$', clean_phone):
+                raise ValidationError("Please enter a valid 10-digit USA phone number (e.g. +1 555 123 4567).")
+        else:
+            clean_phone = re.sub(r'[\s\-]', '', phone)
+            if not re.match(r'^(?:\+?88)?01[3-9]\d{8}$', clean_phone):
+                raise ValidationError("Please enter a valid 11-digit mobile number (e.g. 017XXXXXXXX).")
         user_model_fields = [f.name for f in User._meta.get_fields()]
         phone_field = 'phone' if 'phone' in user_model_fields else 'phone_number'
 

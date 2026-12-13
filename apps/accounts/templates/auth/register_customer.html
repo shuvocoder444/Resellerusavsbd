@@ -300,13 +300,14 @@
           </div>
         </div>
 
-        <div class="mt-4">
+        <div class="mt-4 text-center">
           <button
-            class="btn btn-customer-submit w-100 py-3 rounded-pill fw-semibold"
+            class="btn btn-customer-submit px-5 py-2 rounded-pill fw-semibold"
             type="button"
             id="btnCustomerSubmit"
+            style="min-width: 190px; font-size: 0.95rem;"
           >
-            Complete Registration (Get OTP)
+            Registration
           </button>
         </div>
       </form>
@@ -517,7 +518,7 @@
       .then(res => res.json())
       .then(data => {
         btnCustomerSubmit.disabled = false;
-        btnCustomerSubmit.innerText = 'Complete Registration (Get OTP)';
+        btnCustomerSubmit.innerText = 'Registration';
 
         if (data.status === 'success') {
           // Open Modal
@@ -535,7 +536,7 @@
       })
       .catch(() => {
         btnCustomerSubmit.disabled = false;
-        btnCustomerSubmit.innerText = 'Complete Registration (Get OTP)';
+        btnCustomerSubmit.innerText = 'Registration';
         customerAlertBox.innerText = 'Network error. Please try again.';
         customerAlertBox.style.display = 'block';
       });
@@ -546,7 +547,7 @@
   });
 
   if (emailVerificationRequired && btnCustomerSubmit) {
-    btnCustomerSubmit.innerText = 'Complete Registration (Email OTP)';
+    btnCustomerSubmit.innerText = 'Registration';
   }
 
   // Intercept form submit (e.g. on pressing Enter in an input)
