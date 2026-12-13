@@ -38,6 +38,7 @@ urlpatterns = [
     path('dashboard/coupons/<int:pk>/delete/', views.CouponDeleteView.as_view(), name='coupon_delete'),
     path('dashboard/coupons/<int:pk>/toggle/', views.CouponToggleActiveView.as_view(), name='coupon_toggle_active'),
     path('dashboard/delivery-settings/', views.SellerDeliverySettingsView.as_view(), name='seller_delivery_settings'),
+    path('dashboard/admin/delivery-settings/', views.AdminDeliverySettingsView.as_view(), name='admin_delivery_settings'),
 
     # Admin Order Management & Tracking
     path('dashboard/admin/orders/', views.AdminOrderListView.as_view(), name='admin_order_list'),

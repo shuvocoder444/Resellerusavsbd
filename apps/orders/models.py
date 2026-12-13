@@ -225,6 +225,11 @@ class Order(models.Model):
     # ফাইন্যান্সিয়াল ফিল্ডসমূহ
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="পণ্য সাবটোটাল (৳)")
     delivery_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="ডেলিভারি চার্জ (৳)")
+    weight_surcharge = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="ওজন/কার্টন অতিরিক্ত চার্জ (৳)")
+    total_actual_weight_kg = models.DecimalField(max_digits=10, decimal_places=3, default=0.000, verbose_name="মোট আসল ওজন (kg)")
+    total_volumetric_weight_kg = models.DecimalField(max_digits=10, decimal_places=3, default=0.000, verbose_name="মোট ভলিউমেট্রিক ওজন (kg)")
+    total_chargeable_weight_kg = models.DecimalField(max_digits=10, decimal_places=3, default=0.000, verbose_name="চার্জেবল ওজন (kg)")
+    carton_summary = models.CharField(max_length=255, blank=True, default='', verbose_name="কার্টন ডাইমেনশন সামারি")
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="ডিসকাউন্ট (৳)")
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="সর্বমোট পরিশোধযোগ্য (৳)")
 
@@ -236,9 +241,17 @@ class Order(models.Model):
     full_name = models.CharField(max_length=200, blank=True, null=True)
     phone_number = models.CharField(max_length=20, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
+    shipping_country = models.CharField(max_length=2, default='US', verbose_name="শিপিং দেশ (US / BD)")
+    shipping_zone_type = models.CharField(max_length=30, default='usa_domestic', verbose_name="শিপিং জোন")
+    us_state = models.CharField(max_length=50, blank=True, default='', verbose_name="US State")
+    us_city = models.CharField(max_length=100, blank=True, default='', verbose_name="US City")
+    us_zip_code = models.CharField(max_length=20, blank=True, default='', verbose_name="US ZIP Code")
     district = models.CharField(max_length=100, blank=True, null=True)
     thana = models.CharField(max_length=100, blank=True, null=True)
     shipping_address = models.TextField(blank=True, null=True)
+    currency_code = models.CharField(max_length=3, default='USD', verbose_name="অর্ডার কারেন্সি")
+    exchange_rate_bdt = models.DecimalField(max_digits=10, decimal_places=2, default=120.00, verbose_name="BDT/USD রেট")
+    total_amount_usd = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="মোট পরিশোধযোগ্য ($ USD)")
 
     # পেমেন্ট তথ্য
     payment_method = models.CharField(max_length=50, default='cash_on_delivery', verbose_name="পেমেন্ট মেথড")

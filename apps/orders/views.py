@@ -201,7 +201,7 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
             else:
                 needed = min_amount - s_subtotal
                 seller_name = store.name or (seller.username if seller else "Seller")
-                free_delivery_messages.append(f"{seller_name} থেকে আর ৳{needed:,.2f} টাকার পণ্য কিনলে ফ্রি ডেলিভারি পাবেন!")
+                free_delivery_messages.append(f"Spend ৳{needed:,.2f} more from {seller_name} to get free delivery!")
 
         if not non_free_item_charges or seller_free:
             s_data['delivery_fee'] = Decimal('0.00')
@@ -215,6 +215,79 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
 
     if not items:
         total_delivery_charge = Decimal('0.00')
+
+    # শিপিং ওজন ও কার্টনের মাপ হিসাব (Actual Weight vs Volumetric Weight)
+    from apps.products.models import DeliverySettings
+    total_actual_weight_kg = Decimal('0.000')
+    total_volumetric_weight_kg = Decimal('0.000')
+    carton_parts = []
+    for item in items:
+        prod = item.product
+        var = item.variant
+        qty = Decimal(str(item.quantity or 1))
+        if var and var.actual_weight is not None:
+            unit_actual = var.actual_weight_kg
+        else:
+            unit_actual = prod.actual_weight_kg
+        if var and var.carton_length and var.carton_width and var.carton_height:
+            unit_vol = var.volumetric_weight_kg
+            carton_parts.append(f"{var.carton_length}x{var.carton_width}x{var.carton_height} {prod.dimension_unit} (x{item.quantity})")
+        elif prod.carton_length and prod.carton_width and prod.carton_height:
+            unit_vol = prod.volumetric_weight_kg
+            carton_parts.append(f"{prod.carton_length}x{prod.carton_width}x{prod.carton_height} {prod.dimension_unit} (x{item.quantity})")
+        else:
+            unit_vol = Decimal('0.000')
+        total_actual_weight_kg += (unit_actual * qty)
+        total_volumetric_weight_kg += (unit_vol * qty)
+
+    total_actual_weight_kg = total_actual_weight_kg.quantize(Decimal('0.001'))
+    total_volumetric_weight_kg = total_volumetric_weight_kg.quantize(Decimal('0.001'))
+    total_chargeable_weight_kg = max(total_actual_weight_kg, total_volumetric_weight_kg)
+    carton_summary = ", ".join(carton_parts[:6])[:255]
+
+    weight_surcharge = Decimal('0.00')
+    d_settings = DeliverySettings.objects.first()
+    bdt_per_usd = (d_settings.bdt_per_usd_rate if d_settings and d_settings.bdt_per_usd_rate else Decimal('120.00'))
+
+    if items and delivery_zone in ('usa_domestic', 'bd_to_usa'):
+        limit_kg = (d_settings.free_weight_limit_kg if d_settings else None) or Decimal('1.00')
+        if delivery_zone == 'usa_domestic':
+            base_usd = (d_settings.usa_domestic_base_charge_usd if d_settings else Decimal('8.00'))
+            per_kg_usd = (d_settings.usa_domestic_per_kg_usd if d_settings else Decimal('2.50'))
+        else:
+            base_usd = (d_settings.bd_to_usa_base_charge_usd if d_settings else Decimal('15.00'))
+            per_kg_usd = (d_settings.bd_to_usa_per_kg_usd if d_settings else Decimal('12.00'))
+
+        # If product(s) have a custom ShippingRatePlan selected, use the plan matching the product
+        custom_plan = next(
+            (
+                item.product.shipping_rate_plan
+                for item in items
+                if getattr(item.product, 'shipping_rate_plan', None) and item.product.shipping_rate_plan.is_active
+            ),
+            None,
+        )
+        if custom_plan:
+            limit_kg = custom_plan.weight_slab_kg
+            base_usd = custom_plan.base_charge_usd
+            per_kg_usd = custom_plan.extra_per_kg_usd
+
+        extra_kg = max(Decimal('0.000'), total_chargeable_weight_kg - limit_kg)
+        surcharge_usd = (extra_kg * per_kg_usd).quantize(Decimal('0.01'))
+        total_delivery_usd = (base_usd + surcharge_usd).quantize(Decimal('0.01'))
+        weight_surcharge = (surcharge_usd * bdt_per_usd).quantize(Decimal('0.01'))
+        total_delivery_charge = (total_delivery_usd * bdt_per_usd).quantize(Decimal('0.01'))
+    elif items and total_delivery_charge > 0 and d_settings:
+        limit_kg = d_settings.free_weight_limit_kg or Decimal('1.00')
+        per_kg = (
+            d_settings.extra_per_kg_inside_dhaka
+            if delivery_zone == 'inside'
+            else d_settings.extra_per_kg_outside_dhaka
+        ) or Decimal('0.00')
+        if per_kg > 0 and total_chargeable_weight_kg > limit_kg:
+            extra_kg = total_chargeable_weight_kg - limit_kg
+            weight_surcharge = (extra_kg * per_kg).quantize(Decimal('0.01'))
+            total_delivery_charge += weight_surcharge
 
     # কুপন ডিসকাউন্ট হিসাব
     discount_amount = Decimal('0.00')
@@ -231,28 +304,28 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
                 if coupon.seller:
                     seller_group = seller_items.get(coupon.seller.id)
                     if not seller_group:
-                        coupon_message = f"কুপন '{coupon.code}' শুধুমাত্র সেলার {coupon.seller.username}-এর পণ্যের জন্য প্রযোজ্য।"
+                        coupon_message = f"Coupon '{coupon.code}' is only valid for products from seller {coupon.seller.username}."
                     elif seller_group['seller_subtotal'] < coupon.min_purchase_amount:
                         needed = coupon.min_purchase_amount - seller_group['seller_subtotal']
-                        coupon_message = f"সেলার {coupon.seller.username}-এর পণ্য থেকে ন্যূনতম ৳{coupon.min_purchase_amount} ক্রয় প্রয়োজন (আরো ৳{needed:,.2f} যোগ করুন)।"
+                        coupon_message = f"Minimum purchase of ৳{coupon.min_purchase_amount} from seller {coupon.seller.username} is required (add ৳{needed:,.2f} more)."
                     else:
                         discount_amount = coupon.calculate_discount(seller_group['seller_subtotal'])
                         coupon_obj = coupon
                         coupon_valid = True
-                        coupon_message = f"কুপন সফলভাবে প্রয়োগ হয়েছে! আপনি সেলার {coupon.seller.username}-এর পণ্যে ৳{discount_amount:,.2f} ছাড় পেয়েছেন।"
+                        coupon_message = f"Coupon applied! You saved ৳{discount_amount:,.2f} on products from seller {coupon.seller.username}."
                 else:
                     if subtotal < coupon.min_purchase_amount:
                         needed = coupon.min_purchase_amount - subtotal
-                        coupon_message = f"এই কুপনের জন্য ন্যূনতম ৳{coupon.min_purchase_amount} অর্ডার প্রয়োজন (আরো ৳{needed:,.2f} যোগ করুন)।"
+                        coupon_message = f"Minimum order of ৳{coupon.min_purchase_amount} is required for this coupon (add ৳{needed:,.2f} more)."
                     else:
                         discount_amount = coupon.calculate_discount(subtotal)
                         coupon_obj = coupon
                         coupon_valid = True
-                        coupon_message = f"গ্লোবাল কুপন প্রয়োগ হয়েছে! আপনি ৳{discount_amount:,.2f} ছাড় পেয়েছেন।"
+                        coupon_message = f"Coupon applied! You saved ৳{discount_amount:,.2f}."
             else:
                 coupon_message = msg
         except Coupon.DoesNotExist:
-            coupon_message = "ভুল কুপন কোড।"
+            coupon_message = "Invalid coupon code."
 
     grand_total = max(Decimal('0.00'), subtotal + total_delivery_charge - discount_amount)
 
@@ -267,10 +340,23 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
     if total_regular_amount > 0 and total_savings > 0:
         total_savings_percent = int(round((total_savings / total_regular_amount) * 100))
 
+    subtotal_usd = (subtotal / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
+    delivery_charge_usd = (total_delivery_charge / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
+    grand_total_usd = (grand_total / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
+
     return {
         'items': items,
         'subtotal': subtotal,
+        'subtotal_usd': subtotal_usd,
         'delivery_charge': total_delivery_charge,
+        'delivery_charge_usd': delivery_charge_usd,
+        'weight_surcharge': weight_surcharge,
+        'total_actual_weight_kg': total_actual_weight_kg,
+        'total_volumetric_weight_kg': total_volumetric_weight_kg,
+        'total_chargeable_weight_kg': total_chargeable_weight_kg,
+        'carton_summary': carton_summary,
+        'bdt_per_usd_rate': bdt_per_usd,
+        'grand_total_usd': grand_total_usd,
         'is_free_delivery': total_delivery_charge == 0 and len(items) > 0,
         'free_delivery_messages': free_delivery_messages,
         'discount_amount': discount_amount,
@@ -334,10 +420,10 @@ def add_to_cart(request, product_id):
     is_in_stock = (variant.stock is None or variant.stock > 0) if variant else product.is_in_stock
 
     if not is_in_stock or (effective_stock is not None and effective_stock < 1):
-        messages.error(request, "এই পণ্যটি/ভ্যারিয়েন্টটি বর্তমানে স্টকে নেই।")
+        messages.error(request, "This product/variant is currently out of stock.")
         return redirect(request.META.get('HTTP_REFERER') or reverse('public_product_list'))
     if effective_stock is not None and qty > effective_stock:
-        messages.error(request, f"এই পণ্যের সর্বোচ্চ {effective_stock}টি স্টকে আছে।")
+        messages.error(request, f"Only {effective_stock} unit(s) of this product are in stock.")
         return redirect(request.META.get('HTTP_REFERER') or reverse('public_product_list'))
 
     selected_size = (
@@ -417,8 +503,8 @@ def update_cart_quantity(request, item_id):
             CartItem.objects.filter(pk=cart_item.pk).update(quantity=F('quantity') + 1)
         else:
             if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-                return JsonResponse({'status': 'error', 'message': 'স্টকে থাকা সর্বোচ্চ পরিমাণে পৌঁছে গেছেন।'}, status=400)
-            messages.error(request, "স্টকে থাকা সর্বোচ্চ পরিমাণে পৌঁছে গেছেন।")
+                return JsonResponse({'status': 'error', 'message': 'You have reached the maximum available stock.'}, status=400)
+            messages.error(request, "You have reached the maximum available stock.")
     elif action == 'decrease' and cart_item.quantity > 1:
         CartItem.objects.filter(pk=cart_item.pk).update(quantity=F('quantity') - 1)
     elif action == 'set':
@@ -431,7 +517,7 @@ def update_cart_quantity(request, item_id):
             or (stock is not None and quantity > stock)
             or not is_in_stock
         ):
-            return JsonResponse({'status': 'error', 'message': 'নির্বাচিত পরিমাণটি স্টকে নেই।'}, status=400)
+            return JsonResponse({'status': 'error', 'message': 'The selected quantity is not available in stock.'}, status=400)
         CartItem.objects.filter(pk=cart_item.pk).update(quantity=quantity)
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
@@ -549,18 +635,18 @@ def send_checkout_otp_view(request):
         clean_11, _ = clean_bangladeshi_phone(raw_phone)
 
         if len(clean_11) != 11 or not clean_11.startswith('01'):
-            return JsonResponse({'status': 'error', 'message': 'অনুগ্রহ করে সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন।'})
+            return JsonResponse({'status': 'error', 'message': 'Please enter a valid 11-digit phone number.'})
 
         success, response_msg, otp = generate_and_send_otp(clean_11)
 
         if success:
             request.session['checkout_phone'] = clean_11
-            return JsonResponse({'status': 'success', 'message': 'OTP সফলভাবে পাঠানো হয়েছে।'})
+            return JsonResponse({'status': 'success', 'message': 'OTP sent successfully.'})
         else:
-            return JsonResponse({'status': 'error', 'message': f"এসএমএস পাঠানো যায়নি: {response_msg}"})
+            return JsonResponse({'status': 'error', 'message': f"Failed to send SMS: {response_msg}"})
 
     except Exception as e:
-        return JsonResponse({'status': 'error', 'message': f"ত্রুটি: {e!s}"}, status=500)
+        return JsonResponse({'status': 'error', 'message': f"Error: {e!s}"}, status=500)
 
 
 def verify_checkout_otp_view(request):
@@ -579,12 +665,12 @@ def verify_checkout_otp_view(request):
         if otp_record:
             request.session['checkout_otp_verified'] = True
             request.session['checkout_verified_phone'] = clean_11
-            return JsonResponse({'status': 'success', 'message': 'OTP সফলভাবে যাচাই হয়েছে।'})
+            return JsonResponse({'status': 'success', 'message': 'OTP verified successfully.'})
 
-        return JsonResponse({'status': 'error', 'message': 'ভুল অথবা মেয়াদোত্তীর্ণ ওটিপি কোড!'})
+        return JsonResponse({'status': 'error', 'message': 'Invalid or expired OTP code!'})
 
     except Exception as e:
-        return JsonResponse({'status': 'error', 'message': f"ত্রুটি: {e!s}"}, status=500)
+        return JsonResponse({'status': 'error', 'message': f"Error: {e!s}"}, status=500)
 
 def checkout_view(request):
     from apps.accounts.models import EmailVerificationOTP
@@ -592,7 +678,7 @@ def checkout_view(request):
 
     cart = get_or_create_cart(request)
     if not cart.items.exists():
-        messages.error(request, "আপনার কার্ট খালি।")
+        messages.error(request, "Your cart is empty.")
         return redirect('public_product_list')
 
     email_otp_settings = EmailOTPSettings.get_solo()
@@ -626,7 +712,7 @@ def checkout_view(request):
                 verified_phone = request.session.get('checkout_verified_phone')
 
                 if not (is_verified and verified_phone == clean_11):
-                    messages.error(request, "ফোন নাম্বার ভেরিফাই করা হয়নি। পুনরায় চেষ্টা করুন।")
+                    messages.error(request, "Phone number was not verified. Please try again.")
                     return redirect('checkout')
 
                 full_name = form.cleaned_data.get('full_name', '').strip()
@@ -691,20 +777,39 @@ def checkout_view(request):
                 request.session.pop('checkout_phone', None)
 
             # ডেলিভারি জোন ও টোটাল হিসাব
-            delivery_zone = delivery_zone_for_district(form.cleaned_data.get('district'))
+            shipping_country = form.cleaned_data.get('shipping_country') or 'US'
+            if shipping_country == 'US':
+                delivery_zone = form.cleaned_data.get('shipping_zone_type') or 'usa_domestic'
+                if delivery_zone not in ('usa_domestic', 'bd_to_usa'):
+                    delivery_zone = 'usa_domestic'
+            else:
+                delivery_zone = delivery_zone_for_district(form.cleaned_data.get('district'))
             totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
 
-            # অর্ডার তৈরি (district এবং thana সহ)
+            # অর্ডার তৈরি (USA / BD ঠিকানা ও ওজনসহ)
             with transaction.atomic():
                 order = Order.objects.create(
                     user=user,
+                    shipping_country=shipping_country,
+                    shipping_zone_type=delivery_zone,
+                    us_state=form.cleaned_data.get('us_state', '').strip(),
+                    us_city=form.cleaned_data.get('us_city', '').strip(),
+                    us_zip_code=form.cleaned_data.get('us_zip_code', '').strip(),
                     district=form.cleaned_data.get('district'),
                     thana=form.cleaned_data.get('thana'),
                     shipping_address=form.cleaned_data.get('shipping_address'),
-                    phone_number=clean_11,
+                    phone_number=clean_11 or raw_phone,
                     email=form.cleaned_data.get('email') or (user.email if user else None),
                     subtotal=totals['subtotal'],
                     delivery_charge=totals['delivery_charge'],
+                    weight_surcharge=totals['weight_surcharge'],
+                    total_actual_weight_kg=totals['total_actual_weight_kg'],
+                    total_volumetric_weight_kg=totals['total_volumetric_weight_kg'],
+                    total_chargeable_weight_kg=totals['total_chargeable_weight_kg'],
+                    carton_summary=totals['carton_summary'],
+                    currency_code='USD' if shipping_country == 'US' else 'BDT',
+                    exchange_rate_bdt=totals['bdt_per_usd_rate'],
+                    total_amount_usd=totals['grand_total_usd'],
                     discount_amount=totals['discount_amount'],
                     coupon=totals['coupon'],
                     coupon_code=totals['coupon_code'] or '',
@@ -748,7 +853,7 @@ def checkout_view(request):
             except Exception:
                 pass
 
-            messages.success(request, f"অর্ডার #{order.id} সফলভাবে সম্পন্ন হয়েছে!")
+            messages.success(request, f"Order #{order.id} placed successfully!")
             if pending_email_user:
                 request.session['pending_email_verification_user_id'] = pending_email_user.pk
                 if new_email_otp_user:
@@ -861,7 +966,7 @@ def delivery_location(request):
         data.get('thana'),
     )
     if not location:
-        return JsonResponse({'status': 'error', 'message': 'একটি বৈধ জেলা ও এলাকা নির্বাচন করুন।'}, status=400)
+        return JsonResponse({'status': 'error', 'message': 'Please select a valid district/state and area.'}, status=400)
 
     request.session['delivery_location'] = location
     zone = delivery_zone_for_district(location['district'])
@@ -1135,7 +1240,7 @@ def apply_coupon_view(request):
         coupon_code = request.POST.get('coupon_code', '').strip().upper()
 
     if not coupon_code:
-        return JsonResponse({'status': 'error', 'message': 'অনুগ্রহ করে কুপন কোড লিখুন।'}, status=400)
+        return JsonResponse({'status': 'error', 'message': 'Please enter a coupon code.'}, status=400)
 
     cart = get_or_create_cart(request)
     location = get_delivery_location(request)
@@ -1158,7 +1263,7 @@ def apply_coupon_view(request):
     else:
         return JsonResponse({
             'status': 'error',
-            'message': totals['coupon_message'] or 'ভুল অথবা অকার্যকর কুপন কোড।',
+            'message': totals['coupon_message'] or 'Invalid or expired coupon code.',
         })
 
 
@@ -1173,7 +1278,7 @@ def remove_coupon_view(request):
 
     return JsonResponse({
         'status': 'success',
-        'message': 'কুপন সরানো হয়েছে।',
+        'message': 'Coupon removed.',
         'discount_amount': 0.0,
         'delivery_charge': float(totals['delivery_charge']),
         'subtotal': float(totals['subtotal']),
@@ -1215,7 +1320,7 @@ class SellerOrAdminRequiredMixin:
     """সেলার বা অ্যাডমিন রোল ভেরিফাই করার সিকিউরিটি মিক্সিন"""
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
-            messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+            messages.error(request, "Please sign in first.")
             return redirect('login')
         user_role = getattr(request.user, 'role', None)
         is_seller = is_vendor_role(user_role)
@@ -1788,3 +1893,76 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
         if is_admin:
             return redirect('admin_order_detail', pk=order.pk)
         return redirect('vendor_order_detail', pk=order.pk)
+
+
+class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Admin Dashboard control for Global Delivery Charges & Weight/Carton Surcharge."""
+    template_name = 'dashboards/admin_delivery_settings.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.products.models import DeliverySettings, ShippingRatePlan
+        context = super().get_context_data(**kwargs)
+        d_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
+        context.update({
+            'd_settings': d_settings,
+            'rate_plans': ShippingRatePlan.objects.all(),
+            'title': 'Delivery & Weight Settings',
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from apps.products.models import DeliverySettings, ShippingRatePlan
+
+        action = request.POST.get('action', 'save_global')
+        if action == 'create_plan':
+            name = request.POST.get('plan_name', '').strip()
+            zone = request.POST.get('shipping_zone', 'bd_to_usa')
+            try:
+                slab = Decimal(request.POST.get('weight_slab_kg', '1').strip())
+                base = Decimal(request.POST.get('base_charge_usd', '15').strip())
+                extra = Decimal(request.POST.get('extra_per_kg_usd', '10').strip())
+            except Exception:
+                messages.error(request, 'সঠিক সংখ্যা দিন।')
+                return redirect('admin_delivery_settings')
+            if not name:
+                messages.error(request, 'রেট প্ল্যানের নাম দিন (যেমন: 10kg Bulk Rate)।')
+                return redirect('admin_delivery_settings')
+            ShippingRatePlan.objects.create(
+                name=name,
+                shipping_zone=zone if zone in ('bd_to_usa', 'usa_domestic') else 'bd_to_usa',
+                weight_slab_kg=slab,
+                base_charge_usd=base,
+                extra_per_kg_usd=extra,
+            )
+            messages.success(request, f"শিপিং রেট প্ল্যান '{name}' তৈরি হয়েছে! এখন প্রোডাক্ট আপলোড ড্রপডাউনে দেখাবে।")
+            return redirect('admin_delivery_settings')
+
+        if action == 'delete_plan':
+            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
+            if plan:
+                plan.delete()
+                messages.info(request, 'শিপিং রেট প্ল্যান ডিলিট করা হয়েছে।')
+            return redirect('admin_delivery_settings')
+
+        d_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
+
+        def _dec(name, default):
+            raw = request.POST.get(name, '').strip()
+            try:
+                return Decimal(raw) if raw != '' else default
+            except Exception:
+                return default
+
+        d_settings.inside_dhaka_charge = _dec('inside_dhaka_charge', d_settings.inside_dhaka_charge)
+        d_settings.outside_dhaka_charge = _dec('outside_dhaka_charge', d_settings.outside_dhaka_charge)
+        d_settings.free_weight_limit_kg = _dec('free_weight_limit_kg', d_settings.free_weight_limit_kg)
+        d_settings.extra_per_kg_inside_dhaka = _dec('extra_per_kg_inside_dhaka', d_settings.extra_per_kg_inside_dhaka)
+        d_settings.extra_per_kg_outside_dhaka = _dec('extra_per_kg_outside_dhaka', d_settings.extra_per_kg_outside_dhaka)
+        d_settings.bdt_per_usd_rate = _dec('bdt_per_usd_rate', d_settings.bdt_per_usd_rate)
+        d_settings.usa_domestic_base_charge_usd = _dec('usa_domestic_base_charge_usd', d_settings.usa_domestic_base_charge_usd)
+        d_settings.usa_domestic_per_kg_usd = _dec('usa_domestic_per_kg_usd', d_settings.usa_domestic_per_kg_usd)
+        d_settings.bd_to_usa_base_charge_usd = _dec('bd_to_usa_base_charge_usd', d_settings.bd_to_usa_base_charge_usd)
+        d_settings.bd_to_usa_per_kg_usd = _dec('bd_to_usa_per_kg_usd', d_settings.bd_to_usa_per_kg_usd)
+        d_settings.save()
+        messages.success(request, 'ডেলিভারি চার্জ ও ওজন/কার্টন সেটিংস সফলভাবে সংরক্ষিত হয়েছে!')
+        return redirect('admin_delivery_settings')

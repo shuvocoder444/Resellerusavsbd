@@ -309,21 +309,21 @@
             <!-- Seller Info & Free Delivery Badge -->
             <div class="d-flex flex-wrap gap-2 align-items-center my-1">
               <span class="badge bg-light text-secondary border">
-                <i class="fa-solid fa-store me-1 text-primary"></i>সেলার: {{ item.product.vendor.store.name|default:item.product.vendor.username|default:"DeshiDoor Seller" }}
+                <i class="fa-solid fa-store me-1 text-primary"></i>Seller: {{ item.product.vendor.store.name|default:item.product.vendor.username|default:"DeshiDoor Seller" }}
               </span>
 
               {% if item.product.is_free_delivery %}
                 <span class="badge bg-success-subtle text-success border border-success-subtle">
-                  <i class="fa-solid fa-truck-fast me-1"></i>ফ্রি ডেলিভারি
+                  <i class="fa-solid fa-truck-fast me-1"></i>Free Delivery
                 </span>
               {% elif item.product.free_delivery_threshold %}
                 <span class="badge bg-info-subtle text-info border border-info-subtle">
-                  <i class="fa-solid fa-truck me-1"></i>৳{{ item.product.free_delivery_threshold }} ক্রয়ে ফ্রি ডেলিভারি
+                  <i class="fa-solid fa-truck me-1"></i>Free delivery on orders over ৳{{ item.product.free_delivery_threshold }}
                 </span>
               {% endif %}
               {% if item.offer_badge_text %}
                 <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-2">
-                  <i class="fa-solid fa-tag me-1"></i>অফার পণ্য: {{ item.offer_badge_text }}
+                  <i class="fa-solid fa-tag me-1"></i>Offer Item: {{ item.offer_badge_text }}
                 </span>
               {% endif %}
             </div>
@@ -427,10 +427,10 @@
         <div class="py-2">
           <label class="form-label small fw-semibold text-dark mb-1">Delivery location</label>
           <select class="form-select form-select-sm mb-2" id="cartDeliveryDistrict" aria-label="Delivery district">
-            <option value="">জেলা নির্বাচন করুন</option>
+            <option value="">Select District / State</option>
           </select>
           <select class="form-select form-select-sm" id="cartDeliveryThana" aria-label="Delivery area" disabled>
-            <option value="">এলাকা নির্বাচন করুন</option>
+            <option value="">Select Area / City</option>
           </select>
           <div class="small text-muted mt-1">
             <span id="cartDeliveryZoneLabel">{% if delivery_zone == 'inside' %}Inside Dhaka{% else %}Outside Dhaka{% endif %}</span>
@@ -484,7 +484,7 @@
 
           <div id="couponInputForm" style="{% if totals.coupon_valid %}display: none;{% endif %}">
             <div class="coupon-input-group">
-              <input type="text" id="couponCodeInput" class="form-control text-uppercase" placeholder="কুপন কোড (যেমন: SAVE50)">
+              <input type="text" id="couponCodeInput" class="form-control text-uppercase" placeholder="Coupon code (e.g. SAVE50)">
               <button class="btn btn-outline-success" id="btnApplyCoupon" type="button" onclick="applyCoupon()">Apply</button>
             </div>
             <div id="couponAlertMsg" class="small mt-1" style="display: none;"></div>
@@ -641,7 +641,7 @@
       });
 
       function populateThanas(district, selectedThana) {
-        thanaSelect.innerHTML = '<option value="">এলাকা নির্বাচন করুন</option>';
+        thanaSelect.innerHTML = '<option value="">Select Area / City</option>';
         const entry = districts.find(item => item.district === district);
         (entry ? entry.thanas : []).forEach(area => {
           const option = document.createElement('option');
@@ -706,7 +706,7 @@
     if (!code) {
       if (alertMsg) {
         alertMsg.className = 'small mt-1 text-danger';
-        alertMsg.innerText = 'অনুগ্রহ করে কুপন কোড লিখুন।';
+        alertMsg.innerText = 'Please enter a coupon code.';
         alertMsg.style.display = 'block';
       }
       return;
@@ -737,7 +737,7 @@
       } else {
         if (alertMsg) {
           alertMsg.className = 'small mt-1 text-danger';
-          alertMsg.innerText = data.message || 'ভুল কুপন কোড।';
+          alertMsg.innerText = data.message || 'Invalid coupon code.';
           alertMsg.style.display = 'block';
         }
       }
@@ -749,7 +749,7 @@
       }
       if (alertMsg) {
         alertMsg.className = 'small mt-1 text-danger';
-        alertMsg.innerText = 'সার্ভার এরর। আবার চেষ্টা করুন।';
+        alertMsg.innerText = 'Server error. Please try again.';
         alertMsg.style.display = 'block';
       }
     });

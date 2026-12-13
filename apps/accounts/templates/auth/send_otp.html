@@ -93,9 +93,9 @@
       </div>
 
       <h3 class="fw-bold text-dark mb-1">
-        {% if role == 'vendor' %}সেলার রেজিস্ট্রেশন{% else %}কাস্টমার রেজিস্ট্রেশন{% endif %}
+        {% if role == 'vendor' %}Seller Registration{% else %}Customer Registration{% endif %}
       </h3>
-      <p class="text-muted small mb-4">নিরাপদ রেজিস্ট্রেশনের জন্য প্রথমে আপনার মোবাইল নাম্বারটি যাচাই করে নিন।</p>
+      <p class="text-muted small mb-4">Verify your phone number first for secure registration.</p>
 
       {% if messages %}
         {% for message in messages %}
@@ -108,7 +108,7 @@
       <form method="POST" class="auth-form text-start">
         {% csrf_token %}
         <div class="mb-4">
-          <label class="form-label fw-semibold text-dark small" for="phone">মোবাইল নাম্বার</label>
+          <label class="form-label fw-semibold text-dark small" for="phone">Phone Number</label>
           <input
             type="tel"
             name="phone"
@@ -120,28 +120,28 @@
             required
             autofocus
           >
-          <div class="form-text text-muted small mt-1">১১ ডিজিটের সচল মোবাইল নাম্বার দিন। এই নাম্বারে SMS পাঠানো হবে।</div>
+          <div class="form-text text-muted small mt-1">Enter an active 11-digit phone number. An SMS will be sent to this number.</div>
         </div>
 
         <button type="submit" class="btn btn-submit">
-          OTP কোড পাঠান
+          Send OTP Code
         </button>
       </form>
 
       <div class="text-center mt-4">
         <p class="mb-1 text-secondary small">
-          পূর্বেই অ্যাকাউন্ট খুলেছেন?
-          <a href="{% url 'login' %}" class="brand-link">লগইন করুন</a>
+          Already have an account?
+          <a href="{% url 'login' %}" class="brand-link">Sign In</a>
         </p>
         {% if role == 'vendor' %}
           <p class="mb-0 text-secondary small">
-            সাধারণ ক্রেতা হিসেবে একাউন্ট করতে চান?
-            <a href="{% url 'request_otp' role='customer' %}" class="brand-link">কাস্টমার রেজিস্ট্রেশন</a>
+            Want to register as a customer?
+            <a href="{% url 'request_otp' role='customer' %}" class="brand-link">Customer Registration</a>
           </p>
         {% else %}
           <p class="mb-0 text-secondary small">
-            আমাদের সাথে ব্যবসা করতে চান?
-            <a href="{% url 'request_otp' role='vendor' %}" class="brand-link">সেলার রেজিস্ট্রেশন</a>
+            Want to sell with us?
+            <a href="{% url 'request_otp' role='vendor' %}" class="brand-link">Seller Registration</a>
           </p>
         {% endif %}
       </div>

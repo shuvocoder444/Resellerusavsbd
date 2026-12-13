@@ -429,9 +429,9 @@
     <!-- Breadcrumb: Return to Main Campaign -->
     <div class="camp-back-bar">
       <a href="{% url 'deal_campaign_detail' campaign.slug %}" class="camp-back-link">
-        <i class="fa-solid fa-arrow-left"></i> ফিরে যান মূল ক্যাম্পেইনে
+        <i class="fa-solid fa-arrow-left"></i> Back to Campaign
       </a>
-      <span class="text-muted small d-none d-sm-inline">{{ campaign.name }} — বিশেষ ডিলসমূহ</span>
+      <span class="text-muted small d-none d-sm-inline">{{ campaign.name }} — Special Deals</span>
     </div>
 
     <!-- ================= 1. CIRCULAR CATEGORY NAV ICONS ================= -->
@@ -539,17 +539,17 @@
       {% empty %}
         <div class="deal-empty-state" style="display: block;">
           <i class="fa-solid fa-box-open fs-1 text-muted mb-3"></i>
-          <h5>এই ক্যাম্পেইনে কোনো পণ্য পাওয়া যায়নি।</h5>
+          <h5>No products found in this campaign.</h5>
         </div>
       {% endfor %}
 
       <!-- Dynamic Empty State for Client Filter -->
       <div class="deal-empty-state" id="dealEmptyState">
         <i class="fa-solid fa-bag-shopping fs-1 text-muted mb-2"></i>
-        <h5 class="fw-bold mb-1">এই ক্যাটাগরিতে এই মুহূর্তে কোনো পণ্য পাওয়া যায়নি</h5>
-        <p class="small text-muted mb-3">অন্যান্য ক্যাটাগরি অথবা সব ডিল দেখতে নিচের বাটনে ক্লিক করুন।</p>
+        <h5 class="fw-bold mb-1">No products are currently available in this category</h5>
+        <p class="small text-muted mb-3">Click the button below to browse other categories or view all deals.</p>
         <button type="button" class="deal-empty-btn" id="btnResetFilter">
-          <i class="fa-solid fa-sparkles me-1"></i> সব ডিল দেখুন
+          <i class="fa-solid fa-sparkles me-1"></i> View All Deals
         </button>
       </div>
     </div>

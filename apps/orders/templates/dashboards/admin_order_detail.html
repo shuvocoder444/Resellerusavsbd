@@ -588,6 +588,27 @@
               {% endif %}
             </span>
           </div>
+          {% if order.total_chargeable_weight_kg > 0 or order.carton_summary %}
+          <div class="p-2 rounded bg-light border small mb-2">
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Actual / Volumetric:</span>
+              <span class="fw-semibold">{{ order.total_actual_weight_kg }} kg / {{ order.total_volumetric_weight_kg }} kg</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Chargeable Weight:</span>
+              <span class="fw-bold text-primary">{{ order.total_chargeable_weight_kg }} kg</span>
+            </div>
+            {% if order.weight_surcharge > 0 %}
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Weight Surcharge:</span>
+              <span class="fw-semibold">৳{{ order.weight_surcharge|floatformat:2 }}</span>
+            </div>
+            {% endif %}
+            {% if order.carton_summary %}
+            <div class="text-muted mt-1">Cartons: <span class="text-dark">{{ order.carton_summary }}</span></div>
+            {% endif %}
+          </div>
+          {% endif %}
 
           {% if order.discount_amount > 0 %}
             <div class="d-flex justify-content-between mb-2 text-success">

@@ -483,7 +483,7 @@ class CustomerServiceView(TemplateView):
         message_body = request.POST.get('message', '').strip()
 
         if not name or not email or not subject or not message_body:
-            messages.error(request, 'অনুগ্রহ করে নাম, ইমেইল, বিষয় এবং মেসেজ পূরণ করুন।')
+            messages.error(request, 'Please fill in your name, email, subject, and message.')
             return self.render_to_response(self.get_context_data())
 
         ContactMessage.objects.create(
@@ -494,7 +494,7 @@ class CustomerServiceView(TemplateView):
             subject=subject,
             message=message_body,
         )
-        messages.success(request, 'আপনার বার্তাটি সফলভাবে পাঠানো হয়েছে! আমাদের সাপোর্ট টিম শীঘ্রই যোগাযোগ করবে।')
+        messages.success(request, 'Your message has been sent successfully! Our support team will contact you shortly.')
         return redirect('customer_service')
 
 

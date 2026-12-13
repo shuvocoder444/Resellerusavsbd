@@ -187,7 +187,7 @@
       <div class="text-center mb-4">
         <div class="auth-badge">🛒</div>
         <h3 class="mb-2 fw-bold text-dark">Create Customer Account</h3>
-        <p class="text-muted mb-0">আমাদের সাথে যুক্ত হোন এবং দ্রুততম সময়ে কেনাকাটার অভিজ্ঞতা নিন।</p>
+        <p class="text-muted mb-0">Join us and enjoy a fast, seamless shopping experience.</p>
       </div>
 
       <div id="customerAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none"></div>
@@ -224,18 +224,18 @@
           <!-- 2. Email Address -->
           <div class="col-md-4">
             <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">
-              {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (ঐচ্ছিক){% endif %}
+              {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (Optional){% endif %}
             </label>
             {{ form.email }} {% if form.email.errors %}
             <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
             {% endif %}
-            {% if email_verification_required %}<div class="form-text">রেজিস্ট্রেশনের পর এই email-এ verification OTP যাবে।</div>{% endif %}
+            {% if email_verification_required %}<div class="form-text">A verification OTP will be sent to this email after registration.</div>{% endif %}
           </div>
 
           <!-- 3. Phone Number -->
           <div class="col-md-4">
             <label class="form-label fw-semibold" for="displayPhoneInput">
-              যাচাইকৃত ফোন নাম্বার <span class="text-danger">*</span>
+              Verified Phone Number <span class="text-danger">*</span>
             </label>
             <input
               type="tel"
@@ -306,15 +306,15 @@
             type="button"
             id="btnCustomerSubmit"
           >
-            রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)
+            Complete Registration (Get OTP)
           </button>
         </div>
       </form>
 
       <div class="text-center mt-4">
         <p class="mb-0 text-secondary">
-          ইতিমধ্যে একাউন্ট আছে?
-          <a href="{% url 'login' %}" class="brand-link">সাইন ইন করুন</a>
+          Already have an account?
+          <a href="{% url 'login' %}" class="brand-link">Sign In</a>
         </p>
       </div>
     </div>
@@ -325,10 +325,9 @@
 <div class="otp-modal-backdrop" id="customerOtpModal">
   <div class="otp-modal-content">
     <div class="auth-badge mx-auto mb-3">📱</div>
-    <h4 class="fw-bold text-dark mb-1">মোবাইল নাম্বার যাচাইকরণ</h4>
+    <h4 class="fw-bold text-dark mb-1">Phone Number Verification</h4>
     <p class="text-muted small mb-3">
-      আপনার <strong id="modalCustomerPhoneText" class="text-dark">01XXXXXXXXX</strong> নাম্বারে একটি ৬ ডিজিটের ওটিপি
-      পাঠানো হয়েছে।
+      A 6-digit OTP has been sent to <strong id="modalCustomerPhoneText" class="text-dark">01XXXXXXXXX</strong>.
     </p>
 
     <div id="modalAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none"></div>
@@ -353,7 +352,7 @@
         style="display: inline-block; opacity: 0.4; pointer-events: none; cursor: not-allowed"
         disabled
       >
-        পুনরায় কোড পাঠান
+        Resend Code
       </button>
     </div>
 
@@ -362,10 +361,10 @@
       id="btnVerifyAndSubmitCustomer"
       class="btn btn-customer-submit w-100 py-2 rounded-pill fw-bold mb-2"
     >
-      ওটিপি যাচাই ও একাউন্ট তৈরি করুন ✓
+      Verify OTP & Create Account ✓
     </button>
     <button type="button" id="btnModalClose" class="btn btn-link text-muted small text-decoration-none">
-      তথ্য পরিবর্তন করুন
+      Edit Information
     </button>
   </div>
 </div>
@@ -413,13 +412,13 @@
     btnModalResendOtp.style.pointerEvents = 'none';
     btnModalResendOtp.style.cursor = 'not-allowed';
 
-    customerModalCountdown.textContent = `${t} সেকেন্ড পর পুনরায় কোড পাঠানো যাবে`;
+    customerModalCountdown.textContent = `You can resend the code in ${t} seconds`;
     customerModalCountdown.style.display = 'inline-block';
 
     countdownInterval = setInterval(() => {
       t--;
       if (t > 0) {
-        customerModalCountdown.textContent = `${t} সেকেন্ড পর পুনরায় কোড পাঠানো যাবে`;
+        customerModalCountdown.textContent = `You can resend the code in ${t} seconds`;
         btnModalResendOtp.disabled = true;
         btnModalResendOtp.style.opacity = '0.4';
         btnModalResendOtp.style.pointerEvents = 'none';
@@ -441,7 +440,7 @@
     // Validate username
     const usernameInput = document.getElementById('{{ form.username.id_for_label }}');
     if (!usernameInput || !usernameInput.value.trim()) {
-      customerAlertBox.innerText = 'অনুগ্রহ করে ইউজারনেম পূরণ করুন।';
+      customerAlertBox.innerText = 'Please enter a username.';
       customerAlertBox.style.display = 'block';
       if (usernameInput) usernameInput.focus();
       return false;
@@ -450,7 +449,7 @@
     // Validate email if provided or required for OTP verification
     const emailInput = document.getElementById('{{ form.email.id_for_label }}');
     if (emailVerificationRequired && (!emailInput || !emailInput.value.trim())) {
-      customerAlertBox.innerText = 'Email OTP verification-এর জন্য email address দিন।';
+      customerAlertBox.innerText = 'Please enter an email address for Email OTP verification.';
       customerAlertBox.style.display = 'block';
       if (emailInput) emailInput.focus();
       return false;
@@ -458,7 +457,7 @@
     if (emailInput && emailInput.value.trim()) {
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailPattern.test(emailInput.value.trim())) {
-        customerAlertBox.innerText = 'সঠিক ইমেইল অ্যাড্রেস লিখুন।';
+        customerAlertBox.innerText = 'Please enter a valid email address.';
         customerAlertBox.style.display = 'block';
         emailInput.focus();
         return false;
@@ -468,7 +467,7 @@
     // Validate phone
     const phone = displayPhoneInput.value.trim();
     if (!phone || phone.length < 11 || !phone.startsWith('01')) {
-      customerAlertBox.innerText = 'সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01XXXXXXXXX)।';
+      customerAlertBox.innerText = 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
       customerAlertBox.style.display = 'block';
       displayPhoneInput.focus();
       return false;
@@ -477,13 +476,13 @@
     // Validate password1
     const p1 = document.getElementById('{{ form.password1.id_for_label }}');
     if (!p1 || !p1.value) {
-      customerAlertBox.innerText = 'অনুগ্রহ করে পাসওয়ার্ড দিন।';
+      customerAlertBox.innerText = 'Please enter a password.';
       customerAlertBox.style.display = 'block';
       if (p1) p1.focus();
       return false;
     }
     if (p1.value.length < 6) {
-      customerAlertBox.innerText = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
+      customerAlertBox.innerText = 'Password must be at least 6 characters long.';
       customerAlertBox.style.display = 'block';
       p1.focus();
       return false;
@@ -492,7 +491,7 @@
     // Validate password2
     const p2 = document.getElementById('{{ form.password2.id_for_label }}');
     if (!p2 || p1.value !== p2.value) {
-      customerAlertBox.innerText = 'উভয় পাসওয়ার্ড এক হতে হবে।';
+      customerAlertBox.innerText = 'Both passwords must match.';
       customerAlertBox.style.display = 'block';
       if (p2) p2.focus();
       return false;
@@ -507,7 +506,7 @@
     const username = usernameInput ? usernameInput.value.trim() : '';
 
     btnCustomerSubmit.disabled = true;
-    btnCustomerSubmit.innerText = 'OTP পাঠানো হচ্ছে...';
+    btnCustomerSubmit.innerText = 'Sending OTP...';
     customerAlertBox.style.display = 'none';
 
     fetch("{% url 'send_checkout_otp' %}", {
@@ -518,7 +517,7 @@
       .then(res => res.json())
       .then(data => {
         btnCustomerSubmit.disabled = false;
-        btnCustomerSubmit.innerText = 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
+        btnCustomerSubmit.innerText = 'Complete Registration (Get OTP)';
 
         if (data.status === 'success') {
           // Open Modal
@@ -530,14 +529,14 @@
           customerModalOtpCode.focus();
           runModalCountdown(60);
         } else {
-          customerAlertBox.innerText = data.message || 'OTP পাঠাতে ব্যর্থ হয়েছে।';
+          customerAlertBox.innerText = data.message || 'Failed to send OTP.';
           customerAlertBox.style.display = 'block';
         }
       })
       .catch(() => {
         btnCustomerSubmit.disabled = false;
-        btnCustomerSubmit.innerText = 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
-        customerAlertBox.innerText = 'নেটওয়ার্ক সমস্যা। অনুগ্রহ করে আবার চেষ্টা করুন।';
+        btnCustomerSubmit.innerText = 'Complete Registration (Get OTP)';
+        customerAlertBox.innerText = 'Network error. Please try again.';
         customerAlertBox.style.display = 'block';
       });
   }
@@ -547,7 +546,7 @@
   });
 
   if (emailVerificationRequired && btnCustomerSubmit) {
-    btnCustomerSubmit.innerText = 'রেজিস্ট্রেশন সম্পন্ন করুন (Email OTP)';
+    btnCustomerSubmit.innerText = 'Complete Registration (Email OTP)';
   }
 
   // Intercept form submit (e.g. on pressing Enter in an input)
@@ -573,7 +572,7 @@
     if (validateCustomerForm()) {
       if (emailVerificationRequired) {
         btnCustomerSubmit.disabled = true;
-        btnCustomerSubmit.innerText = 'Email OTP পাঠানো হচ্ছে...';
+        btnCustomerSubmit.innerText = 'Email Sending OTP...';
         customerRegisterForm.submit();
       } else {
         requestCustomerOtp();
@@ -600,7 +599,7 @@
       .then(data => {
         if (data.status === 'success') {
           modalAlertBox.className = 'alert alert-success p-2 small mb-3';
-          modalAlertBox.innerText = 'নতুন OTP কোড পাঠানো হয়েছে।';
+          modalAlertBox.innerText = 'A new OTP code has been sent.';
           modalAlertBox.style.display = 'block';
           runModalCountdown(60);
         } else {
@@ -609,7 +608,7 @@
           btnModalResendOtp.style.pointerEvents = 'auto';
           btnModalResendOtp.style.cursor = 'pointer';
           modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-          modalAlertBox.innerText = data.message || 'OTP পাঠাতে সমস্যা হয়েছে।';
+          modalAlertBox.innerText = data.message || 'Failed to send OTP.';
           modalAlertBox.style.display = 'block';
         }
       })
@@ -619,7 +618,7 @@
         btnModalResendOtp.style.pointerEvents = 'auto';
         btnModalResendOtp.style.cursor = 'pointer';
         modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-        modalAlertBox.innerText = 'নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।';
+        modalAlertBox.innerText = 'Network error. Please try again.';
         modalAlertBox.style.display = 'block';
       });
   });
@@ -631,14 +630,14 @@
 
     if (otp.length !== 6) {
       modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-      modalAlertBox.innerText = '৬ ডিজিটের ওটিপি কোড দিন।';
+      modalAlertBox.innerText = 'Please enter the 6-digit OTP code.';
       modalAlertBox.style.display = 'block';
       customerModalOtpCode.focus();
       return;
     }
 
     btnVerifyAndSubmitCustomer.disabled = true;
-    btnVerifyAndSubmitCustomer.innerText = 'যাচাই করা হচ্ছে...';
+    btnVerifyAndSubmitCustomer.innerText = 'Verifying...';
 
     fetch("{% url 'verify_checkout_otp' %}", {
       method: 'POST',
@@ -649,23 +648,23 @@
       .then(data => {
         if (data.status === 'success') {
           hiddenCustomerPhone.value = phone;
-          btnVerifyAndSubmitCustomer.innerText = 'যাচাই সফল! অ্যাকাউন্ট তৈরি হচ্ছে...';
+          btnVerifyAndSubmitCustomer.innerText = 'Verified! Creating your account...';
           // Submit the actual Django form to create account
           customerRegisterForm.submit();
         } else {
           btnVerifyAndSubmitCustomer.disabled = false;
-          btnVerifyAndSubmitCustomer.innerText = 'ওটিপি যাচাই ও একাউন্ট তৈরি করুন ✓';
+          btnVerifyAndSubmitCustomer.innerText = 'Verify OTP & Create Account ✓';
           modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-          modalAlertBox.innerText = data.message || 'ভুল ওটিপি কোড!';
+          modalAlertBox.innerText = data.message || 'Invalid OTP code!';
           modalAlertBox.style.display = 'block';
           customerModalOtpCode.focus();
         }
       })
       .catch(() => {
         btnVerifyAndSubmitCustomer.disabled = false;
-        btnVerifyAndSubmitCustomer.innerText = 'ওটিপি যাচাই ও একাউন্ট তৈরি করুন ✓';
+        btnVerifyAndSubmitCustomer.innerText = 'Verify OTP & Create Account ✓';
         modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-        modalAlertBox.innerText = 'সার্ভার সমস্যা। আবার চেষ্টা করুন।';
+        modalAlertBox.innerText = 'Server error. Please try again.';
         modalAlertBox.style.display = 'block';
       });
   });

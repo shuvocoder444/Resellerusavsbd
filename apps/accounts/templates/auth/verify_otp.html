@@ -90,9 +90,9 @@
     <div class="card-body text-center">
       <div class="auth-badge">🔒</div>
 
-      <h3 class="fw-bold text-dark mb-1">ওটিপি (OTP) যাচাই</h3>
+      <h3 class="fw-bold text-dark mb-1">OTP Verification</h3>
       <p class="text-muted small mb-3">
-        <strong class="text-dark">{{ phone }}</strong> নাম্বারে ৬ ডিজিটের ওটিপি পাঠানো হয়েছে। কোডটি নিচে লিখুন।
+        A 6-digit OTP has been sent to <strong class="text-dark">{{ phone }}</strong>. Enter the code below.
       </p>
 
       {% if messages %}
@@ -117,18 +117,18 @@
             autofocus
             autocomplete="one-time-code"
           >
-          <div class="text-center text-muted small mt-2">কোডের মেয়াদ ৫ মিনিট</div>
+          <div class="text-center text-muted small mt-2">Code expires in 5 minutes</div>
         </div>
 
         <button type="submit" class="btn btn-verify">
-          যাচাই করুন ও এগিয়ে যান
+          Verify & Continue
         </button>
       </form>
 
       <div class="text-center mt-4 pt-2 border-top">
         <p class="mb-1 text-secondary small">
-          কোড পাননি অথবা ভুল নাম্বার দিয়েছেন?
-          <a href="{% url 'request_otp' role='customer' %}" class="brand-link">পুনরায় চেষ্টা করুন</a>
+          Didn't receive the code or entered the wrong number?
+          <a href="{% url 'request_otp' role='customer' %}" class="brand-link">Try Again</a>
         </p>
       </div>
     </div>

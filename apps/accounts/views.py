@@ -61,7 +61,7 @@ def registration_success_response(request, user, success_message):
             "Email verification page থেকে কিছুক্ষণ পর আবার OTP পাঠান।",
         )
     else:
-        messages.success(request, "আপনার email-এ OTP পাঠানো হয়েছে। OTP verify করে account চালু করুন।")
+        messages.success(request, "An OTP has been sent to your email. Please verify your OTP to activate your account.")
 
     return redirect('verify_email')
 
@@ -147,7 +147,7 @@ class VendorRoleRequiredMixin:
     """শুধুমাত্র ভেন্ডর/সেলার ভেরিফাই করার জন্য সিকিউরিটি মিক্সিন"""
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
-            messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+            messages.error(request, "Please sign in first.")
             return redirect('/')
 
         user_role = getattr(request.user, 'role', None)
@@ -240,7 +240,7 @@ class RegisterView(CreateView):
                 owner=user,
                 defaults={'name': shop_name, 'slug': f'{slugify(shop_name)}-{user.pk}'},
             )
-            success_message = "সেলার রেজিস্ট্রেশন হয়েছে! Email verify করার পর অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।"
+            success_message = "Seller registration submitted! Please verify your email and wait for admin approval."
         else:
             success_message = "Registration successful! Please login."
         return registration_success_response(self.request, user, success_message)
@@ -1242,7 +1242,7 @@ def send_checkout_otp(request):
     """Send an OTP through the configured SMS gateway for checkout or registration."""
     phone = _get_otp_phone(request)
     if not phone:
-        return JsonResponse({'status': 'error', 'message': 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।'}, status=400)
+        return JsonResponse({'status': 'error', 'message': 'Please enter a valid 11-digit phone number (e.g. 01XXXXXXXXX).'}, status=400)
 
     try:
         data = json.loads(request.body or '{}')
@@ -1254,21 +1254,21 @@ def send_checkout_otp(request):
     if data.get('purpose') == 'registration':
         from django.db.models import Q
         if Account.objects.filter(Q(phone_number__in=[clean_11, full_88, f"+{full_88}"]) | Q(username=clean_11)).exists():
-            return JsonResponse({'status': 'error', 'message': 'এই মোবাইল নাম্বারে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।'}, status=400)
+            return JsonResponse({'status': 'error', 'message': 'An account with this phone number already exists. Please sign in.'}, status=400)
         username = data.get('username')
         if username and Account.objects.filter(username__iexact=username).exists():
-            return JsonResponse({'status': 'error', 'message': 'এই ইউজারনেমটি ইতিমধ্যে ব্যবহৃত হয়েছে। অন্য ইউজারনেম বেছে নিন।'}, status=400)
+            return JsonResponse({'status': 'error', 'message': 'This username is already taken. Please choose another username.'}, status=400)
 
     otp_res = generate_and_send_otp(clean_11)
     success = otp_res[0] if isinstance(otp_res, (list, tuple)) and len(otp_res) > 0 else False
     result = otp_res[1] if isinstance(otp_res, (list, tuple)) and len(otp_res) > 1 else 'Failed'
 
     if not success:
-        return JsonResponse({'status': 'error', 'message': f'OTP পাঠানো যায়নি: {result}'}, status=502)
+        return JsonResponse({'status': 'error', 'message': f'Failed to send OTP: {result}'}, status=502)
 
     request.session['otp_phone'] = clean_11
     request.session['otp_verified'] = False
-    return JsonResponse({'status': 'success', 'message': 'OTP পাঠানো হয়েছে।'})
+    return JsonResponse({'status': 'success', 'message': 'OTP has been sent.'})
 
 
 @require_POST
@@ -1282,7 +1282,7 @@ def verify_checkout_otp(request):
     otp = str(data.get('otp', '')).strip()
 
     if not phone or not re.fullmatch(r'\d{6}', otp):
-        return JsonResponse({'status': 'error', 'message': 'সঠিক ফোন নম্বর ও ৬ ডিজিটের OTP দিন।'}, status=400)
+        return JsonResponse({'status': 'error', 'message': 'Please enter a valid phone number and 6-digit OTP.'}, status=400)
 
     clean_11, full_88 = clean_bangladeshi_phone(phone)
 
@@ -1290,11 +1290,11 @@ def verify_checkout_otp(request):
     if session_otp_phone:
         clean_session_phone, _ = clean_bangladeshi_phone(session_otp_phone)
         if clean_session_phone != clean_11:
-            return JsonResponse({'status': 'error', 'message': 'এই নম্বরের জন্য নতুন করে OTP পাঠান।'}, status=400)
+            return JsonResponse({'status': 'error', 'message': 'Please request a new OTP for this number.'}, status=400)
 
     record = PhoneOTP.objects.filter(phone__in=[clean_11, full_88], otp=otp, is_verified=False).order_by('-created_at').first()
     if not record or not record.is_valid():
-        return JsonResponse({'status': 'error', 'message': 'OTP ভুল অথবা মেয়াদ শেষ। আবার OTP পাঠান।'}, status=400)
+        return JsonResponse({'status': 'error', 'message': 'Invalid or expired OTP. Please request a new OTP.'}, status=400)
 
     record.is_verified = True
     record.save(update_fields=['is_verified'])
@@ -1302,7 +1302,7 @@ def verify_checkout_otp(request):
     request.session['otp_verified_phone'] = clean_11
     request.session['checkout_otp_verified'] = True
     request.session['checkout_verified_phone'] = clean_11
-    return JsonResponse({'status': 'success', 'message': 'মোবাইল নম্বর যাচাই হয়েছে।'})
+    return JsonResponse({'status': 'success', 'message': 'Phone number verified.'})
 
 
 class RequestRegistrationOTPView(View):
@@ -1328,12 +1328,12 @@ class RequestRegistrationOTPView(View):
 
         # ১. ফোন নম্বর ভ্যালিডেশন
         if not clean_11 or len(clean_11) != 11 or not clean_11.startswith('01'):
-            messages.error(request, "সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01XXXXXXXXX)।")
+            messages.error(request, "Please enter a valid 11-digit phone number (e.g. 01XXXXXXXXX).")
             return render(request, self.template_name, context)
 
         # ২. ফোন নম্বরটি দিয়ে পূর্বেই অ্যাকাউন্ট খোলা আছে কিনা যাচাই
         if Account.objects.filter(Q(phone_number__in=[clean_11, full_88, f"+{full_88}"]) | Q(username=clean_11)).exists():
-            messages.error(request, "এই নাম্বার দিয়ে ইতিপূর্বে অ্যাকাউন্ট খোলা হয়েছে। অনুগ্রহ করে লগইন করুন।")
+            messages.error(request, "An account with this phone number already exists. Please sign in.")
             return redirect('login')
 
         # ৩. OTP জেনারেট এবং সেন্ড
@@ -1346,10 +1346,10 @@ class RequestRegistrationOTPView(View):
             request.session['reg_role'] = role
             request.session['reg_otp'] = PhoneOTP.objects.filter(phone=clean_11).order_by('-created_at').values_list('otp', flat=True).first()
 
-            messages.success(request, f"{clean_11} নম্বরে একটি OTP কোড পাঠানো হয়েছে।")
+            messages.success(request, f"An OTP code has been sent to {clean_11}.")
             return redirect('verify_otp')
 
-        messages.error(request, f"SMS পাঠাতে ব্যর্থ হয়েছে: {otp_or_msg}")
+        messages.error(request, f"Failed to send SMS: {otp_or_msg}")
         return render(request, self.template_name, context)
 
 
@@ -1366,7 +1366,7 @@ class VerifyRegistrationOTPView(View):
 
     def get(self, request):
         if not request.session.get('reg_phone'):
-            messages.warning(request, "অনুগ্রহ করে প্রথমে ফোন নাম্বার সাবমিট করুন।")
+            messages.warning(request, "Please submit your phone number first.")
             return redirect('request_otp', role='customer')
         return render(request, self.template_name, self.get_context())
 
@@ -1376,7 +1376,7 @@ class VerifyRegistrationOTPView(View):
         phone = request.session.get('reg_phone')
 
         if not entered_otp or entered_otp != str(saved_otp):
-            messages.error(request, "ভুল OTP কোড দিয়েছেন! আবার চেষ্টা করুন।")
+            messages.error(request, "Invalid OTP code! Please try again.")
             return render(request, self.template_name, self.get_context())
 
         # ওটিপি ভেরিফাইড হলে মূল রেজিস্ট্রেশন ফর্মে পাঠানো
@@ -1385,7 +1385,7 @@ class VerifyRegistrationOTPView(View):
         request.session['otp_verified_phone'] = phone
         request.session['checkout_otp_verified'] = True
         request.session['checkout_verified_phone'] = phone
-        messages.success(request, "মোবাইল নম্বর সফলভাবে যাচাই করা হয়েছে। রেজিস্ট্রেশন সম্পন্ন করুন।")
+        messages.success(request, "Phone number verified successfully. Please complete your registration.")
         return redirect('register_vendor' if request.session.get('reg_role') == 'vendor' else 'register_customer')
 
 
@@ -1424,8 +1424,8 @@ class CustomerRegisterView(CreateView):
                 verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
 
             if not is_verified or form_phone != verified_phone_clean:
-                form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করা হয়নি। অনুগ্রহ করে আবার যাচাই করুন।')
-                messages.error(self.request, "ফোন নম্বর ভেরিফিকেশন ব্যর্থ হয়েছে। পুনরায় ওটিপি দিন।")
+                form.add_error('phone_number', 'This number has not been verified with OTP. Please verify it again.')
+                messages.error(self.request, "Phone number verification failed. Please enter the OTP again.")
                 return self.form_invalid(form)
 
         user = form.save(commit=False)
@@ -1458,7 +1458,7 @@ class CustomerRegisterView(CreateView):
         )
 
     def form_invalid(self, form):
-        messages.error(self.request, "ফর্মে কিছু ভুল রয়েছে। অনুগ্রহ করে লাল চিহ্নিত ফিল্ডগুলো সংশোধন করুন।")
+        messages.error(self.request, "There are errors in the form. Please correct the highlighted fields.")
         return super().form_invalid(form)
 
 
@@ -1500,7 +1500,7 @@ class VendorRegisterView(CreateView):
                     verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
 
                 if not is_verified or form_phone != verified_phone_clean:
-                    form.add_error('phone_number', 'এই নম্বরটি OTP দিয়ে যাচাই করুন।')
+                    form.add_error('phone_number', 'Please verify this number with OTP.')
                     return self.form_invalid(form)
             final_phone = form_phone
         else:
@@ -1543,7 +1543,7 @@ class VendorRegisterView(CreateView):
         return registration_success_response(
             self.request,
             user,
-            "সেলার রেজিস্ট্রেশন হয়েছে! Email verify করার পর অ্যাডমিন অনুমোদনের জন্য অপেক্ষা করুন।",
+            "Seller registration submitted! Please verify your email and wait for admin approval.",
         )
 
 

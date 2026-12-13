@@ -1,7 +1,7 @@
 {% extends layout_path %}
 {% load static %}
 
-{% block title %}সব ক্যাটাগরি | DeshiDoor{% endblock %}
+{% block title %}All Categories | DeshiDoor{% endblock %}
 
 {% block content %}
 <style>
@@ -207,8 +207,8 @@
   <div class="page-wrap">
 
     <div class="category-header-wrap">
-      <h1>সব ক্যাটাগরি</h1>
-      <span>মোট ক্যাটাগরি: {{ total_count }}টি</span>
+      <h1>All Categories</h1>
+      <span>Total Categories: {{ total_count }}</span>
     </div>
 
     <!-- Category Grid (Initial 32 Items) -->
@@ -232,12 +232,12 @@
           </div>
 
           <div class="category-name">{{ category.name }}</div>
-          <div class="category-item-count">{{ category.product_count|default:"0" }} পণ্য</div>
+          <div class="category-item-count">{{ category.product_count|default:"0" }} products</div>
         </a>
       {% empty %}
         <div class="bg-white rounded-3 border p-5 text-center text-muted col-12" style="grid-column: 1 / -1;">
           <i class="ti ti-folder-off fs-1 d-block mb-2"></i>
-          বর্তমানে কোনো ক্যাটাগরি পাওয়া যায়নি।
+          No categories found right now.
         </div>
       {% endfor %}
     </div>
@@ -246,7 +246,7 @@
     {% if has_more %}
       <div class="load-more-wrap" id="loadMoreSection">
         <button type="button" class="btn-load-more" id="loadMoreBtn">
-          <span>Load More (১৬টি আরও দেখুন)</span>
+          <span>Load More (16 more)</span>
           <i class="fas fa-chevron-down ms-1" style="font-size: 11px;"></i>
         </button>
       </div>
@@ -270,7 +270,7 @@
 
       const originalText = loadMoreBtn.innerHTML;
       loadMoreBtn.disabled = true;
-      loadMoreBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> লোড হচ্ছে...`;
+      loadMoreBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Loading...`;
 
       fetch(`?page=${currentPage}&ajax=1`, {
         headers: {
@@ -302,7 +302,7 @@
                 ${imageHtml}
               </div>
               <div class="category-name">${cat.name}</div>
-              <div class="category-item-count">${cat.product_count || 0} পণ্য</div>
+              <div class="category-item-count">${cat.product_count || 0} products</div>
             `;
             categoryGrid.appendChild(card);
           });

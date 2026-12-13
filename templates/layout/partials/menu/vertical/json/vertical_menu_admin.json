@@ -66,6 +66,11 @@
           "url": "category_list",
           "name": "Category",
           "slug": "category_list"
+        },
+        {
+          "url": "admin_delivery_settings",
+          "name": "Delivery & Weight",
+          "slug": "admin_delivery_settings"
         }
       ]
     },

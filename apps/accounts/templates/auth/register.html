@@ -31,7 +31,7 @@
                   {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% endif %}
                 </label>
                 {{ form.email }}
-                {% if email_verification_required %}<div class="form-text">Account চালু করতে email OTP verify করতে হবে।</div>{% endif %}
+                {% if email_verification_required %}<div class="form-text">You must verify your email OTP to activate your account.</div>{% endif %}
                 {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
               </div>
 

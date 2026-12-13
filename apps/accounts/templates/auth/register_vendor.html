@@ -187,7 +187,7 @@
       <div class="text-center mb-4">
         <div class="auth-badge">🏪</div>
         <h3 class="mb-2 fw-bold text-dark">BECOME A SELLER</h3>
-        <p class="text-muted mb-0">আমাদের মার্কেটপ্লেসে সেলার হিসেবে যুক্ত হোন এবং আপনার ব্যবসা পরিচালনা করুন।</p>
+        <p class="text-muted mb-0">Join our marketplace as a seller and grow your business.</p>
       </div>
 
       <div id="sellerAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none"></div>
@@ -265,12 +265,12 @@
         <div class="row g-3">
           <div class="col-md-4">
             <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">
-              {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (ঐচ্ছিক){% endif %}
+              {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (Optional){% endif %}
             </label>
             {{ form.email }} {% if form.email.errors %}
             <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
             {% endif %}
-            {% if email_verification_required %}<div class="form-text">রেজিস্ট্রেশনের পর এই email-এ verification OTP যাবে।</div>{% endif %}
+            {% if email_verification_required %}<div class="form-text">A verification OTP will be sent to this email after registration.</div>{% endif %}
           </div>
 
           <div class="col-md-4">
@@ -322,15 +322,15 @@
 
         <div class="mt-4">
           <button class="btn btn-seller-submit w-100 py-3 rounded-pill fw-semibold" type="button" id="btnSellerSubmit">
-            রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)
+            Complete Registration (Get OTP)
           </button>
         </div>
       </form>
 
       <div class="text-center mt-4">
         <p class="mb-1 text-secondary">
-          ইতিমধ্যে সেলার একাউন্ট আছে?
-          <a href="{% url 'login' %}" class="brand-link">সাইন ইন করুন</a>
+          Already have a seller account?
+          <a href="{% url 'login' %}" class="brand-link">Sign In</a>
         </p>
       </div>
     </div>
@@ -341,10 +341,9 @@
 <div class="otp-modal-backdrop" id="sellerOtpModal">
   <div class="otp-modal-content">
     <div class="auth-badge mx-auto mb-3">🏪</div>
-    <h4 class="fw-bold text-dark mb-1">মোবাইল নাম্বার যাচাইকরণ</h4>
+    <h4 class="fw-bold text-dark mb-1">Phone Number Verification</h4>
     <p class="text-muted small mb-3">
-      আপনার <strong id="modalSellerPhoneText" class="text-dark">01XXXXXXXXX</strong> নাম্বারে একটি ৬ ডিজিটের ওটিপি
-      পাঠানো হয়েছে।
+      A 6-digit OTP has been sent to <strong id="modalSellerPhoneText" class="text-dark">01XXXXXXXXX</strong>.
     </p>
 
     <div id="sellerModalAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none"></div>
@@ -369,7 +368,7 @@
         style="display: inline-block; opacity: 0.4; pointer-events: none; cursor: not-allowed"
         disabled
       >
-        পুনরায় কোড পাঠান
+        Resend Code
       </button>
     </div>
 
@@ -378,10 +377,10 @@
       id="btnVerifyAndSubmitSeller"
       class="btn btn-seller-submit w-100 py-2 rounded-pill fw-bold mb-2"
     >
-      ওটিপি যাচাই ও সেলার একাউন্ট তৈরি করুন ✓
+      Verify OTP & Create Seller Account ✓
     </button>
     <button type="button" id="btnSellerModalClose" class="btn btn-link text-muted small text-decoration-none">
-      তথ্য পরিবর্তন করুন
+      Edit Information
     </button>
   </div>
 </div>
@@ -429,13 +428,13 @@
     btnSellerModalResendOtp.style.pointerEvents = 'none';
     btnSellerModalResendOtp.style.cursor = 'not-allowed';
 
-    sellerModalCountdown.textContent = `${t} সেকেন্ড পর পুনরায় কোড পাঠানো যাবে`;
+    sellerModalCountdown.textContent = `You can resend the code in ${t} seconds`;
     sellerModalCountdown.style.display = 'inline-block';
 
     countdownInterval = setInterval(() => {
       t--;
       if (t > 0) {
-        sellerModalCountdown.textContent = `${t} সেকেন্ড পর পুনরায় কোড পাঠানো যাবে`;
+        sellerModalCountdown.textContent = `You can resend the code in ${t} seconds`;
         btnSellerModalResendOtp.disabled = true;
         btnSellerModalResendOtp.style.opacity = '0.4';
         btnSellerModalResendOtp.style.pointerEvents = 'none';
@@ -457,7 +456,7 @@
     // Store Name
     const shopInput = document.getElementById('{{ form.shop_name.id_for_label }}');
     if (!shopInput || !shopInput.value.trim() || shopInput.value.trim().length < 3) {
-      sellerAlertBox.innerText = 'শপ / স্টোরের নাম কমপক্ষে ৩ অক্ষরের হতে হবে।';
+      sellerAlertBox.innerText = 'Shop / store name must be at least 3 characters long.';
       sellerAlertBox.style.display = 'block';
       if (shopInput) shopInput.focus();
       return false;
@@ -466,7 +465,7 @@
     // Your Name
     const nameInput = document.getElementById('{{ form.first_name.id_for_label }}');
     if (!nameInput || !nameInput.value.trim()) {
-      sellerAlertBox.innerText = 'অনুগ্রহ করে আপনার নাম (Your name) লিখুন।';
+      sellerAlertBox.innerText = 'Please enter your name.';
       sellerAlertBox.style.display = 'block';
       if (nameInput) nameInput.focus();
       return false;
@@ -475,7 +474,7 @@
     // Phone
     const phone = displaySellerPhoneInput.value.trim();
     if (!phone || phone.length < 11 || !phone.startsWith('01')) {
-      sellerAlertBox.innerText = 'সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন (যেমন: 01XXXXXXXXX)।';
+      sellerAlertBox.innerText = 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
       sellerAlertBox.style.display = 'block';
       displaySellerPhoneInput.focus();
       return false;
@@ -484,7 +483,7 @@
     // Email if provided or required for OTP verification
     const emailInput = document.getElementById('{{ form.email.id_for_label }}');
     if (emailVerificationRequired && (!emailInput || !emailInput.value.trim())) {
-      sellerAlertBox.innerText = 'Email OTP verification-এর জন্য email address দিন।';
+      sellerAlertBox.innerText = 'Please enter an email address for Email OTP verification.';
       sellerAlertBox.style.display = 'block';
       if (emailInput) emailInput.focus();
       return false;
@@ -492,7 +491,7 @@
     if (emailInput && emailInput.value.trim()) {
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailPattern.test(emailInput.value.trim())) {
-        sellerAlertBox.innerText = 'সঠিক ইমেইল অ্যাড্রেস লিখুন।';
+        sellerAlertBox.innerText = 'Please enter a valid email address.';
         sellerAlertBox.style.display = 'block';
         emailInput.focus();
         return false;
@@ -503,19 +502,19 @@
     const p1 = document.getElementById('{{ form.password1.id_for_label }}');
     const p2 = document.getElementById('{{ form.password2.id_for_label }}');
     if (!p1 || !p1.value) {
-      sellerAlertBox.innerText = 'পাসওয়ার্ড দিন।';
+      sellerAlertBox.innerText = 'Please enter a password.';
       sellerAlertBox.style.display = 'block';
       if (p1) p1.focus();
       return false;
     }
     if (p1.value.length < 6) {
-      sellerAlertBox.innerText = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
+      sellerAlertBox.innerText = 'Password must be at least 6 characters long.';
       sellerAlertBox.style.display = 'block';
       p1.focus();
       return false;
     }
     if (!p2 || p1.value !== p2.value) {
-      sellerAlertBox.innerText = 'উভয় পাসওয়ার্ড এক হতে হবে।';
+      sellerAlertBox.innerText = 'Both passwords must match.';
       sellerAlertBox.style.display = 'block';
       if (p2) p2.focus();
       return false;
@@ -527,7 +526,7 @@
   function requestSellerOtp() {
     const phone = displaySellerPhoneInput.value.trim();
     btnSellerSubmit.disabled = true;
-    btnSellerSubmit.innerText = 'OTP পাঠানো হচ্ছে...';
+    btnSellerSubmit.innerText = 'Sending OTP...';
     sellerAlertBox.style.display = 'none';
 
     fetch("{% url 'send_checkout_otp' %}", {
@@ -538,7 +537,7 @@
       .then(res => res.json())
       .then(data => {
         btnSellerSubmit.disabled = false;
-        btnSellerSubmit.innerText = 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
+        btnSellerSubmit.innerText = 'Complete Registration (Get OTP)';
 
         if (data.status === 'success') {
           // Open Modal
@@ -550,14 +549,14 @@
           sellerModalOtpCode.focus();
           runModalCountdown(60);
         } else {
-          sellerAlertBox.innerText = data.message || 'OTP পাঠাতে ব্যর্থ হয়েছে।';
+          sellerAlertBox.innerText = data.message || 'Failed to send OTP.';
           sellerAlertBox.style.display = 'block';
         }
       })
       .catch(() => {
         btnSellerSubmit.disabled = false;
-        btnSellerSubmit.innerText = 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
-        sellerAlertBox.innerText = 'নেটওয়ার্ক সমস্যা। অনুগ্রহ করে আবার চেষ্টা করুন।';
+        btnSellerSubmit.innerText = 'Complete Registration (Get OTP)';
+        sellerAlertBox.innerText = 'Network error. Please try again.';
         sellerAlertBox.style.display = 'block';
       });
   }
@@ -574,11 +573,11 @@
     if (emailVerificationRequired) {
       btnSellerSubmit.innerText = isUS
         ? 'Create USA Seller Account (Email OTP)'
-        : 'রেজিস্ট্রেশন সম্পন্ন করুন (Email OTP)';
+        : 'Complete Registration (Email OTP)';
     } else {
       btnSellerSubmit.innerText = isUS
         ? 'Create USA Seller Account ✓'
-        : 'রেজিস্ট্রেশন সম্পন্ন করুন (Get OTP)';
+        : 'Complete Registration (Get OTP)';
     }
   }
   if (countrySelect) {
@@ -612,27 +611,27 @@
       const p2 = document.getElementById('{{ form.password2.id_for_label }}');
       sellerAlertBox.style.display = 'none';
       if (!shopName || shopName.value.trim().length < 3) {
-        sellerAlertBox.innerText = 'শপের নাম কমপক্ষে ৩ অক্ষরের হতে হবে।';
+        sellerAlertBox.innerText = 'Shop name must be at least 3 characters long.';
         sellerAlertBox.style.display = 'block';
         return;
       }
       if (!hiddenSellerPhone.value || hiddenSellerPhone.value.length < 10) {
-        sellerAlertBox.innerText = isUS ? 'সঠিক USA ফোন নাম্বার দিন।' : 'সঠিক মোবাইল নাম্বার দিন।';
+        sellerAlertBox.innerText = isUS ? 'Please enter a valid USA phone number.' : 'Please enter a valid phone number.';
         sellerAlertBox.style.display = 'block';
         return;
       }
       if (emailVerificationRequired && (!emailEl || !emailEl.value.trim() || !emailEl.value.includes('@'))) {
-        sellerAlertBox.innerText = 'Email OTP যাচাইয়ের জন্য সঠিক ইমেইল অ্যাড্রেস দিন।';
+        sellerAlertBox.innerText = 'Please enter a valid email address for Email OTP verification.';
         sellerAlertBox.style.display = 'block';
         return;
       }
       if (!p1 || p1.value.length < 8 || !p2 || p1.value !== p2.value) {
-        sellerAlertBox.innerText = 'কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন এবং উভয় পাসওয়ার্ড এক রাখুন।';
+        sellerAlertBox.innerText = 'Enter a password of at least 8 characters and make sure both passwords match.';
         sellerAlertBox.style.display = 'block';
         return;
       }
       btnSellerSubmit.disabled = true;
-      btnSellerSubmit.innerText = emailVerificationRequired ? 'Email OTP পাঠানো হচ্ছে...' : 'অ্যাকাউন্ট তৈরি হচ্ছে...';
+      btnSellerSubmit.innerText = emailVerificationRequired ? 'Email Sending OTP...' : 'Creating account...';
       sellerRegisterForm.submit();
       return;
     }
@@ -660,7 +659,7 @@
       .then(data => {
         if (data.status === 'success') {
           sellerModalAlertBox.className = 'alert alert-success p-2 small mb-3';
-          sellerModalAlertBox.innerText = 'নতুন OTP কোড পাঠানো হয়েছে।';
+          sellerModalAlertBox.innerText = 'A new OTP code has been sent.';
           sellerModalAlertBox.style.display = 'block';
           runModalCountdown(60);
         } else {
@@ -669,7 +668,7 @@
           btnSellerModalResendOtp.style.pointerEvents = 'auto';
           btnSellerModalResendOtp.style.cursor = 'pointer';
           sellerModalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-          sellerModalAlertBox.innerText = data.message || 'OTP পাঠাতে সমস্যা হয়েছে।';
+          sellerModalAlertBox.innerText = data.message || 'Failed to send OTP.';
           sellerModalAlertBox.style.display = 'block';
         }
       })
@@ -679,7 +678,7 @@
         btnSellerModalResendOtp.style.pointerEvents = 'auto';
         btnSellerModalResendOtp.style.cursor = 'pointer';
         sellerModalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-        sellerModalAlertBox.innerText = 'নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।';
+        sellerModalAlertBox.innerText = 'Network error. Please try again.';
         sellerModalAlertBox.style.display = 'block';
       });
   });
@@ -691,14 +690,14 @@
 
     if (otp.length !== 6) {
       sellerModalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-      sellerModalAlertBox.innerText = '৬ ডিজিটের ওটিপি কোড দিন।';
+      sellerModalAlertBox.innerText = 'Please enter the 6-digit OTP code.';
       sellerModalAlertBox.style.display = 'block';
       sellerModalOtpCode.focus();
       return;
     }
 
     btnVerifyAndSubmitSeller.disabled = true;
-    btnVerifyAndSubmitSeller.innerText = 'যাচাই করা হচ্ছে...';
+    btnVerifyAndSubmitSeller.innerText = 'Verifying...';
 
     fetch("{% url 'verify_checkout_otp' %}", {
       method: 'POST',
@@ -709,23 +708,23 @@
       .then(data => {
         if (data.status === 'success') {
           hiddenSellerPhone.value = phone;
-          btnVerifyAndSubmitSeller.innerText = 'যাচাই সফল! অ্যাকাউন্ট তৈরি হচ্ছে...';
+          btnVerifyAndSubmitSeller.innerText = 'Verified! Creating your account...';
           // Submit the actual Django form to create account
           sellerRegisterForm.submit();
         } else {
           btnVerifyAndSubmitSeller.disabled = false;
-          btnVerifyAndSubmitSeller.innerText = 'ওটিপি যাচাই ও সেলার একাউন্ট তৈরি করুন ✓';
+          btnVerifyAndSubmitSeller.innerText = 'Verify OTP & Create Seller Account ✓';
           sellerModalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-          sellerModalAlertBox.innerText = data.message || 'ভুল ওটিপি কোড!';
+          sellerModalAlertBox.innerText = data.message || 'Invalid OTP code!';
           sellerModalAlertBox.style.display = 'block';
           sellerModalOtpCode.focus();
         }
       })
       .catch(() => {
         btnVerifyAndSubmitSeller.disabled = false;
-        btnVerifyAndSubmitSeller.innerText = 'ওটিপি যাচাই ও সেলার একাউন্ট তৈরি করুন ✓';
+        btnVerifyAndSubmitSeller.innerText = 'Verify OTP & Create Seller Account ✓';
         sellerModalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-        sellerModalAlertBox.innerText = 'সার্ভার সমস্যা। আবার চেষ্টা করুন।';
+        sellerModalAlertBox.innerText = 'Server error. Please try again.';
         sellerModalAlertBox.style.display = 'block';
       });
   });

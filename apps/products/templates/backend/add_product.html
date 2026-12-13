@@ -17,6 +17,11 @@
     cursor: pointer;
   }
 
+
+
+
+
+  
   /* Form-Check Alignment & Spacing Fix */
   .form-check {
     display: flex !important;
@@ -760,6 +765,11 @@
               </div>
             </div>
             <div class="row g-3 mt-1">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.shipping_rate_plan.id_for_label }}">Shipping Rate Plan (1kg / 5kg / 10kg / 20kg)</label>
+                {{ form.shipping_rate_plan }}
+                <small class="form-text text-muted">ড্যাশবোর্ড থেকে তৈরি করা ওজন-ভিত্তিক রেট প্ল্যান সিলেক্ট করুন (ঐচ্ছিক)।</small>
+              </div>
               <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.hs_code.id_for_label }}">HS Code</label>
                 {{ form.hs_code }}

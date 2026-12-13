@@ -308,33 +308,71 @@
               {% else %}
                 <input type="email" name="email" class="form-control" placeholder="yourname@gmail.com" value="{{ request.user.email }}">
               {% endif %}
-              {% if checkout_email_required %}<div class="form-text">Checkout-এ account তৈরি হবে; চালু করতে email OTP verify করতে হবে।</div>{% endif %}
+              {% if checkout_email_required %}<div class="form-text">An account will be created at checkout; email OTP verification is required to activate it.</div>{% endif %}
             </div>
 
             <!-- District & Thana Fields -->
             <div class="col-md-6">
-              <label class="form-label small fw-semibold text-dark">District (জেলা) <span class="text-danger">*</span></label>
+              <label class="form-label small fw-semibold text-dark">Delivery Country</label>
+              {{ form.shipping_country }}
+            </div>
+            <div class="col-md-6" id="usaZoneWrap">
+              <label class="form-label small fw-semibold text-dark">USA Shipping Zone</label>
+              {{ form.shipping_zone_type }}
+            </div>
+
+            <div class="col-md-4 usa-address-field">
+              <label class="form-label small fw-semibold text-dark">US City</label>
+              {{ form.us_city }}
+            </div>
+            <div class="col-md-4 usa-address-field">
+              <label class="form-label small fw-semibold text-dark">US State</label>
+              {{ form.us_state }}
+            </div>
+            <div class="col-md-4 usa-address-field">
+              <label class="form-label small fw-semibold text-dark">US ZIP Code</label>
+              {{ form.us_zip_code }}
+            </div>
+
+            <div class="col-md-6 bd-address-field">
+              <label class="form-label small fw-semibold text-dark">District / State</label>
               {% if form.district %}
                 {{ form.district }}
               {% else %}
-                <select name="district" id="id_district" class="form-select" required>
-                  <option value="">জেলা নির্বাচন করুন</option>
+                <select name="district" id="id_district" class="form-select">
+                  <option value="">Select District / State</option>
                 </select>
               {% endif %}
               {% if form.district.errors %}<div class="text-danger small mt-1">{{ form.district.errors.0 }}</div>{% endif %}
             </div>
 
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold text-dark">Thana (থানা) <span class="text-danger">*</span></label>
+            <div class="col-md-6 bd-address-field">
+              <label class="form-label small fw-semibold text-dark">Thana / City</label>
               {% if form.thana %}
                 {{ form.thana }}
               {% else %}
-                <select name="thana" id="id_thana" class="form-select" required>
-                  <option value="">প্রথমে জেলা নির্বাচন করুন</option>
+                <select name="thana" id="id_thana" class="form-select">
+                  <option value="">Select District / State first</option>
                 </select>
               {% endif %}
               {% if form.thana.errors %}<div class="text-danger small mt-1">{{ form.thana.errors.0 }}</div>{% endif %}
             </div>
+            <script>
+              (function () {
+                const countryEl = document.getElementById('id_shipping_country');
+                const zoneWrap = document.getElementById('usaZoneWrap');
+                function toggleCountryAddress() {
+                  const isUS = !countryEl || countryEl.value === 'US';
+                  if (zoneWrap) zoneWrap.style.display = isUS ? 'block' : 'none';
+                  document.querySelectorAll('.usa-address-field').forEach(el => el.style.display = isUS ? 'block' : 'none');
+                  document.querySelectorAll('.bd-address-field').forEach(el => el.style.display = isUS ? 'none' : 'block');
+                }
+                if (countryEl) {
+                  countryEl.addEventListener('change', toggleCountryAddress);
+                  toggleCountryAddress();
+                }
+              })();
+            </script>
 
             <div class="col-12">
               <label class="form-label small fw-semibold text-dark">Street / Full Delivery Address <span class="text-danger">*</span></label>
@@ -426,11 +464,11 @@
                 <div class="item-variant">
                   <span class="text-muted"><i class="fa-solid fa-store me-1"></i>{{ item.product.vendor.store.name|default:item.product.vendor.username|default:"Seller" }}</span>
                   {% if item.product.is_free_delivery %}
-                    <span class="badge bg-success-subtle text-success py-0 px-1 ms-1">ফ্রি ডেলিভারি</span>
+                    <span class="badge bg-success-subtle text-success py-0 px-1 ms-1">Free Delivery</span>
                   {% endif %}
                   {% if item.offer_badge_text %}
                     <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-2 rounded-2 mt-1">
-                      <i class="fa-solid fa-tag me-1"></i>অফার: {{ item.offer_badge_text }}
+                      <i class="fa-solid fa-tag me-1"></i>Offer: {{ item.offer_badge_text }}
                     </span>
                   {% endif %}
                 </div>
@@ -489,10 +527,26 @@
                 {% if totals.is_free_delivery %}
                   <span class="badge bg-success text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>FREE</span>
                 {% else %}
-                  ৳ {{ totals.delivery_charge|default:"60.00" }}
+                  ${{ totals.delivery_charge_usd|default:"0.00" }} <small class="text-muted">(৳{{ totals.delivery_charge|default:"60.00" }})</small>
                 {% endif %}
               </span>
             </div>
+            <div class="d-flex justify-content-between py-1 small text-muted">
+              <span>USD / BDT Total (1 USD = ৳{{ totals.bdt_per_usd_rate|default:"120.00" }})</span>
+              <span class="fw-bold text-primary">${{ totals.grand_total_usd|default:"0.00" }} USD</span>
+            </div>
+            {% if totals.total_chargeable_weight_kg > 0 %}
+            <div class="d-flex justify-content-between py-1 small text-muted">
+              <span>Shipping Weight (Actual {{ totals.total_actual_weight_kg }} kg · Vol {{ totals.total_volumetric_weight_kg }} kg)</span>
+              <span class="fw-semibold text-dark">{{ totals.total_chargeable_weight_kg }} kg</span>
+            </div>
+            {% endif %}
+            {% if totals.weight_surcharge > 0 %}
+            <div class="d-flex justify-content-between py-1 small text-muted">
+              <span>Extra Weight Surcharge</span>
+              <span class="fw-semibold text-dark">৳ {{ totals.weight_surcharge|floatformat:2 }}</span>
+            </div>
+            {% endif %}
             <div class="d-flex justify-content-between py-1 text-danger" id="checkoutDiscountRow" style="{% if not totals.coupon_valid or not totals.coupon_code %}display: none;{% endif %}">
               <span id="checkoutDiscountLabel">Coupon Discount{% if totals.coupon_valid and totals.coupon_code %} ({{ totals.coupon_code }}){% endif %}</span>
               <span class="fw-semibold">-৳ <span id="discountDisplay">{{ totals.discount_amount|default:"0.00" }}</span></span>
@@ -531,9 +585,9 @@
       <div style="width: 54px; height: 54px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 12px;">
         <i class="fa-solid fa-shield-check"></i>
       </div>
-      <h4 class="fw-bold text-dark mb-1">ফোন ভেরিফিকেশন</h4>
+      <h4 class="fw-bold text-dark mb-1">Phone Verification</h4>
       <p class="text-muted small mb-0">
-        অর্ডার সম্পন্ন ও অ্যাকাউন্ট খুলতে <strong id="modalPhoneDisplay" class="text-dark"></strong> নাম্বারে পাঠানো ৬ ডিজিটের OTP লিখুন।
+        Enter the 6-digit OTP sent to <strong id="modalPhoneDisplay" class="text-dark"></strong> to complete your order and create your account.
       </p>
     </div>
 
@@ -549,7 +603,7 @@
     </button>
 
     <div class="mt-3 text-center">
-      <span class="text-muted small">কোড পাননি? </span>
+      <span class="text-muted small">Didn't receive the code? </span>
       <button type="button" id="btnResendOtp" class="btn btn-link p-0 text-decoration-none small text-success fw-semibold" style="display: none;">Resend OTP</button>
       <span id="resendCountdown" class="text-muted small fw-semibold"></span>
     </div>
@@ -654,15 +708,15 @@
         document.getElementById('checkoutDeliveryZone').value = zone;
         document.getElementById('checkoutDeliveryZoneLabel').innerText = zone === 'inside' ? 'Inside Dhaka' : 'Outside Dhaka';
         document.getElementById('checkoutDeliveryLocation').innerText = districtName
-          ? `${districtName} — এলাকা নির্বাচন করুন`
-          : 'জেলা নির্বাচন করুন';
+          ? `${districtName} — Select Area`
+          : 'Select District / State';
         calculateTotal();
         if (districtName) saveCheckoutLocation(districtName, '');
 
-        thanaSelect.innerHTML = '<option value="">থানা লোড হচ্ছে...</option>';
+        thanaSelect.innerHTML = '<option value="">Loading areas...</option>';
 
         if (!districtName) {
-          thanaSelect.innerHTML = '<option value="">প্রথমে জেলা নির্বাচন করুন</option>';
+          thanaSelect.innerHTML = '<option value="">Select District / State first</option>';
           return;
         }
 
@@ -670,7 +724,7 @@
         fetch(`{% url 'get_thanas' %}?district=${encodeURIComponent(districtName)}`)
           .then(res => res.json())
           .then(data => {
-            thanaSelect.innerHTML = '<option value="">থানা নির্বাচন করুন</option>';
+            thanaSelect.innerHTML = '<option value="">Select Area</option>';
             if (data.thanas && data.thanas.length > 0) {
               data.thanas.forEach(thana => {
                 const opt = document.createElement('option');
@@ -679,11 +733,11 @@
                 thanaSelect.appendChild(opt);
               });
             } else {
-              thanaSelect.innerHTML = '<option value="">কোনো থানা পাওয়া যায়নি</option>';
+              thanaSelect.innerHTML = '<option value="">No areas found</option>';
             }
           })
           .catch(() => {
-            thanaSelect.innerHTML = '<option value="">থানা লোড করতে সমস্যা হয়েছে</option>';
+            thanaSelect.innerHTML = '<option value="">Failed to load areas</option>';
           });
       });
 
@@ -776,7 +830,7 @@
 
       if (countdownTimer) clearInterval(countdownTimer);
       countdownTimer = setInterval(() => {
-        resendCountdown.textContent = `(${timer}s পর পুনরায় পাঠানো যাবে)`;
+        resendCountdown.textContent = `(Resend available in ${timer}s)`;
         timer--;
         if (timer < 0) {
           clearInterval(countdownTimer);
@@ -816,7 +870,7 @@
       const phoneInput = getPhoneInput();
 
       if (!phone || phone.length < 11) {
-        alert("অনুগ্রহ করে সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন।");
+        alert("Please enter a valid 11-digit phone number.");
         if (phoneInput) phoneInput.focus();
         return;
       }
@@ -843,13 +897,13 @@
           showModal();
           startTimer(60);
         } else {
-          alert(data.message || "OTP পাঠাতে সমস্যা হয়েছে।");
+          alert(data.message || "Failed to send OTP.");
         }
       })
       .catch(() => {
         btnPlaceOrder.disabled = false;
         btnPlaceOrder.innerHTML = '<i class="fa-solid fa-lock"></i> Confirm & Place Order';
-        alert("নেটওয়ার্ক ত্রুটি। আবার চেষ্টা করুন।");
+        alert("Network error. Please try again.");
       });
     });
 
@@ -858,7 +912,7 @@
       const phone = getCleanPhone();
 
       if (otp.length !== 6) {
-        modalAlertBox.innerText = "৬ ডিজিটের ওটিপি দিন।";
+        modalAlertBox.innerText = "Please enter the 6-digit OTP.";
         modalAlertBox.style.display = 'block';
         return;
       }
@@ -884,14 +938,14 @@
           hideModal();
           checkoutForm.submit();
         } else {
-          modalAlertBox.innerText = data.message || "ভুল ওটিপি কোড!";
+          modalAlertBox.innerText = data.message || "Invalid OTP code!";
           modalAlertBox.style.display = 'block';
         }
       })
       .catch(() => {
         btnVerify.disabled = false;
         document.getElementById('verifyBtnSpinner').style.display = 'none';
-        modalAlertBox.innerText = "যাচাই করা সম্ভব হয়নি। আবার চেষ্টা করুন।";
+        modalAlertBox.innerText = "Verification failed. Please try again.";
         modalAlertBox.style.display = 'block';
       });
     });

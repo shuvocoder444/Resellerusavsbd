@@ -4,6 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
 from apps.setting.utils import clean_bangladeshi_phone
+
 from .models import Account, CustomerAddress, PhoneOTP
 from .rbac import is_vendor_role
 
@@ -41,7 +42,7 @@ class RegisterForm(UserCreationForm):
     def clean_email(self):
         email = (self.cleaned_data.get('email') or '').strip()
         if email and Account.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise ValidationError("এই ইমেইল অ্যাড্রেসে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+            raise ValidationError("An account with this email address already exists.")
         return email or None
 
     def save(self, commit=True):
@@ -117,19 +118,19 @@ class RegisterForm(UserCreationForm):
 
 class LoginForm(AuthenticationForm):
     error_messages = {
-        'invalid_login': "ইউজারনেম, ফোন নাম্বার, ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
-        'inactive': "আপনার একাউন্টটি নিষ্ক্রিয় করা হয়েছে।",
+        'invalid_login': "Invalid username, phone number, email, or password.",
+        'inactive': "Your account has been deactivated.",
     }
     username = forms.CharField(
-        label='ইউজারনেম, ফোন নাম্বার বা ইমেইল',
+        label='Username, Phone Number, or Email',
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'ইউজারনেম / 01XXXXXXXXX / example@gmail.com',
+            'placeholder': 'Username / 01XXXXXXXXX / example@gmail.com',
             'autocomplete': 'username',
         })
     )
     password = forms.CharField(
-        label='পাসওয়ার্ড',
+        label='Password',
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'})
     )
 
@@ -150,7 +151,7 @@ User = get_user_model()
 # ==========================================
 
 class SendOTPForm(forms.Form):
-    """মোবাইল নাম্বারে OTP পাঠানোর জন্য ফর্ম"""
+    """Form to send OTP to a phone number"""
     phone_number = forms.CharField(
         max_length=15,
         widget=forms.TextInput(attrs={
@@ -159,19 +160,18 @@ class SendOTPForm(forms.Form):
             'maxlength': '11',
             'autocomplete': 'tel'
         }),
-        label='মোবাইল নাম্বার'
+        label='Phone Number'
     )
 
     def clean_phone_number(self):
         phone = self.cleaned_data.get('phone_number', '').strip()
-        # বাংলাদেশি মোবাইল নাম্বার ভ্যালিডেশন (১১ ডিজিট)
         if not re.match(r'^01[3-9]\d{8}$', phone):
-            raise ValidationError("সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)।")
+            raise ValidationError("Please enter a valid 11-digit phone number (e.g. 017XXXXXXXX).")
         return phone
 
 
 class VerifyOTPForm(forms.Form):
-    """OTP কোড যাচাই করার ফর্ম"""
+    """Form to verify OTP code"""
     phone_number = forms.CharField(widget=forms.HiddenInput())
     otp = forms.CharField(
         max_length=6,
@@ -183,7 +183,7 @@ class VerifyOTPForm(forms.Form):
             'autocomplete': 'one-time-code',
             'style': 'letter-spacing: 6px; font-size: 1.4rem;'
         }),
-        label='৬ ডিজিটের OTP কোড'
+        label='6-Digit OTP Code'
     )
 
     def clean(self):
@@ -194,9 +194,9 @@ class VerifyOTPForm(forms.Form):
         if phone and otp:
             record = PhoneOTP.objects.filter(phone=phone, otp=otp).first()
             if not record:
-                raise ValidationError("ভুল OTP কোড প্রদান করেছেন।")
+                raise ValidationError("Invalid OTP code.")
             if not record.is_valid():
-                raise ValidationError("OTP কোডের মেয়াদ শেষ হয়ে গেছে। পুনরায় কোড পাঠান।")
+                raise ValidationError("OTP code has expired. Please request a new code.")
         return cleaned_data
 
 
@@ -211,15 +211,15 @@ class CustomerRegistrationForm(forms.ModelForm):
             'placeholder': '01XXXXXXXXX',
             'maxlength': '11',
         }),
-        label='যাচাইকৃত ফোন নাম্বার *'
+        label='Verified Phone Number *'
     )
     password1 = forms.CharField(
-        label='পাসওয়ার্ড *',
+        label='Password *',
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
         required=True,
     )
     password2 = forms.CharField(
-        label='পাসওয়ার্ড নিশ্চিত করুন *',
+        label='Confirm Password *',
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
         required=True,
     )
@@ -228,21 +228,21 @@ class CustomerRegistrationForm(forms.ModelForm):
         model = User
         fields = ['username', 'phone_number', 'email', 'password1', 'password2']
         widgets = {
-            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: asif99'}),
+            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. asif99'}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@gmail.com'}),
         }
         labels = {
-            'username': 'ইউজারনেম *',
-            'email': 'ইমেইল অ্যাড্রেস (ঐচ্ছিক)',
-            'phone_number': 'যাচাইকৃত ফোন নাম্বার *',
-            'password1': 'পাসওয়ার্ড *',
-            'password2': 'পাসওয়ার্ড নিশ্চিত করুন *',
+            'username': 'Username *',
+            'email': 'Email Address',
+            'phone_number': 'Verified Phone Number *',
+            'password1': 'Password *',
+            'password2': 'Confirm Password *',
         }
 
     def clean_email(self):
         email = (self.cleaned_data.get('email') or '').strip()
         if email and User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise ValidationError("এই ইমেইল অ্যাড্রেসে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+            raise ValidationError("An account with this email address already exists.")
         return email or None
 
     def clean_phone_number(self):
@@ -251,7 +251,7 @@ class CustomerRegistrationForm(forms.ModelForm):
         phone_field = 'phone' if 'phone' in user_model_fields else 'phone_number'
 
         if User.objects.filter(**{phone_field: phone}).exists():
-            raise ValidationError("এই মোবাইল নাম্বারে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+            raise ValidationError("An account with this phone number already exists.")
         return phone
 
     def clean_email(self):
@@ -262,7 +262,7 @@ class CustomerRegistrationForm(forms.ModelForm):
         if not email:
             return None
         if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError("এই ইমেইল অ্যাড্রেসে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+            raise ValidationError("An account with this email address already exists.")
         return email
 
     def clean(self):
@@ -271,14 +271,14 @@ class CustomerRegistrationForm(forms.ModelForm):
         p2 = cleaned_data.get('password2')
 
         if not p1:
-            self.add_error('password1', "অনুগ্রহ করে পাসওয়ার্ড দিন।")
+            self.add_error('password1', "Please enter a password.")
         elif len(p1) < 6:
-            self.add_error('password1', "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।")
+            self.add_error('password1', "Password must be at least 6 characters long.")
 
         if not p2:
-            self.add_error('password2', "পাসওয়ার্ড নিশ্চিত করুন।")
+            self.add_error('password2', "Please confirm your password.")
         elif p1 and p2 and p1 != p2:
-            self.add_error('password2', "উভয় পাসওয়ার্ড এক হতে হবে।")
+            self.add_error('password2', "Both passwords must match.")
         return cleaned_data
 
     def save(self, commit=True):
@@ -347,7 +347,7 @@ class VendorRegistrationForm(forms.ModelForm):
     password1 = forms.CharField(
         label='Password',
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
-        help_text='কমপক্ষে ৮ অক্ষরের শক্তিশালী পাসওয়ার্ড দিন।'
+        help_text='Use a strong password of at least 8 characters.'
     )
     password2 = forms.CharField(
         label='Confirm password',
@@ -373,7 +373,7 @@ class VendorRegistrationForm(forms.ModelForm):
     def clean_shop_name(self):
         shop_name = self.cleaned_data.get('shop_name', '').strip()
         if len(shop_name) < 3:
-            raise ValidationError("শপের নাম কমপক্ষে ৩ অক্ষরের হতে হবে।")
+            raise ValidationError("Store name must be at least 3 characters long.")
         return shop_name
 
     def clean_phone_number(self):
@@ -382,7 +382,7 @@ class VendorRegistrationForm(forms.ModelForm):
         phone_field = 'phone' if 'phone' in user_model_fields else 'phone_number'
 
         if User.objects.filter(**{phone_field: phone}).exists():
-            raise ValidationError("এই মোবাইল নাম্বারে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+            raise ValidationError("An account with this phone number already exists.")
         return phone
 
     def clean_email(self):
@@ -393,7 +393,7 @@ class VendorRegistrationForm(forms.ModelForm):
         if not email:
             return None
         if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError("এই ইমেইল অ্যাড্রেসে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।")
+            raise ValidationError("An account with this email address already exists.")
         return email
 
     def clean(self):
@@ -402,7 +402,7 @@ class VendorRegistrationForm(forms.ModelForm):
         p2 = cleaned_data.get('password2')
 
         if p1 and p2 and p1 != p2:
-            self.add_error('password2', "উভয় পাসওয়ার্ড এক হতে হবে।")
+            self.add_error('password2', "Both passwords must match.")
 
         # Auto-generate username if not explicitly passed
         username = cleaned_data.get('username')
@@ -545,6 +545,7 @@ class VendorStoreProfileForm(forms.ModelForm):
 
     def save(self, commit=True):
         from django.utils import timezone
+
         from apps.vendor.models import VendorStore
 
         store = super().save(commit=False)

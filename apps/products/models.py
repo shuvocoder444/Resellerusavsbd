@@ -144,13 +144,15 @@ class Category(models.Model):
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
+        unit = getattr(self, 'weight_unit', None) or (self.product.weight_unit if self.product_id else 'kg')
+        return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
+        dim_unit = getattr(self, 'dimension_unit', None) or (self.product.dimension_unit if self.product_id else 'cm')
+        factor = Decimal('2.54') if dim_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor
@@ -282,6 +284,38 @@ class DeliverySettings(models.Model):
         max_digits=8, decimal_places=2, default=120.00,
         verbose_name="ঢাকার বাইরে ডেলিভারি চার্জ (৳)",
     )
+    free_weight_limit_kg = models.DecimalField(
+        max_digits=6, decimal_places=2, default=1.00,
+        verbose_name="বেস চার্জে ফ্রি ওজন সীমা (kg)",
+    )
+    extra_per_kg_inside_dhaka = models.DecimalField(
+        max_digits=8, decimal_places=2, default=0.00,
+        verbose_name="ঢাকার ভেতরে অতিরিক্ত প্রতি kg চার্জ (৳)",
+    )
+    extra_per_kg_outside_dhaka = models.DecimalField(
+        max_digits=8, decimal_places=2, default=0.00,
+        verbose_name="ঢাকার বাইরে অতিরিক্ত প্রতি kg চার্জ (৳)",
+    )
+    bdt_per_usd_rate = models.DecimalField(
+        max_digits=10, decimal_places=2, default=120.00,
+        verbose_name="১ USD = কত BDT (Exchange Rate)",
+    )
+    usa_domestic_base_charge_usd = models.DecimalField(
+        max_digits=8, decimal_places=2, default=8.00,
+        verbose_name="USA Domestic Base Charge ($)",
+    )
+    usa_domestic_per_kg_usd = models.DecimalField(
+        max_digits=8, decimal_places=2, default=2.50,
+        verbose_name="USA Domestic Extra Per kg ($)",
+    )
+    bd_to_usa_base_charge_usd = models.DecimalField(
+        max_digits=8, decimal_places=2, default=15.00,
+        verbose_name="BD → USA International Base Charge ($)",
+    )
+    bd_to_usa_per_kg_usd = models.DecimalField(
+        max_digits=8, decimal_places=2, default=12.00,
+        verbose_name="BD → USA International Extra Per kg ($)",
+    )
 
     class Meta:
         verbose_name = "Delivery Settings"
@@ -293,6 +327,44 @@ class DeliverySettings(models.Model):
 
     def __str__(self):
         return "Global Delivery Charges"
+
+
+class ShippingRatePlan(models.Model):
+    """Named weight-tier shipping rate plans (e.g. 1kg, 5kg, 10kg, 20kg) selectable per product."""
+
+    class Zone(models.TextChoices):
+        BD_TO_USA = 'bd_to_usa', 'BD → USA International ($)'
+        USA_DOMESTIC = 'usa_domestic', 'USA Domestic ($)'
+
+    name = models.CharField(max_length=120, verbose_name="রেট প্ল্যানের নাম (যেমন: 5kg Cargo Rate)")
+    shipping_zone = models.CharField(
+        max_length=20,
+        choices=Zone.choices,
+        default=Zone.BD_TO_USA,
+        db_index=True,
+    )
+    weight_slab_kg = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('1.00'),
+        verbose_name="বেস ওজন সীমা (kg)",
+    )
+    base_charge_usd = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('15.00'),
+        verbose_name="বেস চার্জ ($ USD)",
+    )
+    extra_per_kg_usd = models.DecimalField(
+        max_digits=8, decimal_places=2, default=Decimal('10.00'),
+        verbose_name="অতিরিক্ত প্রতি kg চার্জ ($ USD)",
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['shipping_zone', 'weight_slab_kg', 'name']
+        verbose_name = "Shipping Rate Plan"
+        verbose_name_plural = "Shipping Rate Plans"
+
+    def __str__(self):
+        return f"{self.name} ({self.weight_slab_kg} kg: ${self.base_charge_usd} + ${self.extra_per_kg_usd}/kg)"
 
 
 class Tag(models.Model):
@@ -418,6 +490,14 @@ class Product(models.Model):
     is_free_delivery = models.BooleanField(
         default=False,
         verbose_name="ফ্রি ডেলিভারি প্রযোজ্য?"
+    )
+    shipping_rate_plan = models.ForeignKey(
+        ShippingRatePlan,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='products',
+        verbose_name="শিপিং রেট প্ল্যান (1kg / 5kg / 10kg / 20kg)",
     )
     free_delivery_threshold = models.DecimalField(
         max_digits=10,
@@ -661,13 +741,15 @@ class Product(models.Model):
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
+        unit = getattr(self, 'weight_unit', None) or (self.product.weight_unit if self.product_id else 'kg')
+        return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
+        dim_unit = getattr(self, 'dimension_unit', None) or (self.product.dimension_unit if self.product_id else 'cm')
+        factor = Decimal('2.54') if dim_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor
@@ -1052,13 +1134,15 @@ class ProductVariant(models.Model):
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
+        unit = getattr(self, 'weight_unit', None) or (self.product.weight_unit if self.product_id else 'kg')
+        return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
+        dim_unit = getattr(self, 'dimension_unit', None) or (self.product.dimension_unit if self.product_id else 'cm')
+        factor = Decimal('2.54') if dim_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor
@@ -1337,13 +1421,15 @@ class DealCampaign(models.Model):
             'lb': Decimal('0.453592'),
             'oz': Decimal('0.0283495'),
         }
-        return (self.actual_weight * factors.get(self.weight_unit, Decimal(1))).quantize(Decimal('0.001'))
+        unit = getattr(self, 'weight_unit', None) or (self.product.weight_unit if self.product_id else 'kg')
+        return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
-        factor = Decimal('2.54') if self.dimension_unit == 'in' else Decimal(1)
+        dim_unit = getattr(self, 'dimension_unit', None) or (self.product.dimension_unit if self.product_id else 'cm')
+        factor = Decimal('2.54') if dim_unit == 'in' else Decimal(1)
         l_cm = self.carton_length * factor
         w_cm = self.carton_width * factor
         h_cm = self.carton_height * factor

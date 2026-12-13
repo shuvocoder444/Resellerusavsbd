@@ -8,7 +8,7 @@ from django.conf import settings
 JSON_FILE_PATH = os.path.join(settings.BASE_DIR, 'apps', 'orders', 'data', 'bd_districts_thanas.json')
 
 def get_district_choices():
-    choices = [('', 'জেলা নির্বাচন করুন')]
+    choices = [('', 'Select District / State')]
     if os.path.exists(JSON_FILE_PATH):
         with open(JSON_FILE_PATH, 'r', encoding='utf-8') as f:
             data = json.load(f)
@@ -17,16 +17,43 @@ def get_district_choices():
     return choices
 
 class CheckoutForm(forms.Form):
+    COUNTRY_CHOICES = [
+        ('US', 'United States (USA)'),
+        ('BD', 'Bangladesh (BD)'),
+    ]
+    USA_ZONE_CHOICES = [
+        ('usa_domestic', 'USA Domestic (USA Warehouse)'),
+        ('bd_to_usa', 'Bangladesh → USA International (Air/Cargo)'),
+    ]
+
     full_name = forms.CharField(max_length=200, widget=forms.TextInput(attrs={'class': 'form-control'}))
     email = forms.EmailField(required=False, widget=forms.EmailInput(attrs={'class': 'form-control'}))
-    phone_number = forms.CharField(max_length=20, widget=forms.TextInput(attrs={'class': 'form-control'}))
+    phone_number = forms.CharField(max_length=20, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+1 (555) 123-4567'}))
+
+    shipping_country = forms.ChoiceField(
+        choices=COUNTRY_CHOICES,
+        initial='US',
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_shipping_country'})
+    )
+    shipping_zone_type = forms.ChoiceField(
+        choices=USA_ZONE_CHOICES,
+        initial='usa_domestic',
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_shipping_zone_type'})
+    )
+    us_state = forms.CharField(max_length=50, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. NY, CA, TX'}))
+    us_city = forms.CharField(max_length=100, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. New York'}))
+    us_zip_code = forms.CharField(max_length=20, required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 10001'}))
 
     district = forms.ChoiceField(
         choices=[],
+        required=False,
         widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_district'})
     )
     thana = forms.ChoiceField(
-        choices=[('', 'প্রথমে জেলা নির্বাচন করুন')],
+        choices=[('', 'Select District / State first')],
+        required=False,
         widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_thana'})
     )
 
@@ -52,7 +79,7 @@ class CheckoutForm(forms.Form):
                 self.fields['thana'].choices = [(selected_thana, selected_thana)]
         elif self.initial.get('thana'):
             selected_thana = self.initial['thana']
-            self.fields['thana'].choices = [('', 'থানা নির্বাচন করুন'), (selected_thana, selected_thana)]
+            self.fields['thana'].choices = [('', 'Select Area'), (selected_thana, selected_thana)]
 
     def clean(self):
         cleaned_data = super().clean()
