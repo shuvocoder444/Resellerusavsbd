@@ -7,7 +7,7 @@ from django.utils import timezone
 
 
 class Currency(models.Model):
-    """Supported currencies for DeshiDoor (BDT & USD)."""
+    """Supported currencies for DeshDoor (BDT & USD)."""
 
     class Code(models.TextChoices):
         BDT = 'BDT', 'Bangladeshi Taka (BDT)'

@@ -2,7 +2,7 @@
 
 <style>
   /* =========================================================
-     DashDoor - Fully Responsive Navbar
+     DeshDoor - Fully Responsive Navbar
 
      Breakpoints
        Large desktop   >= 1201px
@@ -35,6 +35,7 @@
   /* Side padding: min var(--dd-pad-x), respects phone notches,
      and keeps content centered on very wide (>1700px) monitors */
   .dd-top-bar,
+  .dd-utility-bar,
   .dd-sub-bar,
   .dd-mobile-location {
     padding-left: max(var(--dd-pad-x), env(safe-area-inset-left), calc((100% - 1700px) / 2));
@@ -441,31 +442,141 @@
     .dd-nav-box,
     .dd-search-btn { transition: none; }
   }
+
+  /* Top Utility Bar (Menu Left + Social Icons Right) */
+  .dd-utility-bar {
+    background-color: #004531;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 5px;
+    padding-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+  }
+
+  .dd-utility-menu {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .dd-utility-menu::-webkit-scrollbar { display: none; }
+
+  .dd-utility-link {
+    color: rgba(255, 255, 255, 0.92) !important;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 2px 4px;
+    border-radius: 3px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .dd-utility-link:hover {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .dd-utility-socials {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .dd-social-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 13px;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+  .dd-social-icon:hover {
+    background: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+  }
+
+  .dd-all-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 9px;
+    order: 0;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 576px) {
+    .dd-utility-bar {
+      padding-top: 4px;
+      padding-bottom: 4px;
+      font-size: 11.5px;
+    }
+    .dd-utility-menu {
+      gap: 10px;
+    }
+    .dd-social-icon {
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+    }
+  }
 </style>
 
 <header class="dashdoor-header">
-  <!-- Top Main Header Bar -->
+  <!-- Top Utility Bar: Left Menu + Right Social Icons -->
+  <div class="dd-utility-bar">
+    <nav class="dd-utility-menu" aria-label="Top Navigation">
+      <a href="{% url 'deshidoor_live' %}" class="dd-utility-link">DeshDoor Live</a>
+      <a href="{% url 'customer_service' %}" class="dd-utility-link">Customer Service</a>
+      <a href="{% url 'todays_deals' %}" class="dd-utility-link">Today's Deals</a>
+      {% for hp in header_pages %}
+        <a href="{% url 'page_detail' hp.slug %}" class="dd-utility-link">{{ hp.title }}</a>
+      {% endfor %}
+    </nav>
+
+    <div class="dd-utility-socials" aria-label="Social Media Links">
+      <a href="{{ global_settings.facebook_url|default:'#' }}" {% if global_settings.facebook_url %}target="_blank" rel="noopener"{% endif %} class="dd-social-icon" aria-label="Facebook">
+        <i class="ti ti-brand-facebook"></i>
+      </a>
+      <a href="{{ global_settings.twitter_url|default:'#' }}" {% if global_settings.twitter_url %}target="_blank" rel="noopener"{% endif %} class="dd-social-icon" aria-label="Twitter">
+        <i class="ti ti-brand-twitter"></i>
+      </a>
+      <a href="{{ global_settings.instagram_url|default:'#' }}" {% if global_settings.instagram_url %}target="_blank" rel="noopener"{% endif %} class="dd-social-icon" aria-label="Instagram">
+        <i class="ti ti-brand-instagram"></i>
+      </a>
+      <a href="{{ global_settings.youtube_url|default:'#' }}" {% if global_settings.youtube_url %}target="_blank" rel="noopener"{% endif %} class="dd-social-icon" aria-label="YouTube">
+        <i class="ti ti-brand-youtube"></i>
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Header Bar -->
   <div class="dd-top-bar">
 
-    <!-- 1. DashDoor Brand Logo -->
-    <a href="/" class="dd-nav-box dd-brand-logo" aria-label="DashDoor home">
-      <span class="dd-brand-text">Deshdoor</span>
+    <!-- 1. All Categories Hamburger Icon (before Logo) -->
+    <a href="#" class="dd-nav-box dd-all-menu-btn" data-bs-toggle="offcanvas" data-bs-target="#dashdoorAllMenu" aria-label="All Categories Menu" title="All Categories">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </a>
+
+    <!-- 2. DeshDoor Brand Logo -->
+    <a href="/" class="dd-nav-box dd-brand-logo" aria-label="DeshDoor home">
+      <span class="dd-brand-text">DeshDoor</span>
       <svg class="dd-brand-smile" viewBox="0 0 100 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M8 4C30 16 65 16 88 5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
         <path d="M83 2.5L91 4.5L86.5 11.5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-    </a>
-
-    <!-- 2. Deliver to Location (Tablet & Desktop) -->
-    <a href="#" class="dd-nav-box dd-deliver-box dd-hide-mobile" data-bs-toggle="modal" data-bs-target="#locationModal">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 7px;" aria-hidden="true">
-        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-        <circle cx="12" cy="10" r="3"></circle>
-      </svg>
-      <div>
-        <span class="dd-deliver-sub">Deliver to</span>
-        <span class="dd-deliver-main">Bangladesh</span>
-      </div>
     </a>
 
     <!-- 3. Search Bar -->
@@ -481,9 +592,9 @@
         type="search"
         name="q"
         class="dd-search-input"
-        placeholder="Search DashDoor"
+        placeholder="Search DeshDoor"
         value="{{ request.GET.q|default:'' }}"
-        aria-label="Search DashDoor"
+        aria-label="Search DeshDoor"
         autocomplete="off"
         enterkeyhint="search"
       >
@@ -499,17 +610,17 @@
     <div class="dd-right-actions">
 
       <!-- Language (Laptop & Desktop only) -->
-      <div class="dropdown dd-hide-tablet">
+      <div class="dropdown dd-hide-tablet notranslate">
         <a href="#" class="dd-nav-box dd-lang-box dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
           <svg width="20" height="14" viewBox="0 0 24 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <rect width="24" height="16" fill="#006a4e"/>
             <circle cx="10.5" cy="8" r="4.8" fill="#f42a41"/>
           </svg>
-          <span>EN</span>
+          <span id="ddLangLabel">EN</span>
         </a>
         <ul class="dropdown-menu dropdown-menu-end">
-          <li><a class="dropdown-item active" href="#">English - EN</a></li>
-          <li><a class="dropdown-item" href="#">English - US</a></li>
+          <li><a class="dropdown-item active" href="#" data-dd-lang="en">English - EN</a></li>
+          <li><a class="dropdown-item" href="#" data-dd-lang="bn">বাংলা - BN</a></li>
         </ul>
       </div>
 
@@ -546,14 +657,6 @@
         </a>
       {% endif %}
 
-      <!-- Become a Seller (Desktop & wide tablet; also in sub-bar on mobile) -->
-      <a href="{% url 'register_vendor' %}" class="dd-nav-box dd-hide-md" aria-label="Become a Seller Account">
-        <div>
-          <span class="dd-account-sub">Become a</span>
-          <span class="dd-account-main">Seller Account</span>
-        </div>
-      </a>
-
       <!-- Returns & Orders (Desktop & wide tablet; also in the Account menu on small screens) -->
       <a href="#" class="dd-nav-box dd-hide-md">
         <div>
@@ -577,35 +680,84 @@
 
     </div>
   </div>
-
-  <!-- Bottom Sub Navigation Bar (swipe-scrolls on small screens) -->
-  <nav class="dd-sub-bar" aria-label="Secondary Navigation">
-    <a href="#" class="dd-sub-link fw-bold" data-bs-toggle="offcanvas" data-bs-target="#dashdoorAllMenu">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-        <line x1="3" y1="6" x2="21" y2="6"></line>
-        <line x1="3" y1="12" x2="21" y2="12"></line>
-        <line x1="3" y1="18" x2="21" y2="18"></line>
-      </svg>
-      All
-    </a>
-
-    <a href="{% url 'deshidoor_live' %}" class="dd-sub-link">DeshiDoor Live</a>
-    <a href="{% url 'customer_service' %}" class="dd-sub-link">Customer Service</a>
-    <a href="{% url 'todays_deals' %}" class="dd-sub-link">Today's Deals</a>
-    <a href="#" class="dd-sub-link">Registry</a>
-    <a href="#" class="dd-sub-link">Gift Cards</a>
-    <a href="{% url 'register_vendor' %}" class="dd-sub-link fw-semibold">Become a Seller</a>
-    {% for hp in header_pages %}
-      <a href="{% url 'page_detail' hp.slug %}" class="dd-sub-link">{{ hp.title }}</a>
-    {% endfor %}
-  </nav>
-
-  <!-- Mobile-Only Deliver To Bar -->
-  <a href="#" class="dd-mobile-location" data-bs-toggle="modal" data-bs-target="#locationModal">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-      <circle cx="12" cy="10" r="3"></circle>
-    </svg>
-    <span>Deliver to <strong>Bangladesh</strong></span>
-  </a>
 </header>
+
+<div id="google_translate_element" style="display:none;"></div>
+<style>
+  .goog-te-banner-frame.skiptranslate,
+  iframe.goog-te-banner-frame,
+  .VIpgJd-ZVi9od-ORHb-OEVmcd {
+    display: none !important;
+  }
+  body {
+    top: 0 !important;
+  }
+</style>
+<script>
+  function googleTranslateElementInit() {
+    if (window.google && google.translate) {
+      new google.translate.TranslateElement({
+        pageLanguage: 'en',
+        includedLanguages: 'en,bn',
+        autoDisplay: false
+      }, 'google_translate_element');
+    }
+  }
+
+  (function () {
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function setGoogTransCookie(val) {
+      const expires = val ? 'path=/' : 'expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      document.cookie = 'googtrans=' + (val || '') + '; ' + expires;
+      const host = window.location.hostname;
+      if (host && host.includes('.')) {
+        document.cookie = 'googtrans=' + (val || '') + '; ' + expires + '; domain=.' + host;
+      }
+    }
+
+    function updateLangUI(lang) {
+      const label = document.getElementById('ddLangLabel');
+      if (label) label.textContent = lang === 'bn' ? 'BN' : 'EN';
+      document.querySelectorAll('[data-dd-lang]').forEach(function (el) {
+        el.classList.toggle('active', el.getAttribute('data-dd-lang') === lang);
+      });
+    }
+
+    const gt = getCookie('googtrans');
+    const initialLang = (gt === '/en/bn') ? 'bn' : 'en';
+    updateLangUI(initialLang);
+
+    document.querySelectorAll('[data-dd-lang]').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        const lang = this.getAttribute('data-dd-lang');
+        localStorage.setItem('dd_lang', lang);
+        if (lang === 'bn') {
+          setGoogTransCookie('/en/bn');
+        } else {
+          setGoogTransCookie('');
+        }
+        updateLangUI(lang);
+        const combo = document.querySelector('.goog-te-combo');
+        if (combo) {
+          combo.value = lang;
+          combo.dispatchEvent(new Event('change'));
+          if (lang === 'en') {
+            window.location.reload();
+          }
+        } else {
+          window.location.reload();
+        }
+      });
+    });
+
+    const s = document.createElement('script');
+    s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    s.async = true;
+    document.head.appendChild(s);
+  })();
+</script>

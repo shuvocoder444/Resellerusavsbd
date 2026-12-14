@@ -72,7 +72,7 @@ class Slider(models.Model):
 class CustomerServiceSettings(models.Model):
     """Admin-controlled Customer Service & Contact Page configuration."""
 
-    hero_title = models.CharField(max_length=150, default="DeshiDoor Customer Service")
+    hero_title = models.CharField(max_length=150, default="DeshDoor Customer Service")
     hero_subtitle = models.CharField(
         max_length=300,
         default="Need help with an order, shipping (USA to BD), or seller support? Our team is ready to assist you.",

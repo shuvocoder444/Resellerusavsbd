@@ -3,13 +3,13 @@
 {% load static %}
 {% load i18n %}
 
-{% block title %} {% translate "DeshiDoor Settings" %} {% endblock %}
+{% block title %} {% translate "DeshDoor Settings" %} {% endblock %}
 
 {% block content %}
 <div class="container mt-4">
     <div class="card shadow">
         <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">{% translate "Update DeshiDoor & Site Settings" %}</h4>
+            <h4 class="mb-0">{% translate "Update DeshDoor & Site Settings" %}</h4>
         </div>
         <div class="card-body">
 
@@ -25,53 +25,53 @@
             <form method="POST" enctype="multipart/form-data">
                 {% csrf_token %}
 
-                <!-- ১. DeshiDoor Information -->
-                <h5 class="text-secondary border-bottom pb-2">1. DeshiDoor Information</h5>
+                <!-- ১. DeshDoor Information -->
+                <h5 class="text-secondary border-bottom pb-2">1. DeshDoor Information</h5>
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
-                        <label class="form-label">DeshiDoor Name</label>
+                        <label class="form-label">DeshDoor Name</label>
                         {{ form.institution_name }}
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">DeshiDoor {{ form.email.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.email.label }}</label>
                         {{ form.email }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">DeshiDoor {{ form.post_office.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.post_office.label }}</label>
                         {{ form.post_office }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">DeshiDoor {{ form.upozila.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.upozila.label }}</label>
                         {{ form.upozila }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">DeshiDoor {{ form.district.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.district.label }}</label>
                         {{ form.district }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">DeshiDoor {{ form.location_address.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.location_address.label }}</label>
                         {{ form.location_address }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">DeshiDoor {{ form.phone_number.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.phone_number.label }}</label>
                         {{ form.phone_number }}
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">DeshiDoor {{ form.map_link.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.map_link.label }}</label>
                         {{ form.map_link }}
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">DeshiDoor {{ form.description.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.description.label }}</label>
                         {{ form.description }}
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">DeshiDoor {{ form.copyright_text.label }}</label>
+                        <label class="form-label">DeshDoor {{ form.copyright_text.label }}</label>
                         {{ form.copyright_text }}
                     </div>
                 </div>
 
 <!-- ৪. মিডিয়া ও ব্র্যান্ডিং -->
-                <h5 class="text-secondary border-bottom pb-2">4. DeshiDoor Media & Branding</h5>
+                <h5 class="text-secondary border-bottom pb-2">4. DeshDoor Media & Branding</h5>
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label class="form-label">{{ form.logo.label }}</label>
@@ -140,7 +140,7 @@
                 </div>
 
                 <!-- ৩. কাস্টম বাটন সেটআপ -->
-                <h5 class="text-secondary border-bottom pb-2">3. DeshiDoor Custom Action Button</h5>
+                <h5 class="text-secondary border-bottom pb-2">3. DeshDoor Custom Action Button</h5>
                 <div class="row g-3 mb-4 pt-2">
                     <div class="col-md-6">
                         <label class="form-label">{{ form.button_text.label }}</label>
@@ -153,7 +153,7 @@
                 </div>
 
                 <!-- ৪. মিডিয়া ও ব্র্যান্ডিং -->
-                <h5 class="text-secondary border-bottom pb-2">4. DeshiDoor Media & Branding</h5>
+                <h5 class="text-secondary border-bottom pb-2">4. DeshDoor Media & Branding</h5>
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label class="form-label">{{ form.logo.label }}</label>
@@ -214,7 +214,7 @@
                 </div>
 
                 <!-- ৫. পেমেন্ট ও অ্যাপ ইমেজসমূহ -->
-                <h5 class="text-secondary border-bottom pb-2">5. DeshiDoor Payment & App Images</h5>
+                <h5 class="text-secondary border-bottom pb-2">5. DeshDoor Payment & App Images</h5>
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label class="form-label">{{ form.payment_image.label }}</label>
@@ -252,7 +252,7 @@
 
                 <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                     <button type="submit" class="btn btn-success btn-lg px-5">
-                        <i class="fas fa-save"></i> {% translate "Save DeshiDoor Settings" %}
+                        <i class="fas fa-save"></i> {% translate "Save DeshDoor Settings" %}
                     </button>
                 </div>
             </form>

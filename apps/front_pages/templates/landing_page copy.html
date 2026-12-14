@@ -1,7 +1,7 @@
 {% extends layout_path %}
 {% load static %}
 
-{% block title %}DeshiDoor | Smart shopping in Bangladesh{% endblock %}
+{% block title %}DeshDoor | Smart shopping in Bangladesh{% endblock %}
 
 {% block content %}
 <style>
@@ -784,7 +784,7 @@
             {% if sliders %}
               {% for slider in sliders %}
                 <div class="carousel-item h-100 {% if forloop.first %}active{% endif %}">
-                  <img src="{{ slider.image.url }}" class="d-block w-100 h-100" alt="{{ slider.title|default:'DeshiDoor Slider' }}">
+                  <img src="{{ slider.image.url }}" class="d-block w-100 h-100" alt="{{ slider.title|default:'DeshDoor Slider' }}">
                   {% if slider.title or slider.subtitle %}
                     <div class="carousel-caption">
                       {% if slider.title %}<h3>{{ slider.title }}</h3>{% endif %}
@@ -907,7 +907,7 @@
               </div>
               <a href="{{ product.get_absolute_url }}" class="prod-title">
                 {% if product.has_paimart_verification %}
-                  <span class="badge-paimart-card" title="DeshiDoor Verified">DeshiDoor</span>
+                  <span class="badge-paimart-card" title="DeshDoor Verified">DeshDoor</span>
                 {% endif %}
                 {% if product.is_bsti_verified %}
                   <span class="badge-bsti-card" title="BSTI Certified">BSTI</span>

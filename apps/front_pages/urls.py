@@ -1,4 +1,5 @@
 from django.urls import path
+
 from apps.products import views as product_views
 
 from . import views
@@ -23,6 +24,7 @@ urlpatterns = [
     path("flash-sale/", product_views.FlashSaleRedirectView.as_view(), name="flash_sale_page"),
     path("live/", views.DeshiDoorLiveView.as_view(), name="deshidoor_live"),
     path("todays-deals/", views.TodaysDealsView.as_view(), name="todays_deals"),
+    path("become-a-seller/", views.BecomeSellerView.as_view(), name="become_seller"),
     path("customer-service/", views.CustomerServiceView.as_view(), name="customer_service"),
     path("dashboard/admin/customer-service/", views.AdminCustomerServiceView.as_view(), name="admin_customer_service"),
 

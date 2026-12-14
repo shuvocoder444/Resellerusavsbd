@@ -1,0 +1,940 @@
+{% extends layout_path %}
+
+{% block title %}Become a Seller | DeshDoor{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --dd-green: #006a4e;
+    --dd-green-dark: #003b2b;
+    --dd-green-light: #e6f4ef;
+    --dd-pink: #eb1c4e;
+    --dd-pink-hover: #cf1441;
+    --dd-black: #000000;
+    --dd-body: #111111;
+    --dd-border: #e2e8f0;
+    --dd-bg-soft: #f8fafc;
+  }
+
+  .dd-page {
+    color: var(--dd-body);
+    overflow-x: hidden;
+    background: #ffffff;
+  }
+
+  /* 1. HERO SECTION */
+  .dd-hero-wrap {
+    background: linear-gradient(160deg, #022c22 0%, #004d38 52%, #006a4e 100%);
+    color: #ffffff !important;
+    padding: 4.5rem 0 5.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .dd-hero-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .dd-hero-glow {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(235, 28, 78, 0.22) 0%, rgba(235, 28, 78, 0) 70%);
+    top: -160px;
+    right: -100px;
+    pointer-events: none;
+  }
+
+  .dd-pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.42rem 1rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #ffffff !important;
+    margin-bottom: 1.4rem;
+    backdrop-filter: blur(8px);
+  }
+  .dd-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25);
+  }
+
+  .dd-hero-h1 {
+    font-size: clamp(2.15rem, 3.8vw, 3.35rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.25rem;
+  }
+  .dd-hero-h1 span {
+    background: linear-gradient(90deg, #ffd166 0%, #ff9f43 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .dd-hero-desc {
+    font-size: 1.08rem;
+    line-height: 1.68;
+    max-width: 560px;
+    margin-bottom: 2rem;
+  }
+
+  /* Buttons */
+  .dd-btn-main {
+    background: var(--dd-pink);
+    color: #ffffff !important;
+    padding: 0.92rem 2rem;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.98rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    box-shadow: 0 12px 28px -6px rgba(235, 28, 78, 0.55);
+    transition: all 0.2s ease;
+    border: none;
+  }
+  .dd-btn-main:hover {
+    background: var(--dd-pink-hover);
+    transform: translateY(-2px);
+    color: #ffffff !important;
+  }
+  .dd-btn-ghost {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff !important;
+    padding: 0.92rem 1.7rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.98rem;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    transition: all 0.2s ease;
+  }
+  .dd-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff !important;
+  }
+
+  /* Hero Realistic Dashboard Mockup */
+  .dd-mockup {
+    background: #ffffff;
+    color: #000000;
+    border-radius: 20px;
+    padding: 1.4rem;
+    box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+  }
+  .dd-mockup-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 1rem;
+  }
+  .dd-window-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dd-window-dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #cbd5e1;
+  }
+  .dd-window-dots span:nth-child(1) { background: #fb7185; }
+  .dd-window-dots span:nth-child(2) { background: #fbbf24; }
+  .dd-window-dots span:nth-child(3) { background: #34d399; }
+
+  .dd-metric-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+  }
+  .dd-chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 46px;
+    margin-top: 0.5rem;
+  }
+  .dd-chart-bars span {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    background: #cbd5e1;
+  }
+  .dd-chart-bars span.active {
+    background: var(--dd-green);
+  }
+  .dd-live-order {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0.85rem;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    margin-top: 0.65rem;
+    font-size: 0.82rem;
+  }
+
+  /* 2. TRUST STRIP */
+  .dd-trust-strip {
+    background: #ffffff;
+    border-bottom: 1px solid var(--dd-border);
+    padding: 2rem 0;
+  }
+  .dd-trust-item {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+  .dd-trust-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--dd-green-light);
+    color: var(--dd-green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  /* SECTION HEADERS */
+  .dd-sec {
+    padding: 5rem 0;
+  }
+  .dd-sec-soft {
+    background: var(--dd-bg-soft);
+    border-top: 1px solid var(--dd-border);
+    border-bottom: 1px solid var(--dd-border);
+  }
+  .dd-kicker {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dd-green);
+    margin-bottom: 0.6rem;
+  }
+  .dd-sec-title {
+    font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin-bottom: 0.75rem;
+  }
+  .dd-sec-sub {
+    font-size: 1.02rem;
+    max-width: 620px;
+  }
+
+  /* 3. INTERACTIVE BD / USA REGION SWITCHER */
+  .dd-region-tabs {
+    display: inline-flex;
+    background: #e2e8f0;
+    padding: 5px;
+    border-radius: 14px;
+    gap: 5px;
+  }
+  .dd-region-btn {
+    border: none;
+    background: transparent;
+    color: #111111;
+    font-weight: 700;
+    font-size: 0.92rem;
+    padding: 0.65rem 1.4rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .dd-region-btn.active {
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+  .dd-region-panel {
+    background: #ffffff;
+    border: 1px solid var(--dd-border);
+    border-radius: 22px;
+    padding: 2.25rem;
+    box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.06);
+  }
+  .dd-detail-chip {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1.15rem;
+    height: 100%;
+  }
+
+  /* 4. BENTO GRID FEATURES */
+  .dd-bento-card {
+    background: #ffffff;
+    border: 1px solid var(--dd-border);
+    border-radius: 20px;
+    padding: 1.85rem;
+    height: 100%;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .dd-bento-card:hover {
+    transform: translateY(-4px);
+    border-color: #cbd5e1;
+    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+  }
+  .dd-bento-dark {
+    background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    border: none;
+  }
+  .dd-bento-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: var(--dd-green-light);
+    color: var(--dd-green);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    margin-bottom: 1.15rem;
+  }
+  .dd-mini-widget {
+    margin-top: 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-size: 0.82rem;
+  }
+
+  /* 5. CLEAN TIMELINE STEPS */
+  .dd-step-item {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid var(--dd-border);
+    border-radius: 18px;
+    padding: 1.75rem 1.5rem;
+    height: 100%;
+  }
+  .dd-step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--dd-green);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    margin-bottom: 1.1rem;
+  }
+
+  /* 6. FAQ */
+  .dd-faq-acc .accordion-item {
+    border: 1px solid var(--dd-border);
+    border-radius: 14px !important;
+    margin-bottom: 0.8rem;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .dd-faq-acc .accordion-button {
+    font-weight: 700;
+    color: #000000 !important;
+    padding: 1.15rem 1.35rem;
+    background: #ffffff;
+    box-shadow: none !important;
+  }
+  .dd-faq-acc .accordion-button:not(.collapsed) {
+    color: var(--dd-green) !important;
+    background: #f8fafc;
+  }
+
+  /* 7. BOTTOM CTA */
+  .dd-cta-box {
+    background: linear-gradient(135deg, #022c22 0%, #005c43 60%, #007a5a 100%);
+    border-radius: 26px;
+    padding: 3.75rem 2rem;
+    color: #ffffff !important;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* =========================================================
+     CRISP COLOR RULES (LIGHT = BLACK, DARK = WHITE)
+     ========================================================= */
+  .dd-page h2,
+  .dd-page h3,
+  .dd-page h4,
+  .dd-page h5,
+  .dd-page h6,
+  .dd-page .dd-title-black,
+  .dd-page .dd-sec-title {
+    color: #000000 !important;
+  }
+
+  .dd-page p,
+  .dd-page .small,
+  .dd-page .dd-body-text,
+  .dd-page .dd-sec-sub,
+  .dd-page .accordion-body {
+    color: #111111 !important;
+    opacity: 1 !important;
+  }
+
+  /* Dark sections MUST stay white (higher specificity) */
+  .dd-page .dd-hero-wrap h1,
+  .dd-page .dd-hero-wrap h2,
+  .dd-page .dd-hero-wrap p,
+  .dd-page .dd-hero-wrap .small,
+  .dd-page .dd-bento-dark h4,
+  .dd-page .dd-bento-dark h5,
+  .dd-page .dd-bento-dark p,
+  .dd-page .dd-bento-dark span,
+  .dd-page .dd-cta-box h2,
+  .dd-page .dd-cta-box p {
+    color: #ffffff !important;
+  }
+
+  /* Inside Hero White Mockup Card -> keep text black */
+  .dd-page .dd-mockup .dd-title-black {
+    color: #000000 !important;
+  }
+  .dd-page .dd-mockup .dd-body-text,
+  .dd-page .dd-mockup .small {
+    color: #111111 !important;
+  }
+</style>
+
+<div class="dd-page">
+  <!-- 1. FULL-WIDTH HERO SECTION -->
+  <section class="dd-hero-wrap">
+    <div class="dd-hero-glow"></div>
+    <div class="container position-relative">
+      <div class="row align-items-center g-5">
+        <!-- Left Copy -->
+        <div class="col-lg-6">
+          <div class="dd-pill-badge">
+            <span class="dd-pill-dot"></span>
+            DeshDoor Seller Center &bull; Bangladesh &amp; USA
+          </div>
+          <h1 class="dd-hero-h1">
+            Sell Smarter Across <span>Bangladesh &amp; USA</span>
+          </h1>
+          <p class="dd-hero-desc">
+            Build your brand on a modern marketplace. List products once, automate shipping weights &amp; currency conversion (BDT/USD), and get paid reliably.
+          </p>
+          <div class="d-flex flex-wrap gap-3 mb-4">
+            <a href="{% url 'register_vendor' %}" class="dd-btn-main">
+              <i class="ti ti-user-plus"></i> Seller Register
+            </a>
+            <a href="{% url 'login' %}?switch=1" class="dd-btn-ghost">
+              <i class="ti ti-login"></i> Seller Sign In
+            </a>
+          </div>
+          <div class="d-flex flex-wrap gap-4 small">
+            <span><i class="ti ti-check text-warning me-1"></i> No setup cost</span>
+            <span><i class="ti ti-check text-warning me-1"></i> Fast 24-48h KYC</span>
+            <span><i class="ti ti-check text-warning me-1"></i> BDT &amp; USD Payouts</span>
+          </div>
+        </div>
+
+        <!-- Right Realistic Dashboard UI Mockup -->
+        <div class="col-lg-6">
+          <div class="dd-mockup">
+            <div class="dd-mockup-top">
+              <div class="dd-window-dots"><span></span><span></span><span></span></div>
+              <div class="small fw-bold dd-body-text">seller.deshdoor.com &mdash; Live Overview</div>
+              <span class="badge rounded-pill" style="background: #e6f4ef; color: #006a4e;">Verified Store</span>
+            </div>
+
+            <div class="row g-3 mb-2">
+              <div class="col-6">
+                <div class="dd-metric-box">
+                  <div class="small dd-body-text fw-semibold">BD Store Revenue</div>
+                  <div class="fs-5 fw-bold dd-title-black mt-1">&#2547; 2,48,500</div>
+                  <div class="small fw-semibold" style="color: #006a4e !important;">+24.5% this month</div>
+                  <div class="dd-chart-bars">
+                    <span style="height: 40%;"></span>
+                    <span style="height: 55%;"></span>
+                    <span style="height: 48%;"></span>
+                    <span style="height: 75%;"></span>
+                    <span class="active" style="height: 95%;"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="dd-metric-box">
+                  <div class="small dd-body-text fw-semibold">USA Store Revenue</div>
+                  <div class="fs-5 fw-bold dd-title-black mt-1">$4,820.00</div>
+                  <div class="small fw-semibold" style="color: #eb1c4e !important;">+31.2% this month</div>
+                  <div class="dd-chart-bars">
+                    <span style="height: 35%;"></span>
+                    <span style="height: 60%;"></span>
+                    <span style="height: 70%;"></span>
+                    <span style="height: 82%;"></span>
+                    <span class="active" style="height: 100%; background: #eb1c4e;"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dd-live-order">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success rounded-pill p-2"><i class="ti ti-package"></i></span>
+                <div>
+                  <div class="fw-bold dd-title-black">Order #DD-9042 &bull; Dhaka &rarr; New York</div>
+                  <div class="dd-body-text" style="font-size: 0.75rem;">Volumetric Weight: 1.4 kg &bull; Auto-Calculated</div>
+                </div>
+              </div>
+              <span class="fw-bold text-success">+$84.00</span>
+            </div>
+
+            <div class="dd-live-order">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary-subtle text-primary rounded-pill p-2"><i class="ti ti-wallet"></i></span>
+                <div>
+                  <div class="fw-bold dd-title-black">Scheduled Payout Settled</div>
+                  <div class="dd-body-text" style="font-size: 0.75rem;">Direct Bank Transfer &bull; Zero Hidden Fees</div>
+                </div>
+              </div>
+              <span class="fw-bold dd-title-black">&#2547; 62,400</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. TRUST STRIP -->
+  <section class="dd-trust-strip">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-world"></i></div>
+            <div>
+              <div class="fw-bold dd-title-black">BD &amp; USA Markets</div>
+              <div class="small dd-body-text">Local &amp; international reach</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-currency-dollar"></i></div>
+            <div>
+              <div class="fw-bold dd-title-black">BDT &amp; USD Ready</div>
+              <div class="small dd-body-text">Auto currency conversion</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-scale"></i></div>
+            <div>
+              <div class="fw-bold dd-title-black">Smart Shipping</div>
+              <div class="small dd-body-text">Actual &amp; volumetric weight</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-shield-check"></i></div>
+            <div>
+              <div class="fw-bold dd-title-black">Verified Payouts</div>
+              <div class="small dd-body-text">Secure scheduled settlements</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. INTERACTIVE BD vs USA SELLER DETAILS -->
+  <section class="dd-sec dd-sec-soft">
+    <div class="container">
+      <div class="text-center mb-4">
+        <span class="dd-kicker">Localized For Your Country</span>
+        <h2 class="dd-sec-title">How DeshDoor Works for Your Region</h2>
+        <p class="dd-sec-sub mx-auto mb-4">
+          Select your selling region below to see exact payout methods, required KYC documents, and shipping options.
+        </p>
+
+        <!-- Interactive Switcher -->
+        <div class="dd-region-tabs" role="tablist">
+          <button type="button" class="dd-region-btn active" id="tab-bd-btn" onclick="switchSellerRegion('bd')">
+            <i class="ti ti-map-pin"></i> Bangladesh Sellers (BDT)
+          </button>
+          <button type="button" class="dd-region-btn" id="tab-usa-btn" onclick="switchSellerRegion('usa')">
+            <i class="ti ti-building-store"></i> USA Sellers (USD)
+          </button>
+        </div>
+      </div>
+
+      <!-- Bangladesh Panel -->
+      <div id="panel-bd" class="dd-region-panel">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-5">
+            <span class="badge rounded-pill px-3 py-2 mb-3" style="background: #e6f4ef; color: #006a4e; font-weight: 700;">
+              Bangladesh Seller Hub
+            </span>
+            <h3 class="fw-bold mb-3">Sell Across 64 Districts &amp; Export to the USA</h3>
+            <p class="dd-body-text mb-4">
+              Whether you run a fashion boutique in Dhaka, an artisanal brand in Rajshahi, or a wholesale business, DeshDoor gives you nationwide delivery and international buyer access.
+            </p>
+            <a href="{% url 'register_vendor' %}" class="dd-btn-main py-2 px-4">
+              Register as BD Seller <i class="ti ti-arrow-right"></i>
+            </a>
+          </div>
+          <div class="col-lg-7">
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-id text-success me-1"></i> Simple KYC</div>
+                  <div class="small dd-body-text">Register with NID or Passport. Trade License is optional for individual starter stores.</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-building-bank text-success me-1"></i> BDT Payouts</div>
+                  <div class="small dd-body-text">Receive earnings directly into your Bangladesh Bank Account or verified MFS.</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-truck-delivery text-success me-1"></i> Local &amp; Global Shipping</div>
+                  <div class="small dd-body-text">Automated delivery rate calculation by product weight and carton dimensions.</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-arrows-exchange text-success me-1"></i> Auto USD Pricing</div>
+                  <div class="small dd-body-text">Enter prices in BDT (&#2547;); US shoppers automatically see accurate USD ($) prices.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- USA Panel -->
+      <div id="panel-usa" class="dd-region-panel d-none">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-5">
+            <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(235, 28, 78, 0.12); color: #eb1c4e; font-weight: 700;">
+              USA Seller Hub
+            </span>
+            <h3 class="fw-bold mb-3">Reach US Shoppers &amp; Diaspora Communities</h3>
+            <p class="dd-body-text mb-4">
+              Built for US-based retailers, grocery &amp; lifestyle brands, and direct-to-consumer merchants looking for a dedicated high-intent marketplace.
+            </p>
+            <a href="{% url 'register_vendor' %}" class="dd-btn-main py-2 px-4">
+              Register as USA Seller <i class="ti ti-arrow-right"></i>
+            </a>
+          </div>
+          <div class="col-lg-7">
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-file-certificate text-danger me-1"></i> US Verification</div>
+                  <div class="small dd-body-text">Fast onboarding with Government ID and EIN / SSN for compliant US business operations.</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-cash text-danger me-1"></i> Direct USD Payouts</div>
+                  <div class="small dd-body-text">Transparent USD ($) settlements deposited directly into your US checking account.</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-box-seam text-danger me-1"></i> Domestic Warehousing</div>
+                  <div class="small dd-body-text">Set US warehouse origin for fast domestic delivery across all 50 states.</div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="dd-detail-chip">
+                  <div class="fw-bold dd-title-black mb-1"><i class="ti ti-discount-2 text-danger me-1"></i> Promotional Growth</div>
+                  <div class="small dd-body-text">Join featured holiday sales, Eid collections, and Today&rsquo;s Deals campaigns.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. BENTO GRID FEATURES -->
+  <section class="dd-sec">
+    <div class="container">
+      <div class="mb-5">
+        <span class="dd-kicker">Powerful Seller Infrastructure</span>
+        <h2 class="dd-sec-title">Everything You Need in One Clean Dashboard</h2>
+        <p class="dd-sec-sub">No complex plugins or spreadsheets. Every tool is built right into your DeshDoor Seller Center.</p>
+      </div>
+
+      <div class="row g-4">
+        <!-- Large Bento Card 1 -->
+        <div class="col-lg-7">
+          <div class="dd-bento-card">
+            <div>
+              <div class="dd-bento-icon"><i class="ti ti-box"></i></div>
+              <h4 class="fw-bold">Smart Weight &amp; Volumetric Shipping Engine</h4>
+              <p class="dd-body-text mb-0">
+                Never lose profit on unexpected courier charges. Enter actual weight and box dimensions once&mdash;our system automatically computes volumetric weight and applies tiered shipping rates at checkout.
+              </p>
+            </div>
+            <div class="dd-mini-widget">
+              <div class="row g-2 text-center">
+                <div class="col-4">
+                  <div class="dd-body-text" style="font-size: 0.72rem;">Actual Weight</div>
+                  <div class="fw-bold dd-title-black">1.20 kg</div>
+                </div>
+                <div class="col-4 border-start border-end">
+                  <div class="dd-body-text" style="font-size: 0.72rem;">Volumetric</div>
+                  <div class="fw-bold dd-title-black">1.45 kg</div>
+                </div>
+                <div class="col-4">
+                  <div class="dd-body-text" style="font-size: 0.72rem;">Billable Rate</div>
+                  <div class="fw-bold text-success">Auto-Applied</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dark Highlight Bento Card 2 -->
+        <div class="col-lg-5">
+          <div class="dd-bento-card dd-bento-dark">
+            <div>
+              <div class="dd-bento-icon" style="background: rgba(255,255,255,0.12); color: #ffd166;">
+                <i class="ti ti-currency-dollar"></i>
+              </div>
+              <h4 class="fw-bold">Seamless Multi-Currency</h4>
+              <p class="mb-0">
+                Manage your catalog in one currency while customers browse and check out in BDT or USD effortlessly.
+              </p>
+            </div>
+            <div class="mt-4 p-3 rounded-3 d-flex align-items-center justify-content-between" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);">
+              <span class="fw-bold">&#2547; 3,600 BDT</span>
+              <i class="ti ti-arrows-left-right text-warning"></i>
+              <span class="fw-bold">$30.00 USD</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Standard Bento Card 3 -->
+        <div class="col-md-4">
+          <div class="dd-bento-card">
+            <div>
+              <div class="dd-bento-icon"><i class="ti ti-versions"></i></div>
+              <h5 class="fw-bold">Product Variations &amp; SKU</h5>
+              <p class="dd-body-text small mb-0">Easily manage sizes, colors, stock counts, and individual pricing per variation from a clean product editor.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Standard Bento Card 4 -->
+        <div class="col-md-4">
+          <div class="dd-bento-card">
+            <div>
+              <div class="dd-bento-icon" style="background: rgba(235,28,78,0.1); color: #eb1c4e;"><i class="ti ti-chart-dots"></i></div>
+              <h5 class="fw-bold">Real-Time Order Tracking</h5>
+              <p class="dd-body-text small mb-0">Monitor pending, packed, shipped, and delivered orders in real time with automated customer notifications.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Standard Bento Card 5 -->
+        <div class="col-md-4">
+          <div class="dd-bento-card">
+            <div>
+              <div class="dd-bento-icon"><i class="ti ti-speakerphone"></i></div>
+              <h5 class="fw-bold">Deals &amp; Flash Campaigns</h5>
+              <p class="dd-body-text small mb-0">Boost store traffic by participating in DeshDoor Today&rsquo;s Deals, seasonal festivals, and coupon promotions.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 4-STEP ONBOARDING FLOW -->
+  <section class="dd-sec dd-sec-soft">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="dd-kicker">Fast Onboarding</span>
+        <h2 class="dd-sec-title">Go Live in 4 Simple Steps</h2>
+        <p class="dd-sec-sub mx-auto">No lengthy paperwork. Complete your seller setup in under 10 minutes.</p>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">01</div>
+            <h6 class="fw-bold mb-2">Create Account</h6>
+            <p class="dd-body-text small mb-0">Select Bangladesh or USA, enter your store name, and verify your email via OTP.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">02</div>
+            <h6 class="fw-bold mb-2">Verify KYC</h6>
+            <p class="dd-body-text small mb-0">Submit your ID and payout account details for fast 24&ndash;48 hour admin approval.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">03</div>
+            <h6 class="fw-bold mb-2">Upload Products</h6>
+            <p class="dd-body-text small mb-0">Add product photos, descriptions, variations, and package weight/dimensions.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">04</div>
+            <h6 class="fw-bold mb-2">Ship &amp; Earn</h6>
+            <p class="dd-body-text small mb-0">Fulfill customer orders and receive scheduled settlements in BDT or USD.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. FAQ SECTION -->
+  <section class="dd-sec">
+    <div class="container">
+      <div class="row g-5">
+        <div class="col-lg-4">
+          <span class="dd-kicker">Got Questions?</span>
+          <h2 class="dd-sec-title">Frequently Asked Questions</h2>
+          <p class="dd-body-text">Everything you need to know about registering, KYC approval, shipping, and getting paid on DeshDoor.</p>
+        </div>
+        <div class="col-lg-8">
+          <div class="accordion dd-faq-acc" id="ddFaq">
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#q1">
+                  Can both individual sellers and registered businesses join?
+                </button>
+              </h2>
+              <div id="q1" class="accordion-collapse collapse show" data-bs-parent="#ddFaq">
+                <div class="accordion-body dd-body-text small">
+                  Yes! Both individual entrepreneurs and registered companies in <strong>Bangladesh</strong> and the <strong>USA</strong> can open a store on DeshDoor after completing quick KYC verification.
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q2">
+                  How long does KYC verification take?
+                </button>
+              </h2>
+              <div id="q2" class="accordion-collapse collapse" data-bs-parent="#ddFaq">
+                <div class="accordion-body dd-body-text small">
+                  Most seller applications are reviewed and approved within <strong>24 to 48 business hours</strong> once valid ID and payout details are submitted.
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q3">
+                  How do shipping rates work for heavy or bulky items?
+                </button>
+              </h2>
+              <div id="q3" class="accordion-collapse collapse" data-bs-parent="#ddFaq">
+                <div class="accordion-body dd-body-text small">
+                  DeshDoor supports both actual weight and carton dimensions (volumetric weight). Our system automatically calculates the exact billable shipping fee at checkout so your margins stay protected.
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q4">
+                  When and how do I get paid?
+                </button>
+              </h2>
+              <div id="q4" class="accordion-collapse collapse" data-bs-parent="#ddFaq">
+                <div class="accordion-body dd-body-text small">
+                  After orders are delivered and cleared, payouts are transferred directly to your verified bank account (or MFS in Bangladesh) in your local currency&mdash;BDT for Bangladesh sellers and USD for USA sellers.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. FINAL CTA -->
+  <section class="dd-sec pt-0">
+    <div class="container">
+      <div class="dd-cta-box text-center shadow-sm">
+        <h2 class="fw-bold display-6 mb-3">Ready to Launch Your DeshDoor Store?</h2>
+        <p class="mx-auto mb-4" style="max-width: 560px;">
+          Join verified sellers across Bangladesh and the USA. Create your account in minutes and start reaching customers today.
+        </p>
+        <div class="d-flex justify-content-center flex-wrap gap-3">
+          <a href="{% url 'register_vendor' %}" class="dd-btn-main">
+            <i class="ti ti-user-plus"></i> Seller Register
+          </a>
+          <a href="{% url 'login' %}?switch=1" class="dd-btn-ghost">
+            <i class="ti ti-login"></i> Sign In to Dashboard
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  function switchSellerRegion(region) {
+    const bdBtn = document.getElementById('tab-bd-btn');
+    const usaBtn = document.getElementById('tab-usa-btn');
+    const bdPanel = document.getElementById('panel-bd');
+    const usaPanel = document.getElementById('panel-usa');
+
+    if (region === 'bd') {
+      bdBtn.classList.add('active');
+      usaBtn.classList.remove('active');
+      bdPanel.classList.remove('d-none');
+      usaPanel.classList.add('d-none');
+    } else {
+      usaBtn.classList.add('active');
+      bdBtn.classList.remove('active');
+      usaPanel.classList.remove('d-none');
+      bdPanel.classList.add('d-none');
+    }
+  }
+</script>
+{% endblock content %}

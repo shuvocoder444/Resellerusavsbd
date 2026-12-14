@@ -395,7 +395,7 @@ class ProductForm(forms.ModelForm):
         self.user = user
         is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['ADMIN', 'admin'])
 
-        # ভেন্ডার নিজে নিজেকে BSTI বা DeshiDoor ভেরিফাই করতে পারবে না (শুধুমাত্র এডমিন পারবে)
+        # ভেন্ডার নিজে নিজেকে BSTI বা DeshDoor ভেরিফাই করতে পারবে না (শুধুমাত্র এডমিন পারবে)
         if not is_admin:
             if 'is_bsti_verified' in self.fields:
                 self.fields['is_bsti_verified'].disabled = True

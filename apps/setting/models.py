@@ -163,13 +163,13 @@ class EmailOTPSettings(models.Model):
     email_otp_subject = models.CharField(
         max_length=200,
         blank=True,
-        default="DeshiDoor email verification code",
+        default="DeshDoor email verification code",
         verbose_name="Email OTP Subject",
     )
     email_otp_template = models.TextField(
         blank=True,
         default=(
-            "আপনার DeshiDoor verification OTP: [otp]\n\n"
+            "আপনার DeshDoor verification OTP: [otp]\n\n"
             "এই কোডটি [expiry] মিনিটের মধ্যে ব্যবহার করুন। "
             "আপনি account তৈরি না করলে এই email উপেক্ষা করুন।"
         ),

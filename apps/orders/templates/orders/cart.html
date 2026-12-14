@@ -2,7 +2,7 @@
 {% load static %}
 {% load i18n %}
 
-{% block title %}{% trans "Shopping Cart" %} | DeshiDoor{% endblock %}
+{% block title %}{% trans "Shopping Cart" %} | DeshDoor{% endblock %}
 
 {% block content %}
 <!-- FontAwesome CDN -->
@@ -309,7 +309,7 @@
             <!-- Seller Info & Free Delivery Badge -->
             <div class="d-flex flex-wrap gap-2 align-items-center my-1">
               <span class="badge bg-light text-secondary border">
-                <i class="fa-solid fa-store me-1 text-primary"></i>Seller: {{ item.product.vendor.store.name|default:item.product.vendor.username|default:"DeshiDoor Seller" }}
+                <i class="fa-solid fa-store me-1 text-primary"></i>Seller: {{ item.product.vendor.store.name|default:item.product.vendor.username|default:"DeshDoor Seller" }}
               </span>
 
               {% if item.product.is_free_delivery %}

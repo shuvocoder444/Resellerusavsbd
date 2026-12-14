@@ -1452,7 +1452,7 @@ class ProductListView(VuxyVerticalLayoutMixin, ListView):
 @require_POST
 def toggle_product_verification(request, pk):
     """
-    Toggle verification (BSTI or DeshiDoor) for a product directly from the admin dashboard list.
+    Toggle verification (BSTI or DeshDoor) for a product directly from the admin dashboard list.
     Supports both AJAX requests (JSON response) and standard POST (redirect).
     Only Admin/Superuser can perform this action.
     """
@@ -1470,7 +1470,7 @@ def toggle_product_verification(request, pk):
     if verify_type == 'paimart':
         product.is_paimart_verified = not product.is_paimart_verified
         product.save(update_fields=['is_paimart_verified'])
-        status_text = 'DeshiDoor Verified' if product.is_paimart_verified else 'DeshiDoor Unverified'
+        status_text = 'DeshDoor Verified' if product.is_paimart_verified else 'DeshDoor Unverified'
         if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('ajax') == '1':
             return JsonResponse({
                 'success': True,
@@ -2468,8 +2468,8 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             notify_user_email_and_sms(
                 product.vendor,
                 f"Product Approved: {product.title}",
-                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshiDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
-                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
+                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
+                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
             )
             messages.success(request, f"'{product.title}' অনুমোদিত ও প্রকাশিত হয়েছে।")
         elif action == 'reject':
@@ -2480,7 +2480,7 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                 product.vendor,
                 f"Product Rejected: {product.title}",
                 f"দুঃখিত, আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়নি। কারণ: {product.approval_note}",
-                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
+                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
             )
             messages.warning(request, f"'{product.title}' রিজেক্ট করা হয়েছে।")
 
@@ -2548,8 +2548,8 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             notify_user_email_and_sms(
                 product.vendor,
                 f"Product Approved: {product.title}",
-                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshiDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
-                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
+                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
+                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
             )
             messages.success(request, f"'{product.title}' অনুমোদিত ও প্রকাশিত হয়েছে।")
         elif action == 'reject':
@@ -2560,7 +2560,7 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                 product.vendor,
                 f"Product Rejected: {product.title}",
                 f"দুঃখিত, আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়নি। কারণ: {product.approval_note}",
-                f"DeshiDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
+                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
             )
             messages.warning(request, f"'{product.title}' রিজেক্ট করা হয়েছে।")
 

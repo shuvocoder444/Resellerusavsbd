@@ -185,7 +185,7 @@
       {% endfor %} {% endif %}
 
       <div class="text-center mb-4">
-        <div class="auth-badge">🏪</div>
+
         <h3 class="mb-2 fw-bold text-dark">BECOME A SELLER</h3>
         <p class="text-muted mb-0">Join our marketplace as a seller and grow your business.</p>
       </div>
@@ -248,6 +248,7 @@
             </label>
             <input
               type="tel"
+              inputmode="tel"
               id="displaySellerPhoneInput"
               class="form-control"
               placeholder="01XXXXXXXXX or +1XXXXXXXXXX"
@@ -256,6 +257,7 @@
               required
               value="{{ form.phone_number.value|default:'' }}"
             />
+            <div id="sellerPhoneError" class="text-danger small mt-1 d-none"></div>
             {% if form.phone_number.errors %}
             <div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>
             {% endif %}
@@ -268,7 +270,9 @@
             <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">
               {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (Optional){% endif %}
             </label>
-            {{ form.email }} {% if form.email.errors %}
+            {{ form.email }}
+            <div id="sellerEmailError" class="text-danger small mt-1 d-none"></div>
+            {% if form.email.errors %}
             <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
             {% endif %}
             {% if email_verification_required %}<div class="form-text">A verification OTP will be sent to this email after registration.</div>{% endif %}
@@ -341,7 +345,7 @@
 <!-- Modern OTP Modal (Appears immediately on clicking Submit) -->
 <div class="otp-modal-backdrop" id="sellerOtpModal">
   <div class="otp-modal-content">
-    <div class="auth-badge mx-auto mb-3">🏪</div>
+
     <h4 class="fw-bold text-dark mb-1">Phone Number Verification</h4>
     <p class="text-muted small mb-3">
       A 6-digit OTP has been sent to <strong id="modalSellerPhoneText" class="text-dark">01XXXXXXXXX</strong>.
@@ -577,11 +581,46 @@
       });
   }
 
+  const sellerPhoneError = document.getElementById('sellerPhoneError');
+  const sellerEmailError = document.getElementById('sellerEmailError');
+  const countrySelect = document.getElementById('id_vendor_country');
+
+  function showSellerFieldError(inputEl, errorEl, msg) {
+    if (inputEl) inputEl.classList.add('is-invalid');
+    if (errorEl) {
+      errorEl.textContent = msg;
+      errorEl.classList.remove('d-none');
+    }
+  }
+
+  function clearSellerFieldErrors() {
+    displaySellerPhoneInput.classList.remove('is-invalid');
+    if (sellerPhoneError) sellerPhoneError.classList.add('d-none');
+    const emailEl = document.getElementById('{{ form.email.id_for_label }}');
+    if (emailEl) emailEl.classList.remove('is-invalid');
+    if (sellerEmailError) sellerEmailError.classList.add('d-none');
+  }
+
   displaySellerPhoneInput.addEventListener('input', function () {
+    const isUS = countrySelect && countrySelect.value === 'US';
+    const cleaned = isUS
+      ? this.value.replace(/[^0-9+\-\s()]/g, '')
+      : this.value.replace(/[^0-9+]/g, '');
+    if (this.value !== cleaned) {
+      this.value = cleaned;
+    }
     hiddenSellerPhone.value = this.value.trim();
+    displaySellerPhoneInput.classList.remove('is-invalid');
+    if (sellerPhoneError) sellerPhoneError.classList.add('d-none');
   });
 
-  const countrySelect = document.getElementById('id_vendor_country');
+  const sellerEmailInputEl = document.getElementById('{{ form.email.id_for_label }}');
+  if (sellerEmailInputEl) {
+    sellerEmailInputEl.addEventListener('input', function () {
+      this.classList.remove('is-invalid');
+      if (sellerEmailError) sellerEmailError.classList.add('d-none');
+    });
+  }
 
   function syncCountryMode() {
     const isUS = countrySelect && countrySelect.value === 'US';
@@ -618,8 +657,7 @@
       const p1 = document.getElementById('{{ form.password1.id_for_label }}');
       const p2 = document.getElementById('{{ form.password2.id_for_label }}');
       sellerAlertBox.style.display = 'none';
-      displaySellerPhoneInput.classList.remove('is-invalid');
-      if (emailEl) emailEl.classList.remove('is-invalid');
+      clearSellerFieldErrors();
 
       if (!shopName || shopName.value.trim().length < 3) {
         sellerAlertBox.innerText = 'Shop name must be at least 3 characters long.';
@@ -634,11 +672,12 @@
         ? /^(?:\+?1)?\d{10}$/.test(cleanPhone)
         : /^(?:\+?88)?01[3-9]\d{8}$/.test(cleanPhone);
       if (!phoneValid) {
-        sellerAlertBox.innerText = isUS
+        const phoneMsg = isUS
           ? 'Please enter a valid 10-digit USA phone number (e.g., +1 555 123 4567).'
           : 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
+        sellerAlertBox.innerText = phoneMsg;
         sellerAlertBox.style.display = 'block';
-        displaySellerPhoneInput.classList.add('is-invalid');
+        showSellerFieldError(displaySellerPhoneInput, sellerPhoneError, phoneMsg);
         displaySellerPhoneInput.focus();
         return;
       }
@@ -646,12 +685,11 @@
       const emailVal = emailEl ? emailEl.value.trim() : '';
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
       if ((emailVerificationRequired && !emailVal) || (emailVal && !emailPattern.test(emailVal))) {
-        sellerAlertBox.innerText = 'Please enter a valid email address (e.g., seller@example.com).';
+        const emailMsg = 'Please enter a valid email address (e.g., seller@gmail.com).';
+        sellerAlertBox.innerText = emailMsg;
         sellerAlertBox.style.display = 'block';
-        if (emailEl) {
-          emailEl.classList.add('is-invalid');
-          emailEl.focus();
-        }
+        showSellerFieldError(emailEl, sellerEmailError, emailMsg);
+        if (emailEl) emailEl.focus();
         return;
       }
 

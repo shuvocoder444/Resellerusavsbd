@@ -378,7 +378,7 @@ class SliderDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteVi
 
 
 class DeshiDoorLiveView(TemplateView):
-    """DeshiDoor Live: Latest arrivals and Best/Featured products."""
+    """DeshDoor Live: Latest arrivals and Best/Featured products."""
     template_name = 'deshidoor_live.html'
 
     def get_context_data(self, **kwargs):
@@ -399,7 +399,7 @@ class DeshiDoorLiveView(TemplateView):
         context.update({
             'layout': 'front',
             'layout_path': TemplateHelper.set_layout('layout_front.html', context),
-            'title': 'DeshiDoor Live — Latest & Best Products',
+            'title': 'DeshDoor Live — Latest & Best Products',
             'active_tab': tab,
             'latest_products': latest_products,
             'best_products': best_products,
@@ -440,10 +440,25 @@ class TodaysDealsView(TemplateView):
         context.update({
             'layout': 'front',
             'layout_path': TemplateHelper.set_layout('layout_front.html', context),
-            'title': "Today's Deals | DeshiDoor",
+            'title': "Today's Deals | DeshDoor",
             'sort': sort,
             'products': deal_products,
             'active_campaigns': active_campaigns,
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+
+class BecomeSellerView(TemplateView):
+    """Public Become a Seller landing page."""
+    template_name = 'become_seller.html'
+
+    def get_context_data(self, **kwargs):
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': 'Become a Seller | DeshDoor',
         })
         TemplateHelper.map_context(context)
         return context

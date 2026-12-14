@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}{% trans "Seller Dashboard" %} | DeshiDoor{% endblock %}
+{% block title %}{% trans "Seller Dashboard" %} | DeshDoor{% endblock %}
 
 {% block content %}
 <style>
@@ -62,7 +62,7 @@
             <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
               <span class="badge bg-primary px-3 py-1 rounded-pill">Seller Control Center</span>
               {% if user.is_paimart_verified %}
-                <span class="badge badge-paimart px-3 py-1 rounded-pill"><i class="fa-solid fa-circle-check me-1"></i>DeshiDoor Verified</span>
+                <span class="badge badge-paimart px-3 py-1 rounded-pill"><i class="fa-solid fa-circle-check me-1"></i>DeshDoor Verified</span>
               {% endif %}
               <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill">{{ user.get_vendor_status_display }}</span>
             </div>
@@ -331,7 +331,7 @@
               <span class="fw-bold text-success">{{ user.get_vendor_status_display }}</span>
             </li>
             <li class="list-group-item d-flex justify-content-between px-0">
-              <span class="text-muted">DeshiDoor Verified:</span>
+              <span class="text-muted">DeshDoor Verified:</span>
               {% if user.is_paimart_verified %}
                 <span class="badge badge-paimart">Yes</span>
               {% else %}

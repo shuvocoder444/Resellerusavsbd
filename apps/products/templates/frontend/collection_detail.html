@@ -1,7 +1,7 @@
 {% extends layout_path %}
 {% load static %}
 
-{% block title %}{{ collection.name }} | DeshiDoor{% endblock %}
+{% block title %}{{ collection.name }} | DeshDoor{% endblock %}
 
 {% block content %}
 <style>
@@ -539,7 +539,7 @@
     <!-- Banner -->
     <div class="shop-banner {% if collection.banner_image %}has-bg{% endif %}">
       <h1>{{ collection.name }}</h1>
-      <p>{{ collection.description|default:"Discover specially curated premium collections at DeshiDoor" }}</p>
+      <p>{{ collection.description|default:"Discover specially curated premium collections at DeshDoor" }}</p>
     </div>
 
     <div class="shop-layout">

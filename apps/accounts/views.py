@@ -197,7 +197,7 @@ class UserLoginView(LoginView):
         return reverse_lazy('dashboard_redirect')
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
+        if request.user.is_authenticated and request.GET.get('switch') != '1':
             return redirect('dashboard_redirect')
         return super().dispatch(request, *args, **kwargs)
 
@@ -539,16 +539,16 @@ class VendorApprovalView(AdminRoleRequiredMixin, TemplateView):
         if action == 'approve':
             notify_user_email_and_sms(
                 vendor,
-                'DeshiDoor Seller Account Approved',
-                f"অভিনন্দন {vendor.username}! আপনার DeshiDoor সেলার অ্যাকাউন্ট অনুমোদিত হয়েছে। এখন আপনি প্রোডাক্ট আপলোড করতে পারবেন।",
-                f"DeshiDoor: অভিনন্দন! আপনার সেলার অ্যাকাউন্ট ({vendor.username}) অনুমোদিত হয়েছে।",
+                'DeshDoor Seller Account Approved',
+                f"অভিনন্দন {vendor.username}! আপনার DeshDoor সেলার অ্যাকাউন্ট অনুমোদিত হয়েছে। এখন আপনি প্রোডাক্ট আপলোড করতে পারবেন।",
+                f"DeshDoor: অভিনন্দন! আপনার সেলার অ্যাকাউন্ট ({vendor.username}) অনুমোদিত হয়েছে।",
             )
         else:
             notify_user_email_and_sms(
                 vendor,
-                'DeshiDoor Seller Application Update',
-                f"দুঃখিত {vendor.username}, আপনার DeshiDoor সেলার আবেদনটি অনুমোদিত হয়নি।",
-                f"DeshiDoor: আপনার সেলার আবেদন ({vendor.username}) বাতিল করা হয়েছে।",
+                'DeshDoor Seller Application Update',
+                f"দুঃখিত {vendor.username}, আপনার DeshDoor সেলার আবেদনটি অনুমোদিত হয়নি।",
+                f"DeshDoor: আপনার সেলার আবেদন ({vendor.username}) বাতিল করা হয়েছে।",
             )
         messages.success(request, message)
 
@@ -1657,9 +1657,9 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
             from apps.setting.notifications import notify_user_email_and_sms
             notify_user_email_and_sms(
                 store.owner,
-                f"DeshiDoor KYC Verified: {store.name}",
+                f"DeshDoor KYC Verified: {store.name}",
                 f"অভিনন্দন! আপনার স্টোর '{store.name}' ({store.country}) KYC ভেরিফিকেশন অনুমোদিত হয়েছে।",
-                f"DeshiDoor: আপনার স্টোর '{store.name}' এর KYC ভেরিফিকেশন সম্পন্ন হয়েছে।",
+                f"DeshDoor: আপনার স্টোর '{store.name}' এর KYC ভেরিফিকেশন সম্পন্ন হয়েছে।",
             )
             messages.success(request, f"'{store.name}' ({store.country}) KYC ভেরিফিকেশন অনুমোদিত হয়েছে।")
         elif action == 'reject':
@@ -1669,9 +1669,9 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
             from apps.setting.notifications import notify_user_email_and_sms
             notify_user_email_and_sms(
                 store.owner,
-                f"DeshiDoor KYC Rejected: {store.name}",
+                f"DeshDoor KYC Rejected: {store.name}",
                 f"দুঃখিত, আপনার স্টোর '{store.name}' এর KYC ভেরিফিকেশন বাতিল হয়েছে। কারণ: {store.kyc_rejection_reason}",
-                f"DeshiDoor: আপনার স্টোর '{store.name}' এর KYC বাতিল হয়েছে। কারণ: {store.kyc_rejection_reason}",
+                f"DeshDoor: আপনার স্টোর '{store.name}' এর KYC বাতিল হয়েছে। কারণ: {store.kyc_rejection_reason}",
             )
             messages.warning(request, f"'{store.name}' ({store.country}) KYC বাতিল করা হয়েছে।")
 

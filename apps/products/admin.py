@@ -70,7 +70,7 @@ class ProductAdmin(admin.ModelAdmin):
         ('Basic Information', {
             'fields': ('vendor', 'title', 'slug', 'category', 'collection', 'brand', 'sku', 'barcode', 'hs_code', 'image')
         }),
-        ('Verification & Compliance (BSTI & DeshiDoor)', {
+        ('Verification & Compliance (BSTI & DeshDoor)', {
             'fields': (
                 'is_bsti_verified', 'bsti_approval_status', 'bsti_document',
                 'is_paimart_verified'
@@ -114,7 +114,7 @@ class ProductAdmin(admin.ModelAdmin):
         queryset.update(is_bsti_verified=True, bsti_approval_status='approved')
         self.message_user(request, "Selected products have been BSTI approved.")
 
-    @admin.action(description="Approve DeshiDoor Verification for selected products")
+    @admin.action(description="Approve DeshDoor Verification for selected products")
     def approve_paimart_verification(self, request, queryset):
         queryset.update(is_paimart_verified=True)
-        self.message_user(request, "Selected products have been DeshiDoor verified.")
+        self.message_user(request, "Selected products have been DeshDoor verified.")

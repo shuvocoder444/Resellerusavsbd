@@ -17,7 +17,7 @@
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="product">
-  <meta property="og:site_name" content="DeshiDoor">
+  <meta property="og:site_name" content="DeshDoor">
   <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ product.get_absolute_url }}">
   <meta property="og:title" content="{{ product.meta_title|default:product.title }}">
   <meta property="og:description" content="{{ product.meta_description|default:product.title|striptags }}">
@@ -1898,8 +1898,8 @@
           {% if product.has_paimart_verification or product.is_bsti_verified %}
           <div class="prod-top-badges-wrap d-flex align-items-center gap-2 flex-wrap">
             {% if product.has_paimart_verification %}
-              <span class="badge-detail-paimart" title="DeshiDoor Verified Partner">
-                <i class="fa-solid fa-shield-check me-1"></i>DeshiDoor Verified
+              <span class="badge-detail-paimart" title="DeshDoor Verified Partner">
+                <i class="fa-solid fa-shield-check me-1"></i>DeshDoor Verified
               </span>
             {% endif %}
             {% if product.is_bsti_verified %}
@@ -2324,8 +2324,8 @@
               <div class="d-flex align-items-center justify-content-between mb-2">
                 <span class="stat-label text-uppercase fw-bold text-muted" style="letter-spacing: 0.5px;">Sold by Seller</span>
                 {% if product.has_paimart_verification %}
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 0.68rem;" title="DeshiDoor Verified Partner">
-                    <i class="fa-solid fa-shield-check me-1"></i>DeshiDoor Verified
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 0.68rem;" title="DeshDoor Verified Partner">
+                    <i class="fa-solid fa-shield-check me-1"></i>DeshDoor Verified
                   </span>
                 {% else %}
                   <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.68rem;">Verified</span>
@@ -2432,7 +2432,7 @@
           <span class="spec-k">Seller Verification</span>
           <span class="spec-v">
             {% if product.has_paimart_verification %}
-              <span class="text-primary fw-bold"><i class="fa-solid fa-shield-check text-primary me-1"></i>DeshiDoor Verified Partner</span>
+              <span class="text-primary fw-bold"><i class="fa-solid fa-shield-check text-primary me-1"></i>DeshDoor Verified Partner</span>
             {% else %}
               <span class="text-muted">Standard Seller</span>
             {% endif %}

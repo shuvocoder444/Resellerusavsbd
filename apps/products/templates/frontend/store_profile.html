@@ -1,7 +1,7 @@
 {% extends layout_path %}
 {% load static %}
 
-{% block title %}{{ store.name }} | DeshiDoor{% endblock %}
+{% block title %}{{ store.name }} | DeshDoor{% endblock %}
 
 {% block content %}
 <style>
@@ -171,7 +171,7 @@
       <h2>About {{ store.name }}</h2>
       <div class="store-metric-grid">
         <div class="store-metric"><i class="fa-solid fa-star"></i><strong>{% if seller_rating %}{{ seller_rating|floatformat:1 }} / 5{% else %}New seller{% endif %}</strong><span>Seller Rating</span><small>{{ seller_review_count }} approved review{{ seller_review_count|pluralize }}</small></div>
-        <div class="store-metric"><i class="fa-solid fa-calendar-days"></i><strong>{{ store.owner.date_joined|date:"M Y" }}</strong><span>Member Since</span><small>{{ store.owner.date_joined|timesince }} on DeshiDoor</small></div>
+        <div class="store-metric"><i class="fa-solid fa-calendar-days"></i><strong>{{ store.owner.date_joined|date:"M Y" }}</strong><span>Member Since</span><small>{{ store.owner.date_joined|timesince }} on DeshDoor</small></div>
         <div class="store-metric"><i class="fa-solid fa-truck-fast"></i><strong>{% if on_time_delivery_rate != None %}{{ on_time_delivery_rate }}%{% else %}N/A{% endif %}</strong><span>Shipped on Time</span><small>{% if on_time_delivery_count %}Based on delivered status date vs ETA · {{ on_time_delivery_count }} order{{ on_time_delivery_count|pluralize }}{% else %}No delivery history yet{% endif %}</small></div>
       </div>
     </section>

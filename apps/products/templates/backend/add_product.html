@@ -857,7 +857,7 @@
           </div>
         </div>
 
-        <!-- 6. Compliance & Trust Verification (BSTI & DeshiDoor) -->
+        <!-- 6. Compliance & Trust Verification (BSTI & DeshDoor) -->
         <div class="card mb-4 shadow-sm border-0">
           <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0 fw-bold">
@@ -926,45 +926,45 @@
                 </div>
               </div>
 
-              <!-- DeshiDoor Platform Verification Box -->
+              <!-- DeshDoor Platform Verification Box -->
               <div class="col-md-6">
                 <div class="p-3 border rounded h-100 bg-light">
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-bold mb-0 text-dark">
-                      <i class="ti ti-shield-lock text-primary me-1"></i> DeshiDoor Platform Verify
+                      <i class="ti ti-shield-lock text-primary me-1"></i> DeshDoor Platform Verify
                     </h6>
                     {% if form.instance.has_paimart_verification %}
-                      <span class="badge bg-primary"><i class="ti ti-check me-1"></i>DeshiDoor Verified</span>
+                      <span class="badge bg-primary"><i class="ti ti-check me-1"></i>DeshDoor Verified</span>
                     {% else %}
                       <span class="badge bg-secondary">Not Verified</span>
                     {% endif %}
                   </div>
 
                   <p class="text-muted small mb-3">
-                    DeshiDoor Verified badge indicates authentic products from trusted/verified sellers. This badge is displayed on the product card and product page.
+                    DeshDoor Verified badge indicates authentic products from trusted/verified sellers. This badge is displayed on the product card and product page.
                   </p>
 
                   {% if form.instance.vendor and form.instance.vendor.is_paimart_verified %}
                     <div class="alert alert-success py-2 px-3 small mb-2">
-                      <i class="ti ti-check me-1"></i> Seller <strong>{{ form.instance.vendor.get_full_name|default:form.instance.vendor.username }}</strong> is a DeshiDoor Verified Seller. All their products automatically receive the DeshiDoor badge.
+                      <i class="ti ti-check me-1"></i> Seller <strong>{{ form.instance.vendor.get_full_name|default:form.instance.vendor.username }}</strong> is a DeshDoor Verified Seller. All their products automatically receive the DeshDoor badge.
                     </div>
                   {% endif %}
 
-                  <!-- Admin DeshiDoor Approval Switch -->
+                  <!-- Admin DeshDoor Approval Switch -->
                   {% if is_admin %}
                     <div class="mt-3 pt-3 border-top">
                       <span class="badge bg-label-primary mb-2">Admin Control</span>
                       <div class="form-check form-switch">
                         {{ form.is_paimart_verified }}
                         <label class="form-check-label fw-bold text-primary" for="{{ form.is_paimart_verified.id_for_label }}">
-                          Grant DeshiDoor Verification to this product
+                          Grant DeshDoor Verification to this product
                         </label>
                       </div>
-                      <small class="text-muted d-block mt-1">Admin can grant DeshiDoor verification individually to this product or across the entire vendor in the Users admin.</small>
+                      <small class="text-muted d-block mt-1">Admin can grant DeshDoor verification individually to this product or across the entire vendor in the Users admin.</small>
                     </div>
                   {% else %}
                     <div class="text-muted small">
-                      <i class="ti ti-info-circle me-1"></i> Granted exclusively by DeshiDoor Administration based on seller reliability and authenticity.
+                      <i class="ti ti-info-circle me-1"></i> Granted exclusively by DeshDoor Administration based on seller reliability and authenticity.
                     </div>
                   {% endif %}
                 </div>

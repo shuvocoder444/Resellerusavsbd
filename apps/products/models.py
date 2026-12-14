@@ -604,7 +604,7 @@ class Product(models.Model):
     )
     is_paimart_verified = models.BooleanField(
         default=False,
-        verbose_name="DeshiDoor ভেরিফাইড প্রোডাক্ট?"
+        verbose_name="DeshDoor ভেরিফাইড প্রোডাক্ট?"
     )
 
     status = models.CharField(

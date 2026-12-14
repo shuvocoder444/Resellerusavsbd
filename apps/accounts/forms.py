@@ -215,12 +215,12 @@ class CustomerRegistrationForm(forms.ModelForm):
     )
     password1 = forms.CharField(
         label='Password *',
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••', 'autocomplete': 'new-password'}),
         required=True,
     )
     password2 = forms.CharField(
         label='Confirm Password *',
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••', 'autocomplete': 'new-password'}),
         required=True,
     )
 
@@ -228,8 +228,8 @@ class CustomerRegistrationForm(forms.ModelForm):
         model = User
         fields = ['username', 'phone_number', 'email', 'password1', 'password2']
         widgets = {
-            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. asif99'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@gmail.com'}),
+            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. asif99', 'autocomplete': 'username'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@gmail.com', 'autocomplete': 'email'}),
         }
         labels = {
             'username': 'Username *',
@@ -331,13 +331,13 @@ class VendorRegistrationForm(forms.ModelForm):
     )
     shop_name = forms.CharField(
         max_length=200,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your store name'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your store name', 'autocomplete': 'organization'}),
         label='Your store name'
     )
     first_name = forms.CharField(
         max_length=150,
         required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your name'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Your name', 'autocomplete': 'name'}),
         label='Your name'
     )
     phone_number = forms.CharField(
@@ -360,12 +360,12 @@ class VendorRegistrationForm(forms.ModelForm):
     )
     password1 = forms.CharField(
         label='Password',
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••', 'autocomplete': 'new-password'}),
         help_text='Use a strong password of at least 8 characters.'
     )
     password2 = forms.CharField(
         label='Confirm password',
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'})
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••', 'autocomplete': 'new-password'})
     )
     username = forms.CharField(
         required=False,

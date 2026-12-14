@@ -133,8 +133,8 @@ class EmailOTPSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerti
             try:
                 send_configured_email(
                     settings_obj,
-                    "DeshiDoor SMTP test",
-                    "আপনার DeshiDoor SMTP settings থেকে test email পাঠানো হয়েছে।",
+                    "DeshDoor SMTP test",
+                    "আপনার DeshDoor SMTP settings থেকে test email পাঠানো হয়েছে।",
                     form.cleaned_data['test_recipient'],
                 )
             except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValueError) as exc:

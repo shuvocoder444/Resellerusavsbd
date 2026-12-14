@@ -76,7 +76,7 @@ class Account(AbstractUser):
     )
     is_paimart_verified = models.BooleanField(
         default=False,
-        verbose_name="DeshiDoor ভেরিফাইড সেলার?"
+        verbose_name="DeshDoor ভেরিফাইড সেলার?"
     )
     avatar = models.ImageField(
         upload_to='avatars/',

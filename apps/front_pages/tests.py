@@ -53,7 +53,7 @@ class FrontPagesNewModulesTests(TestCase):
         self.client.force_login(self.admin)
         admin_res = self.client.post(reverse('admin_customer_service'), {
             'action': 'save_settings',
-            'hero_title': 'DeshiDoor Help Desk',
+            'hero_title': 'DeshDoor Help Desk',
             'hero_subtitle': 'Updated subtitle',
             'support_email': 'help@deshidoor.com',
             'bd_phone': '+880 1800-000000',
@@ -65,7 +65,7 @@ class FrontPagesNewModulesTests(TestCase):
         })
         self.assertEqual(admin_res.status_code, 302)
         cs = CustomerServiceSettings.get_solo()
-        self.assertEqual(cs.hero_title, 'DeshiDoor Help Desk')
+        self.assertEqual(cs.hero_title, 'DeshDoor Help Desk')
         self.assertEqual(cs.support_email, 'help@deshidoor.com')
 
         msg_res = self.client.post(reverse('admin_customer_service'), {

@@ -30,11 +30,11 @@ def send_registration_email_otp(user, enforce_cooldown=False):
 
     otp = f"{secrets.randbelow(1_000_000):06d}"
     expiry = email_settings.otp_expiry_minutes
-    subject = (email_settings.email_otp_subject or "").strip() or "DeshiDoor email verification code"
+    subject = (email_settings.email_otp_subject or "").strip() or "DeshDoor email verification code"
     raw_template = (email_settings.email_otp_template or "").strip()
     if not raw_template:
         raw_template = (
-            "আপনার DeshiDoor verification OTP: [otp]\n\n"
+            "আপনার DeshDoor verification OTP: [otp]\n\n"
             "এই কোডটি [expiry] মিনিটের মধ্যে ব্যবহার করুন। "
             "আপনি account তৈরি না করলে এই email উপেক্ষা করুন।"
         )

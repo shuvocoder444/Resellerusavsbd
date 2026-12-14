@@ -185,7 +185,6 @@
       {% endfor %} {% endif %}
 
       <div class="text-center mb-4">
-        <div class="auth-badge">🛒</div>
         <h3 class="mb-2 fw-bold text-dark">Create Customer Account</h3>
         <p class="text-muted mb-0">Join us and enjoy a fast, seamless shopping experience.</p>
       </div>
@@ -226,7 +225,9 @@
             <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">
               {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (Optional){% endif %}
             </label>
-            {{ form.email }} {% if form.email.errors %}
+            {{ form.email }}
+            <div id="customerEmailError" class="text-danger small mt-1 d-none"></div>
+            {% if form.email.errors %}
             <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
             {% endif %}
             {% if email_verification_required %}<div class="form-text">A verification OTP will be sent to this email after registration.</div>{% endif %}
@@ -239,13 +240,16 @@
             </label>
             <input
               type="tel"
+              inputmode="numeric"
               id="displayPhoneInput"
               class="form-control"
               placeholder="01XXXXXXXXX"
               maxlength="11"
+              autocomplete="tel"
               required
               value="{{ form.phone_number.value|default:'' }}"
             />
+            <div id="customerPhoneError" class="text-danger small mt-1 d-none"></div>
             {% if form.phone_number.errors %}
             <div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>
             {% endif %}
@@ -449,27 +453,41 @@
 
     // Validate email if provided or required for OTP verification
     const emailInput = document.getElementById('{{ form.email.id_for_label }}');
-    if (emailVerificationRequired && (!emailInput || !emailInput.value.trim())) {
-      customerAlertBox.innerText = 'Please enter an email address for Email OTP verification.';
+    const customerEmailError = document.getElementById('customerEmailError');
+    const customerPhoneError = document.getElementById('customerPhoneError');
+    if (emailInput) emailInput.classList.remove('is-invalid');
+    if (customerEmailError) customerEmailError.classList.add('d-none');
+    displayPhoneInput.classList.remove('is-invalid');
+    if (customerPhoneError) customerPhoneError.classList.add('d-none');
+
+    const emailVal = emailInput ? emailInput.value.trim() : '';
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if ((emailVerificationRequired && !emailVal) || (emailVal && !emailPattern.test(emailVal))) {
+      const emailMsg = 'Please enter a valid email address (e.g., you@gmail.com).';
+      customerAlertBox.innerText = emailMsg;
       customerAlertBox.style.display = 'block';
-      if (emailInput) emailInput.focus();
-      return false;
-    }
-    if (emailInput && emailInput.value.trim()) {
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailPattern.test(emailInput.value.trim())) {
-        customerAlertBox.innerText = 'Please enter a valid email address.';
-        customerAlertBox.style.display = 'block';
+      if (emailInput) {
+        emailInput.classList.add('is-invalid');
         emailInput.focus();
-        return false;
       }
+      if (customerEmailError) {
+        customerEmailError.textContent = emailMsg;
+        customerEmailError.classList.remove('d-none');
+      }
+      return false;
     }
 
     // Validate phone
     const phone = displayPhoneInput.value.trim();
-    if (!phone || phone.length < 11 || !phone.startsWith('01')) {
-      customerAlertBox.innerText = 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
+    if (!/^01[3-9]\d{8}$/.test(phone)) {
+      const phoneMsg = 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
+      customerAlertBox.innerText = phoneMsg;
       customerAlertBox.style.display = 'block';
+      displayPhoneInput.classList.add('is-invalid');
+      if (customerPhoneError) {
+        customerPhoneError.textContent = phoneMsg;
+        customerPhoneError.classList.remove('d-none');
+      }
       displayPhoneInput.focus();
       return false;
     }
@@ -543,8 +561,24 @@
   }
 
   displayPhoneInput.addEventListener('input', function () {
+    const cleaned = this.value.replace(/\D/g, '').slice(0, 11);
+    if (this.value !== cleaned) {
+      this.value = cleaned;
+    }
     hiddenCustomerPhone.value = this.value.trim();
+    displayPhoneInput.classList.remove('is-invalid');
+    const errEl = document.getElementById('customerPhoneError');
+    if (errEl) errEl.classList.add('d-none');
   });
+
+  const customerEmailInputEl = document.getElementById('{{ form.email.id_for_label }}');
+  if (customerEmailInputEl) {
+    customerEmailInputEl.addEventListener('input', function () {
+      this.classList.remove('is-invalid');
+      const errEl = document.getElementById('customerEmailError');
+      if (errEl) errEl.classList.add('d-none');
+    });
+  }
 
   if (emailVerificationRequired && btnCustomerSubmit) {
     btnCustomerSubmit.innerText = 'Registration';

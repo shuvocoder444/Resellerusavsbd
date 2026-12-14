@@ -315,7 +315,7 @@ class ProductTagTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.product.title)
-        self.assertContains(response, '<title>Fashion Products | DeshiDoor</title>')
+        self.assertContains(response, '<title>Fashion Products | DeshDoor</title>')
 
     def test_tag_archive_excludes_unpublished_products(self):
         draft = Product.objects.create(
@@ -385,7 +385,7 @@ class PublicStorefrontTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.category.name)
         self.assertContains(response, f'<title>{self.category.name}</title>')
-        self.assertNotContains(response, f'<title>{self.category.name} | DeshiDoor</title>')
+        self.assertNotContains(response, f'<title>{self.category.name} | DeshDoor</title>')
 
     def test_bengali_product_title_generates_a_resolvable_unicode_slug(self):
         self.product.title = 'বাংলা হেডফোন'
@@ -435,7 +435,7 @@ class PublicStorefrontTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.product.title)
         self.assertContains(response, f'<title>{self.product.title}</title>')
-        self.assertNotContains(response, f'<title>{self.product.title} - DeshiDoor</title>')
+        self.assertNotContains(response, f'<title>{self.product.title} - DeshDoor</title>')
         self.assertContains(response, reverse('category_detail', args=[self.category.slug]))
 
     def test_mobile_product_page_search_links_to_shop_search(self):
