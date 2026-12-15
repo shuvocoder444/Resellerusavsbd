@@ -1,0 +1,17 @@
+{% extends layout_path %}
+{% load static %}
+{% block title %}Customer Tracking Settings{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h4 class="mb-1">Customer Tracking Page Settings</h4><p class="text-muted mb-0">Only checked stages and notices appear on every customer tracking page. Unchecked items stay internal.</p></div>
+    <a class="btn btn-outline-secondary" href="{% url 'admin_order_list' %}">Back to orders</a>
+  </div>
+  <form method="post" class="card"><div class="card-body">{% csrf_token %}
+    <h5>Order progress steps</h5><p class="text-muted small">Checked steps appear in the customer's progress timeline.</p>
+    <div class="row mb-4">{% for value,label in order_status_choices %}<div class="col-md-4 col-lg-3 mb-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="visible_order_statuses" value="{{ value }}" {% if value in tracking_settings.visible_order_statuses %}checked{% endif %}><span class="form-check-label">{{ label }}</span></label></div>{% endfor %}</div>
+    <hr><h5>Tracking notices</h5><p class="text-muted small">Checked notice types can appear in the customer's shipment update history.</p>
+    <div class="row">{% for value,label in event_stage_choices %}<div class="col-md-4 col-lg-3 mb-2"><label class="form-check"><input class="form-check-input" type="checkbox" name="visible_event_stages" value="{{ value }}" {% if value in tracking_settings.visible_event_stages %}checked{% endif %}><span class="form-check-label">{{ label }}</span></label></div>{% endfor %}</div>
+  </div><div class="card-footer text-end"><button class="btn btn-primary" type="submit">Save customer visibility</button></div></form>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends layout_path %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <h4 class="mb-4">Send stock to Bangladesh warehouse</h4>
+  {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+  <div class="card mb-4"><div class="card-header"><h5 class="mb-0">New inbound request</h5></div><div class="card-body">
+    <form method="post" id="inbound-form">{% csrf_token %}<div id="inbound-lines">
+      <div class="row g-2 mb-2 inbound-line"><div class="col-md-8"><select name="product" class="form-select" required><option value="">Select your product</option>{% for product in products %}<option value="{{ product.pk }}">{{ product.title }} · {{ product.sku }}</option>{% endfor %}</select></div><div class="col-md-3"><input name="quantity" type="number" min="1" value="1" class="form-control" aria-label="Quantity" required></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove-line" aria-label="Remove item">×</button></div></div>
+    </div><button type="button" id="add-line" class="btn btn-outline-secondary btn-sm mb-3">Add another product</button><div class="mb-3"><label class="form-label" for="inbound-notes">Shipment notes</label><textarea id="inbound-notes" name="notes" class="form-control" rows="2"></textarea></div><button class="btn btn-primary">Submit inbound request</button></form>
+  </div></div>
+  <div class="card"><div class="card-header"><h5 class="mb-0">Your requests</h5></div><div class="table-responsive"><table class="table"><thead><tr><th>Reference</th><th>Products</th><th>Status</th><th>Submitted</th></tr></thead><tbody>
+    {% for inbound in inbound_requests %}<tr><td>{{ inbound.reference_no }}</td><td>{% for item in inbound.items.all %}{{ item.product.title }} × {{ item.quantity_expected }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td><td>{{ inbound.get_status_display }}</td><td>{{ inbound.created_at }}</td></tr>{% empty %}<tr><td colspan="4">You have not submitted an inbound request yet.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+<script>
+(() => {
+  const lines = document.getElementById('inbound-lines');
+  document.getElementById('add-line').addEventListener('click', () => {
+    const row = lines.querySelector('.inbound-line').cloneNode(true);
+    row.querySelector('select').value = '';
+    row.querySelector('input').value = '1';
+    lines.appendChild(row);
+  });
+  lines.addEventListener('click', event => {
+    if (event.target.classList.contains('remove-line') && lines.querySelectorAll('.inbound-line').length > 1) event.target.closest('.inbound-line').remove();
+  });
+})();
+</script>
+{% endblock %}

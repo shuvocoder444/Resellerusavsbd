@@ -106,6 +106,17 @@ from django.db import models
 from django.utils import timezone
 
 
+# Kept for the already shipped 0019 migration's serialized default.
+def default_order_customer_tracking_stages():
+    return [
+        'pending', 'processing', 'packaging', 'ready_for_admin', 'confirmed', 'pickup',
+        'steadfast_pickup_requested', 'steadfast_picked_up', 'bd_warehouse_received', 'qc_completed',
+        'international_manifested', 'international_dispatched', 'international_in_transit',
+        'customs_clearance', 'arrived_usa', 'usa_warehouse_received',
+        'usa_courier_pickup', 'out_for_delivery', 'delivered',
+    ]
+
+
 class Coupon(models.Model):
     class DiscountType(models.TextChoices):
         PERCENTAGE = 'percentage', 'Percentage (%)'
@@ -219,6 +230,7 @@ class Order(models.Model):
         blank=True,
         related_name='orders',
     )
+    public_tracking_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, db_index=True)
     order_id = models.CharField(max_length=20, unique=True, blank=True)
     status = models.CharField(max_length=20, choices=StatusChoice.choices, default=StatusChoice.PENDING)
 
@@ -260,6 +272,8 @@ class Order(models.Model):
     # ট্র্যাকিং ও কুরিয়ার তথ্য
     courier_name = models.CharField(max_length=100, blank=True, null=True, verbose_name="কুরিয়ার সার্ভিস")
     tracking_number = models.CharField(max_length=100, blank=True, null=True, verbose_name="ট্র্যাকিং কোড")
+    steadfast_delivery_status = models.CharField(max_length=80, blank=True, default='')
+    courier_status_synced_at = models.DateTimeField(blank=True, null=True)
     estimated_delivery_date = models.DateField(blank=True, null=True, verbose_name="সম্ভাব্য ডেলিভারি তারিখ")
 
     # বাতিল সংক্রান্ত তথ্য
@@ -361,10 +375,11 @@ class OrderItem(models.Model):
             img = self.variant.get_image_url
             if img:
                 return img
-        if self.product and self.product.thumbnail_image:
-            return self.product.thumbnail_image.url
         if self.product and self.product.image:
-            return self.product.image.url
+            try:
+                return self.product.image.url
+            except (ValueError, OSError):
+                pass
         return ""
 
 
@@ -427,3 +442,149 @@ class OrderReturn(models.Model):
 
     def __str__(self):
         return f"Return #{self.id} - Order {self.order.order_id} ({self.get_status_display()})"
+
+
+class SteadfastPickupRequest(models.Model):
+    class Status(models.TextChoices):
+        SENDING = 'sending', 'Sending'
+        ACCEPTED = 'accepted', 'Accepted by Steadfast'
+        FAILED = 'failed', 'Failed'
+        UNKNOWN = 'unknown', 'Outcome unknown; check Steadfast panel'
+
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SENDING, db_index=True)
+    order = models.ForeignKey('Order', null=True, blank=True, on_delete=models.SET_NULL, related_name='steadfast_pickup_requests')
+    steadfast_request_id = models.CharField(max_length=40, blank=True)
+    address_id = models.PositiveIntegerField(null=True, blank=True)
+    police_station_id = models.PositiveIntegerField()
+    address = models.CharField(max_length=255)
+    contact_number = models.CharField(max_length=20)
+    estimated_quantity = models.PositiveIntegerField(default=1)
+    note = models.CharField(max_length=500, blank=True)
+    response_data = models.JSONField(default=dict, blank=True)
+    error_message = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Steadfast pickup #{self.steadfast_request_id or self.pk} ({self.status})"
+
+
+class SteadfastConfig(models.Model):
+    api_key_encrypted = models.TextField(blank=True, editable=False)
+    secret_key_encrypted = models.TextField(blank=True, editable=False)
+    pickup_address_id = models.PositiveIntegerField(null=True, blank=True)
+    police_station_id = models.PositiveIntegerField(null=True, blank=True)
+    pickup_address = models.CharField(max_length=255, blank=True)
+    pickup_contact_number = models.CharField(max_length=20, blank=True)
+    last_balance = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    balance_checked_at = models.DateTimeField(null=True, blank=True)
+    balance_error = models.TextField(blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Steadfast configuration'
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    @property
+    def credentials_configured(self):
+        return bool(self.api_key_encrypted and self.secret_key_encrypted)
+
+    def set_credentials(self, api_key='', secret_key=''):
+        from apps.setting.secrets import encrypt_secret
+        if api_key:
+            self.api_key_encrypted = encrypt_secret(api_key)
+        if secret_key:
+            self.secret_key_encrypted = encrypt_secret(secret_key)
+
+    def get_api_key(self):
+        if not self.api_key_encrypted:
+            return ''
+        from apps.setting.secrets import decrypt_secret
+        return decrypt_secret(self.api_key_encrypted)
+
+    def get_secret_key(self):
+        if not self.secret_key_encrypted:
+            return ''
+        from apps.setting.secrets import decrypt_secret
+        return decrypt_secret(self.secret_key_encrypted)
+
+
+class OrderTrackingEvent(models.Model):
+    class Stage(models.TextChoices):
+        ORDER_STATUS = 'order_status', 'Order status update'
+        BD_VENDOR_PREPARING = 'bd_vendor_preparing', 'BD vendor preparing'
+        BD_VENDOR_PACKED = 'bd_vendor_packed', 'BD vendor packed'
+        USA_VENDOR_PREPARING = 'usa_vendor_preparing', 'USA vendor preparing'
+        BD_WAREHOUSE_RECEIVED = 'bd_warehouse_received', 'Received at BD warehouse'
+        QC_COMPLETED = 'qc_completed', 'Quality check completed'
+        QC_DAMAGED = 'qc_damaged', 'Damaged units recorded at QC'
+        INTERNATIONAL_MANIFESTED = 'international_manifested', 'International manifest created'
+        INTERNATIONAL_DISPATCHED = 'international_dispatched', 'Departed Bangladesh'
+        INTERNATIONAL_IN_TRANSIT = 'international_in_transit', 'International transit'
+        CUSTOMS_CLEARANCE = 'customs_clearance', 'Customs clearance'
+        ARRIVED_USA = 'arrived_usa', 'Arrived in USA'
+        USA_WAREHOUSE_RECEIVED = 'usa_warehouse_received', 'Received at USA warehouse'
+        USA_VENDOR_PACKED = 'usa_vendor_packed', 'USA vendor packed'
+        STEADFAST_PICKUP_REQUESTED = 'steadfast_pickup_requested', 'Steadfast rider pickup requested'
+        STEADFAST_PICKED_UP = 'steadfast_picked_up', 'Steadfast rider picked up parcel'
+        USA_COURIER_PICKUP = 'usa_courier_pickup', 'USA courier pickup'
+        OUT_FOR_DELIVERY = 'out_for_delivery', 'Out for delivery'
+        DELIVERED = 'delivered', 'Delivered to customer'
+        COURIER_STATUS = 'courier_status', 'Courier status update'
+        CUSTOM = 'custom', 'Other tracking update'
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='tracking_events')
+    stage = models.CharField(max_length=40, choices=Stage.choices, db_index=True)
+    title = models.CharField(max_length=140)
+    message = models.TextField()
+    location = models.CharField(max_length=180, blank=True)
+    tracking_code = models.CharField(max_length=120, blank=True)
+    show_to_customer = models.BooleanField(default=True)
+    notify_customer = models.BooleanField(default=True)
+    email_sent_at = models.DateTimeField(null=True, blank=True)
+    notification_error = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f"{self.order.order_id}: {self.title}"
+
+
+def default_visible_order_tracking_statuses():
+    return [
+        Order.StatusChoice.PENDING,
+        Order.StatusChoice.PROCESSING,
+        Order.StatusChoice.PACKAGING,
+        Order.StatusChoice.READY_FOR_ADMIN,
+        Order.StatusChoice.CONFIRMED,
+        Order.StatusChoice.PICKUP,
+        Order.StatusChoice.DELIVERED,
+    ]
+
+
+def default_visible_tracking_event_stages():
+    return [value for value, _ in OrderTrackingEvent.Stage.choices]
+
+
+class OrderTrackingSettings(models.Model):
+    visible_order_statuses = models.JSONField(default=default_visible_order_tracking_statuses)
+    visible_event_stages = models.JSONField(default=default_visible_tracking_event_stages)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Customer order tracking display settings'
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.get_or_create(pk=1)[0]

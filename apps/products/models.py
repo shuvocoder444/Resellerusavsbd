@@ -447,7 +447,7 @@ class Product(models.Model):
         verbose_name="কাস্টম স্লাগ",
     )
     sku = models.CharField(max_length=100, unique=True, blank=True, null=True, verbose_name="SKU")
-    barcode = models.CharField(max_length=100, blank=True, null=True, verbose_name="Barcode")
+    barcode = models.CharField(max_length=100, unique=True, blank=True, null=True, verbose_name="Barcode")
     hs_code = models.CharField(
         max_length=12,
         blank=True,
@@ -945,6 +945,8 @@ class Product(models.Model):
         # SKU তৈরি
         if not self.sku:
             self.sku = f"SKU-{uuid.uuid4().hex[:8].upper()}"
+        if not self.barcode:
+            self.barcode = self.sku
 
         # স্টক স্ট্যাটাস আপডেট
         self.is_in_stock = self.stock_qty is None or self.stock_qty > 0

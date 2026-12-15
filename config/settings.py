@@ -29,6 +29,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get("SECRET_KEY", default='')
 
+# Steadfast merchant API base URL. Credentials are encrypted from the admin dashboard.
+STEADFAST_API_BASE_URL = os.environ.get(
+    "STEADFAST_API_BASE_URL", "https://portal.packzy.com/api/v1"
+).rstrip("/")
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", 'True').lower() in ['true', 'yes', '1']

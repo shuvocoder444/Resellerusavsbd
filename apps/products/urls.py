@@ -15,6 +15,7 @@ urlpatterns = [
     path( 'product/<int:pk>/review/', views.submit_review, name='submit_review' ),
     path('product/<int:pk>/wishlist/', views.toggle_wishlist, name='toggle_wishlist'),
     path('tag-suggestions/', views.tag_suggestions, name='tag_suggestions'),
+    path('product/<int:pk>/print-label/', views.product_print_label, name='product_print_label'),
 
     path('', views.ProductListView.as_view(), name='product_list'),
     path('add/', views.ProductCreateView.as_view(), name='product_add'),

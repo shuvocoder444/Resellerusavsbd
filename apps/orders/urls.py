@@ -24,6 +24,8 @@ urlpatterns = [
     path('api/detect-location/', views.detect_visitor_location, name='detect_visitor_location'),
 
     # Customer Orders
+    path('track/', views.PublicOrderTrackingLookupView.as_view(), name='public_order_tracking_lookup'),
+    path('track/<uuid:token>/', views.PublicOrderTrackingView.as_view(), name='public_order_tracking'),
     path('orders/', views.CustomerOrderListView.as_view(), name='customer_orders'),
     path('orders/<int:pk>/', views.CustomerOrderDetailView.as_view(), name='customer_order_detail'),
     path('orders/<int:pk>/cancel/', views.CustomerOrderCancelView.as_view(), name='customer_order_cancel'),
@@ -42,11 +44,20 @@ urlpatterns = [
 
     # Admin Order Management & Tracking
     path('dashboard/admin/orders/', views.AdminOrderListView.as_view(), name='admin_order_list'),
+    path('dashboard/admin/tracking-settings/', views.OrderTrackingDisplaySettingsView.as_view(), name='order_tracking_settings'),
     path('dashboard/admin/orders/<int:pk>/', views.AdminOrderDetailView.as_view(), name='admin_order_detail'),
+    path('dashboard/admin/orders/<int:pk>/steadfast-pickup/', views.OrderSteadfastPickupRequestView.as_view(), name='order_steadfast_pickup'),
+    path('dashboard/admin/steadfast/pickup/', views.SteadfastPickupRequestView.as_view(), name='steadfast_pickup_request'),
+    path('dashboard/admin/steadfast/', views.SteadfastDashboardView.as_view(), name='steadfast_dashboard'),
+    path('dashboard/admin/steadfast/balance/', views.SteadfastBalanceView.as_view(), name='steadfast_balance'),
+    path('dashboard/admin/steadfast/orders/<int:pk>/sync/', views.SteadfastOrderStatusSyncView.as_view(), name='steadfast_order_status_sync'),
 
     # Vendor Order Management & Tracking
     path('dashboard/vendor/orders/', views.VendorOrdersListView.as_view(), name='vendor_orders'),
     path('dashboard/vendor/orders/<int:pk>/', views.VendorOrderDetailView.as_view(), name='vendor_order_detail'),
+
+    # Per-order multi-leg logistics timeline and customer notices
+    path('dashboard/orders/<int:pk>/tracking-events/add/', views.OrderTrackingEventCreateView.as_view(), name='order_tracking_event_add'),
 
     # Universal Order Status & Tracking Controller
     path('dashboard/orders/<int:pk>/update-status/', views.OrderStatusUpdateView.as_view(), name='update_order_status'),

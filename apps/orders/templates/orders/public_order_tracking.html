@@ -1,0 +1,72 @@
+{% extends layout_path %}
+{% block title %}Track Order {{ order.order_id }}{% endblock %}
+{% block content %}
+<style>
+  .public-track-page{--track-primary:#6c63ee;--track-ink:#222b45;--track-muted:#7c879f;background:#f5f7fc;padding:34px 0 54px;min-height:70vh}
+  .public-track-page .track-wrap{max-width:1060px;margin:auto;padding:0 18px}
+  .public-track-page .track-hero{position:relative;overflow:hidden;border-radius:22px;padding:30px;color:#fff;background:linear-gradient(120deg,#5148cf 0%,#756cf5 58%,#8e84ff 100%);box-shadow:0 16px 38px rgba(83,75,205,.2)}
+  .public-track-page .track-hero:after{content:"";position:absolute;width:250px;height:250px;border-radius:50%;right:-65px;top:-110px;background:rgba(255,255,255,.1)}
+  .public-track-page .track-hero-content{position:relative;z-index:1}
+  .public-track-page .track-eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;opacity:.78;font-weight:700}
+  .public-track-page .track-order-number{font-size:clamp(1.25rem,3vw,1.75rem);font-weight:800;letter-spacing:.02em}
+  .public-track-page .track-status-pill{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--track-primary);padding:9px 14px;border-radius:999px;font-weight:700;white-space:nowrap}
+  .public-track-page .track-progress{height:8px;background:rgba(255,255,255,.25);border-radius:10px;overflow:hidden}
+  .public-track-page .track-progress>span{display:block;height:100%;background:#fff;border-radius:inherit;transition:width .3s ease}
+  .public-track-page .track-card{background:#fff;border:1px solid #e9edf5;border-radius:18px;box-shadow:0 8px 24px rgba(31,45,75,.055)}
+  .public-track-page .track-card-heading{color:var(--track-ink);font-weight:800}
+  .public-track-page .route-pill{display:inline-flex;align-items:center;gap:8px;border-radius:14px;padding:8px 12px;background:#f0efff;color:#5148cf;font-size:.85rem;font-weight:650;max-width:100%;white-space:normal}
+  .public-track-page .track-journey{position:relative;margin:8px 0 0;padding:0;list-style:none}
+  .public-track-page .track-journey:before{content:"";position:absolute;left:19px;top:22px;bottom:22px;width:2px;background:#e7eaf2}
+  .public-track-page .journey-step{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0}
+  .public-track-page .journey-marker{z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #dfe4ee;color:#8c97ab}
+  .public-track-page .journey-step.is-done .journey-marker{background:#ecfbf4;border-color:#35bd83;color:#15945e}
+  .public-track-page .journey-step.is-active .journey-marker{background:#f0efff;border:2px solid var(--track-primary);color:var(--track-primary);box-shadow:0 0 0 5px rgba(108,99,238,.1)}
+  .public-track-page .journey-title{color:var(--track-ink);font-weight:750}
+  .public-track-page .journey-state{font-size:.72rem;font-weight:750;border-radius:999px;padding:5px 9px;background:#f2f4f8;color:#7c879f;white-space:nowrap}
+  .public-track-page .is-done .journey-state{background:#eaf9f2;color:#18895b}
+  .public-track-page .is-active .journey-state{background:#f0efff;color:#5148cf}
+  .public-track-page .shipment-update{border-left:2px solid #e8eafa;padding:0 0 20px 18px;margin-left:7px;position:relative}
+  .public-track-page .shipment-update:last-child{padding-bottom:0;border-left-color:transparent}
+  .public-track-page .shipment-update:before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--track-primary);box-shadow:0 0 0 4px #f0efff}
+  @media(max-width:600px){.public-track-page{padding:20px 0 36px}.public-track-page .track-hero{padding:23px 20px;border-radius:18px}.public-track-page .journey-step{grid-template-columns:40px minmax(0,1fr);gap:10px}.public-track-page .journey-state{grid-column:2;justify-self:start;margin-top:-6px}.public-track-page .track-card{border-radius:15px}}
+</style>
+<main class="public-track-page">
+  <div class="track-wrap">
+    <section class="track-hero mb-4">
+      <div class="track-hero-content">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+          <div><div class="track-eyebrow mb-2">DeshDoor shipment tracking</div><h1 class="h3 mb-2">Track your order</h1><div class="track-order-number">{{ order.order_id }}</div><div class="mt-2 opacity-75">Placed {{ order.created_at|date:"d M Y · h:i A" }}</div></div>
+          <span class="track-status-pill"><i class="ti ti-package"></i>{{ order.get_status_display }}</span>
+        </div>
+        <div class="row align-items-end mt-4 g-2"><div class="col"><div class="small opacity-75 mb-2">Shipment progress</div><div class="track-progress"><span style="width:{{ tracking_progress_percent }}%"></span></div></div><div class="col-auto fw-bold">{{ tracking_progress_percent }}%</div></div>
+      </div>
+    </section>
+
+    {% if is_cancelled or is_returned %}<div class="alert alert-warning border-0 rounded-4">This order is {{ order.get_status_display|lower }}.</div>{% endif %}
+
+    <section class="track-card p-3 p-md-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="track-eyebrow text-primary">Delivery route</div><h2 class="h5 track-card-heading mb-0">Your shipment journey</h2></div><span class="route-pill"><i class="ti ti-route"></i>{{ fulfillment_route }}</span></div>
+      <ul class="track-journey">
+        {% for step in customer_tracking_steps %}
+          <li class="journey-step {% if step.done %}is-done{% endif %} {% if step.active %}is-active{% endif %}">
+            <span class="journey-marker"><i class="ti ti-{% if step.done %}check{% elif step.key == 'delivered' %}home-check{% elif step.kind == 'event' %}package{% elif step.key == 'pending' %}receipt{% else %}truck{% endif %}"></i></span>
+            <span class="journey-title d-block">{{ step.label }}</span>
+            <span class="journey-state">{% if step.done %}Complete{% elif step.active %}Current{% else %}Upcoming{% endif %}</span>
+          </li>
+        {% empty %}<li class="text-muted py-3">Tracking progress is not available yet.</li>{% endfor %}
+      </ul>
+      {% if order.courier_name or order.tracking_number or order.estimated_delivery_date %}<div class="row g-3 mt-3 pt-3 border-top">
+        {% if order.courier_name %}<div class="col-md-4"><div class="small text-muted">Courier</div><strong>{{ order.courier_name }}</strong></div>{% endif %}
+        {% if order.tracking_number %}<div class="col-md-4"><div class="small text-muted">Tracking number</div><strong class="font-monospace">{{ order.tracking_number }}</strong></div>{% endif %}
+        {% if order.estimated_delivery_date %}<div class="col-md-4"><div class="small text-muted">Estimated delivery</div><strong>{{ order.estimated_delivery_date|date:"d M Y" }}</strong></div>{% endif %}
+      </div>{% endif %}
+    </section>
+
+    <section class="track-card p-3 p-md-4">
+      <div class="mb-3"><div class="track-eyebrow text-primary">Latest activity</div><h2 class="h5 track-card-heading mb-0">Shipment updates</h2></div>
+      {% for event in tracking_events %}<article class="shipment-update"><div class="d-flex flex-wrap justify-content-between gap-2"><div><strong class="text-dark">{{ event.title }}</strong><div class="small text-muted mt-1">{{ event.get_stage_display }}{% if event.location %} · {{ event.location }}{% endif %}</div><p class="mb-1 mt-2">{{ event.message|linebreaksbr }}</p>{% if event.tracking_code %}<small class="text-muted">Tracking code: <span class="font-monospace">{{ event.tracking_code }}</span></small>{% endif %}</div><time class="small text-muted">{{ event.created_at|date:"d M Y · h:i A" }}</time></div></article>
+      {% empty %}<div class="rounded-3 bg-light p-3 text-muted">Shipment updates will appear here as your order moves through each stage.</div>{% endfor %}
+    </section>
+  </div>
+</main>
+{% endblock %}

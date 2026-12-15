@@ -212,6 +212,92 @@ class WarehouseTransferItem(models.Model):
         return f"{self.transfer.reference_no} | {self.product} x {self.quantity_sent}"
 
 
+class InboundRequest(models.Model):
+    """Vendor's request to send products to the Bangladesh warehouse."""
+
+    class Status(models.TextChoices):
+        REQUESTED = 'REQUESTED', 'Requested'
+        APPROVED = 'APPROVED', 'Approved'
+        IN_TRANSIT = 'IN_TRANSIT', 'In transit'
+        RECEIVING = 'RECEIVING', 'Receiving'
+        RECEIVED = 'RECEIVED', 'Received'
+        REJECTED = 'REJECTED', 'Rejected'
+
+    reference_no = models.CharField(max_length=40, unique=True)
+    vendor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='inbound_requests')
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name='inbound_requests')
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.REQUESTED, db_index=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.reference_no
+
+
+class InboundRequestItem(models.Model):
+    request = models.ForeignKey(InboundRequest, on_delete=models.CASCADE, related_name='items')
+    product = models.ForeignKey('products.Product', on_delete=models.PROTECT)
+    variant = models.ForeignKey('products.ProductVariant', null=True, blank=True, on_delete=models.PROTECT)
+    quantity_expected = models.PositiveIntegerField()
+    quantity_received = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['request', 'product', 'variant'], name='uniq_inbound_request_product_variant')]
+
+
+class QualityCheck(models.Model):
+    class Result(models.TextChoices):
+        PENDING = 'PENDING', 'Pending'
+        PASS = 'PASS', 'Passed'
+        PARTIAL = 'PARTIAL', 'Partial / damaged'
+        FAIL = 'FAIL', 'Failed'
+
+    inbound_item = models.ForeignKey(InboundRequestItem, on_delete=models.CASCADE, related_name='quality_checks')
+    quantity_checked = models.PositiveIntegerField()
+    quantity_accepted = models.PositiveIntegerField(default=0)
+    quantity_damaged = models.PositiveIntegerField(default=0)
+    result = models.CharField(max_length=10, choices=Result.choices, default=Result.PENDING)
+    damage_note = models.TextField(blank=True)
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    checked_at = models.DateTimeField(auto_now_add=True)
+
+
+class CargoBox(models.Model):
+    transfer = models.ForeignKey(WarehouseTransfer, on_delete=models.CASCADE, related_name='cargo_boxes')
+    box_no = models.CharField(max_length=40)
+    weight_kg = models.DecimalField(max_digits=9, decimal_places=3, default=Decimal('0'))
+    length_cm = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    width_cm = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    height_cm = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['transfer', 'box_no'], name='uniq_transfer_cargo_box')]
+
+
+class CargoBoxItem(models.Model):
+    box = models.ForeignKey(CargoBox, on_delete=models.CASCADE, related_name='items')
+    product = models.ForeignKey('products.Product', on_delete=models.PROTECT)
+    variant = models.ForeignKey('products.ProductVariant', null=True, blank=True, on_delete=models.PROTECT)
+    quantity = models.PositiveIntegerField()
+
+
+class TransferTrackingEvent(models.Model):
+    transfer = models.ForeignKey(WarehouseTransfer, on_delete=models.CASCADE, related_name='tracking_events')
+    status = models.CharField(max_length=80)
+    location = models.CharField(max_length=160, blank=True)
+    notes = models.TextField(blank=True)
+    event_at = models.DateTimeField(default=timezone.now, db_index=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ['-event_at', '-id']
+
+
 class StockMovement(models.Model):
     """Immutable inventory movement log for BD & USA warehouses."""
 

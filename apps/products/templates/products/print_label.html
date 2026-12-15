@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Label · {{ product.sku }}</title>
+<style>
+@page { size: 100mm 50mm; margin: 2mm; }
+body { font: 10pt Arial, sans-serif; margin: 0; color: #111; }
+.label { width: 96mm; height: 46mm; display: grid; grid-template-columns: 1fr 28mm; grid-template-rows: auto 18mm; gap: 1mm 2mm; align-items: center; overflow: hidden; }
+.name { font-size: 12pt; font-weight: 700; max-height: 12mm; overflow: hidden; }
+.code { font-family: monospace; font-size: 10pt; }
+.barcode { width: 100%; height: 17mm; object-fit: contain; }
+.qr { width: 27mm; height: 27mm; grid-column: 2; grid-row: 1 / span 2; }
+@media screen { body { padding: 12px; } .label { border: 1px dashed #aaa; padding: 3mm; } }
+</style></head><body>
+<main class="label"><div><div class="name">{{ product.title }}</div><div class="code">SKU: {{ product.sku }}</div><div class="code">BARCODE: {{ product.barcode }}</div></div><img class="qr" alt="Product QR code" src="data:image/png;base64,{{ qr_data }}"><img class="barcode" alt="Code 128 barcode" src="data:image/svg+xml;base64,{{ barcode_data }}"></main>
+<script>window.addEventListener('load', () => window.print());</script>
+</body></html>

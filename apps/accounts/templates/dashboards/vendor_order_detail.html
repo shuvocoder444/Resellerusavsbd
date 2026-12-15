@@ -139,6 +139,7 @@
         <span class="text-muted small">Status: <strong class="text-primary">{{ order.get_status_display }}</strong></span>
       </div>
       <div class="card-body p-4">
+        <div class="alert alert-info py-2"><strong>Fulfillment route:</strong> {{ fulfillment_route }}</div>
         <div class="tracking-steps">
           {% for step in tracking_steps %}
             <div class="tracking-step {% if forloop.counter0 < current_stage or step.0 == 'delivered' and order.status == 'delivered' %}completed{% elif forloop.counter0 == current_stage %}active{% endif %}">
@@ -174,6 +175,8 @@
       </div>
     </div>
   {% endif %}
+
+  {% include 'orders/partials/tracking_events.html' %}
 
   <div class="row g-4">
     <!-- Left Column: Quick Actions & Status Update Form & My Products -->

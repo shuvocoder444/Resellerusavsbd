@@ -1,8 +1,40 @@
-{% extends layout_path %}
+﻿{% extends layout_path %}
 
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
   <h4 class="mb-4">Warehouse Management</h4>
+  {% if messages %}{% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+  {% endfor %}{% endif %}
+  <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Vendor inbound requests and QC receiving</h5></div>
+    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Reference / Vendor</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      {% for inbound in inbound_requests %}<tr><td><strong>{{ inbound.reference_no }}</strong><br>{{ inbound.vendor.username }}</td><td>{% for item in inbound.items.all %}<div>{{ item.product.title }} ({{ item.quantity_received }}/{{ item.quantity_expected }})</div>{% endfor %}</td><td>{{ inbound.get_status_display }}</td><td>
+        {% if inbound.status == 'REQUESTED' %}<form method="post" action="{% url 'wms_inbound_action' inbound.pk %}" class="d-flex gap-1">{% csrf_token %}<button name="action" value="approve" class="btn btn-sm btn-success">Approve</button><button name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button></form>{% endif %}
+        {% if inbound.status == 'APPROVED' %}<form method="post" action="{% url 'wms_inbound_action' inbound.pk %}">{% csrf_token %}<button name="action" value="in_transit" class="btn btn-sm btn-primary">Vendor shipped</button></form>{% endif %}
+        {% if inbound.status == 'APPROVED' or inbound.status == 'IN_TRANSIT' or inbound.status == 'RECEIVING' %}<form method="post" action="{% url 'wms_inbound_action' inbound.pk %}" class="d-flex flex-wrap gap-1 mt-2">{% csrf_token %}<input name="barcode" class="form-control form-control-sm" placeholder="Scan SKU / barcode" required><input name="quantity" type="number" min="1" value="1" class="form-control form-control-sm" style="width:75px"><input name="accepted" type="number" min="0" placeholder="accepted" class="form-control form-control-sm" style="width:90px" title="Accepted quantity; leave blank if all units pass QC"><input name="damage_note" class="form-control form-control-sm" placeholder="Damage note (if any)"><button name="action" value="receive" class="btn btn-sm btn-dark">QC + Receive</button></form>{% endif %}
+      </td></tr>{% empty %}<tr><td colspan="4">No inbound requests.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="card mb-4"><div class="card-header"><h5 class="mb-0">USA customer order tracking notices</h5></div><div class="card-body">
+    <p class="text-muted small">Log BD warehouse, QC, international cargo, USA warehouse, and last-mile milestones. Customer-visible updates are also emailed when email is configured.</p>
+    <form method="post" id="warehouse-tracking-form" class="row g-3">{% csrf_token %}
+      <div class="col-md-4"><label class="form-label" for="tracking-order">Order</label><select id="tracking-order" class="form-select" required><option value="">Choose order</option>{% for order in tracking_orders %}<option value="{{ order.pk }}">{{ order.order_id }} Â· {{ order.customer_name }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label" for="tracking-stage">Tracking stage</label><select id="tracking-stage" name="stage" class="form-select" required>{% for value,label in warehouse_tracking_stages %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label">Location</label><input name="location" class="form-control" placeholder="Dhaka warehouse, airport, US hub"></div>
+      <div class="col-md-6"><label class="form-label">Title</label><input name="title" class="form-control" placeholder="Optional; defaults to stage name"></div>
+      <div class="col-md-6"><label class="form-label">Leg tracking code</label><input name="tracking_code" class="form-control"></div>
+      <div class="col-12"><label class="form-label">Customer notice</label><textarea name="message" class="form-control" rows="2" required placeholder="Explain the update for the US customer"></textarea></div>
+      <div class="col-12 d-flex gap-4"><div class="form-check"><input class="form-check-input" type="checkbox" name="show_to_customer" id="wms-visible" checked><label class="form-check-label" for="wms-visible">Show on customer order tracking</label></div><div class="form-check"><input class="form-check-input" type="checkbox" name="notify_customer" id="wms-email" checked><label class="form-check-label" for="wms-email">Email customer</label></div></div>
+      <div class="col-12"><button id="tracking-submit" class="btn btn-primary" type="submit">Add tracking update</button></div>
+    </form>
+    <script>
+      document.getElementById('warehouse-tracking-form').addEventListener('submit', function (event) {
+        const orderId = document.getElementById('tracking-order').value;
+        if (!orderId) { event.preventDefault(); return; }
+        this.action = `/orders/dashboard/orders/${orderId}/tracking-events/add/`;
+      });
+    </script>
+  </div></div>
   <div class="row g-3 mb-4">
     {% for warehouse in warehouses %}
       <div class="col-md-6"><div class="card"><div class="card-body">
@@ -18,7 +50,7 @@
     <div class="table-responsive"><table class="table">
       <thead><tr><th>Warehouse</th><th>Product</th><th>Variant</th><th>On hand</th><th>Reserved</th><th>Available</th></tr></thead>
       <tbody>{% for stock in stocks %}<tr>
-        <td>{{ stock.warehouse.code }}</td><td>{{ stock.product.title }}</td><td>{{ stock.variant|default:'—' }}</td>
+        <td>{{ stock.warehouse.code }}</td><td>{{ stock.product.title }}</td><td>{{ stock.variant|default:'â€”' }}</td>
         <td>{{ stock.quantity_on_hand }}</td><td>{{ stock.quantity_reserved }}</td><td>{{ stock.quantity_available }}</td>
       </tr>{% empty %}<tr><td colspan="6">No stock records found.</td></tr>{% endfor %}</tbody>
     </table></div>
@@ -27,8 +59,8 @@
     <div class="table-responsive"><table class="table">
       <thead><tr><th>Reference</th><th>From</th><th>To</th><th>Status</th><th>Created</th></tr></thead>
       <tbody>{% for transfer in transfers %}<tr>
-        <td>{{ transfer.reference_no }}</td><td>{{ transfer.source_warehouse.code }}</td><td>{{ transfer.destination_warehouse.code }}</td>
-        <td>{{ transfer.get_status_display }}</td><td>{{ transfer.created_at }}</td>
+        <td><a href="{% url 'wms_transfer_manifest' transfer.pk %}">{{ transfer.reference_no }}</a></td><td>{{ transfer.source_warehouse.code }}</td><td>{{ transfer.destination_warehouse.code }}</td>
+        <td>{{ transfer.get_status_display }}{% for event in transfer.tracking_events.all|slice:":1" %}<br><small>{{ event.status }}{% if event.location %} Â· {{ event.location }}{% endif %}</small>{% endfor %}</td><td>{{ transfer.created_at }}{% if transfer.status == 'DRAFT' %}<form method="post" action="{% url 'wms_transfer_action' transfer.pk %}" class="mt-1">{% csrf_token %}<button name="action" value="ship" class="btn btn-sm btn-primary">Ship / Manifest</button></form>{% elif transfer.status == 'IN_TRANSIT' %}<form method="post" action="{% url 'wms_transfer_action' transfer.pk %}" class="d-flex gap-1 mt-1">{% csrf_token %}<input name="status" class="form-control form-control-sm" placeholder="Tracking update" required><input name="location" class="form-control form-control-sm" placeholder="Location"><button name="action" value="event" class="btn btn-sm btn-outline-primary">Log</button><button name="action" value="receive" class="btn btn-sm btn-success">Receive</button></form>{% endif %}</td>
       </tr>{% empty %}<tr><td colspan="5">No transfers found.</td></tr>{% endfor %}</tbody>
     </table></div>
   </div>

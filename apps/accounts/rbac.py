@@ -63,7 +63,7 @@ class RoleAccessMiddleware:
         # those return the app's normal login/dashboard redirects for wrong roles.
         if path.startswith("/settings/"):
             permission = "admin.access"
-        elif path.startswith("/inventory/"):
+        elif path.startswith("/inventory/") and not path.startswith("/inventory/inbound/"):
             permission = "wms.access"
         elif path.startswith(("/products/categories/", "/products/backend/")):
             permission = "catalog.manage"

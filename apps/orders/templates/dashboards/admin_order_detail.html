@@ -43,7 +43,9 @@
   justify-content: space-between;
   position: relative;
   margin: 1.5rem 0;
+  min-width: 1400px;
 }
+.tracking-steps-wrap { overflow-x: auto; padding-bottom: .5rem; }
 .tracking-steps::before {
   content: '';
   position: absolute;
@@ -96,6 +98,7 @@
   .tracking-steps {
     flex-direction: column;
     gap: 1.5rem;
+    min-width: 0;
   }
   .tracking-steps::before {
     top: 20px;
@@ -154,6 +157,7 @@
     </div>
 
     <div class="d-flex gap-2">
+      <a href="{% url 'public_order_tracking' order.public_tracking_token %}" target="_blank" rel="noopener" class="btn btn-primary"><i class="ti ti-map-pin me-1"></i>View customer tracking page</a>
       <a href="{% url 'customer_order_invoice' order.pk %}" target="_blank" class="btn btn-outline-danger">
         <i class="ti ti-printer me-1"></i> Print Invoice PDF
       </a>
@@ -185,58 +189,19 @@
     <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
       <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
         <h6 class="fw-bold mb-0 text-dark"><i class="ti ti-truck-delivery me-2 text-primary"></i>Live Package Tracking Stages</h6>
-        <span class="text-muted small">Current Stage: <strong class="text-primary text-capitalize">{{ order.get_status_display }}</strong></span>
+        <span class="text-muted small">Current Stage: <strong class="text-primary text-capitalize">{{ order.get_status_display }}</strong> · <a href="{% url 'order_tracking_settings' %}">Customer visibility settings</a></span>
       </div>
       <div class="card-body p-4">
-        <div class="tracking-steps">
-          <!-- Step 1: Placed -->
-          <div class="tracking-step {% if step1_done %}completed{% endif %}">
-            <div class="step-icon">
-              <i class="ti ti-receipt"></i>
-            </div>
-            <div class="step-label fw-bold text-dark">Order Placed</div>
-            <div class="step-sub text-muted small">{{ order.created_at|date:"d M, h:i A" }}</div>
-          </div>
-
-          <!-- Step 2: Confirmed / Verified -->
-          <div class="tracking-step {% if step2_done %}completed{% elif current_stage == 1 %}active{% endif %}">
-            <div class="step-icon">
-              <i class="ti ti-box"></i>
-            </div>
-            <div class="step-label fw-bold text-dark">Processing</div>
-            <div class="step-sub text-muted small">Sent to Seller</div>
-          </div>
-
-          <!-- Step 3: Packed -->
-          <div class="tracking-step {% if step3_done %}completed{% elif current_stage == 2 %}active{% endif %}">
-            <div class="step-icon">
-              <i class="ti ti-box"></i>
-            </div>
-            <div class="step-label fw-bold text-dark">Seller Packaging</div>
-            <div class="step-sub text-muted small">Seller prepares products</div>
-          </div>
-
-          <!-- Step 4: Shipped / In Transit -->
-          <div class="tracking-step {% if step4_done %}completed{% elif current_stage == 3 %}active{% endif %}">
-            <div class="step-icon">
-              <i class="ti ti-truck"></i>
-            </div>
-            <div class="step-label fw-bold text-dark">Sent to Admin</div>
-            <div class="step-sub text-muted small">Seller completed fulfillment</div>
-          </div>
-
-          <!-- Step 5: Delivered -->
-          <div class="tracking-step {% if step5_done %}completed{% elif current_stage == 4 %}active{% endif %}">
-            <div class="step-icon">
-              <i class="ti ti-check"></i>
-            </div>
-            <div class="step-label fw-bold text-dark">Admin Confirmed</div>
-            <div class="step-sub text-muted small">Order verified by admin</div>
-          </div>
-          <div class="tracking-step {% if step6_done %}completed{% elif current_stage == 5 %}active{% endif %}"><div class="step-icon"><i class="ti ti-package"></i></div><div class="step-label fw-bold text-dark">Pickup</div><div class="step-sub text-muted small">Ready for courier pickup</div></div>
-          <div class="tracking-step {% if step7_done %}completed{% elif current_stage == 6 %}active{% endif %}"><div class="step-icon"><i class="ti ti-truck"></i></div><div class="step-label fw-bold text-dark">Delivery</div><div class="step-sub text-muted small">Out for delivery</div></div>
-          <div class="tracking-step {% if step8_done %}completed{% elif current_stage == 7 %}active{% endif %}"><div class="step-icon"><i class="ti ti-home-check"></i></div><div class="step-label fw-bold text-dark">Delivered</div><div class="step-sub text-muted small">Package received</div></div>
-        </div>
+        <div class="alert alert-info py-2"><strong>Fulfillment route:</strong> {{ fulfillment_route }}</div>
+        <div class="tracking-steps-wrap"><div class="tracking-steps">
+            {% for step in tracking_timeline %}
+              <div class="tracking-step {% if step.done %}completed{% endif %} {% if step.active %}active{% endif %}">
+                <div class="step-icon"><i class="ti ti-{% if step.key == 'pending' %}receipt{% elif step.key == 'delivered' %}home-check{% elif step.kind == 'event' %}package{% elif step.key == 'pickup' %}truck-delivery{% else %}check{% endif %}"></i></div>
+                <div class="step-label fw-bold text-dark">{{ step.label }}</div>
+              </div>
+            {% endfor %}
+        </div></div>
+        <div class="small text-muted mt-2">Customer-visible steps are controlled in <a href="{% url 'order_tracking_settings' %}">Customer Tracking Page Settings</a>.</div>
 
         {% if order.courier_name or order.tracking_number or order.estimated_delivery_date %}
           <div class="row g-3 mt-3 pt-3 border-top bg-light p-3 rounded-3">
@@ -263,6 +228,8 @@
       </div>
     </div>
   {% endif %}
+
+  {% include 'orders/partials/tracking_events.html' %}
 
   <!-- 3. Main Content: Status Controller + Details Grid -->
   <div class="row g-4">
@@ -326,6 +293,13 @@
                 </button>
               </form>
             {% elif order.status == 'pickup' %}
+              {% if latest_steadfast_pickup and latest_steadfast_pickup.status == 'accepted' %}
+                <span class="badge bg-success align-self-center">Steadfast pickup requested{% if latest_steadfast_pickup.steadfast_request_id %} · #{{ latest_steadfast_pickup.steadfast_request_id }}{% endif %}</span>
+              {% elif latest_steadfast_pickup and latest_steadfast_pickup.status == 'unknown' or latest_steadfast_pickup and latest_steadfast_pickup.status == 'sending' %}
+                <span class="badge bg-warning text-dark align-self-center">Check Steadfast pickup history before retrying</span>
+              {% else %}
+                <form action="{% url 'order_steadfast_pickup' order.pk %}" method="post" class="d-inline" onsubmit="return confirm('Send a Steadfast rider pickup request for this order?');">{% csrf_token %}<button type="submit" class="btn btn-success fw-bold"><i class="ti ti-truck-delivery me-1"></i>Request Steadfast pickup</button></form>
+              {% endif %}
               <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="status" value="shipped"><button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;"><i class="ti ti-truck me-1"></i> Start Delivery</button></form>
             {% elif order.status == 'shipped' %}
               <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
@@ -441,8 +415,8 @@
                       <div class="d-flex align-items-center gap-3">
                         {% if item.display_image_url %}
                           <img src="{{ item.display_image_url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
-                        {% elif item.product and item.product.thumbnail_image %}
-                          <img src="{{ item.product.thumbnail_image.url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
+                        {% elif item.product and item.product.image %}
+                          <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
                         {% else %}
                           <div class="bg-light rounded-3 border d-flex align-items-center justify-content-center text-muted" style="width: 50px; height: 50px;">
                             <i class="ti ti-photo fs-4"></i>

@@ -1,0 +1,22 @@
+{% extends layout_path %}
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-4"><div><h4 class="mb-1">Steadfast rider pickup</h4><p class="text-muted mb-0">Send a pickup request to collect ready parcels from your merchant address.</p></div><a href="{% url 'admin_order_list' %}" class="btn btn-outline-secondary">Back to orders</a></div>
+  {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}{{ message.tags|default:'info' }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+  {% if not api_configured %}<div class="alert alert-warning">Steadfast API credentials are not configured. Save the API key and secret in the <a href="{% url 'steadfast_dashboard' %}">Steadfast dashboard</a> to enable sending.</div>{% endif %}
+  <div class="card mb-4"><div class="card-header"><h5 class="mb-0">New pickup request</h5></div><div class="card-body">
+    <form method="post" class="row g-3">{% csrf_token %}
+      <div class="col-md-3"><label class="form-label" for="pickup-address-id">Saved pickup address ID</label><input id="pickup-address-id" name="address_id" type="number" min="1" value="{{ initial_address_id }}" class="form-control"><div class="form-text">Optional; use the ID from your Steadfast merchant account.</div></div>
+      <div class="col-md-3"><label class="form-label" for="pickup-station-id">Police station / thana ID</label><input id="pickup-station-id" name="police_station_id" type="number" min="1" value="{{ initial_station_id }}" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label" for="pickup-address">Pickup address</label><input id="pickup-address" name="address" maxlength="255" value="{{ initial_address }}" class="form-control" required></div>
+      <div class="col-md-4"><label class="form-label" for="pickup-contact">Rider contact number</label><input id="pickup-contact" name="contact_number" type="tel" value="{{ initial_contact }}" class="form-control" placeholder="01712345678" required></div>
+      <div class="col-md-3"><label class="form-label" for="pickup-qty">Estimated parcel count</label><input id="pickup-qty" name="estimated_quantity" type="number" min="1" value="1" class="form-control" required></div>
+      <div class="col-md-12"><label class="form-label" for="pickup-note">Pickup note</label><textarea id="pickup-note" name="note" maxlength="500" rows="2" class="form-control" placeholder="When parcels will be ready, gate instructions, etc."></textarea></div>
+      <div class="col-12"><button type="submit" class="btn btn-primary" {% if not api_configured %}disabled{% endif %}>Send pickup request</button><span class="small text-muted ms-2">A timeout is marked for manual checking to avoid duplicate rider requests.</span></div>
+    </form>
+  </div></div>
+  <div class="card"><div class="card-header"><h5 class="mb-0">Pickup request history</h5></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Created</th><th>Order</th><th>Pickup address</th><th>Parcels</th><th>Steadfast ID</th><th>Status</th><th>Details</th></tr></thead><tbody>
+    {% for pickup in pickup_requests %}<tr><td>{{ pickup.created_at }}</td><td>{% if pickup.order %}<a href="{% url 'admin_order_detail' pickup.order_id %}">#{{ pickup.order.order_id }}</a>{% else %}General{% endif %}</td><td>{{ pickup.address }}<br><small>{{ pickup.contact_number }}</small></td><td>{{ pickup.estimated_quantity }}</td><td>{{ pickup.steadfast_request_id|default:'—' }}</td><td>{{ pickup.get_status_display }}</td><td>{% if pickup.error_message %}<span class="text-danger">{{ pickup.error_message }}</span>{% elif pickup.response_data.message %}{{ pickup.response_data.message }}{% endif %}</td></tr>{% empty %}<tr><td colspan="7">No pickup requests sent yet.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% endblock %}

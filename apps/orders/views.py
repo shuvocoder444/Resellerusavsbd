@@ -1,11 +1,14 @@
 import json
 import os
+import re
+import requests
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse, JsonResponse
@@ -29,7 +32,10 @@ from apps.orders.forms import (
     GlobalDeliverySettingsForm,
     SellerDeliverySettingsForm,
 )
-from apps.orders.models import Cart, CartItem, Coupon, Order, OrderItem
+from apps.orders.models import (Cart, CartItem, Coupon, Order, OrderItem,
+                                OrderTrackingEvent, OrderTrackingSettings, SteadfastConfig,
+                                SteadfastPickupRequest)
+from apps.orders.tracking import create_tracking_event
 from apps.products.models import Category, DeliverySettings, Product, ProductVariant
 from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
 from web_project.template_helpers.theme import TemplateHelper
@@ -131,11 +137,25 @@ def get_order_tracking_context(order):
         ('delivered', 'Delivered', 'Package received'),
     ]
     current_stage = next((i for i, stage in enumerate(tracking_steps) if stage[0] == order.status), -1)
+    vendor_countries = set(
+        order.items.filter(product__vendor__store__isnull=False)
+        .values_list('product__vendor__store__country', flat=True)
+    )
+    if order.shipping_country == 'US':
+        if 'BD' in vendor_countries and 'US' in vendor_countries:
+            fulfillment_route = 'BD & USA vendors → warehouse/QC → international cargo → USA warehouse → USA courier → customer'
+        elif 'BD' in vendor_countries:
+            fulfillment_route = 'BD vendor → BD warehouse/QC → BD-to-USA cargo → USA warehouse → USA courier → customer'
+        else:
+            fulfillment_route = 'USA vendor / USA warehouse → USA courier → customer'
+    else:
+        fulfillment_route = 'Vendor → local warehouse / courier → customer'
     return {
         'tracking_steps': tracking_steps,
         'current_stage': current_stage,
         'is_cancelled': order.status == Order.StatusChoice.CANCELLED,
         'is_returned': order.status == Order.StatusChoice.RETURNED,
+        'fulfillment_route': fulfillment_route,
         'step1_done': current_stage >= 0,
         'step2_done': current_stage >= 1,
         'step3_done': current_stage >= 2,
@@ -145,6 +165,89 @@ def get_order_tracking_context(order):
         'step7_done': current_stage >= 6,
         'step8_done': current_stage >= 7,
     }
+
+
+def get_order_tracking_timeline(order):
+    """Build the full customer journey and annotate progress from the order/event log."""
+    status_steps = [
+        ('pending', 'Order Placed', 'Order received'),
+        ('processing', 'Processing', 'Sent to seller'),
+        ('packaging', 'Seller Packaging', 'Seller prepares products'),
+        ('ready_for_admin', 'Sent to Admin', 'Seller completed fulfillment'),
+        ('confirmed', 'Admin Confirmed', 'Order verified by admin'),
+        ('pickup', 'Pickup', 'Ready for Steadfast rider pickup'),
+    ]
+    stage = OrderTrackingEvent.Stage
+    vendor_countries = set(order.items.filter(product__vendor__store__isnull=False).values_list(
+        'product__vendor__store__country', flat=True
+    ))
+    is_bd_to_usa = order.shipping_country == 'US' and 'BD' in vendor_countries
+    event_codes = ([
+        stage.STEADFAST_PICKUP_REQUESTED,
+        stage.STEADFAST_PICKED_UP,
+        stage.BD_WAREHOUSE_RECEIVED,
+        stage.QC_COMPLETED,
+        stage.INTERNATIONAL_MANIFESTED,
+        stage.INTERNATIONAL_DISPATCHED,
+        stage.INTERNATIONAL_IN_TRANSIT,
+        stage.CUSTOMS_CLEARANCE,
+        stage.ARRIVED_USA,
+        stage.USA_WAREHOUSE_RECEIVED,
+        stage.USA_COURIER_PICKUP,
+        stage.OUT_FOR_DELIVERY,
+    ] if is_bd_to_usa else [
+        stage.USA_VENDOR_PACKED,
+        stage.USA_COURIER_PICKUP,
+        stage.OUT_FOR_DELIVERY,
+    ])
+    event_labels = dict(stage.choices)
+    steps = [
+        {'key': code, 'label': label, 'sub': sub, 'kind': 'status', 'code': code}
+        for code, label, sub in status_steps
+    ]
+    steps.extend(
+        {'key': code, 'label': event_labels[code], 'sub': 'Update pending', 'kind': 'event', 'code': code}
+        for code in event_codes
+    )
+    steps.append({'key': 'delivered', 'label': 'Delivered', 'sub': 'Package received', 'kind': 'status', 'code': 'delivered'})
+
+    status_order = [code for code, _, _ in status_steps] + ['shipped', 'delivered']
+    current_index = status_order.index(order.status) if order.status in status_order else -1
+    events = list(order.tracking_events.all())
+    latest_events = {event.stage: event for event in events}
+    event_set = set(latest_events)
+    for step in steps:
+        if step['kind'] == 'status':
+            status_index = status_order.index(step['code'])
+            step['done'] = status_index <= current_index or (step['code'] == 'shipped' and order.status == 'delivered')
+        else:
+            step['done'] = (
+                step['code'] in event_set
+                or order.status == Order.StatusChoice.DELIVERED
+                or (step['code'] == OrderTrackingEvent.Stage.OUT_FOR_DELIVERY
+                    and order.status == Order.StatusChoice.SHIPPED)
+            )
+        if step['kind'] == 'event':
+            event = latest_events.get(step['code'])
+            if event:
+                step['sub'] = event.location or event.created_at.strftime('%d %b, %I:%M %p')
+            elif step['done']:
+                step['sub'] = 'Out for delivery' if step['code'] == stage.OUT_FOR_DELIVERY else 'Completed'
+    first_incomplete = next((i for i, item in enumerate(steps) if not item['done']), None)
+    for i, step in enumerate(steps):
+        step['active'] = i == first_incomplete
+    return steps
+
+
+def get_customer_visible_tracking_steps(order, tracking_settings=None):
+    tracking_settings = tracking_settings or OrderTrackingSettings.get_solo()
+    visible_steps = []
+    for step in get_order_tracking_timeline(order):
+        if step['kind'] == 'status' and step['code'] in tracking_settings.visible_order_statuses:
+            visible_steps.append(step)
+        elif step['kind'] == 'event' and step['code'] in tracking_settings.visible_event_stages:
+            visible_steps.append(step)
+    return visible_steps
 
 
 def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
@@ -846,6 +949,15 @@ def checkout_view(request):
 
                 cart.items.all().delete()
 
+            create_tracking_event(
+                order=order,
+                stage=OrderTrackingEvent.Stage.ORDER_STATUS,
+                title='Order placed',
+                message=f'We received your order {order.order_id} and will update you as it moves through fulfillment.',
+                actor=user,
+                request=request,
+            )
+
             # কনফার্মেশন এসএমএস পাঠানো
             try:
                 customer_name = user.get_full_name() if user else full_name
@@ -1104,13 +1216,83 @@ class CustomerOrderDetailView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin
             rev.product_id: rev for rev in ProductReview.objects.filter(user=user, product_id__in=order_product_ids)
         }
 
+        tracking_settings = OrderTrackingSettings.get_solo()
+        visible_event_stages = tracking_settings.visible_event_stages
         context.update({
             'order': order,
+            'tracking_events': order.tracking_events.filter(
+                show_to_customer=True,
+                stage__in=visible_event_stages,
+            ).select_related('created_by'),
+            'customer_tracking_steps': get_customer_visible_tracking_steps(order, tracking_settings),
             'user_reviews': user_reviews,
             **get_order_tracking_context(order),
             'cancel_form': OrderCancelForm(),
             'return_form': OrderReturnForm(),
             'active_menu': 'customer-orders',
+        })
+        return context
+
+
+class PublicOrderTrackingLookupView(TemplateView):
+    """Find an order by its public order number and verify the checkout contact."""
+    template_name = 'orders/track_order_lookup.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(get_frontend_layout_context(self.request, context))
+        context['title'] = 'Track your order'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        order_id = request.POST.get('order_id', '').strip()
+        contact = request.POST.get('contact', '').strip()
+        order = Order.objects.filter(order_id__iexact=order_id).select_related('user').first() if order_id else None
+        matched = False
+        if order and contact:
+            if '@' in contact:
+                matched = bool(
+                    (order.email and order.email.casefold() == contact.casefold())
+                    or (order.user and order.user.email and order.user.email.casefold() == contact.casefold())
+                )
+            else:
+                entered_phone = re.sub(r'\D', '', contact)
+                saved_phone = re.sub(r'\D', '', order.phone_number or '')
+                matched = bool(entered_phone and saved_phone and entered_phone == saved_phone)
+        if matched:
+            return redirect('public_order_tracking', token=order.public_tracking_token)
+        context = self.get_context_data(**kwargs)
+        context.update({'lookup_error': True, 'entered_order_id': order_id})
+        return render(request, self.template_name, context, status=200)
+
+
+class PublicOrderTrackingView(TemplateView):
+    """Shareable, login-free tracking page protected by an unguessable order token."""
+    template_name = 'orders/public_order_tracking.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        order = get_object_or_404(
+            Order.objects.prefetch_related('tracking_events'),
+            public_tracking_token=kwargs['token'],
+        )
+        tracking_settings = OrderTrackingSettings.get_solo()
+        visible_event_stages = tracking_settings.visible_event_stages
+        context.update(get_frontend_layout_context(self.request, context))
+        customer_steps = get_customer_visible_tracking_steps(order, tracking_settings)
+        completed_count = sum(1 for step in customer_steps if step['done'])
+        progress_percent = round(completed_count * 100 / len(customer_steps)) if customer_steps else 0
+        visible_events = order.tracking_events.filter(
+            show_to_customer=True, stage__in=visible_event_stages,
+        ).order_by('-created_at', '-id')
+        context.update({
+            'order': order,
+            'tracking_events': visible_events,
+            'latest_tracking_event': visible_events.first(),
+            'customer_tracking_steps': customer_steps,
+            'tracking_progress_percent': progress_percent,
+            **get_order_tracking_context(order),
+            'title': f'Track order {order.order_id}',
         })
         return context
 
@@ -1132,6 +1314,12 @@ class CustomerOrderCancelView(CustomerRoleRequiredMixin, View):
         order.cancel_note = note
         order.cancelled_at = timezone.now()
         order.save()
+        create_tracking_event(
+            order=order, stage=OrderTrackingEvent.Stage.ORDER_STATUS,
+            title='Order cancelled',
+            message=f'Your order was cancelled. Reason: {order.cancel_reason}.',
+            actor=request.user, request=request,
+        )
 
         messages.success(request, f"Order #{order.order_id} has been cancelled successfully.")
         return redirect(request.META.get('HTTP_REFERER') or reverse('customer_orders'))
@@ -1197,6 +1385,12 @@ class CustomerOrderReturnView(CustomerRoleRequiredMixin, View):
 
         order.status = Order.StatusChoice.RETURNED
         order.save()
+        create_tracking_event(
+            order=order, stage=OrderTrackingEvent.Stage.ORDER_STATUS,
+            title='Return requested',
+            message=f'Your return request was received. {details}',
+            actor=request.user, request=request,
+        )
 
         messages.success(request, f"Return & refund request for Order #{order.order_id} has been submitted successfully. Our team will contact you shortly.")
         return redirect('customer_returns')
@@ -1513,6 +1707,361 @@ from apps.accounts.views import AdminRoleRequiredMixin, VendorRoleRequiredMixin
 from apps.orders.forms import OrderStatusUpdateForm
 
 
+class SteadfastPickupRequestView(LoginRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Submit and audit rider pickup requests through the Steadfast merchant API."""
+    template_name = 'dashboards/steadfast_pickup_request.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        from apps.accounts.rbac import has_role_permission
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not has_role_permission(request.user, 'orders.manage'):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        config = SteadfastConfig.get_solo()
+        context.update({
+            'title': 'Steadfast rider pickup',
+            'pickup_requests': SteadfastPickupRequest.objects.select_related('created_by')[:50],
+            'api_configured': config.credentials_configured,
+            'initial_address_id': config.pickup_address_id,
+            'initial_station_id': config.police_station_id,
+            'initial_address': config.pickup_address,
+            'initial_contact': config.pickup_contact_number,
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        config = SteadfastConfig.get_solo()
+        if not config.credentials_configured:
+            messages.error(request, 'Save your Steadfast API key and secret in the Steadfast dashboard first.')
+            return redirect('steadfast_pickup_request')
+
+        address_id_raw = request.POST.get('address_id', '').strip()
+        station_id_raw = request.POST.get('police_station_id', '').strip()
+        address = request.POST.get('address', '').strip()
+        contact = re.sub(r'[^0-9+]', '', request.POST.get('contact_number', ''))
+        note = request.POST.get('note', '').strip()
+        try:
+            station_id = int(station_id_raw)
+            quantity = int(request.POST.get('estimated_quantity', '1'))
+            address_id = int(address_id_raw) if address_id_raw else None
+        except ValueError:
+            messages.error(request, 'Pickup address ID, thana ID, and parcel count must be valid numbers.')
+            return redirect('steadfast_pickup_request')
+        phone_digits = contact.lstrip('+')
+        if phone_digits.startswith('88') and len(phone_digits) == 13:
+            phone_digits = phone_digits[2:]
+        if not (address and len(address) <= 255 and station_id > 0 and quantity > 0
+                and re.fullmatch(r'01[3-9]\d{8}', phone_digits)
+                and len(note) <= 500 and (address_id is None or address_id > 0)):
+            messages.error(request, 'Check the pickup address, thana, Bangladesh mobile number, parcel count, and note.')
+            return redirect('steadfast_pickup_request')
+
+        pickup = SteadfastPickupRequest.objects.create(
+            address_id=address_id,
+            police_station_id=station_id,
+            address=address,
+            contact_number=phone_digits,
+            estimated_quantity=quantity,
+            note=note,
+            created_by=request.user,
+        )
+        payload = {
+            'police_station_id': station_id,
+            'address': address,
+            'contact_number': phone_digits,
+            'estim_qty': quantity,
+        }
+        if address_id is not None:
+            payload['address_id'] = address_id
+        if note:
+            payload['note'] = note
+        headers = {
+            'Api-Key': config.get_api_key(),
+            'Secret-Key': config.get_secret_key(),
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+        }
+        try:
+            response = requests.post(
+                f"{settings.STEADFAST_API_BASE_URL}/create_pickup_request",
+                json=payload, headers=headers, timeout=(5, 20),
+            )
+            try:
+                response_data = response.json()
+            except ValueError:
+                response_data = {'message': response.text[:1000]}
+            pickup.response_data = response_data if isinstance(response_data, dict) else {'data': response_data}
+            if response.status_code in (200, 201):
+                data = pickup.response_data.get('data') or {}
+                pickup.steadfast_request_id = str(data.get('id') or pickup.response_data.get('id') or '')
+                pickup.status = SteadfastPickupRequest.Status.ACCEPTED
+                pickup.save(update_fields=['response_data', 'steadfast_request_id', 'status'])
+                messages.success(request, f"Steadfast accepted the pickup request{f' (ID {pickup.steadfast_request_id})' if pickup.steadfast_request_id else ''}.")
+            else:
+                pickup.status = SteadfastPickupRequest.Status.FAILED
+                pickup.error_message = str(pickup.response_data.get('message') or f'Steadfast returned HTTP {response.status_code}')[:2000]
+                pickup.save(update_fields=['response_data', 'error_message', 'status'])
+                messages.error(request, f'Pickup request was not accepted: {pickup.error_message}')
+        except requests.Timeout:
+            pickup.status = SteadfastPickupRequest.Status.UNKNOWN
+            pickup.error_message = 'Request timed out; check the Steadfast merchant panel before sending another request.'
+            pickup.save(update_fields=['status', 'error_message'])
+            messages.warning(request, pickup.error_message)
+        except requests.RequestException as exc:
+            pickup.status = SteadfastPickupRequest.Status.UNKNOWN
+            pickup.error_message = f'Could not confirm the API result ({exc.__class__.__name__}). Check the Steadfast panel before retrying.'
+            pickup.save(update_fields=['status', 'error_message'])
+            messages.error(request, pickup.error_message)
+        return redirect('steadfast_pickup_request')
+
+
+class OrderSteadfastPickupRequestView(LoginRequiredMixin, View):
+    """Request one Steadfast rider pickup for a single order in Pickup stage."""
+
+    def post(self, request, pk):
+        from apps.accounts.rbac import has_role_permission
+        if not has_role_permission(request.user, 'orders.manage'):
+            raise PermissionDenied
+        order = get_object_or_404(Order, pk=pk)
+        back = reverse('admin_order_detail', kwargs={'pk': order.pk})
+        if order.status != Order.StatusChoice.PICKUP:
+            messages.error(request, 'Set this order to Pickup before requesting a Steadfast rider.')
+            return redirect(back)
+        config = SteadfastConfig.get_solo()
+        if not config.credentials_configured:
+            messages.error(request, 'Configure the Steadfast API key and secret first.')
+            return redirect(back)
+        if not config.pickup_address_id or not config.police_station_id or not config.pickup_address or not config.pickup_contact_number:
+            messages.error(request, 'Complete the saved Steadfast pickup address ID, address, thana, and contact details first.')
+            return redirect('steadfast_dashboard')
+
+        existing = order.steadfast_pickup_requests.filter(
+            status__in=[SteadfastPickupRequest.Status.SENDING, SteadfastPickupRequest.Status.ACCEPTED,
+                        SteadfastPickupRequest.Status.UNKNOWN]
+        ).first()
+        if existing:
+            messages.warning(request, 'A pickup request for this order already exists or needs checking. Check the Steadfast pickup history before retrying.')
+            return redirect(back)
+
+        phone = re.sub(r'[^0-9+]', '', config.pickup_contact_number)
+        phone_digits = phone.lstrip('+')
+        if phone_digits.startswith('88') and len(phone_digits) == 13:
+            phone_digits = phone_digits[2:]
+        if not re.fullmatch(r'01[3-9]\d{8}', phone_digits):
+            messages.error(request, 'The saved Steadfast pickup contact must be a valid Bangladesh mobile number.')
+            return redirect('steadfast_dashboard')
+
+        pickup = SteadfastPickupRequest.objects.create(
+            order=order, address_id=config.pickup_address_id,
+            police_station_id=config.police_station_id, address=config.pickup_address,
+            contact_number=phone_digits, estimated_quantity=1,
+            note=f'Pickup for order {order.order_id}', created_by=request.user,
+        )
+        payload = {
+            'police_station_id': config.police_station_id,
+            'address': config.pickup_address,
+            'contact_number': phone_digits,
+            'estim_qty': 1,
+            'note': f'Pickup for order {order.order_id}',
+        }
+        if config.pickup_address_id:
+            payload['address_id'] = config.pickup_address_id
+        headers = {
+            'Api-Key': config.get_api_key(), 'Secret-Key': config.get_secret_key(),
+            'Content-Type': 'application/json', 'Accept': 'application/json',
+        }
+        try:
+            response = requests.post(
+                f"{settings.STEADFAST_API_BASE_URL}/create_pickup_request",
+                json=payload, headers=headers, timeout=(5, 20),
+            )
+            try:
+                response_data = response.json()
+            except ValueError:
+                response_data = {'message': response.text[:1000]}
+            pickup.response_data = response_data if isinstance(response_data, dict) else {'data': response_data}
+            if response.status_code in (200, 201):
+                data = pickup.response_data.get('data') or {}
+                pickup.steadfast_request_id = str(data.get('id') or pickup.response_data.get('id') or '')
+                pickup.status = SteadfastPickupRequest.Status.ACCEPTED
+                pickup.save(update_fields=['response_data', 'steadfast_request_id', 'status'])
+                create_tracking_event(
+                    order=order, stage=OrderTrackingEvent.Stage.STEADFAST_PICKUP_REQUESTED,
+                    title='Steadfast rider pickup requested',
+                    message='A Steadfast rider pickup request was sent for this order.',
+                    location=config.pickup_address,
+                    tracking_code=pickup.steadfast_request_id,
+                    actor=request.user, request=request,
+                )
+                messages.success(request, 'Steadfast accepted the rider pickup request for this order.')
+            else:
+                pickup.status = SteadfastPickupRequest.Status.FAILED
+                pickup.error_message = str(pickup.response_data.get('message') or f'Steadfast returned HTTP {response.status_code}')[:2000]
+                pickup.save(update_fields=['response_data', 'error_message', 'status'])
+                messages.error(request, f'Pickup request was not accepted: {pickup.error_message}')
+        except requests.Timeout:
+            pickup.status = SteadfastPickupRequest.Status.UNKNOWN
+            pickup.error_message = 'Request timed out; check Steadfast pickup history before retrying.'
+            pickup.save(update_fields=['status', 'error_message'])
+            messages.warning(request, pickup.error_message)
+        except requests.RequestException as exc:
+            pickup.status = SteadfastPickupRequest.Status.UNKNOWN
+            pickup.error_message = f'Could not confirm API result ({exc.__class__.__name__}); check Steadfast before retrying.'
+            pickup.save(update_fields=['status', 'error_message'])
+            messages.error(request, pickup.error_message)
+        return redirect(back)
+
+
+class SteadfastDashboardView(LoginRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/steadfast_dashboard.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        from apps.accounts.rbac import has_role_permission
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not has_role_permission(request.user, 'orders.manage'):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        config = SteadfastConfig.get_solo()
+        orders = Order.objects.filter(courier_name__icontains='steadfast').exclude(
+            tracking_number__isnull=True
+        ).exclude(tracking_number='').order_by('-created_at')[:100]
+        context.update({
+            'title': 'Steadfast dashboard',
+            'config': config,
+            'credentials_configured': config.credentials_configured,
+            'steadfast_orders': orders,
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get('action')
+        config = SteadfastConfig.get_solo()
+        if action != 'save':
+            messages.error(request, 'Unknown Steadfast dashboard action.')
+            return redirect('steadfast_dashboard')
+        api_key = request.POST.get('api_key', '').strip()
+        secret_key = request.POST.get('secret_key', '').strip()
+        clear_api_key = request.POST.get('clear_api_key') == 'on'
+        clear_secret_key = request.POST.get('clear_secret_key') == 'on'
+        if clear_api_key:
+            config.api_key_encrypted = ''
+        if clear_secret_key:
+            config.secret_key_encrypted = ''
+        config.set_credentials(api_key, secret_key)
+        try:
+            address_id = request.POST.get('pickup_address_id', '').strip()
+            station_id = request.POST.get('police_station_id', '').strip()
+            config.pickup_address_id = int(address_id) if address_id else None
+            config.police_station_id = int(station_id) if station_id else None
+        except ValueError:
+            messages.error(request, 'Pickup address ID and thana ID must be whole numbers.')
+            return redirect('steadfast_dashboard')
+        config.pickup_address = request.POST.get('pickup_address', '').strip()[:255]
+        config.pickup_contact_number = request.POST.get('pickup_contact_number', '').strip()[:20]
+        config.updated_by = request.user
+        config.save()
+        messages.success(request, 'Steadfast settings saved. API credentials are encrypted in the database.')
+        return redirect('steadfast_dashboard')
+
+
+class SteadfastBalanceView(LoginRequiredMixin, View):
+    def post(self, request):
+        from apps.accounts.rbac import has_role_permission
+        if not has_role_permission(request.user, 'orders.manage'):
+            raise PermissionDenied
+        config = SteadfastConfig.get_solo()
+        if not config.credentials_configured:
+            messages.error(request, 'Save the Steadfast API key and secret first.')
+            return redirect('steadfast_dashboard')
+        try:
+            response = requests.get(
+                f"{settings.STEADFAST_API_BASE_URL}/get_balance",
+                headers={'Api-Key': config.get_api_key(), 'Secret-Key': config.get_secret_key(), 'Accept': 'application/json'},
+                timeout=(5, 20),
+            )
+            response.raise_for_status()
+            data = response.json()
+            config.last_balance = Decimal(str(data['current_balance']))
+            config.balance_checked_at = timezone.now()
+            config.balance_error = ''
+            config.save(update_fields=['last_balance', 'balance_checked_at', 'balance_error', 'updated_at'])
+            messages.success(request, f"Steadfast balance: ৳{config.last_balance}.")
+        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            config.balance_error = f'Balance check failed ({exc.__class__.__name__}).'
+            config.balance_checked_at = timezone.now()
+            config.save(update_fields=['balance_error', 'balance_checked_at', 'updated_at'])
+            messages.error(request, config.balance_error)
+        return redirect('steadfast_dashboard')
+
+
+class SteadfastOrderStatusSyncView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        from urllib.parse import quote
+        from apps.accounts.rbac import has_role_permission
+        if not has_role_permission(request.user, 'orders.manage'):
+            raise PermissionDenied
+        order = get_object_or_404(Order, pk=pk, courier_name__icontains='steadfast')
+        if not order.tracking_number:
+            messages.error(request, f'{order.order_id} has no Steadfast tracking code.')
+            return redirect('steadfast_dashboard')
+        if order.courier_status_synced_at and (timezone.now() - order.courier_status_synced_at).total_seconds() < 60:
+            messages.warning(request, 'Status was synced in the last 60 seconds; wait before checking again.')
+            return redirect('steadfast_dashboard')
+        config = SteadfastConfig.get_solo()
+        if not config.credentials_configured:
+            messages.error(request, 'Save the Steadfast API key and secret first.')
+            return redirect('steadfast_dashboard')
+        try:
+            response = requests.get(
+                f"{settings.STEADFAST_API_BASE_URL}/status_by_trackingcode/{quote(order.tracking_number, safe='')}",
+                headers={'Api-Key': config.get_api_key(), 'Secret-Key': config.get_secret_key(), 'Accept': 'application/json'},
+                timeout=(5, 20),
+            )
+            response.raise_for_status()
+            data = response.json()
+            delivery_status = str(data.get('delivery_status') or '').strip().lower()
+            if not delivery_status:
+                raise ValueError('Steadfast response did not include delivery_status.')
+            previous_delivery_status = order.steadfast_delivery_status
+            order.steadfast_delivery_status = delivery_status[:80]
+            order.courier_status_synced_at = timezone.now()
+            status_map = {
+                'delivered': Order.StatusChoice.DELIVERED,
+                'in_transit': Order.StatusChoice.SHIPPED,
+                'out_for_delivery': Order.StatusChoice.SHIPPED,
+                'picked_up': Order.StatusChoice.PICKUP,
+                'pending': Order.StatusChoice.PICKUP,
+                'cancelled': Order.StatusChoice.CANCELLED,
+            }
+            if 'return' in delivery_status:
+                order.status = Order.StatusChoice.RETURNED
+            elif delivery_status in status_map:
+                order.status = status_map[delivery_status]
+            order.save(update_fields=['steadfast_delivery_status', 'courier_status_synced_at', 'status', 'updated_at'])
+            if delivery_status != previous_delivery_status:
+                create_tracking_event(
+                    order=order,
+                    stage=OrderTrackingEvent.Stage.COURIER_STATUS,
+                    title=f"Steadfast: {delivery_status.replace('_', ' ').title()}",
+                    message=f"Steadfast updated your parcel status to {delivery_status.replace('_', ' ')}.",
+                    tracking_code=order.tracking_number,
+                    actor=request.user,
+                    request=request,
+                )
+            messages.success(request, f'{order.order_id}: Steadfast status is {delivery_status}.')
+        except (requests.RequestException, ValueError, TypeError) as exc:
+            messages.error(request, f'Status sync failed ({exc.__class__.__name__}).')
+        return redirect('steadfast_dashboard')
+
+
 class AdminOrderListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
     """অ্যাডমিন প্যানেলে সকল অর্ডারের তালিকা এবং স্ট্যাটাস ফিল্টারিং"""
     model = Order
@@ -1596,11 +2145,29 @@ class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
         order = get_object_or_404(Order, pk=kwargs['pk'])
         action = request.POST.get('action')
         if action == 'save_order':
+            previous_status = order.status
+            previous_tracking_number = order.tracking_number
             form = AdminOrderEditForm(request.POST, instance=order)
             if form.is_valid():
                 form.save()
                 order.total_amount = order.subtotal + order.delivery_charge - order.discount_amount
                 order.save(update_fields=['total_amount', 'updated_at'])
+                if order.status != previous_status or order.tracking_number != previous_tracking_number:
+                    status_changed = order.status != previous_status
+                    default_title = order.get_status_display() if status_changed else 'Courier tracking updated'
+                    default_message = (
+                        f"Your order status is now {order.get_status_display()}."
+                        if status_changed else f"Your courier tracking code is {order.tracking_number or 'not available yet'}."
+                    )
+                    create_tracking_event(
+                        order=order,
+                        stage=OrderTrackingEvent.Stage.ORDER_STATUS if status_changed else OrderTrackingEvent.Stage.COURIER_STATUS,
+                        title=default_title,
+                        message=request.POST.get('customer_notice', '').strip() or default_message,
+                        tracking_code=order.tracking_number or '',
+                        actor=request.user,
+                        request=request,
+                    )
                 messages.success(request, 'Order and customer information saved.')
             else:
                 messages.error(request, 'Please correct the invalid order details and try again.')
@@ -1668,6 +2235,11 @@ class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
 
         context.update({
             'order': order,
+            'tracking_events': order.tracking_events.select_related('created_by').all(),
+            'latest_steadfast_pickup': order.steadfast_pickup_requests.first(),
+            'tracking_event_choices': OrderTrackingEvent.Stage.choices,
+            'can_add_tracking': True,
+            'tracking_timeline': get_order_tracking_timeline(order),
             'status_form': OrderStatusUpdateForm(instance=order, initial=initial_data),
             **get_order_tracking_context(order),
             'active_menu': 'admin_order_list',
@@ -1777,11 +2349,109 @@ class VendorOrderDetailView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
         context.update({
             'order': order,
             'vendor_items': order.items.filter(product__vendor=user),
+            'tracking_events': order.tracking_events.select_related('created_by').all(),
+            'tracking_event_choices': self.get_tracking_event_choices(user),
+            'can_add_tracking': True,
             **get_order_tracking_context(order),
             'active_menu': 'vendor-orders',
             'title': f'Seller Order #{order.order_id}',
         })
         return context
+
+    @staticmethod
+    def get_tracking_event_choices(user):
+        role = getattr(user, 'role', None)
+        if role == Account.Role.BD_VENDOR:
+            allowed = {OrderTrackingEvent.Stage.BD_VENDOR_PREPARING, OrderTrackingEvent.Stage.BD_VENDOR_PACKED}
+        elif role == Account.Role.USA_VENDOR:
+            allowed = {OrderTrackingEvent.Stage.USA_VENDOR_PREPARING, OrderTrackingEvent.Stage.USA_VENDOR_PACKED}
+        else:
+            allowed = {OrderTrackingEvent.Stage.BD_VENDOR_PREPARING, OrderTrackingEvent.Stage.BD_VENDOR_PACKED, OrderTrackingEvent.Stage.USA_VENDOR_PREPARING, OrderTrackingEvent.Stage.USA_VENDOR_PACKED}
+        return [(value, label) for value, label in OrderTrackingEvent.Stage.choices if value in allowed]
+
+
+class OrderTrackingEventCreateView(LoginRequiredMixin, View):
+    """Add a logistics milestone and its customer-facing notice to an order."""
+
+    def post(self, request, pk):
+        user = request.user
+        is_admin = is_admin_user(user)
+        is_vendor = is_vendor_role(getattr(user, 'role', None))
+        from apps.accounts.rbac import has_role_permission
+        is_warehouse = has_role_permission(user, 'wms.access') and not (is_admin or is_vendor)
+        if is_admin:
+            order = get_object_or_404(Order, pk=pk)
+            allowed_stages = {choice for choice, _ in OrderTrackingEvent.Stage.choices}
+        elif is_vendor:
+            order = get_object_or_404(
+                Order.objects.filter(items__product__vendor=user).distinct(), pk=pk
+            )
+            role = getattr(user, 'role', None)
+            if role == Account.Role.BD_VENDOR:
+                allowed_stages = {
+                    OrderTrackingEvent.Stage.BD_VENDOR_PREPARING,
+                    OrderTrackingEvent.Stage.BD_VENDOR_PACKED,
+                }
+            elif role == Account.Role.USA_VENDOR:
+                allowed_stages = {OrderTrackingEvent.Stage.USA_VENDOR_PREPARING, OrderTrackingEvent.Stage.USA_VENDOR_PACKED}
+            else:
+                allowed_stages = {
+                    OrderTrackingEvent.Stage.BD_VENDOR_PREPARING,
+                    OrderTrackingEvent.Stage.BD_VENDOR_PACKED,
+                    OrderTrackingEvent.Stage.USA_VENDOR_PREPARING,
+                    OrderTrackingEvent.Stage.USA_VENDOR_PACKED,
+                }
+        elif is_warehouse:
+            order = get_object_or_404(Order, pk=pk)
+            allowed_stages = {
+                OrderTrackingEvent.Stage.STEADFAST_PICKED_UP,
+                OrderTrackingEvent.Stage.BD_WAREHOUSE_RECEIVED,
+                OrderTrackingEvent.Stage.QC_COMPLETED,
+                OrderTrackingEvent.Stage.QC_DAMAGED,
+                OrderTrackingEvent.Stage.INTERNATIONAL_MANIFESTED,
+                OrderTrackingEvent.Stage.INTERNATIONAL_DISPATCHED,
+                OrderTrackingEvent.Stage.INTERNATIONAL_IN_TRANSIT,
+                OrderTrackingEvent.Stage.CUSTOMS_CLEARANCE,
+                OrderTrackingEvent.Stage.ARRIVED_USA,
+                OrderTrackingEvent.Stage.USA_WAREHOUSE_RECEIVED,
+                OrderTrackingEvent.Stage.USA_COURIER_PICKUP,
+                OrderTrackingEvent.Stage.OUT_FOR_DELIVERY,
+                OrderTrackingEvent.Stage.DELIVERED,
+                OrderTrackingEvent.Stage.CUSTOM,
+            }
+        else:
+            messages.error(request, 'You do not have permission to add tracking updates.')
+            return redirect('dashboard_redirect')
+
+        stage = request.POST.get('stage', '')
+        stage_map = dict(OrderTrackingEvent.Stage.choices)
+        message = request.POST.get('message', '').strip()
+        if stage not in allowed_stages or not message:
+            messages.error(request, 'Choose an allowed tracking stage and enter a customer notice.')
+            if is_warehouse:
+                return redirect('wms_dashboard')
+            return redirect('vendor_order_detail' if is_vendor else 'admin_order_detail', pk=order.pk)
+        title = request.POST.get('title', '').strip() or stage_map[stage]
+        location = request.POST.get('location', '').strip()
+        tracking_code = request.POST.get('tracking_code', '').strip()
+        show_to_customer = request.POST.get('show_to_customer') == 'on'
+        notify_customer = show_to_customer and request.POST.get('notify_customer') == 'on'
+        create_tracking_event(
+            order=order,
+            stage=stage,
+            title=title,
+            message=message,
+            location=location,
+            tracking_code=tracking_code,
+            actor=user,
+            show_to_customer=show_to_customer,
+            notify_customer=notify_customer,
+            request=request,
+        )
+        messages.success(request, 'Tracking update was added to the order timeline.')
+        if is_warehouse:
+            return redirect('wms_dashboard')
+        return redirect('vendor_order_detail' if is_vendor else 'admin_order_detail', pk=order.pk)
 
 
 class OrderStatusUpdateView(LoginRequiredMixin, View):
@@ -1801,6 +2471,8 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
             order = get_object_or_404(Order.objects.filter(items__product__vendor=request.user).exclude(status=Order.StatusChoice.PENDING).distinct(), pk=pk)
 
         new_status = request.POST.get('status')
+        previous_status = order.status
+        previous_tracking_number = order.tracking_number
         new_payment_status = request.POST.get('payment_status')
         courier_name = request.POST.get('courier_name') or request.POST.get('courier_select')
         tracking_number = request.POST.get('tracking_number')
@@ -1854,6 +2526,25 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
 
         order.save()
 
+        status_changed = bool(new_status and new_status in dict(Order.StatusChoice.choices) and new_status != previous_status)
+        tracking_changed = order.tracking_number != previous_tracking_number
+        if status_changed or tracking_changed:
+            notice = request.POST.get('customer_notice', '').strip()
+            if not notice:
+                notice = (
+                    f"Your order status is now {order.get_status_display()}."
+                    if status_changed else f"Your courier tracking code is {order.tracking_number or 'not available yet'}."
+                )
+            create_tracking_event(
+                order=order,
+                stage=OrderTrackingEvent.Stage.ORDER_STATUS if status_changed else OrderTrackingEvent.Stage.COURIER_STATUS,
+                title=order.get_status_display() if status_changed else 'Courier tracking updated',
+                message=notice,
+                tracking_code=order.tracking_number or '',
+                actor=request.user,
+                request=request,
+            )
+
         # স্বয়ংক্রিয় কমিশন হিসাব (Delivered অথবা Confirmed অর্ডারের জন্য)
         if new_status in [Order.StatusChoice.DELIVERED, Order.StatusChoice.CONFIRMED]:
             try:
@@ -1863,7 +2554,7 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
                 pass
 
         # SMS Notification trigger on milestone stages (optional/graceful)
-        if new_status in [Order.StatusChoice.CONFIRMED, Order.StatusChoice.SHIPPED, Order.StatusChoice.DELIVERED] and order.phone_number:
+        if order.shipping_country == 'BD' and new_status in [Order.StatusChoice.CONFIRMED, Order.StatusChoice.SHIPPED, Order.StatusChoice.DELIVERED] and order.phone_number:
             try:
                 status_msg_map = {
                     Order.StatusChoice.CONFIRMED: f"আপনার অর্ডার #{order.order_id} কনফার্ম ও ভেরিফাই করা হয়েছে।",
@@ -1893,6 +2584,37 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
         if is_admin:
             return redirect('admin_order_detail', pk=order.pk)
         return redirect('vendor_order_detail', pk=order.pk)
+
+
+class OrderTrackingDisplaySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/admin_order_tracking_settings.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'tracking_settings': OrderTrackingSettings.get_solo(),
+            'order_status_choices': [choice for choice in Order.StatusChoice.choices
+                                     if choice[0] in [Order.StatusChoice.PENDING, Order.StatusChoice.PROCESSING,
+                                        Order.StatusChoice.PACKAGING, Order.StatusChoice.READY_FOR_ADMIN,
+                                        Order.StatusChoice.CONFIRMED, Order.StatusChoice.PICKUP,
+                                        Order.StatusChoice.DELIVERED]],
+            'event_stage_choices': OrderTrackingEvent.Stage.choices,
+            'title': 'Customer Tracking Page Settings',
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        allowed_statuses = {value for value, _ in Order.StatusChoice.choices}
+        allowed_stages = {value for value, _ in OrderTrackingEvent.Stage.choices}
+        statuses = [value for value in request.POST.getlist('visible_order_statuses') if value in allowed_statuses]
+        stages = [value for value in request.POST.getlist('visible_event_stages') if value in allowed_stages]
+        config = OrderTrackingSettings.get_solo()
+        config.visible_order_statuses = statuses
+        config.visible_event_stages = stages
+        config.updated_by = request.user
+        config.save()
+        messages.success(request, 'Customer tracking page visibility settings saved.')
+        return redirect('order_tracking_settings')
 
 
 class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):

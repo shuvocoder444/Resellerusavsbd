@@ -12,6 +12,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, TemplateView, UpdateView
+import base64
+from io import BytesIO
 
 from apps.accounts.models import Account
 from apps.accounts.rbac import has_role_permission, is_vendor_role
@@ -36,12 +38,35 @@ def tag_suggestions(request):
     query = request.GET.get('q', '').strip().casefold()
     if len(query) < 1:
         return JsonResponse({'tags': []})
-
     tags = [
         tag for tag in get_public_tag_entries()
         if query in tag['name'].casefold()
     ][:10]
     return JsonResponse({'tags': tags})
+
+
+@login_required
+def product_print_label(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if product.vendor_id != request.user.pk and not has_role_permission(request.user, 'catalog.manage'):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied
+    if not product.barcode:
+        product.barcode = product.sku
+        product.save(update_fields=['barcode'])
+    value = product.barcode or product.sku
+    import qrcode
+    from barcode import get as get_barcode
+    from barcode.writer import SVGWriter
+    qr_buffer = BytesIO()
+    qrcode.make(value).save(qr_buffer, format='PNG')
+    barcode_buffer = BytesIO()
+    get_barcode('code128', value, writer=SVGWriter()).write(barcode_buffer)
+    return render(request, 'products/print_label.html', {
+        'product': product,
+        'qr_data': base64.b64encode(qr_buffer.getvalue()).decode('ascii'),
+        'barcode_data': base64.b64encode(barcode_buffer.getvalue()).decode('ascii'),
+    })
 
 
 def public_product_tag(request, slug):

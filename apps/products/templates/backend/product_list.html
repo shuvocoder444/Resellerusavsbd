@@ -484,6 +484,9 @@
                   <a href="{% url 'product_edit' product.pk %}" class="btn-action-icon btn-soft-primary" title="Edit Product">
                     <i class="fa-regular fa-pen-to-square"></i>
                   </a>
+                  <a href="{% url 'product_print_label' product.pk %}" target="_blank" class="btn-action-icon btn-soft-info" title="Print barcode / QR label">
+                    <i class="fa-solid fa-barcode"></i>
+                  </a>
 
                   <!-- Delete Button (Admin বা ভেন্ডার নিজের প্রোডাক্ট ডিলিট করতে পারবে) -->
                   {% if request.user.is_superuser or request.user.role == 'SUPER_ADMIN' or request.user.role == 'ADMIN' or request.user.role == 'admin' or product.vendor == request.user %}

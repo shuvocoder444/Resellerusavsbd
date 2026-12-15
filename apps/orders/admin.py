@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Cart, CartItem, Coupon, Order, OrderItem, OrderReturn
+from .models import (Cart, CartItem, Coupon, Order, OrderItem, OrderReturn,
+                     OrderTrackingEvent, SteadfastConfig, SteadfastPickupRequest)
 
 
 class OrderItemInline(admin.TabularInline):
@@ -39,5 +40,27 @@ class OrderReturnAdmin(admin.ModelAdmin):
     search_fields = ['order__order_id', 'user__username', 'refund_account', 'details']
 
 
+@admin.register(SteadfastPickupRequest)
+class SteadfastPickupRequestAdmin(admin.ModelAdmin):
+    list_display = ['id', 'steadfast_request_id', 'status', 'estimated_quantity', 'contact_number', 'created_by', 'created_at']
+    list_filter = ['status', 'created_at']
+    search_fields = ['steadfast_request_id', 'address', 'contact_number']
+    readonly_fields = [field.name for field in SteadfastPickupRequest._meta.fields]
+
+
 admin.site.register(Cart)
 admin.site.register(CartItem)
+
+
+@admin.register(SteadfastConfig)
+class SteadfastConfigAdmin(admin.ModelAdmin):
+    list_display = ['id', 'pickup_address_id', 'police_station_id', 'balance_checked_at', 'updated_at']
+    readonly_fields = [field.name for field in SteadfastConfig._meta.fields]
+
+
+@admin.register(OrderTrackingEvent)
+class OrderTrackingEventAdmin(admin.ModelAdmin):
+    list_display = ['order', 'stage', 'title', 'location', 'show_to_customer', 'notify_customer', 'email_sent_at', 'created_at']
+    list_filter = ['stage', 'show_to_customer', 'notify_customer']
+    search_fields = ['order__order_id', 'title', 'message', 'tracking_code']
+    readonly_fields = ['created_at', 'email_sent_at', 'notification_error']
