@@ -222,6 +222,19 @@ class ProductForm(forms.ModelForm):
         if 'product_in_transit' in self.fields:
             self.fields['product_in_transit'].required = False
             self.fields['product_in_transit'].label = 'In Transit Stock'
+        for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
+            if optional_ship_field in self.fields:
+                self.fields[optional_ship_field].required = False
+        if 'shipping_rate_plan' in self.fields:
+            from .models import ShippingRatePlan
+            self.fields['shipping_rate_plan'].required = True
+            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
+            active_qs = ShippingRatePlan.objects.filter(is_active=True)
+            if self.instance and self.instance.pk and self.instance.shipping_rate_plan_id:
+                active_qs = ShippingRatePlan.objects.filter(
+                    models.Q(is_active=True) | models.Q(pk=self.instance.shipping_rate_plan_id)
+                ) if hasattr(self, 'models') else (active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id))
+            self.fields['shipping_rate_plan'].queryset = active_qs.distinct()
         if self.instance and self.instance.pk:
             self.initial['tag_entries'] = self.instance.tag_entries.all()
 
@@ -326,7 +339,7 @@ class ProductForm(forms.ModelForm):
                 'placeholder': 'Leave empty for unlimited',
                 'min': 0,
             }),
-            'shipping_rate_plan': forms.Select(attrs={'class': 'form-select'}),
+            'shipping_rate_plan': forms.Select(attrs={'class': 'form-select', 'required': 'required'}),
             'actual_weight': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1.500', 'step': '0.001', 'min': '0'}),
             'weight_unit': forms.Select(attrs={'class': 'form-select'}),
             'carton_length': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Length', 'step': '0.01', 'min': '0'}),
@@ -386,6 +399,19 @@ class ProductForm(forms.ModelForm):
         if 'product_in_transit' in self.fields:
             self.fields['product_in_transit'].required = False
             self.fields['product_in_transit'].label = 'In Transit Stock'
+        for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
+            if optional_ship_field in self.fields:
+                self.fields[optional_ship_field].required = False
+        if 'shipping_rate_plan' in self.fields:
+            from .models import ShippingRatePlan
+            self.fields['shipping_rate_plan'].required = True
+            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
+            active_qs = ShippingRatePlan.objects.filter(is_active=True)
+            if self.instance and self.instance.pk and self.instance.shipping_rate_plan_id:
+                active_qs = ShippingRatePlan.objects.filter(
+                    models.Q(is_active=True) | models.Q(pk=self.instance.shipping_rate_plan_id)
+                ) if hasattr(self, 'models') else (active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id))
+            self.fields['shipping_rate_plan'].queryset = active_qs.distinct()
         if self.instance and self.instance.pk:
             self.initial['tag_entries'] = self.instance.tag_entries.all()
         self.user = user

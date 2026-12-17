@@ -100,6 +100,11 @@
           "url": "coupon_list",
           "name": "Coupons",
           "slug": "coupon_list"
+        },
+        {
+          "url": "shipping_rate_list",
+          "name": "Shipping Rate Plans",
+          "slug": "shipping_rate_list"
         }
       ]
     },

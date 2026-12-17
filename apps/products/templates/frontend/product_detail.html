@@ -92,11 +92,16 @@
     --brand-accent: #26292b;
     --brand-accent-hover: #181a1b;
     --brand-soft: #fdf2f4;
-    --dark: #26292b;
-    --muted: #64748b;
+    --dark: #111827;
+    --muted: #111827;
     --line: #e2e8f0;
     --bg-surface: #ffffff;
     --star-color: #f59e0b;
+  }
+
+  .product-page-wrapper .text-muted:not(.fa-star),
+  .product-page-wrapper .text-secondary {
+    color: #111827 !important;
   }
 
   body { background-color: #f8fafc; }
@@ -159,10 +164,17 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    will-change: transform;
     transition: transform 0.15s ease-out;
     transform-origin: center center;
     pointer-events: none;
+  }
+  @media (min-width: 992px) {
+    .product-main-card > .row { align-items: stretch; }
+    .gallery-wrapper { position: sticky; top: 90px; align-items: flex-start; }
+    .center-info-col { display: flex; flex-direction: column; height: 100%; }
+    .sidebar-column { height: 100%; display: flex; flex-direction: column; }
   }
   .btn-img-zoom-trigger {
     position: absolute;
@@ -307,7 +319,7 @@
     gap: 10px;
   }
   .current-price { font-size: 28px; font-weight: 600; color: var(--dark); }
-  .cut-price { font-size: 0.98rem; color: var(--muted); text-decoration: line-through; }
+  .cut-price { font-size: 0.98rem; color: #4b5563; text-decoration: line-through; }
   .discount-pill {
     background: #ffe8e8;
     color: #e11d48;
@@ -1942,7 +1954,7 @@
         </div>
 
         <!-- Column 2: Center Information & Selectors -->
-        <div class="col-lg-4 col-md-7">
+        <div class="col-lg-4 col-md-7 center-info-col">
           {% if product.brand or product.vendor.store %}
             <div class="mb-1 d-flex align-items-center flex-wrap gap-2" style="font-size: 0.85rem;">
               {% if product.brand %}
@@ -2041,14 +2053,14 @@
 
           <!-- Pricing Block -->
           <div class="pricing-card">
-            <span class="current-price" id="displayProductPrice">৳ {{ product.price }}</span>
+            <span class="current-price" id="displayProductPrice">$ {{ product.price_usd|floatformat:2 }}</span>
 
-            <span class="cut-price" id="displayOldPrice" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">
-              ৳ {{ product.old_price|default:'' }}
+            <span class="cut-price" id="displayOldPrice" style="{% if not product.old_price_usd %}display:none;{% endif %}">
+              $ {{ product.old_price_usd|default:''|floatformat:2 }}
             </span>
 
-            <span class="discount-pill" id="displayDiscountPill" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">
-              Save ৳ <span id="discountValue">{{ product.discount_amount|floatformat:0 }}</span> (<span id="discountPercent">{{ product.discount_percent }}</span>% OFF)
+            <span class="discount-pill" id="displayDiscountPill" style="{% if not product.old_price_usd %}display:none;{% endif %}">
+              Save $ <span id="discountValue">{{ product.discount_amount_usd|floatformat:2 }}</span> (<span id="discountPercent">{{ product.discount_percent }}</span>% OFF)
             </span>
 
             <span class="tax-indicator">
@@ -2146,7 +2158,7 @@
                         {% endif %}
                       </span>
 
-                      <span class="small opacity-75">(৳{{ variant.price }})</span>
+                      <span class="small opacity-75">(${{ variant.price_usd|floatformat:2 }})</span>
                     </div>
                   {% endif %}
                 {% endfor %}
@@ -2167,19 +2179,21 @@
               <div class="var-label">Color Family: <strong>{{ product.color_family }}</strong></div>
             </div>
           {% endif %}
-
-          {% if product.short_description %}
-            <div class="mt-3 pt-3 border-top">
-              <div class="fw-bold text-dark mb-2" style="font-size: 0.92rem;">About this item</div>
-              <p class="text-secondary small mb-0 lh-base">{{ product.short_description|linebreaksbr }}</p>
-            </div>
-          {% endif %}
         </div>
 
         <!-- Column 3: Amazon-style Buy Box (Price, USA Delivery, Stock, Qty, Cart/Buy, Seller, Wishlist) -->
         <div class="col-lg-3 col-md-12">
           <div class="sidebar-column">
-            <div class="buybox-price-top" id="buyBoxPrice">৳ {{ product.price }}</div>
+            <div class="buybox-price-top mb-1" id="buyBoxPrice">$ {{ product.total_price_with_shipping_usd|floatformat:2 }}</div>
+            {% if product.shipping_charge_usd > 0 %}
+              <div class="small mb-2" style="font-size: 0.76rem; color: #111827;">
+                Includes ${{ product.shipping_charge_usd|floatformat:2 }} shipping
+              </div>
+            {% elif product.is_free_delivery %}
+              <div class="small text-success fw-semibold mb-2" style="font-size: 0.76rem;">
+                Free Shipping
+              </div>
+            {% endif %}
 
             <!-- USA Delivery Options -->
             <div class="mb-3">
@@ -2197,11 +2211,11 @@
 
               <div class="delivery-row pb-0">
                 <div class="delivery-row-left">
-                  <i class="fa-solid fa-plane-departure delivery-row-icon text-primary"></i>
+                  <i class="fa-solid fa-credit-card delivery-row-icon text-primary"></i>
                   <div>
-                    <div class="delivery-service-title">USA Standard &amp; Air Shipping</div>
+                    <div class="delivery-service-title">Online Payment</div>
                     <div class="delivery-eta-subtitle">
-                      {% if product.delivery_option %}{{ product.delivery_option }}{% else %}Shipping calculated at checkout{% endif %}
+                      Cards &amp; Secure Checkout
                     </div>
                   </div>
                 </div>
@@ -2286,32 +2300,18 @@
 
               <div class="seller-stats-grid mt-2">
                 <div>
-                  <div class="stat-val">
-                    {% if product.total_reviews and product.total_reviews > 0 %}
-                      {% widthratio product.average_rating 5 100 %}%
-                    {% else %}
-                      97%
-                    {% endif %}
-                  </div>
+                  <div class="stat-val">{{ seller_positive_pct|default:0 }}%</div>
                   <div class="stat-label">Positive</div>
                 </div>
                 <div>
-                  <div class="stat-val">99%</div>
+                  <div class="stat-val">{{ seller_ontime_pct|default:0 }}%</div>
                   <div class="stat-label">On-Time</div>
                 </div>
                 <div>
-                  <div class="stat-val">100%</div>
+                  <div class="stat-val">{{ seller_response_pct|default:0 }}%</div>
                   <div class="stat-label">Response</div>
                 </div>
               </div>
-            </div>
-
-            <!-- Add to List / Wishlist -->
-            <div class="mt-3 pt-2 border-top">
-              <button type="button" class="btn-wishlist-action wishlist-toggle {% if is_wishlisted %}active{% endif %}" data-wishlist-url="{% url 'toggle_wishlist' product.pk %}" title="Add to List" aria-label="Add to wishlist" aria-pressed="{{ is_wishlisted|yesno:'true,false' }}">
-                <i class="{% if is_wishlisted %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
-                <span>Add to List</span>
-              </button>
             </div>
           </div>
         </div>
@@ -2532,9 +2532,9 @@
                   {{ rel_prod.title }}
                 </a>
                 <div class="related-card-price-row">
-                  <span class="related-price-main">৳ {{ rel_prod.price }}</span>
-                  {% if rel_prod.old_price and rel_prod.old_price > rel_prod.price %}
-                    <span class="related-price-old">৳ {{ rel_prod.old_price }}</span>
+                  <span class="related-price-main">$ {{ rel_prod.price_usd|floatformat:2 }}</span>
+                  {% if rel_prod.old_price_usd %}
+                    <span class="related-price-old">$ {{ rel_prod.old_price_usd|floatformat:2 }}</span>
                   {% endif %}
                 </div>
                 <div class="related-card-rating">
@@ -2610,10 +2610,10 @@
         <div class="daraz-promo-badge">
           <i class="fa-solid fa-tag me-1"></i>
           <span id="mobilePromoText">
-            {% if product.old_price and product.old_price > product.price %}
-              ৳ {{ product.discount_amount|floatformat:0 }} off with Promo
+            {% if product.old_price_usd %}
+              $ {{ product.discount_amount_usd|floatformat:2 }} off with Promo
             {% else %}
-              ৳ 450 off with Promo
+              Special Promo
             {% endif %}
           </span>
         </div>
@@ -2630,8 +2630,8 @@
       <!-- 4. Price Row (Big Red Price, Strikethrough Old Price, Discount Tag) -->
       <div class="daraz-price-row">
         <div class="d-flex align-items-baseline gap-2">
-          <span class="daraz-cur-price" id="mobileDisplayPrice">৳ {{ product.price|floatformat:0 }}</span>
-          <span class="daraz-old-price" id="mobileDisplayOldPrice" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">৳ {{ product.old_price|default:''|floatformat:0 }}</span>
+          <span class="daraz-cur-price" id="mobileDisplayPrice">$ {{ product.price_usd|floatformat:2 }}</span>
+          <span class="daraz-old-price" id="mobileDisplayOldPrice" style="{% if not product.old_price_usd %}display:none;{% endif %}">$ {{ product.old_price_usd|default:''|floatformat:2 }}</span>
           <span class="daraz-discount-badge" id="mobileDiscountPill" style="{% if not product.old_price or product.old_price <= product.price %}display:none;{% endif %}">
             {% if product.old_price and product.old_price > product.price %}
               -{% widthratio product.discount_amount product.old_price 100 %}%
@@ -2774,8 +2774,8 @@
           </div>
         </div>
         <div class="d-flex align-items-center justify-content-between pt-2 mt-2 border-top" style="font-size: 12px; color: #757575;">
-          <span>USA Standard &amp; Air Shipping</span>
-          <span class="fw-bold text-dark">USA</span>
+          <span>Online Payment</span>
+          <span class="fw-bold text-dark">Cards &amp; Secure Checkout</span>
         </div>
       </div>
 
@@ -2801,17 +2801,17 @@
 
         <div class="d-flex justify-content-around text-center pt-3 mt-2 border-top">
           <div>
-            <div class="fw-bold text-dark" style="font-size: 14px;">97%</div>
+            <div class="fw-bold text-dark" style="font-size: 14px;">{{ seller_positive_pct|default:0 }}%</div>
             <div class="text-muted" style="font-size: 11px;">Positive Seller</div>
           </div>
           <div style="width: 1px; background: #f0f0f0;"></div>
           <div>
-            <div class="fw-bold text-dark" style="font-size: 14px;">99%</div>
+            <div class="fw-bold text-dark" style="font-size: 14px;">{{ seller_ontime_pct|default:0 }}%</div>
             <div class="text-muted" style="font-size: 11px;">On-Time Delivery</div>
           </div>
           <div style="width: 1px; background: #f0f0f0;"></div>
           <div>
-            <div class="fw-bold text-dark" style="font-size: 14px;">100%</div>
+            <div class="fw-bold text-dark" style="font-size: 14px;">{{ seller_response_pct|default:0 }}%</div>
             <div class="text-muted" style="font-size: 11px;">Response Rate</div>
           </div>
         </div>
@@ -2888,9 +2888,9 @@
                     {{ rel_prod.title }}
                   </a>
                   <div class="related-mobile-price">
-                    <span class="fw-bold text-dark">৳ {{ rel_prod.price }}</span>
-                    {% if rel_prod.old_price and rel_prod.old_price > rel_prod.price %}
-                      <span class="text-muted text-decoration-line-through small ms-1">৳ {{ rel_prod.old_price }}</span>
+                    <span class="fw-bold text-dark">$ {{ rel_prod.price_usd|floatformat:2 }}</span>
+                    {% if rel_prod.old_price_usd %}
+                      <span class="text-muted text-decoration-line-through small ms-1">$ {{ rel_prod.old_price_usd|floatformat:2 }}</span>
                     {% endif %}
                   </div>
                   <div class="d-flex align-items-center gap-1 mt-1 small text-muted" style="font-size: 0.72rem;">
@@ -3006,19 +3006,19 @@
   let panCurrentX = 0, panCurrentY = 0;
 
   document.addEventListener("DOMContentLoaded", function() {
-    // 1. Initial Variant Selection or Discount Render
-    const firstActiveVariant = document.querySelector('#variantPillGroup .option-pill.active');
-    if (firstActiveVariant) {
-      onVariantClick(firstActiveVariant);
-    } else {
-      calculateAndRenderDiscount(baseProduct.price, baseProduct.oldPrice);
-    }
-
-    // 2. Initialize Image Zoom & Mobile Gallery
+    // 1. Initialize Image Zoom & Mobile Gallery first so hover/modal zoom always binds
     initHoverZoom();
     initModalPan();
     initMobileGallery();
     initProductDescriptionToggles();
+
+    // 2. Initial Variant Selection or Discount Render
+    const firstActiveVariant = document.querySelector('#variantPillGroup .option-pill.active');
+    if (firstActiveVariant) {
+      onVariantClick(firstActiveVariant);
+    } else if (typeof baseProduct !== 'undefined') {
+      calculateAndRenderDiscount(baseProduct.price, baseProduct.oldPrice);
+    }
 
     // 3. Setup Backdrop Close for Zoom Dialog
     setupDialogBackdropClose(document.getElementById('productZoomModal'));
@@ -3149,7 +3149,10 @@
     if (mainImg && stageImg) {
       stageImg.src = mainImg.src;
     }
-    zoomResetModal();
+    modalZoomScale = 1.6;
+    panCurrentX = 0;
+    panCurrentY = 0;
+    applyModalZoom();
 
     if (typeof modal.showModal === 'function') {
       modal.showModal();
@@ -3284,20 +3287,24 @@
     const mobileDiscountPillEl = document.getElementById('mobileDiscountPill');
     const mobilePromoText = document.getElementById('mobilePromoText');
 
+    const usdRate = parseFloat('{{ usd_to_bdt_rate|default:120 }}') || 120;
+    const priceUsd = price / usdRate;
+    const oldPriceUsd = oldPrice ? (oldPrice / usdRate) : 0;
+
     if (mobilePriceEl) {
-      mobilePriceEl.innerText = '৳ ' + Math.round(price);
+      mobilePriceEl.innerText = '$ ' + priceUsd.toFixed(2);
     }
 
     if (oldPrice && oldPrice > price) {
-      const discount = oldPrice - price;
-      const discountPct = Math.round((discount / oldPrice) * 100);
+      const discountUsd = oldPriceUsd - priceUsd;
+      const discountPct = Math.round(((oldPrice - price) / oldPrice) * 100);
 
       if (oldPriceEl) {
-        oldPriceEl.innerText = '৳ ' + oldPrice.toFixed(2);
+        oldPriceEl.innerText = '$ ' + oldPriceUsd.toFixed(2);
         oldPriceEl.style.display = 'inline';
       }
       if (discountValEl) {
-        discountValEl.innerText = Math.round(discount);
+        discountValEl.innerText = discountUsd.toFixed(2);
       }
       if (discountPillEl) {
         discountPillEl.style.display = 'inline';
@@ -3308,7 +3315,7 @@
       }
 
       if (mobileOldPriceEl) {
-        mobileOldPriceEl.innerText = '৳ ' + Math.round(oldPrice);
+        mobileOldPriceEl.innerText = '$ ' + oldPriceUsd.toFixed(2);
         mobileOldPriceEl.style.display = 'inline';
       }
       if (mobileDiscountPillEl) {
@@ -3316,7 +3323,7 @@
         mobileDiscountPillEl.style.display = 'inline-block';
       }
       if (mobilePromoText) {
-        mobilePromoText.innerText = `৳ ${Math.round(discount)} off with Promo`;
+        mobilePromoText.innerText = `$ ${discountUsd.toFixed(2)} off with Promo`;
       }
     } else {
       if (oldPriceEl) oldPriceEl.style.display = 'none';
@@ -3407,13 +3414,16 @@
       cartVarLegacy.value = variantId;
     }
 
+    const usdRate = parseFloat('{{ usd_to_bdt_rate|default:120 }}') || 120;
+    const shippingUsd = parseFloat('{{ product.shipping_charge_usd|default:0 }}') || 0;
+    const mainPriceUsd = price / usdRate;
     const priceEl = document.getElementById('displayProductPrice');
     if (priceEl) {
-      priceEl.innerText = '৳ ' + price.toFixed(2);
+      priceEl.innerText = '$ ' + mainPriceUsd.toFixed(2);
     }
     const buyBoxPriceEl = document.getElementById('buyBoxPrice');
     if (buyBoxPriceEl) {
-      buyBoxPriceEl.innerText = '৳ ' + price.toFixed(2);
+      buyBoxPriceEl.innerText = '$ ' + (mainPriceUsd + shippingUsd).toFixed(2);
     }
 
     const skuEl = document.getElementById('dynamicSkuDisplay');
@@ -4217,9 +4227,14 @@
         title: "{{ product.title|escapejs }}",
         url: window.location.href
       }).catch(err => console.log(err));
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        alert("Product link copied to clipboard!");
+      }).catch(() => {
+        prompt("Copy this product link:", window.location.href);
+      });
     } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert("Product link copied to clipboard!");
+      prompt("Copy this product link:", window.location.href);
     }
   }
 

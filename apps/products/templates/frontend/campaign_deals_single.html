@@ -515,9 +515,9 @@
 
             <!-- Price Line -->
             <div class="deal-price-line">
-              <span class="price-curr-red">৳{{ product.price|floatformat:0 }}</span>
-              {% if product.old_price %}
-                <span class="price-old-gray">৳{{ product.old_price|floatformat:0 }}</span>
+              <span class="price-curr-red">${{ product.price_usd|floatformat:2 }}</span>
+              {% if product.old_price_usd %}
+                <span class="price-old-gray">${{ product.old_price_usd|floatformat:2 }}</span>
               {% endif %}
             </div>
 

@@ -111,6 +111,24 @@
                 <label class="form-label fw-semibold" for="{{ form.payout_currency.id_for_label }}">Payout Currency (BDT / USD)</label>
                 {{ form.payout_currency }}
               </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.logo.id_for_label }}">Store Logo (1:1 Square)</label>
+                {{ form.logo }}
+                <div class="mt-2">
+                  <img id="storeLogoPreview" src="{% if store.logo %}{{ store.logo.url }}{% endif %}" alt="Store Logo Preview"
+                       class="rounded border {% if not store.logo %}d-none{% endif %}" style="width: 68px; height: 68px; object-fit: cover;">
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.banner.id_for_label }}">Store Banner (Hero Image)</label>
+                {{ form.banner }}
+                <div class="mt-2">
+                  <img id="storeBannerPreview" src="{% if store.banner %}{{ store.banner.url }}{% endif %}" alt="Store Banner Preview"
+                       class="rounded border {% if not store.banner %}d-none{% endif %}" style="width: 100%; max-height: 68px; object-fit: cover;">
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -347,6 +365,20 @@
       countryEl.addEventListener('change', toggleKyc);
       toggleKyc();
     }
+
+    function bindImagePreview(inputId, previewId) {
+      const inp = document.getElementById(inputId);
+      const img = document.getElementById(previewId);
+      if (!inp || !img) return;
+      inp.addEventListener('change', function () {
+        if (this.files && this.files[0]) {
+          img.src = URL.createObjectURL(this.files[0]);
+          img.classList.remove('d-none');
+        }
+      });
+    }
+    bindImagePreview('id_store_logo', 'storeLogoPreview');
+    bindImagePreview('id_store_banner', 'storeBannerPreview');
   })();
 </script>
 {% endblock %}

@@ -321,9 +321,21 @@ class DeliverySettings(models.Model):
         verbose_name = "Delivery Settings"
         verbose_name_plural = "Delivery Settings"
 
+    @classmethod
+    def get_bdt_per_usd_rate(cls):
+        from django.core.cache import cache
+        rate = cache.get('deshdoor_bdt_per_usd_rate')
+        if rate is None:
+            val = cls.objects.values_list('bdt_per_usd_rate', flat=True).first()
+            rate = float(val) if val and float(val) > 0 else 120.0
+            cache.set('deshdoor_bdt_per_usd_rate', rate, 60)
+        return rate
+
     def save(self, *args, **kwargs):
+        from django.core.cache import cache
         self.pk = 1
         super().save(*args, **kwargs)
+        cache.delete('deshdoor_bdt_per_usd_rate')
 
     def __str__(self):
         return "Global Delivery Charges"
@@ -364,7 +376,9 @@ class ShippingRatePlan(models.Model):
         verbose_name_plural = "Shipping Rate Plans"
 
     def __str__(self):
-        return f"{self.name} ({self.weight_slab_kg} kg: ${self.base_charge_usd} + ${self.extra_per_kg_usd}/kg)"
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        bdt_val = round(float(self.base_charge_usd or 0) * rate, 0)
+        return f"{self.name} — ${self.base_charge_usd} (৳{bdt_val:.0f})"
 
 
 class Tag(models.Model):
@@ -830,6 +844,38 @@ class Product(models.Model):
         return 0
 
     @property
+    def price_usd(self):
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.price or 0) / rate, 2)
+
+    @property
+    def old_price_usd(self):
+        if self.old_price and self.old_price > self.price:
+            rate = DeliverySettings.get_bdt_per_usd_rate()
+            return round(float(self.old_price) / rate, 2)
+        return None
+
+    @property
+    def discount_amount_usd(self):
+        if self.old_price and self.old_price > self.price:
+            rate = DeliverySettings.get_bdt_per_usd_rate()
+            return round(float(self.discount_amount) / rate, 2)
+        return 0.0
+
+    @property
+    def shipping_charge_usd(self):
+        if self.is_free_delivery:
+            return 0.0
+        plan = getattr(self, 'shipping_rate_plan', None)
+        if plan and plan.is_active:
+            return round(float(plan.base_charge_usd or 0), 2)
+        return 0.0
+
+    @property
+    def total_price_with_shipping_usd(self):
+        return round(self.price_usd + self.shipping_charge_usd, 2)
+
+    @property
     def discount_percent(self):
         """Returns the discount percentage as an integer (e.g. 20 for 20% off)."""
         if self.old_price and self.old_price > self.price:
@@ -1197,6 +1243,20 @@ class ProductVariant(models.Model):
         if old and price and old > price:
             return old - price
         return 0
+
+    @property
+    def price_usd(self):
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.effective_price or 0) / rate, 2)
+
+    @property
+    def old_price_usd(self):
+        old = self.effective_old_price
+        price = self.effective_price
+        if old and price and old > price:
+            rate = DeliverySettings.get_bdt_per_usd_rate()
+            return round(float(old) / rate, 2)
+        return None
 
     @property
     def discount_percent(self):

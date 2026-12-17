@@ -502,6 +502,7 @@ class VendorStoreProfileForm(forms.ModelForm):
         from apps.vendor.models import VendorStore
         model = VendorStore
         fields = [
+            'logo', 'banner',
             'country', 'payout_currency',
             'bd_district', 'bd_city', 'bd_address',
             'nid_number', 'nid_front_document', 'nid_back_document',
@@ -514,6 +515,8 @@ class VendorStoreProfileForm(forms.ModelForm):
             'mobile_banking_provider', 'mobile_banking_number'
         ]
         widgets = {
+            'logo': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'id': 'id_store_logo'}),
+            'banner': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'id': 'id_store_banner'}),
             'country': forms.Select(attrs={'class': 'form-select', 'id': 'id_store_country'}),
             'payout_currency': forms.Select(attrs={'class': 'form-select'}),
             'bd_district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Dhaka'}),

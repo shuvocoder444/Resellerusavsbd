@@ -24,9 +24,9 @@
       </a>
 
       <div class="prod-price-row">
-        <span class="prod-price">৳ {{ product.price }}</span>
-        {% if product.old_price %}
-          <span class="prod-old-price">৳ {{ product.old_price }}</span>
+        <span class="prod-price">$ {{ product.price_usd|floatformat:2 }}</span>
+        {% if product.old_price_usd %}
+          <span class="prod-old-price">$ {{ product.old_price_usd|floatformat:2 }}</span>
         {% endif %}
       </div>
 

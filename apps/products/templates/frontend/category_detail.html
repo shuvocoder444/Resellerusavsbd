@@ -933,13 +933,13 @@
                   </div>
 
                   <div class="daraz-card-price-row">
-                    <span class="daraz-main-price">৳ {{ product.price }}</span>
+                    <span class="daraz-main-price">$ {{ product.price_usd|floatformat:2 }}</span>
                   </div>
 
-                  {% if product.old_price and product.old_price > product.price %}
+                  {% if product.old_price_usd %}
                     <div class="daraz-old-price-row">
-                      <span class="daraz-old-price">৳ {{ product.old_price }}</span>
-                      <span class="daraz-discount-rate">-৳{{ product.old_price|floatformat:0 }}</span>
+                      <span class="daraz-old-price">$ {{ product.old_price_usd|floatformat:2 }}</span>
+                      <span class="daraz-discount-rate">-${{ product.old_price_usd|floatformat:2 }}</span>
                     </div>
                   {% endif %}
 

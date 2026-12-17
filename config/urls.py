@@ -9,7 +9,7 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 
 from apps.products.sitemaps import CategorySitemap, ProductSitemap, TagSitemap
-from apps.products.views import public_product_tag
+from apps.products.views import PublicStoreProfileView, public_product_tag, toggle_store_follow
 from web_project.views import SystemView
 
 sitemaps = {
@@ -36,6 +36,8 @@ urlpatterns = [
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
     path('robots.txt', robots_txt, name='robots_txt'),
     path('tag/<str:slug>/', public_product_tag, name='public_product_tag'),
+    path('store/<slug:slug>/follow/', toggle_store_follow, name='store_follow'),
+    path('store/<slug:slug>/', PublicStoreProfileView.as_view(), name='store_profile'),
 
     # pages urls (কাস্টম admin রুটগুলো Django-র ডিফল্ট এডমিনের আগে পাওয়ার জন্য এটি উপরে থাকবে)
     path("", include("apps.pages.urls")),

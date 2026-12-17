@@ -517,8 +517,10 @@ class CategoryDetailView(VuxyVerticalLayoutMixin, ListView):
         context['min_price'] = self.request.GET.get('min_price', '')
         context['max_price'] = self.request.GET.get('max_price', '')
         context['current_sort'] = self.request.GET.get('sort', '')
+        from .models import DeliverySettings
         context['layout'] = 'front'
         context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
+        context['usd_to_bdt_rate'] = DeliverySettings.get_bdt_per_usd_rate()
         return context
 
 
@@ -1170,12 +1172,38 @@ class ProductDetailView(VuxyVerticalLayoutMixin, TemplateView):
         context['categories'] = Category.objects.filter(is_active=True)
         context['reviews'] = product.reviews.filter(is_approved=True).select_related('user')
         context['review_form'] = ProductReviewForm()
+
+        # Real seller performance metrics (no fake percentages)
+        vendor = product.vendor
+        vendor_review_avg = ProductReview.objects.filter(
+            product__vendor=vendor, is_approved=True
+        ).aggregate(avg=Avg('rating'))['avg']
+        seller_positive_pct = int(round((float(vendor_review_avg) / 5.0) * 100)) if vendor_review_avg else 0
+
+        from apps.orders.models import OrderItem
+        vendor_items = OrderItem.objects.filter(product__vendor=vendor)
+        total_vendor_orders = vendor_items.count()
+        if total_vendor_orders > 0:
+            non_cancelled = vendor_items.exclude(order__status='cancelled').count()
+            delivered_count = vendor_items.filter(order__status='delivered').count()
+            active_count = vendor_items.exclude(order__status__in=['cancelled', 'pending']).count()
+            seller_ontime_pct = int(round((delivered_count / non_cancelled) * 100)) if non_cancelled > 0 else 0
+            seller_response_pct = int(round((active_count / total_vendor_orders) * 100))
+        else:
+            seller_ontime_pct = 0
+            seller_response_pct = 0
+
+        context['seller_positive_pct'] = seller_positive_pct
+        context['seller_ontime_pct'] = seller_ontime_pct
+        context['seller_response_pct'] = seller_response_pct
         context['is_wishlisted'] = (
             self.request.user.is_authenticated
             and Wishlist.objects.filter(user=self.request.user, product=product).exists()
         )
+        from .models import DeliverySettings
         context['layout'] = 'front'
         context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
+        context['usd_to_bdt_rate'] = DeliverySettings.get_bdt_per_usd_rate()
         return context
 
     def post(self, request, *args, **kwargs):
@@ -1203,13 +1231,75 @@ class PublicStoreProfileView(VuxyVerticalLayoutMixin, TemplateView):
     template_name = 'frontend/store_profile.html'
 
     def get_context_data(self, **kwargs):
+        from decimal import Decimal
+        from django.core.paginator import Paginator
+        from .models import DeliverySettings
+
         context = super().get_context_data(**kwargs)
         store = get_object_or_404(
             VendorStore.objects.select_related('owner'), slug=kwargs['slug']
         )
-        products = Product.objects.filter(
+        base_qs = Product.objects.filter(
             vendor=store.owner, is_active=True, status=Product.StatusChoice.PUBLISHED
-        ).order_by('-created_at')
+        ).select_related('category', 'brand')
+
+        # Store-specific categories & brands
+        store_categories = Category.objects.filter(
+            products__in=base_qs, is_active=True
+        ).annotate(
+            store_product_count=Count('products', filter=Q(products__vendor=store.owner, products__is_active=True, products__status=Product.StatusChoice.PUBLISHED), distinct=True)
+        ).distinct().order_by('name')
+
+        store_brands = Brand.objects.filter(
+            products__in=base_qs
+        ).annotate(
+            store_product_count=Count('products', filter=Q(products__vendor=store.owner, products__is_active=True, products__status=Product.StatusChoice.PUBLISHED), distinct=True)
+        ).distinct().order_by('name')
+
+        # Filters
+        req = self.request.GET
+        search_q = req.get('q', '').strip()
+        selected_categories = [c for c in req.getlist('category') if c]
+        selected_brands = [b for b in req.getlist('brand') if b]
+        min_price_raw = req.get('min_price', '').strip()
+        max_price_raw = req.get('max_price', '').strip()
+        sort_by = req.get('sort', 'newest').strip()
+
+        products_qs = base_qs
+        if search_q:
+            products_qs = products_qs.filter(
+                Q(title__icontains=search_q) | Q(title_bn__icontains=search_q) | Q(sku__icontains=search_q)
+            )
+        if selected_categories:
+            products_qs = products_qs.filter(category__slug__in=selected_categories)
+        if selected_brands:
+            products_qs = products_qs.filter(brand__slug__in=selected_brands)
+
+        usd_rate = Decimal(str(DeliverySettings.get_bdt_per_usd_rate()))
+        if min_price_raw:
+            try:
+                min_bdt = Decimal(min_price_raw) * usd_rate
+                products_qs = products_qs.filter(price__gte=min_bdt)
+            except Exception:
+                pass
+        if max_price_raw:
+            try:
+                max_bdt = Decimal(max_price_raw) * usd_rate
+                products_qs = products_qs.filter(price__lte=max_bdt)
+            except Exception:
+                pass
+
+        if sort_by == 'price_low':
+            products_qs = products_qs.order_by('price', '-created_at')
+        elif sort_by == 'price_high':
+            products_qs = products_qs.order_by('-price', '-created_at')
+        else:
+            sort_by = 'newest'
+            products_qs = products_qs.order_by('-created_at')
+
+        paginator = Paginator(products_qs, 12)
+        page_obj = paginator.get_page(req.get('page', 1))
+
         reviews = ProductReview.objects.filter(
             product__vendor=store.owner, is_approved=True
         )
@@ -1228,9 +1318,25 @@ class PublicStoreProfileView(VuxyVerticalLayoutMixin, TemplateView):
             if updated.date() <= estimate
         )
 
+        query_params = req.copy()
+        query_params.pop('page', None)
+
         context.update({
             'store': store,
-            'products': products,
+            'products': page_obj.object_list,
+            'page_obj': page_obj,
+            'is_paginated': page_obj.has_other_pages(),
+            'total_filtered_count': paginator.count,
+            'total_store_products': base_qs.count(),
+            'store_categories': store_categories,
+            'store_brands': store_brands,
+            'selected_categories': selected_categories,
+            'selected_brands': selected_brands,
+            'search_q': search_q,
+            'min_price': min_price_raw,
+            'max_price': max_price_raw,
+            'current_sort': sort_by,
+            'query_string': query_params.urlencode(),
             'categories': Category.objects.filter(is_active=True),
             'layout': 'front',
             'follower_count': store.follows.count(),
@@ -2495,9 +2601,6 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
     def post(self, request, *args, **kwargs):
         from decimal import Decimal, InvalidOperation
 
-        from django.utils import timezone
-
-        from apps.setting.notifications import notify_user_email_and_sms
 
         product = get_object_or_404(Product, pk=request.POST.get('product_id'))
         action = request.POST.get('action', '').strip().lower()
@@ -2510,6 +2613,87 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             except InvalidOperation:
                 messages.error(request, 'Please enter a valid Profit Margin (%).')
                 return redirect('admin_product_approval')
+
+
+class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Manage weight-based Shipping Rate Plans under Catalog & Offers."""
+    template_name = 'backend/shipping_rate_list.html'
+
+    def get_context_data(self, **kwargs):
+        from .models import DeliverySettings, ShippingRatePlan
+        context = super().get_context_data(**kwargs)
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        plans = list(ShippingRatePlan.objects.all())
+        for p in plans:
+            p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
+            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
+        edit_id = self.request.GET.get('edit')
+        edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
+        if edit_plan:
+            edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
+            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
+        context.update({
+            'rate_plans': plans,
+            'edit_plan': edit_plan,
+            'bdt_per_usd_rate': rate,
+            'zones': ShippingRatePlan.Zone.choices,
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from decimal import Decimal
+
+        from .models import ShippingRatePlan
+
+        action = request.POST.get('action', 'save').strip()
+        if action == 'delete':
+            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
+            if plan:
+                plan.delete()
+                messages.success(request, f"Shipping rate plan '{plan.name}' deleted.")
+            return redirect('shipping_rate_list')
+
+        plan_id = request.POST.get('plan_id', '').strip()
+        name = request.POST.get('name', '').strip()
+        zone = request.POST.get('shipping_zone', ShippingRatePlan.Zone.BD_TO_USA)
+        is_active = request.POST.get('is_active') == 'on'
+
+        if not name:
+            messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
+            return redirect('shipping_rate_list')
+
+        try:
+            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
+            base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
+            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
+        except Exception:
+            messages.error(request, 'Please enter valid numeric values.')
+            return redirect('shipping_rate_list')
+
+        if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
+            zone = ShippingRatePlan.Zone.BD_TO_USA
+
+        if plan_id:
+            plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
+            plan.name = name
+            plan.shipping_zone = zone
+            plan.weight_slab_kg = weight_slab
+            plan.base_charge_usd = base_usd
+            plan.extra_per_kg_usd = extra_usd
+            plan.is_active = is_active
+            plan.save()
+            messages.success(request, f"Shipping rate plan '{name}' updated!")
+        else:
+            ShippingRatePlan.objects.create(
+                name=name,
+                shipping_zone=zone,
+                weight_slab_kg=weight_slab,
+                base_charge_usd=base_usd,
+                extra_per_kg_usd=extra_usd,
+                is_active=is_active,
+            )
+            messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
+        return redirect('shipping_rate_list')
 
         if action == 'approve':
             product.status = Product.StatusChoice.PUBLISHED
@@ -2538,6 +2722,87 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             messages.warning(request, f"'{product.title}' rejected.")
 
         return redirect('admin_product_approval')
+
+
+class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Manage weight-based Shipping Rate Plans under Catalog & Offers."""
+    template_name = 'backend/shipping_rate_list.html'
+
+    def get_context_data(self, **kwargs):
+        from .models import DeliverySettings, ShippingRatePlan
+        context = super().get_context_data(**kwargs)
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        plans = list(ShippingRatePlan.objects.all())
+        for p in plans:
+            p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
+            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
+        edit_id = self.request.GET.get('edit')
+        edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
+        if edit_plan:
+            edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
+            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
+        context.update({
+            'rate_plans': plans,
+            'edit_plan': edit_plan,
+            'bdt_per_usd_rate': rate,
+            'zones': ShippingRatePlan.Zone.choices,
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from decimal import Decimal
+
+        from .models import ShippingRatePlan
+
+        action = request.POST.get('action', 'save').strip()
+        if action == 'delete':
+            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
+            if plan:
+                plan.delete()
+                messages.success(request, f"Shipping rate plan '{plan.name}' deleted.")
+            return redirect('shipping_rate_list')
+
+        plan_id = request.POST.get('plan_id', '').strip()
+        name = request.POST.get('name', '').strip()
+        zone = request.POST.get('shipping_zone', ShippingRatePlan.Zone.BD_TO_USA)
+        is_active = request.POST.get('is_active') == 'on'
+
+        if not name:
+            messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
+            return redirect('shipping_rate_list')
+
+        try:
+            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
+            base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
+            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
+        except Exception:
+            messages.error(request, 'Please enter valid numeric values.')
+            return redirect('shipping_rate_list')
+
+        if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
+            zone = ShippingRatePlan.Zone.BD_TO_USA
+
+        if plan_id:
+            plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
+            plan.name = name
+            plan.shipping_zone = zone
+            plan.weight_slab_kg = weight_slab
+            plan.base_charge_usd = base_usd
+            plan.extra_per_kg_usd = extra_usd
+            plan.is_active = is_active
+            plan.save()
+            messages.success(request, f"Shipping rate plan '{name}' updated!")
+        else:
+            ShippingRatePlan.objects.create(
+                name=name,
+                shipping_zone=zone,
+                weight_slab_kg=weight_slab,
+                base_charge_usd=base_usd,
+                extra_per_kg_usd=extra_usd,
+                is_active=is_active,
+            )
+            messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
+        return redirect('shipping_rate_list')
 
 
 class FlashSaleRedirectView(View):
@@ -2575,9 +2840,6 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
     def post(self, request, *args, **kwargs):
         from decimal import Decimal, InvalidOperation
 
-        from django.utils import timezone
-
-        from apps.setting.notifications import notify_user_email_and_sms
 
         product = get_object_or_404(Product, pk=request.POST.get('product_id'))
         action = request.POST.get('action', '').strip().lower()
@@ -2590,6 +2852,87 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             except InvalidOperation:
                 messages.error(request, 'Please enter a valid Profit Margin (%).')
                 return redirect('admin_product_approval')
+
+
+class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Manage weight-based Shipping Rate Plans under Catalog & Offers."""
+    template_name = 'backend/shipping_rate_list.html'
+
+    def get_context_data(self, **kwargs):
+        from .models import DeliverySettings, ShippingRatePlan
+        context = super().get_context_data(**kwargs)
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        plans = list(ShippingRatePlan.objects.all())
+        for p in plans:
+            p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
+            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
+        edit_id = self.request.GET.get('edit')
+        edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
+        if edit_plan:
+            edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
+            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
+        context.update({
+            'rate_plans': plans,
+            'edit_plan': edit_plan,
+            'bdt_per_usd_rate': rate,
+            'zones': ShippingRatePlan.Zone.choices,
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from decimal import Decimal
+
+        from .models import ShippingRatePlan
+
+        action = request.POST.get('action', 'save').strip()
+        if action == 'delete':
+            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
+            if plan:
+                plan.delete()
+                messages.success(request, f"Shipping rate plan '{plan.name}' deleted.")
+            return redirect('shipping_rate_list')
+
+        plan_id = request.POST.get('plan_id', '').strip()
+        name = request.POST.get('name', '').strip()
+        zone = request.POST.get('shipping_zone', ShippingRatePlan.Zone.BD_TO_USA)
+        is_active = request.POST.get('is_active') == 'on'
+
+        if not name:
+            messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
+            return redirect('shipping_rate_list')
+
+        try:
+            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
+            base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
+            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
+        except Exception:
+            messages.error(request, 'Please enter valid numeric values.')
+            return redirect('shipping_rate_list')
+
+        if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
+            zone = ShippingRatePlan.Zone.BD_TO_USA
+
+        if plan_id:
+            plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
+            plan.name = name
+            plan.shipping_zone = zone
+            plan.weight_slab_kg = weight_slab
+            plan.base_charge_usd = base_usd
+            plan.extra_per_kg_usd = extra_usd
+            plan.is_active = is_active
+            plan.save()
+            messages.success(request, f"Shipping rate plan '{name}' updated!")
+        else:
+            ShippingRatePlan.objects.create(
+                name=name,
+                shipping_zone=zone,
+                weight_slab_kg=weight_slab,
+                base_charge_usd=base_usd,
+                extra_per_kg_usd=extra_usd,
+                is_active=is_active,
+            )
+            messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
+        return redirect('shipping_rate_list')
 
         if action == 'approve':
             product.status = Product.StatusChoice.PUBLISHED
@@ -2618,3 +2961,84 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             messages.warning(request, f"'{product.title}' rejected.")
 
         return redirect('admin_product_approval')
+
+
+class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Manage weight-based Shipping Rate Plans under Catalog & Offers."""
+    template_name = 'backend/shipping_rate_list.html'
+
+    def get_context_data(self, **kwargs):
+        from .models import DeliverySettings, ShippingRatePlan
+        context = super().get_context_data(**kwargs)
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        plans = list(ShippingRatePlan.objects.all())
+        for p in plans:
+            p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
+            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
+        edit_id = self.request.GET.get('edit')
+        edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
+        if edit_plan:
+            edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
+            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
+        context.update({
+            'rate_plans': plans,
+            'edit_plan': edit_plan,
+            'bdt_per_usd_rate': rate,
+            'zones': ShippingRatePlan.Zone.choices,
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from decimal import Decimal
+
+        from .models import ShippingRatePlan
+
+        action = request.POST.get('action', 'save').strip()
+        if action == 'delete':
+            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
+            if plan:
+                plan.delete()
+                messages.success(request, f"Shipping rate plan '{plan.name}' deleted.")
+            return redirect('shipping_rate_list')
+
+        plan_id = request.POST.get('plan_id', '').strip()
+        name = request.POST.get('name', '').strip()
+        zone = request.POST.get('shipping_zone', ShippingRatePlan.Zone.BD_TO_USA)
+        is_active = request.POST.get('is_active') == 'on'
+
+        if not name:
+            messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
+            return redirect('shipping_rate_list')
+
+        try:
+            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
+            base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
+            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
+        except Exception:
+            messages.error(request, 'Please enter valid numeric values.')
+            return redirect('shipping_rate_list')
+
+        if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
+            zone = ShippingRatePlan.Zone.BD_TO_USA
+
+        if plan_id:
+            plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
+            plan.name = name
+            plan.shipping_zone = zone
+            plan.weight_slab_kg = weight_slab
+            plan.base_charge_usd = base_usd
+            plan.extra_per_kg_usd = extra_usd
+            plan.is_active = is_active
+            plan.save()
+            messages.success(request, f"Shipping rate plan '{name}' updated!")
+        else:
+            ShippingRatePlan.objects.create(
+                name=name,
+                shipping_zone=zone,
+                weight_slab_kg=weight_slab,
+                base_charge_usd=base_usd,
+                extra_per_kg_usd=extra_usd,
+                is_active=is_active,
+            )
+            messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
+        return redirect('shipping_rate_list')

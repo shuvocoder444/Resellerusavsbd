@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
@@ -25,8 +26,8 @@ urlpatterns = [
     path('delete/<int:pk>/', views.ProductDeleteView.as_view(), name='product_delete'),
     path('toggle-verify/<int:pk>/', views.toggle_product_verification, name='toggle_product_verification'),
     path('shop/', views.PublicProductListView.as_view(), name='public_product_list'),
-    path('store/<slug:slug>/follow/', views.toggle_store_follow, name='store_follow'),
-    path('store/<slug:slug>/', views.PublicStoreProfileView.as_view(), name='store_profile'),
+    path('store/<slug:slug>/follow/', RedirectView.as_view(pattern_name='store_follow', permanent=False), name='legacy_store_follow'),
+    path('store/<slug:slug>/', RedirectView.as_view(pattern_name='store_profile', permanent=True), name='legacy_store_profile'),
     path('category/', views.PublicCategoryListView.as_view(), name='public_category_list'),
     path('category/<slug:slug>/', views.CategoryDetailView.as_view(), name='category_detail'),
     # Campaign & Deals URLs
@@ -69,6 +70,9 @@ urlpatterns = [
     path('backend/collections/add/', views.CollectionCreateView.as_view(), name='collection_create'),
     path('backend/collections/<int:pk>/edit/', views.CollectionUpdateView.as_view(), name='collection_update'),
     path('backend/collections/<int:pk>/delete/', views.CollectionDeleteView.as_view(), name='collection_delete'),
+
+    # Shipping Rate Plans (Catalog & Offers)
+    path('backend/shipping-rates/', views.ShippingRatePlanListView.as_view(), name='shipping_rate_list'),
 
     # Keep product catch-all routes after static and backend routes.
     path('<str:slug>/<str:store_slug>/', views.ProductDetailView.as_view(), name='product_detail'),

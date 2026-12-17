@@ -27,6 +27,8 @@ class VendorStore(models.Model):
     )
     name = models.CharField(max_length=150)
     slug = models.SlugField(max_length=170, unique=True)
+    logo = models.ImageField(upload_to='vendor_stores/logos/', blank=True, null=True, verbose_name="Store Logo")
+    banner = models.ImageField(upload_to='vendor_stores/banners/', blank=True, null=True, verbose_name="Store Banner")
     country = models.CharField(
         max_length=2,
         choices=Country.choices,

@@ -588,9 +588,9 @@
                 </a>
 
                 <div class="card-prices">
-                  <span class="price-bold-red">৳{{ product.price|floatformat:0 }}</span>
-                  {% if product.old_price %}
-                    <span class="price-strike-gray">৳{{ product.old_price|floatformat:0 }}</span>
+                  <span class="price-bold-red">${{ product.price_usd|floatformat:2 }}</span>
+                  {% if product.old_price_usd %}
+                    <span class="price-strike-gray">${{ product.old_price_usd|floatformat:2 }}</span>
                   {% endif %}
                 </div>
 
@@ -675,9 +675,9 @@
                   </a>
 
                   <div class="card-prices">
-                    <span class="price-bold-red">৳{{ product.price|floatformat:0 }}</span>
-                    {% if product.old_price %}
-                      <span class="price-strike-gray">৳{{ product.old_price|floatformat:0 }}</span>
+                    <span class="price-bold-red">${{ product.price_usd|floatformat:2 }}</span>
+                    {% if product.old_price_usd %}
+                      <span class="price-strike-gray">${{ product.old_price_usd|floatformat:2 }}</span>
                     {% endif %}
                   </div>
 

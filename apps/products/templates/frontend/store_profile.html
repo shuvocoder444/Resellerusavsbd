@@ -1,208 +1,522 @@
 {% extends layout_path %}
 {% load static %}
 
-{% block title %}{{ store.name }} | DeshDoor{% endblock %}
+{% block head_title %}
+<title>{{ store.name }} | DeshDoor Store</title>
+{% endblock head_title %}
 
 {% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
-  .seller-store-page { min-height: 70vh; padding: 24px 0 56px; background: #f4f6f9; }
-  .seller-store-wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
-  .store-hero { min-height: 150px; padding: 14px; display: flex; align-items: flex-start; background: linear-gradient(110deg, #27bdc0 0%, #5381c5 58%, #6637b9 100%); position: relative; overflow: hidden; }
-  .store-hero::after { content: '⌂'; position: absolute; right: 30px; top: -30px; color: #ffffff26; font-size: 150px; font-weight: 200; line-height: 1; }
-  .store-identity { display: flex; align-items: center; gap: 16px; background: #fff; width: min(460px, 100%); min-height: 96px; padding: 16px 20px; position: relative; z-index: 1; }
-  .store-avatar { width: 54px; height: 54px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; color: #fff; background: #14a800; font-size: 1.45rem; font-weight: 750; }
+  .store-page-wrap { background: #f8fafc; min-height: 75vh; padding-bottom: 48px; }
+  .store-hero {
+    position: relative;
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 55%, #0f172a 100%);
+    color: #fff;
+    padding: 36px 0;
+    overflow: hidden;
+  }
+  .store-hero.has-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.58) 60%, rgba(15, 23, 42, 0.72) 100%);
+    z-index: 1;
+  }
+  .store-hero-banner-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+  .store-hero > .container { position: relative; z-index: 2; }
+
+  .store-avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #064e3b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 800;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 3px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  }
   .store-avatar img { width: 100%; height: 100%; object-fit: cover; }
-  .store-identity h1 { color: #172033; font-size: 1.2rem; font-weight: 700; margin: 0 0 5px; }
-  .store-subtitle { color: #718096; font-size: .86rem; margin: 0; }
-  .store-verified { display: inline-flex; align-items: center; gap: 4px; color: #118b3b; font-size: .76rem; margin-top: 6px; }
-  .store-follow-area { position: absolute; z-index: 1; right: 22px; bottom: 18px; display: flex; align-items: center; gap: 12px; color: #fff; }
-  .store-follow-count { font-size: .83rem; }
-  .store-follow-button { border: 1px solid #f85606; border-radius: 4px; background: #f85606; color: #fff; padding: 8px 16px; font-size: .86rem; font-weight: 650; }
-  .store-follow-button.is-following { background: #fff; color: #f85606; }
-  .store-follow-button:hover { filter: brightness(.95); }
-  .store-tabs { display: flex; align-items: center; min-height: 54px; background: #fff; border-bottom: 1px solid #e8ebf0; padding: 0 20px; gap: 34px; }
-  .store-tab { align-self: stretch; display: inline-flex; align-items: center; color: #798397; text-decoration: none; font-family: inherit; font-size: .91rem; border: 0; border-bottom: 3px solid transparent; padding: 0 10px; background: transparent; cursor: pointer; }
-  .store-tab:hover, .store-tab.active { color: #f85606; border-bottom-color: #f85606; }
-  .store-search { display: flex; align-items: center; margin-left: auto; width: min(300px, 42%); height: 38px; border: 1px solid #d9dee7; border-radius: 4px; background: #fff; padding: 0 10px; }
-  .store-search input { min-width: 0; flex: 1; border: 0; outline: 0; color: #263248; font-size: .85rem; }
-  .store-search i { color: #788397; }
-  .store-products { padding-top: 18px; }
-  .store-product-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-  .store-product { min-width: 0; background: #fff; border: 1px solid #edf0f3; transition: box-shadow .18s, transform .18s; }
-  .store-product:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #17203314; }
-  .store-product a { display: block; color: #182235; text-decoration: none; }
-  .store-product-image { aspect-ratio: 1 / 1; display: grid; place-items: center; overflow: hidden; background: #fff; }
-  .store-product-image img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
-  .store-product-info { padding: 10px 12px 14px; border-top: 1px solid #f0f1f3; }
-  .store-product-title { height: 2.8em; overflow: hidden; font-size: .84rem; line-height: 1.4; }
-  .store-product-price { margin-top: 9px; color: #f85606; font-size: 1rem; font-weight: 700; }
-  .store-feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 190px; gap: 10px; }
-  .store-feature-card { position: relative; min-width: 0; overflow: hidden; background: #fff; }
-  .store-feature-card:nth-child(-n+2) { grid-column: span 2; grid-row: span 2; }
-  .store-feature-card a { display: block; width: 100%; height: 100%; color: #fff; text-decoration: none; position: relative; }
-  .store-feature-image { position: absolute; inset: 0; display: grid; place-items: center; background: #fff; }
-  .store-feature-image img { width: 100%; height: 100%; object-fit: contain; padding: 14px; transition: transform .25s; }
-  .store-feature-card:hover .store-feature-image img { transform: scale(1.04); }
-  .store-feature-copy { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 14px 12px; color: #fff; background: linear-gradient(transparent, #0009); }
-  .store-feature-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .92rem; font-weight: 650; }
-  .store-feature-price { color: #fff; font-weight: 700; font-size: .88rem; margin-top: 3px; }
-  .store-empty { padding: 40px 18px; color: #718096; background: #fff; text-align: center; }
-  .store-panel { padding-top: 18px; }
-  .store-profile-info { background: #fff; padding: 22px; border: 1px solid #edf0f3; }
-  .store-profile-info h2 { font-size: 1.2rem; font-weight: 700; margin: 0 0 18px; }
-  .store-metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .store-metric { padding: 18px; border: 1px solid #edf0f3; background: #fbfcfd; }
-  .store-metric i { color: #f85606; font-size: 1.15rem; }
-  .store-metric strong { display: block; margin-top: 10px; color: #172033; font-size: 1.2rem; }
-  .store-metric span { display: block; color: #718096; font-size: .82rem; margin-top: 3px; }
-  .store-metric small { display: block; color: #8791a2; font-size: .73rem; margin-top: 5px; }
-  @media (max-width: 991px) {
-    .store-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .store-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 165px; }
+
+  .store-stat-box {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    padding: 10px 16px;
+    min-width: 120px;
   }
-  @media (max-width: 575px) {
-    .seller-store-page { padding-top: 12px; }
-    .store-hero { min-height: 125px; }
-    .store-identity { min-height: 82px; padding: 12px; gap: 12px; }
-    .store-tabs { gap: 8px; padding: 0 8px; flex-wrap: wrap; }
-    .store-tab { padding: 0 8px; min-height: 48px; }
-    .store-search { order: 2; margin: 0 0 8px; width: 100%; }
-    .store-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .store-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 145px; gap: 8px; }
-    .store-feature-card:nth-child(-n+2) { grid-column: span 1; grid-row: span 2; }
-    .store-feature-title { font-size: .76rem; }
-    .store-product-info { padding: 8px; }
-    .store-product-title { font-size: .78rem; }
-    .store-metric-grid { grid-template-columns: 1fr; }
-    .store-follow-area { right: 14px; bottom: 8px; }
-    .store-follow-count { display: none; }
+
+  /* Filter Sidebar */
+  .store-filter-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    position: sticky;
+    top: 90px;
   }
+  .filter-section {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .filter-section:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .filter-heading {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #111827;
+    margin-bottom: 10px;
+  }
+  .filter-scroll-list { max-height: 200px; overflow-y: auto; }
+  .filter-check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    margin-bottom: 6px;
+    color: #111827;
+    cursor: pointer;
+  }
+
+  /* Uniform 1:1 Product Cards (Full Image Visible, No Cropping) */
+  .store-product-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  .store-product-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  }
+  .store-product-image {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    background: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .store-product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 8px;
+    transition: transform 0.25s ease;
+  }
+  .store-product-card:hover .store-product-image img { transform: scale(1.03); }
+  .store-img-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 2rem;
+    width: 100%;
+    height: 100%;
+    background: #f8fafc;
+  }
+  .store-discount-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: #e11d48;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    z-index: 2;
+  }
+  .store-card-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .store-product-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #111827;
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.5em;
+    line-height: 1.25;
+    margin-bottom: 6px;
+  }
+  .store-product-title:hover { color: #e61443; }
+  .store-price-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .store-price-now { font-size: 1rem; font-weight: 700; color: #111827; }
+  .store-price-old { font-size: 0.8rem; color: #64748b; text-decoration: line-through; }
+  .store-rating-row { font-size: 0.76rem; color: #111827; margin-bottom: 10px; }
+  .store-add-cart-btn {
+    margin-top: auto;
+    width: 100%;
+    background: #e61443;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .store-add-cart-btn:hover:not(:disabled) { background: #c40f37; color: #fff; }
+  .store-add-cart-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
 </style>
 
-<main class="seller-store-page" id="store-area">
-  <div class="seller-store-wrap">
-    <nav aria-label="breadcrumb" class="small text-muted mb-3">
-      <a class="text-muted text-decoration-none" href="{% url 'public_product_list' %}">Shop</a>
-      <span class="mx-2">/</span>{{ store.name }}
-    </nav>
+<div class="store-page-wrap">
+  <!-- Store Hero Header -->
+  <section class="store-hero {% if store.banner %}has-banner{% endif %}">
+    {% if store.banner %}
+      <img src="{{ store.banner.url }}" alt="{{ store.name }} Banner" class="store-hero-banner-img">
+    {% endif %}
+    <div class="container">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
+        <div class="d-flex align-items-center gap-3">
+          <div class="store-avatar">
+            {% if store.logo %}
+              <img src="{{ store.logo.url }}" alt="{{ store.name }} Logo">
+            {% else %}
+              {{ store.name|make_list|first|upper }}
+            {% endif %}
+          </div>
+          <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <h1 class="h3 mb-0 fw-bold text-white">{{ store.name }}</h1>
+              {% if store.kyc_status == 'VERIFIED' %}
+                <span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>Verified Seller</span>
+              {% endif %}
+            </div>
+            <div class="mt-1 small" style="color: rgba(255,255,255,0.88);">
+              <span class="me-3"><i class="fa-solid fa-box-open me-1"></i>{{ total_store_products }} Products</span>
+              <span><i class="fa-solid fa-users me-1"></i>{{ follower_count }} Follower{{ follower_count|pluralize }}</span>
+            </div>
+          </div>
+        </div>
 
-    <header class="store-hero">
-      <div class="store-identity">
-        <div class="store-avatar">
-          {% if store.owner.avatar %}<img src="{{ store.owner.avatar.url }}" alt="{{ store.name }}">{% else %}{{ store.name|make_list|first|upper }}{% endif %}
-        </div>
-        <div>
-          <h1>{{ store.name }}</h1>
-          <p class="store-subtitle"><i class="fa-solid fa-store me-1"></i> Seller store · {{ products|length }} product{{ products|length|pluralize }} · {{ follower_count }} follower{{ follower_count|pluralize }}</p>
-          {% if store.owner.is_paimart_verified %}<span class="store-verified"><i class="fa-solid fa-circle-check"></i> Verified Seller</span>{% endif %}
-        </div>
-      </div>
-      <div class="store-follow-area">
-        {% if user.is_authenticated and user.id != store.owner_id %}
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div class="store-stat-box text-center">
+            <div class="small" style="color: rgba(255,255,255,0.8);">Seller Rating</div>
+            <div class="fw-bold fs-6">
+              {% if seller_rating %}
+                ★ {{ seller_rating|floatformat:1 }} <small>({{ seller_review_count }})</small>
+              {% else %}
+                0.0 <small>(0)</small>
+              {% endif %}
+            </div>
+          </div>
+          <div class="store-stat-box text-center">
+            <div class="small" style="color: rgba(255,255,255,0.8);">On-Time Delivery</div>
+            <div class="fw-bold fs-6">
+              {% if on_time_delivery_rate is not None %}
+                {{ on_time_delivery_rate }}%
+              {% else %}
+                0%
+              {% endif %}
+            </div>
+          </div>
           <form method="post" action="{% url 'store_follow' slug=store.slug %}">
             {% csrf_token %}
-            <button class="store-follow-button{% if is_following %} is-following{% endif %}" type="submit">{% if is_following %}<i class="fa-solid fa-check me-1"></i>Following{% else %}<i class="fa-solid fa-plus me-1"></i>Follow{% endif %}</button>
+            <button type="submit" class="btn {% if is_following %}btn-light{% else %}btn-warning{% endif %} fw-semibold px-4">
+              {% if is_following %}
+                <i class="fa-solid fa-check me-1"></i>Following
+              {% else %}
+                <i class="fa-solid fa-plus me-1"></i>Follow Store
+              {% endif %}
+            </button>
           </form>
-        {% elif not user.is_authenticated %}
-          <a class="store-follow-button text-decoration-none" href="{% url 'login' %}?next={{ request.path|urlencode }}"><i class="fa-solid fa-plus me-1"></i>Follow</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content: Sidebar + Product Grid -->
+  <div class="container mt-4">
+    <div class="row g-4">
+      <!-- Desktop Left Filter Sidebar -->
+      <aside class="col-lg-3 d-none d-lg-block">
+        <div class="store-filter-card">
+          <form method="get" action="{% url 'store_profile' slug=store.slug %}" id="desktopStoreFilterForm">
+            <input type="hidden" name="sort" value="{{ current_sort }}">
+
+            <!-- Search In Store -->
+            <div class="filter-section">
+              <div class="filter-heading">Search In Store</div>
+              <div class="input-group input-group-sm">
+                <input type="text" name="q" class="form-control" value="{{ search_q }}" placeholder="Search products...">
+                <button type="submit" class="btn btn-dark"><i class="fa-solid fa-magnifying-glass"></i></button>
+              </div>
+            </div>
+
+            <!-- Categories -->
+            <div class="filter-section">
+              <div class="filter-heading">Categories</div>
+              <div class="filter-scroll-list">
+                {% for cat in store_categories %}
+                  <label class="filter-check-row">
+                    <span>
+                      <input type="checkbox" name="category" value="{{ cat.slug }}" class="form-check-input me-2"
+                             {% if cat.slug in selected_categories %}checked{% endif %}
+                             onchange="this.form.submit()">
+                      {{ cat.name }}
+                    </span>
+                    <small class="text-muted">({{ cat.store_product_count }})</small>
+                  </label>
+                {% empty %}
+                  <div class="small text-muted">No categories</div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Brands -->
+            {% if store_brands %}
+            <div class="filter-section">
+              <div class="filter-heading">Brands</div>
+              <div class="filter-scroll-list">
+                {% for brand in store_brands %}
+                  <label class="filter-check-row">
+                    <span>
+                      <input type="checkbox" name="brand" value="{{ brand.slug }}" class="form-check-input me-2"
+                             {% if brand.slug in selected_brands %}checked{% endif %}
+                             onchange="this.form.submit()">
+                      {{ brand.name }}
+                    </span>
+                    <small class="text-muted">({{ brand.store_product_count }})</small>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Price Range ($ USD) -->
+            <div class="filter-section">
+              <div class="filter-heading">Price Range ($)</div>
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <input type="number" step="0.01" min="0" name="min_price" class="form-control form-control-sm" value="{{ min_price }}" placeholder="Min $">
+                <span>-</span>
+                <input type="number" step="0.01" min="0" name="max_price" class="form-control form-control-sm" value="{{ max_price }}" placeholder="Max $">
+              </div>
+              <button type="submit" class="btn btn-sm btn-dark w-100">Apply Price</button>
+            </div>
+
+            <!-- Reset Filter -->
+            <div class="pt-1">
+              <a href="{% url 'store_profile' slug=store.slug %}" class="btn btn-sm btn-outline-secondary w-100">
+                <i class="fa-solid fa-rotate-left me-1"></i>Reset Filters
+              </a>
+            </div>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Right Products Area -->
+      <main class="col-lg-9">
+        <!-- Top Sort & Mobile Filter Bar -->
+        <div class="bg-white border rounded-3 p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-dark d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileStoreFilterOffcanvas">
+              <i class="fa-solid fa-sliders me-1"></i>Filters
+            </button>
+            <span class="small fw-semibold text-dark">
+              Showing {{ products|length }} of {{ total_filtered_count }} product{{ total_filtered_count|pluralize }}
+            </span>
+          </div>
+
+          <form method="get" action="{% url 'store_profile' slug=store.slug %}" class="d-flex align-items-center gap-2">
+            {% if search_q %}<input type="hidden" name="q" value="{{ search_q }}">{% endif %}
+            {% for c in selected_categories %}<input type="hidden" name="category" value="{{ c }}">{% endfor %}
+            {% for b in selected_brands %}<input type="hidden" name="brand" value="{{ b }}">{% endfor %}
+            {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+            {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+
+            <label class="small text-muted text-nowrap mb-0">Sort By:</label>
+            <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()" style="width: auto;">
+              <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Newest</option>
+              <option value="price_low" {% if current_sort == 'price_low' %}selected{% endif %}>Price: Low &rarr; High</option>
+              <option value="price_high" {% if current_sort == 'price_high' %}selected{% endif %}>Price: High &rarr; Low</option>
+            </select>
+          </form>
+        </div>
+
+        <!-- Uniform 1:1 Product Grid -->
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+          {% for product in products %}
+            <div class="col">
+              <div class="store-product-card">
+                <a href="{{ product.get_absolute_url }}" class="store-product-image">
+                  {% if product.discount_percent > 0 %}
+                    <span class="store-discount-badge">Save {{ product.discount_percent }}%</span>
+                  {% endif %}
+                  {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.title }}" loading="lazy"
+                         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
+                    <div class="store-img-placeholder d-none"><i class="fa-regular fa-image"></i></div>
+                  {% else %}
+                    <div class="store-img-placeholder"><i class="fa-regular fa-image"></i></div>
+                  {% endif %}
+                </a>
+
+                <div class="store-card-body">
+                  <a href="{{ product.get_absolute_url }}" class="store-product-title">{{ product.title }}</a>
+
+                  <div class="store-price-row">
+                    <span class="store-price-now">$ {{ product.price_usd|floatformat:2 }}</span>
+                    {% if product.old_price_usd %}
+                      <span class="store-price-old">$ {{ product.old_price_usd|floatformat:2 }}</span>
+                    {% endif %}
+                  </div>
+
+                  <div class="store-rating-row">
+                    <i class="fa-solid fa-star text-warning"></i>
+                    <span>{{ product.average_rating|default:"0.0" }}</span>
+                    <span class="text-muted">({{ product.total_reviews|default:0 }})</span>
+                  </div>
+
+                  <form method="post" action="{% url 'add_to_cart' product.pk %}" class="mt-auto">
+                    {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="store-add-cart-btn" {% if not product.is_in_stock %}disabled{% endif %}>
+                      {% if product.is_in_stock %}
+                        <i class="fa-solid fa-cart-shopping me-1"></i>Add to Cart
+                      {% else %}
+                        Out of Stock
+                      {% endif %}
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="col-12">
+              <div class="bg-white border rounded-3 p-5 text-center">
+                <i class="fa-solid fa-box-open fs-1 text-muted mb-2"></i>
+                <h5 class="fw-bold mb-1">No Products Found</h5>
+                <p class="text-muted small mb-3">Try clearing your filters or searching for another item in this store.</p>
+                <a href="{% url 'store_profile' slug=store.slug %}" class="btn btn-sm btn-dark">Reset All Filters</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+          <nav class="mt-4" aria-label="Store pagination">
+            <ul class="pagination justify-content-center mb-0">
+              {% if page_obj.has_previous %}
+                <li class="page-item">
+                  <a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}">&laquo; Prev</a>
+                </li>
+              {% endif %}
+
+              {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                  <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+                  <li class="page-item">
+                    <a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ num }}">{{ num }}</a>
+                  </li>
+                {% endif %}
+              {% endfor %}
+
+              {% if page_obj.has_next %}
+                <li class="page-item">
+                  <a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}">Next &raquo;</a>
+                </li>
+              {% endif %}
+            </ul>
+          </nav>
         {% endif %}
-      </div>
-    </header>
-
-    <nav class="store-tabs" aria-label="Store navigation">
-      <button class="store-tab active" type="button" data-store-tab="store-panel">Store</button>
-      <button class="store-tab" type="button" data-store-tab="products-panel">Products</button>
-      <button class="store-tab" type="button" data-store-tab="profile-panel">Profile</button>
-      <label class="store-search" aria-label="Search in store">
-        <input id="store-product-search" type="search" placeholder="Search In Store">
-        <i class="fa-solid fa-magnifying-glass"></i>
-      </label>
-    </nav>
-
-    <section class="store-products store-panel" id="store-panel">
-      <h2 class="visually-hidden">Products from {{ store.name }}</h2>
-      {% if products %}
-        <div class="store-feature-grid" id="store-product-grid">
-          {% for product in products %}
-            <article class="store-feature-card" data-product-title="{{ product.title|lower }}">
-              <a href="{{ product.get_absolute_url }}">
-                <div class="store-feature-image">
-                  {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.title }}">{% endif %}
-                </div>
-                <div class="store-feature-copy">
-                  <div class="store-feature-title">{{ product.title }}</div>
-                  <div class="store-feature-price">৳ {{ product.price|floatformat:2 }}</div>
-                </div>
-              </a>
-            </article>
-          {% endfor %}
-        </div>
-        <div class="store-empty store-search-empty d-none mt-3">No products match your search.</div>
-      {% else %}
-        <div class="store-empty">This store has no products available right now.</div>
-      {% endif %}
-    </section>
-
-    <section class="store-products store-panel d-none" id="products-panel">
-      <h2 class="visually-hidden">All products from {{ store.name }}</h2>
-      {% if products %}
-        <div class="store-product-grid">
-          {% for product in products %}
-            <article class="store-product" data-product-title="{{ product.title|lower }}">
-              <a href="{{ product.get_absolute_url }}">
-                <div class="store-product-image">
-                  {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.title }}">{% endif %}
-                </div>
-                <div class="store-product-info">
-                  <div class="store-product-title">{{ product.title }}</div>
-                  <div class="store-product-price">৳ {{ product.price|floatformat:2 }}</div>
-                </div>
-              </a>
-            </article>
-          {% endfor %}
-        </div>
-        <div class="store-empty store-search-empty d-none mt-3">No products match your search.</div>
-      {% else %}
-        <div class="store-empty">This store has no products available right now.</div>
-      {% endif %}
-    </section>
-
-    <section class="store-profile-info store-panel d-none" id="profile-panel">
-      <h2>About {{ store.name }}</h2>
-      <div class="store-metric-grid">
-        <div class="store-metric"><i class="fa-solid fa-star"></i><strong>{% if seller_rating %}{{ seller_rating|floatformat:1 }} / 5{% else %}New seller{% endif %}</strong><span>Seller Rating</span><small>{{ seller_review_count }} approved review{{ seller_review_count|pluralize }}</small></div>
-        <div class="store-metric"><i class="fa-solid fa-calendar-days"></i><strong>{{ store.owner.date_joined|date:"M Y" }}</strong><span>Member Since</span><small>{{ store.owner.date_joined|timesince }} on DeshDoor</small></div>
-        <div class="store-metric"><i class="fa-solid fa-truck-fast"></i><strong>{% if on_time_delivery_rate != None %}{{ on_time_delivery_rate }}%{% else %}N/A{% endif %}</strong><span>Shipped on Time</span><small>{% if on_time_delivery_count %}Based on delivered status date vs ETA · {{ on_time_delivery_count }} order{{ on_time_delivery_count|pluralize }}{% else %}No delivery history yet{% endif %}</small></div>
-      </div>
-    </section>
+      </main>
+    </div>
   </div>
-</main>
+</div>
 
-<script>
-  (() => {
-    const tabs = Array.from(document.querySelectorAll('[data-store-tab]'));
-    const panels = Array.from(document.querySelectorAll('.store-panel'));
-    const activatePanel = (panelId) => {
-      panels.forEach((panel) => panel.classList.toggle('d-none', panel.id !== panelId));
-      tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.storeTab === panelId));
-    };
-    tabs.forEach((tab) => tab.addEventListener('click', () => activatePanel(tab.dataset.storeTab)));
-    if (new URLSearchParams(window.location.search).get('tab') === 'profile') activatePanel('profile-panel');
+<!-- Mobile Filter Offcanvas Drawer -->
+<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileStoreFilterOffcanvas" aria-labelledby="mobileStoreFilterLabel">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="offcanvas-title fw-bold" id="mobileStoreFilterLabel">Filter Store Products</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form method="get" action="{% url 'store_profile' slug=store.slug %}">
+      <input type="hidden" name="sort" value="{{ current_sort }}">
+      <div class="filter-section">
+        <div class="filter-heading">Search In Store</div>
+        <input type="text" name="q" class="form-control form-control-sm" value="{{ search_q }}" placeholder="Search products...">
+      </div>
 
-    const search = document.getElementById('store-product-search');
-    const cards = Array.from(document.querySelectorAll('.store-product, .store-feature-card'));
-    const emptyMessages = Array.from(document.querySelectorAll('.store-search-empty'));
-    if (!search || !cards.length) return;
-    search.addEventListener('input', () => {
-      const query = search.value.trim().toLowerCase();
-      let visibleCount = 0;
-      cards.forEach((card) => {
-        const matches = card.dataset.productTitle.includes(query);
-        card.classList.toggle('d-none', !matches);
-        if (matches) visibleCount += 1;
-      });
-      emptyMessages.forEach((message) => message.classList.toggle('d-none', visibleCount > 0));
-    });
-  })();
-</script>
-{% endblock %}
+      <div class="filter-section">
+        <div class="filter-heading">Categories</div>
+        {% for cat in store_categories %}
+          <label class="filter-check-row">
+            <span>
+              <input type="checkbox" name="category" value="{{ cat.slug }}" class="form-check-input me-2"
+                     {% if cat.slug in selected_categories %}checked{% endif %}>
+              {{ cat.name }}
+            </span>
+            <small class="text-muted">({{ cat.store_product_count }})</small>
+          </label>
+        {% endfor %}
+      </div>
+
+      {% if store_brands %}
+      <div class="filter-section">
+        <div class="filter-heading">Brands</div>
+        {% for brand in store_brands %}
+          <label class="filter-check-row">
+            <span>
+              <input type="checkbox" name="brand" value="{{ brand.slug }}" class="form-check-input me-2"
+                     {% if brand.slug in selected_brands %}checked{% endif %}>
+              {{ brand.name }}
+            </span>
+            <small class="text-muted">({{ brand.store_product_count }})</small>
+          </label>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="filter-section">
+        <div class="filter-heading">Price Range ($)</div>
+        <div class="d-flex align-items-center gap-2">
+          <input type="number" step="0.01" min="0" name="min_price" class="form-control form-control-sm" value="{{ min_price }}" placeholder="Min $">
+          <span>-</span>
+          <input type="number" step="0.01" min="0" name="max_price" class="form-control form-control-sm" value="{{ max_price }}" placeholder="Max $">
+        </div>
+      </div>
+
+      <div class="d-grid gap-2 mt-3">
+        <button type="submit" class="btn btn-dark">Apply Filters</button>
+        <a href="{% url 'store_profile' slug=store.slug %}" class="btn btn-outline-secondary">Reset Filters</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}
