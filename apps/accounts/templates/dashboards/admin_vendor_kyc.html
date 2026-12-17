@@ -7,7 +7,7 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
   <div>
     <h4 class="fw-bold mb-1"><i class="ti ti-id-badge-2 text-primary me-2"></i>BD & USA Vendor KYC Verification</h4>
-    <p class="text-muted mb-0">বাংলাদেশ ও USA ভেন্ডরদের KYC ডকুমেন্ট রিভিউ ও অ্যাপ্রুভাল।</p>
+    <p class="text-muted mb-0">Review and approve KYC documents for Bangladesh and USA vendors.</p>
   </div>
   <form method="get" class="d-flex gap-2">
     <select name="country" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -98,7 +98,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-center text-muted py-4">কোনো ভেন্ডর স্টোর পাওয়া যায়নি।</td></tr>
+        <tr><td colspan="6" class="text-center text-muted py-4">No vendor stores found.</td></tr>
         {% endfor %}
       </tbody>
     </table>

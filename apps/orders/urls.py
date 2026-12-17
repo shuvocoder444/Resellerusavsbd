@@ -8,9 +8,8 @@ urlpatterns = [
     path('cart/add/<int:product_id>/', views.add_to_cart, name='add_to_cart'),
     path('cart/remove/<int:item_id>/', views.remove_from_cart, name='remove_from_cart'),
     path('cart/update/<int:item_id>/', views.update_cart_quantity, name='update_cart_quantity'),
+    path('cart/drawer/', views.cart_drawer_api, name='cart_drawer_api'),
     path('checkout/', views.checkout_view, name='checkout'),
-    path('checkout/send-otp/', views.send_checkout_otp_view, name='send_checkout_otp'),
-    path('checkout/verify-otp/', views.verify_checkout_otp_view, name='verify_checkout_otp'),
 
     # Coupon AJAX & Cart Summary APIs
     path('api/coupon/apply/', views.apply_coupon_view, name='apply_coupon'),

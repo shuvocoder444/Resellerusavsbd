@@ -306,21 +306,11 @@
               {{ item.product.title }}
             </a>
 
-            <!-- Seller Info & Free Delivery Badge -->
+            <!-- Seller Info -->
             <div class="d-flex flex-wrap gap-2 align-items-center my-1">
               <span class="badge bg-light text-secondary border">
                 <i class="fa-solid fa-store me-1 text-primary"></i>Seller: {{ item.product.vendor.store.name|default:item.product.vendor.username|default:"DeshDoor Seller" }}
               </span>
-
-              {% if item.product.is_free_delivery %}
-                <span class="badge bg-success-subtle text-success border border-success-subtle">
-                  <i class="fa-solid fa-truck-fast me-1"></i>Free Delivery
-                </span>
-              {% elif item.product.free_delivery_threshold %}
-                <span class="badge bg-info-subtle text-info border border-info-subtle">
-                  <i class="fa-solid fa-truck me-1"></i>Free delivery on orders over ৳{{ item.product.free_delivery_threshold }}
-                </span>
-              {% endif %}
               {% if item.offer_badge_text %}
                 <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-2">
                   <i class="fa-solid fa-tag me-1"></i>Offer Item: {{ item.offer_badge_text }}
@@ -406,18 +396,6 @@
       <div class="card summary-card p-4 position-sticky" style="top: 90px;">
         <h5 class="fw-bold mb-3 pb-2 border-bottom text-dark">Order Summary</h5>
 
-        <!-- Free Delivery Motivational Messages -->
-        <div id="freeDeliveryMessagesContainer">
-          {% if totals.free_delivery_messages %}
-            {% for msg in totals.free_delivery_messages %}
-              <div class="alert alert-success py-2 px-3 small rounded-3 d-flex align-items-center gap-2 mb-2 shadow-xs">
-                <i class="fa-solid fa-gift text-success fs-6"></i>
-                <span>{{ msg }}</span>
-              </div>
-            {% endfor %}
-          {% endif %}
-        </div>
-
         <!-- Pricing Breakdown -->
         <div class="summary-row text-muted">
           <span>Items Subtotal</span>
@@ -433,8 +411,7 @@
             <option value="">Select Area / City</option>
           </select>
           <div class="small text-muted mt-1">
-            <span id="cartDeliveryZoneLabel">{% if delivery_zone == 'inside' %}Inside Dhaka{% else %}Outside Dhaka{% endif %}</span>
-            delivery
+            within Bangladesh
           </div>
           <input type="hidden" id="deliveryZoneSelect" value="{{ delivery_zone }}">
         </div>
@@ -442,8 +419,8 @@
         <div class="summary-row text-muted">
           <span>Shipping Fee</span>
           <span class="fw-semibold text-dark" id="deliveryChargeContainer">
-            {% if totals.is_free_delivery %}
-              <span class="badge bg-success text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>FREE</span>
+            {% if delivery_zone == 'inside' or delivery_zone == 'outside' %}
+              Steadfast courier
             {% else %}
               ৳ <span id="deliveryChargeDisplay">{{ totals.delivery_charge|default:"60.00" }}</span>
             {% endif %}
@@ -544,8 +521,8 @@
     // Delivery charge display
     const deliveryContainer = document.getElementById('deliveryChargeContainer');
     if (deliveryContainer) {
-      if (data.is_free_delivery) {
-        deliveryContainer.innerHTML = '<span class="badge bg-success text-white px-2 py-1"><i class="fa-solid fa-bolt me-1"></i>FREE</span>';
+      if (data.delivery_zone === 'inside' || data.delivery_zone === 'outside') {
+        deliveryContainer.innerHTML = 'Steadfast courier';
       } else {
         deliveryContainer.innerHTML = `৳ <span id="deliveryChargeDisplay">${parseFloat(data.delivery_charge).toFixed(2)}</span>`;
       }
@@ -677,7 +654,7 @@
 
   function updateCartDeliveryZone(zone) {
     document.getElementById('deliveryZoneSelect').value = zone;
-    document.getElementById('cartDeliveryZoneLabel').innerText = zone === 'inside' ? 'Inside Dhaka' : 'Outside Dhaka';
+    document.getElementById('cartDeliveryZoneLabel').innerText = zone === 'inside' ? 'Bangladesh' : 'Bangladesh';
   }
 
   async function saveCartDeliveryLocation(entry, thana) {

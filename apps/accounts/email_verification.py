@@ -11,9 +11,9 @@ from apps.setting.models import EmailOTPSettings
 from .models import EmailVerificationOTP
 
 
-def send_registration_email_otp(user, enforce_cooldown=False):
+def send_registration_email_otp(user, enforce_cooldown=False, force=False):
     email_settings = EmailOTPSettings.get_solo()
-    if not email_settings.email_otp_enabled:
+    if not email_settings.email_otp_enabled and not force:
         raise ValidationError("Email OTP registration is currently disabled.")
 
     verification, _ = EmailVerificationOTP.objects.get_or_create(user=user)

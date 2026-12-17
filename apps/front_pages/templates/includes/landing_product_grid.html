@@ -5,7 +5,7 @@
       {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.title }}">
       {% else %}📦{% endif %}
     </div>
-    {{ product.title }}
+    <span class="dd-bilingual-title notranslate" data-title-en="{{ product.title }}" data-title-bn="{{ product.title_bn|default:'' }}">{{ product.title }}</span>
     <div class="price">৳{{ product.price|floatformat:0 }}</div>
   </a>
   {% empty %}

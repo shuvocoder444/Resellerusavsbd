@@ -440,6 +440,12 @@ class Product(models.Model):
     )
 
     title = models.CharField(max_length=255, verbose_name="প্রোডাক্টের নাম")
+    title_bn = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name="Product Title (Bangla)",
+    )
     slug = models.CharField(
         max_length=255,
         blank=True,
@@ -906,20 +912,14 @@ class Product(models.Model):
                 average = getattr(self, 'approved_average_rating', None)
                 if average is None:
                     average = self.reviews.filter(is_approved=True).aggregate(models.Avg('rating'))['rating__avg']
-                return round(float(average), 1) if average else 5.0
+                return round(float(average), 1) if average else 0.0
             except Exception:
                 pass
-
-        ratings = [4.5, 4.7, 4.8, 4.9, 5.0]
-        return ratings[(self.pk or 1) % len(ratings)]
+        return 0.0
 
     @property
     def display_review_count(self):
-        if self.total_reviews > 0:
-            return self.total_reviews
-
-        counts = [15, 18, 20, 22, 25, 28, 30, 35, 42, 50]
-        return counts[(self.pk or 1) % len(counts)]
+        return self.total_reviews
 
     @property
     def total_sold(self):

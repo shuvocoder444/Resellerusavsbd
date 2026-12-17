@@ -38,7 +38,7 @@ TEMPLATE_CONFIG = {
 # ? Personalize template by changing theme variables (For ex: Name, URL Version etc...)
 THEME_VARIABLES = {
     "creator_name": "DeshDoor",
-    "creator_url": "https://deshidoor.com/",
+    "creator_url": "https://deshdoor.com/",
     "template_name": "DeshDoor",
     "template_suffix": "DeshDoor | Ecommerce | Online shopping",
     "template_version": "2.0.0",

@@ -10,10 +10,10 @@
       <h4 class="fw-bold mb-1">
         <i class="ti ti-ticket text-primary me-2"></i>{{ title }}
       </h4>
-      <p class="text-muted mb-0">কুপনের শর্তাবলী ও ডিসকাউন্টের পরিমাণ নির্ধারণ করুন</p>
+      <p class="text-muted mb-0">Configure coupon rules and discount amounts</p>
     </div>
     <a href="{% url 'coupon_list' %}" class="btn btn-outline-secondary rounded-pill">
-      <i class="ti ti-arrow-left me-1"></i> কুপন তালিকায় ফিরে যান
+      <i class="ti ti-arrow-left me-1"></i> Back to Coupon List
     </a>
   </div>
 
@@ -44,78 +44,78 @@
             <div class="row g-3">
               <!-- Coupon Code -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">কুপন কোড <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold">Coupon Code <span class="text-danger">*</span></label>
                 {{ form.code }}
-                <small class="text-muted">যেমন: EID2026, SUMMER50 (ইংরেজি বড় হাতের অক্ষও)</small>
+                <small class="text-muted">e.g. EID2026, SUMMER50 (uppercase letters)</small>
                 {% if form.code.errors %}<div class="text-danger small mt-1">{{ form.code.errors.0 }}</div>{% endif %}
               </div>
 
               <!-- Seller (if admin) -->
               {% if is_admin and form.seller %}
               <div class="col-md-6">
-                <label class="form-label fw-semibold">প্রযোজ্য সেলার</label>
+                <label class="form-label fw-semibold">Applicable Seller</label>
                 {{ form.seller }}
-                <small class="text-muted">নির্দিষ্ট সেলার বা পুরো ওয়েবসাইটের জন্য খালি রাখুন</small>
+                <small class="text-muted">Select a specific seller or leave blank for the entire site</small>
                 {% if form.seller.errors %}<div class="text-danger small mt-1">{{ form.seller.errors.0 }}</div>{% endif %}
               </div>
               {% else %}
               <div class="col-md-6 d-flex align-items-center">
                 <div class="alert alert-info py-2 px-3 small w-100 mb-0">
-                  <i class="ti ti-info-circle me-1"></i> এই কুপনটি শুধুমাত্র আপনার স্টোরের পণ্যে প্রযোজ্য হবে।
+                  <i class="ti ti-info-circle me-1"></i> This coupon will apply only to products from your store.
                 </div>
               </div>
               {% endif %}
 
               <!-- Discount Type -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">ডিসকাউন্টের ধরন <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold">Discount Type <span class="text-danger">*</span></label>
                 {{ form.discount_type }}
                 {% if form.discount_type.errors %}<div class="text-danger small mt-1">{{ form.discount_type.errors.0 }}</div>{% endif %}
               </div>
 
               <!-- Discount Value -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">ডিসকাউন্টের মান <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold">Discount Value <span class="text-danger">*</span></label>
                 {{ form.discount_value }}
-                <small class="text-muted">শতাংশ হলে যেমন ১০%, ফিক্সড হলে যেমন ৫০ টাকা</small>
+                <small class="text-muted">e.g. 10 for percentage, or 50 for fixed amount</small>
                 {% if form.discount_value.errors %}<div class="text-danger small mt-1">{{ form.discount_value.errors.0 }}</div>{% endif %}
               </div>
 
               <!-- Min Purchase Amount -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">ন্যূনতম ক্রয়ের পরিমাণ (৳)</label>
+                <label class="form-label fw-semibold">Minimum Purchase Amount (৳)</label>
                 {{ form.min_purchase_amount }}
-                <small class="text-muted">কত টাকার পণ্য কিনলে এই কুপন ব্যবহার করা যাবে (যেমন: 500)</small>
+                <small class="text-muted">Minimum order amount required to use this coupon (e.g. 500)</small>
                 {% if form.min_purchase_amount.errors %}<div class="text-danger small mt-1">{{ form.min_purchase_amount.errors.0 }}</div>{% endif %}
               </div>
 
               <!-- Max Discount Amount -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">সর্বোচ্চ ছাড়ের সীমা (৳)</label>
+                <label class="form-label fw-semibold">Maximum Discount Cap (৳)</label>
                 {{ form.max_discount_amount }}
-                <small class="text-muted">শতাংশ ছাড়ের ক্ষেত্রে সর্বোচ্চ কত টাকা ছাড় পাবে (খালি রাখলে সীমাহীন)</small>
+                <small class="text-muted">Max discount for percentage coupons (leave blank for unlimited)</small>
                 {% if form.max_discount_amount.errors %}<div class="text-danger small mt-1">{{ form.max_discount_amount.errors.0 }}</div>{% endif %}
               </div>
 
               <!-- Dates -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">শুরুর তারিখ</label>
+                <label class="form-label fw-semibold">Start Date</label>
                 {{ form.start_date }}
                 {% if form.start_date.errors %}<div class="text-danger small mt-1">{{ form.start_date.errors.0 }}</div>{% endif %}
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold">মেয়াদ শেষের তারিখ</label>
+                <label class="form-label fw-semibold">Expiry Date</label>
                 {{ form.end_date }}
-                <small class="text-muted">খালি রাখলে আজীবন কার্যকর থাকবে</small>
+                <small class="text-muted">Leave blank for no expiry</small>
                 {% if form.end_date.errors %}<div class="text-danger small mt-1">{{ form.end_date.errors.0 }}</div>{% endif %}
               </div>
 
               <!-- Usage Limit -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">সর্বমোট ব্যবহারের সীমা</label>
+                <label class="form-label fw-semibold">Total Usage Limit</label>
                 {{ form.usage_limit }}
-                <small class="text-muted">কতজন গ্রাহক ব্যবহার করতে পারবে (খালি রাখলে আনলিমিটেড)</small>
+                <small class="text-muted">Total times this coupon can be used (leave blank for unlimited)</small>
                 {% if form.usage_limit.errors %}<div class="text-danger small mt-1">{{ form.usage_limit.errors.0 }}</div>{% endif %}
               </div>
 
@@ -124,7 +124,7 @@
                 <div class="form-check form-switch mt-3">
                   {{ form.is_active }}
                   <label class="form-check-label fw-semibold ms-2" for="{{ form.is_active.id_for_label }}">
-                    কুপন সক্রিয় রাখুন (Active)
+                    Keep Coupon Active
                   </label>
                 </div>
                 {% if form.is_active.errors %}<div class="text-danger small mt-1">{{ form.is_active.errors.0 }}</div>{% endif %}
@@ -132,10 +132,10 @@
 
               <div class="col-12 mt-4 pt-2 border-top d-flex gap-2">
                 <button type="submit" class="btn btn-primary rounded-pill px-4">
-                  <i class="ti ti-check me-1"></i> কুপন সংরক্ষণ করুন
+                  <i class="ti ti-check me-1"></i> Save Coupon
                 </button>
                 <a href="{% url 'coupon_list' %}" class="btn btn-outline-secondary rounded-pill px-4">
-                  বাতিল
+                  Cancel
                 </a>
               </div>
             </div>
@@ -149,17 +149,17 @@
       <div class="card shadow-sm border-0 mb-4 bg-label-primary">
         <div class="card-body">
           <h5 class="fw-bold mb-3 text-primary">
-            <i class="ti ti-bulb me-2"></i>কুপন ব্যবহারের নিয়মাবলী
+            <i class="ti ti-bulb me-2"></i>Coupon Usage Rules
           </h5>
           <ul class="list-unstyled mb-0 small text-dark space-y-2">
             <li class="mb-2">
-              <i class="ti ti-check text-success me-1"></i> <strong>সেলার-লেভেল কুপন:</strong> সেলার তার নিজস্ব পণ্যের বিক্রয় বাড়াতে কুপন দিতে পারেন। এটি কেবল সেই সেলারের পণ্যের মোট মূল্যের উপর কার্যকর হবে।
+              <i class="ti ti-check text-success me-1"></i> <strong>Seller-Level Coupons:</strong> Sellers can create coupons for their own store products. The discount applies only to that seller's items.
             </li>
             <li class="mb-2">
-              <i class="ti ti-check text-success me-1"></i> <strong>গ্লোবাল কুপন:</strong> অ্যাডমিন যেকোনো সময় পুরো ওয়েবসাইটের সব অর্ডারের উপর গ্লোবাল কুপন তৈরি করতে পারেন।
+              <i class="ti ti-check text-success me-1"></i> <strong>Global Coupons:</strong> Admins can create site-wide coupons applicable to all orders.
             </li>
             <li class="mb-2">
-              <i class="ti ti-check text-success me-1"></i> <strong>ন্যূনতম ক্রয়:</strong> কাস্টমারের কার্টে ন্যূনতম শর্ত অনুযায়ী পণ্য থাকলে তবেই কুপন কোড প্রয়োগ হবে।
+              <i class="ti ti-check text-success me-1"></i> <strong>Minimum Purchase:</strong> The coupon applies only when the customer cart meets the minimum purchase requirement.
             </li>
           </ul>
         </div>

@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.accounts.models import Account
-from apps.front_pages.models import ContactMessage, CustomerServiceSettings
+from apps.front_pages.models import ContactMessage, CustomerServiceSettings, Slider
 from apps.products.models import Category, Product
 
 
@@ -34,6 +34,31 @@ class FrontPagesNewModulesTests(TestCase):
         deals_res = self.client.get(reverse('todays_deals'))
         self.assertEqual(deals_res.status_code, 200)
         self.assertContains(deals_res, 'Latest Smart Watch')
+
+    def test_homepage_uses_active_admin_sliders(self):
+        active_slider = Slider.objects.create(
+            title='Admin slider title',
+            subtitle='Admin slider subtitle',
+            image='sliders/admin-banner.jpg',
+            button_text='Shop now',
+            button_url='https://example.com/shop',
+            is_active=True,
+        )
+        Slider.objects.create(
+            title='Inactive slider title',
+            image='sliders/inactive-banner.jpg',
+            is_active=False,
+        )
+
+        response = self.client.get(reverse('landing-page'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, active_slider.image.url)
+        self.assertContains(response, 'Admin slider title')
+        self.assertContains(response, 'Admin slider subtitle')
+        self.assertContains(response, 'https://example.com/shop')
+        self.assertNotContains(response, 'Inactive slider title')
+        self.assertNotContains(response, 'Jute Products')
 
     def test_customer_service_contact_and_admin_control(self):
         # Public contact submission

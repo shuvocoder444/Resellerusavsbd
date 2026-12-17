@@ -36,10 +36,10 @@ class SliderForm(forms.ModelForm):
         model = Slider
         fields = ['title', 'subtitle', 'image', 'button_text', 'button_url', 'is_active']
         widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'টাইটেল লিখুন'}),
-            'subtitle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'সাবটাইটেল লিখুন'}),
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter title'}),
+            'subtitle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter subtitle'}),
             'image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'button_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Shop Now'}),
+            'button_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Shop Now'}),
             'button_url': forms.URLIdField(attrs={'class': 'form-control', 'placeholder': 'https://example.com'}) if hasattr(forms, 'URLIdField') else forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com'}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }

@@ -41,9 +41,9 @@ from .rbac import has_role_permission, is_vendor_role
 logger = logging.getLogger(__name__)
 
 
-def registration_success_response(request, user, success_message):
+def registration_success_response(request, user, success_message, force_email_otp=False):
     email_settings = EmailOTPSettings.get_solo()
-    if not email_settings.email_otp_enabled:
+    if not email_settings.email_otp_enabled and not force_email_otp:
         messages.success(request, success_message)
         return redirect('login')
 
@@ -52,13 +52,13 @@ def registration_success_response(request, user, success_message):
     request.session['pending_email_verification_user_id'] = user.pk
 
     try:
-        send_registration_email_otp(user)
+        send_registration_email_otp(user, force=force_email_otp)
     except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValidationError, ValueError):
         logger.exception("Could not send registration email OTP for account %s", user.pk)
         messages.error(
             request,
-            "অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু verification email পাঠানো যায়নি। "
-            "Email verification page থেকে কিছুক্ষণ পর আবার OTP পাঠান।",
+            "Account created, but verification email could not be sent. "
+            "Please request another OTP from the email verification page shortly.",
         )
     else:
         messages.success(request, "An OTP has been sent to your email. Please verify your OTP to activate your account.")
@@ -528,10 +528,10 @@ class VendorApprovalView(AdminRoleRequiredMixin, TemplateView):
         )
         if action == 'approve':
             vendor.vendor_status = Account.VendorStatus.APPROVED
-            message = f"সেলার '{vendor.username}' সফলভাবে অনুমোদিত হয়েছে।"
+            message = f"Seller '{vendor.username}' has been approved."
         elif action == 'reject':
             vendor.vendor_status = Account.VendorStatus.REJECTED
-            message = f"সেলার '{vendor.username}' এর আবেদন বাতিল করা হয়েছে।"
+            message = f"Seller '{vendor.username}' application has been rejected."
         else:
             raise PermissionDenied
         vendor.save(update_fields=['vendor_status'])
@@ -540,15 +540,15 @@ class VendorApprovalView(AdminRoleRequiredMixin, TemplateView):
             notify_user_email_and_sms(
                 vendor,
                 'DeshDoor Seller Account Approved',
-                f"অভিনন্দন {vendor.username}! আপনার DeshDoor সেলার অ্যাকাউন্ট অনুমোদিত হয়েছে। এখন আপনি প্রোডাক্ট আপলোড করতে পারবেন।",
-                f"DeshDoor: অভিনন্দন! আপনার সেলার অ্যাকাউন্ট ({vendor.username}) অনুমোদিত হয়েছে।",
+                f"Congratulations {vendor.username}! Your DeshDoor seller account has been approved. You can now upload products.",
+                f"DeshDoor: Congratulations! Your seller account ({vendor.username}) is approved.",
             )
         else:
             notify_user_email_and_sms(
                 vendor,
                 'DeshDoor Seller Application Update',
-                f"দুঃখিত {vendor.username}, আপনার DeshDoor সেলার আবেদনটি অনুমোদিত হয়নি।",
-                f"DeshDoor: আপনার সেলার আবেদন ({vendor.username}) বাতিল করা হয়েছে।",
+                f"Sorry {vendor.username}, your DeshDoor seller application was not approved.",
+                f"DeshDoor: Your seller application ({vendor.username}) was rejected.",
             )
         messages.success(request, message)
 
@@ -653,7 +653,7 @@ class AdminUserEditView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateV
     def dispatch(self, request, *args, **kwargs):
         obj = self.get_object()
         if obj.is_superuser or obj.role == Account.Role.SUPER_ADMIN:
-            messages.error(request, "সুপার এডমিন অ্যাকাউন্ট শুধুমাত্র জ্যাঙ্গোর ডিফল্ট এডমিন প্যানেল (/jbdit94/) থেকে পরিচালনা করা সম্ভব।")
+            messages.error(request, "Super Admin accounts can only be managed from the Django admin panel (/jbdit94/).")
             return redirect('admin_user_list')
         return super().dispatch(request, *args, **kwargs)
 
@@ -677,16 +677,16 @@ class AdminUserDeleteView(AdminRoleRequiredMixin, TemplateView):
         user_to_delete = get_object_or_404(Account, pk=pk)
 
         if user_to_delete == request.user:
-            messages.error(request, "আপনি নিজের অ্যাকাউন্ট মুছে ফেলতে পারবেন না!")
+            messages.error(request, "You cannot delete your own account!")
             return redirect('admin_user_list')
 
         if user_to_delete.is_superuser or user_to_delete.role == Account.Role.SUPER_ADMIN:
-            messages.error(request, "সুপার এডমিন অ্যাকাউন্ট ওয়েবসাইট ড্যাশবোর্ড থেকে মুছে ফেলা যাবে না। শুধুমাত্র ডিফল্ট এডমিন প্যানেল থেকে করা যাবে।")
+            messages.error(request, "Super Admin accounts cannot be deleted from the dashboard. Use the Django admin panel.")
             return redirect('admin_user_list')
 
         username = user_to_delete.username
         user_to_delete.delete()
-        messages.success(request, f"ইউজার '{username}' সফলভাবে মুছে ফেলা হয়েছে।")
+        messages.success(request, f"User '{username}' deleted successfully.")
 
         next_url = request.POST.get('next') or reverse_lazy('admin_user_list')
         return redirect(next_url)
@@ -1155,7 +1155,7 @@ class VendorProfileView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Templa
         form = VendorStoreProfileForm(request.POST, request.FILES, instance=store, user=request.user)
         if form.is_valid():
             form.save()
-            messages.success(request, 'প্রোফাইল, KYC ডকুমেন্ট এবং পেমেন্ট তথ্য সফলভাবে সংরক্ষিত হয়েছে।')
+            messages.success(request, 'Profile, KYC documents, and payout details saved successfully.')
             return redirect('vendor_profile')
         return self.render_to_response(self.get_context_data(form=form))
 
@@ -1454,7 +1454,7 @@ class CustomerRegisterView(CreateView):
         return registration_success_response(
             self.request,
             user,
-            "রেজিস্ট্রেশন সফল হয়েছে। Email verify করে লগইন করুন।",
+            "Registration successful. Please verify your email and sign in.",
         )
 
     def form_invalid(self, form):
@@ -1577,7 +1577,7 @@ class VerifyEmailView(View):
         context = self.get_context(email)
 
         if not email:
-            messages.error(request, "আপনার account-এর email address দিন।")
+            messages.error(request, "Please enter your account email address.")
             return render(request, self.template_name, context)
 
         user = Account.objects.filter(
@@ -1586,24 +1586,28 @@ class VerifyEmailView(View):
             email_verification_otp__isnull=False,
         ).first()
         if not user:
-            messages.error(request, "এই email-এর জন্য pending verification পাওয়া যায়নি।")
+            messages.error(request, "No pending verification found for this email.")
             return render(request, self.template_name, context)
 
         if action == 'resend':
             try:
-                send_registration_email_otp(user, enforce_cooldown=True)
+                send_registration_email_otp(
+                    user,
+                    enforce_cooldown=True,
+                    force=request.session.get('checkout_email_verification_user_id') == user.pk,
+                )
             except ValidationError as exc:
                 messages.error(request, str(exc))
             except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValueError):
                 logger.exception("Could not resend registration email OTP for account %s", user.pk)
-                messages.error(request, "Email পাঠানো যায়নি। SMTP settings যাচাই করে পরে আবার চেষ্টা করুন।")
+                messages.error(request, "Could not send email. Please check SMTP settings and try again.")
             else:
                 request.session['pending_email_verification_user_id'] = user.pk
-                messages.success(request, "নতুন OTP email-এ পাঠানো হয়েছে।")
+                messages.success(request, "A new OTP has been sent to your email.")
             return render(request, self.template_name, context)
 
         if not re.fullmatch(r'\d{6}', otp):
-            messages.error(request, "৬ ডিজিটের OTP দিন।")
+            messages.error(request, "Please enter the 6-digit OTP.")
             return render(request, self.template_name, context)
 
         try:
@@ -1613,7 +1617,8 @@ class VerifyEmailView(View):
             return render(request, self.template_name, context)
 
         request.session.pop('pending_email_verification_user_id', None)
-        messages.success(request, "Email verify হয়েছে। এখন account-এ লগইন করতে পারবেন।")
+        request.session.pop('checkout_email_verification_user_id', None)
+        messages.success(request, "Email verified. You can now sign in to your account.")
         return redirect('login')
 
 
@@ -1658,10 +1663,10 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
             notify_user_email_and_sms(
                 store.owner,
                 f"DeshDoor KYC Verified: {store.name}",
-                f"অভিনন্দন! আপনার স্টোর '{store.name}' ({store.country}) KYC ভেরিফিকেশন অনুমোদিত হয়েছে।",
-                f"DeshDoor: আপনার স্টোর '{store.name}' এর KYC ভেরিফিকেশন সম্পন্ন হয়েছে।",
+                f"Congratulations! Your store '{store.name}' ({store.country}) KYC verification has been approved.",
+                f"DeshDoor: Your store '{store.name}' KYC verification is complete.",
             )
-            messages.success(request, f"'{store.name}' ({store.country}) KYC ভেরিফিকেশন অনুমোদিত হয়েছে।")
+            messages.success(request, f"'{store.name}' ({store.country}) KYC verification approved.")
         elif action == 'reject':
             store.kyc_status = VendorStore.KYCStatus.REJECTED
             store.kyc_rejection_reason = reason or 'KYC documents did not meet verification requirements.'
@@ -1670,9 +1675,9 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
             notify_user_email_and_sms(
                 store.owner,
                 f"DeshDoor KYC Rejected: {store.name}",
-                f"দুঃখিত, আপনার স্টোর '{store.name}' এর KYC ভেরিফিকেশন বাতিল হয়েছে। কারণ: {store.kyc_rejection_reason}",
-                f"DeshDoor: আপনার স্টোর '{store.name}' এর KYC বাতিল হয়েছে। কারণ: {store.kyc_rejection_reason}",
+                f"Sorry, your store '{store.name}' KYC verification was rejected. Reason: {store.kyc_rejection_reason}",
+                f"DeshDoor: Your store '{store.name}' KYC was rejected. Reason: {store.kyc_rejection_reason}",
             )
-            messages.warning(request, f"'{store.name}' ({store.country}) KYC বাতিল করা হয়েছে।")
+            messages.warning(request, f"'{store.name}' ({store.country}) KYC rejected.")
 
         return redirect('admin_vendor_kyc')

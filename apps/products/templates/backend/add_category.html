@@ -2,7 +2,7 @@
 {% load static %}
 {% load i18n %}
 
-{% block title %}ক্যাটাগরি ইনফরমেশন - অ্যাডমিন প্যানেল{% endblock %}
+{% block title %}Category Information - Admin Panel{% endblock %}
 
 {% block vendor_css %}
 <link rel="stylesheet" href="{% static 'vendor/libs/select2/select2.css' %}" />
@@ -21,11 +21,11 @@
 <div class="container-fluid flex-grow-1 container-p-y">
   <div class="d-flex justify-content-between align-items-center py-3 mb-4">
     <h4 class="fw-bold mb-0">
-      <span class="text-muted fw-light">ইকমার্স /</span> ক্যাটাগরি ইনফরমেশন
+      <span class="text-muted fw-light">E-commerce /</span> Category Information
     </h4>
     <a href="{% url 'category_list' %}" class="btn btn-secondary btn-sm d-inline-flex align-items-center gap-1">
       <i class="ti ti-arrow-left"></i>
-      <span>ক্যাটাগরি লিস্টে ফিরে যান</span>
+      <span>Back to Category List</span>
     </a>
   </div>
 
@@ -35,9 +35,9 @@
         <div class="card-header border-bottom py-3">
           <h5 class="card-title mb-0 fw-semibold text-primary">
             {% if form.instance.pk %}
-              <i class="ti ti-edit me-1"></i> ক্যাটাগরি এডিট করুন
+              <i class="ti ti-edit me-1"></i> Edit Category
             {% else %}
-              <i class="ti ti-plus me-1"></i> নতুন ক্যাটাগরি তৈরি করুন
+              <i class="ti ti-plus me-1"></i> Create New Category
             {% endif %}
           </h5>
         </div>
@@ -86,7 +86,7 @@
               <div class="col-sm-9">
                 {{ form.parent }}
                 <div class="form-text text-muted small mt-1">
-                  <i class="ti ti-info-circle text-primary"></i> ড্রপডাউনে টাইপ করে যেকোনো ক্যাটাগরি সার্চ করুন। মূল ক্যাটাগরি (Main Category) করতে চাইলে এটি খালি রাখুন।
+                  <i class="ti ti-info-circle text-primary"></i> Type in the dropdown to search categories. Leave blank to create a Main Category.
                 </div>
                 {% if form.parent.errors %}
                   <div class="text-danger small mt-1">{{ form.parent.errors.0 }}</div>
@@ -117,7 +117,7 @@
                 {{ form.banner }}
                 <div class="form-text text-muted small mb-2">
                   <i class="ti ti-info-circle text-primary"></i>
-                  প্রস্তাবিত সাইজ: <strong>1200 × 300 px</strong> বা <strong>1200 × 400 px</strong> (সর্বনিম্ন অনুপাত ৪:১, সর্বোচ্চ ফাইল সাইজ: 2MB)।
+                  Recommended size: <strong>1200 × 300 px</strong> or <strong>1200 × 400 px</strong> (min ratio 4:1, max 2MB).
                 </div>
                 {% if form.instance.banner %}
                   <div class="border rounded p-2 d-inline-block bg-light">
@@ -139,7 +139,7 @@
                 {{ form.icon }}
                 <div class="form-text text-muted small mb-2">
                   <i class="ti ti-info-circle text-primary"></i>
-                  প্রস্তাবিত সাইজ: <strong>150 × 150 px</strong> বা <strong>200 × 200 px</strong> (পরিষ্কার থাম্বনেইলের জন্য স্কয়ার ১:১ রেশিও এবং স্বচ্ছ PNG/SVG বা সাদা ব্যাকগ্রাউন্ড ব্যবহার করুন)।
+                  Recommended size: <strong>150 × 150 px</strong> or <strong>200 × 200 px</strong> (1:1 square transparent PNG/SVG or white background).
                 </div>
                 {% if form.instance.icon %}
                   <div class="border rounded p-2 d-inline-block bg-light">
@@ -198,7 +198,7 @@
               </label>
               <div class="col-sm-9">
                 {{ form.slug }}
-                <div class="form-text text-muted small">Slug আবশ্যক এবং প্রতিটি ক্যাটাগরির জন্য আলাদা হতে হবে।</div>
+                <div class="form-text text-muted small">Slug is required and must be unique for each category.</div>
                 {% if form.slug.errors %}
                   <div class="text-danger small mt-1">{{ form.slug.errors.0 }}</div>
                 {% endif %}
@@ -208,7 +208,7 @@
             <!-- Menu Group -->
             <div class="row mb-3 align-items-center">
               <label class="col-sm-3 col-form-label fw-medium" for="{{ form.menu_group.id_for_label }}">
-                মেনু গ্রুপ
+                Menu Group
               </label>
               <div class="col-sm-9">
                 {{ form.menu_group }}
@@ -224,7 +224,7 @@
                 <div class="form-check form-switch">
                   {{ form.is_active }}
                   <label class="form-check-label ms-2 fw-medium" for="{{ form.is_active.id_for_label }}">
-                    সক্রিয় (Active)
+                    Active
                   </label>
                 </div>
               </div>
@@ -257,7 +257,7 @@ $(document).ready(function () {
     $('.select2').each(function () {
         var $this = $(this);
         $this.select2({
-            placeholder: $this.data('placeholder') || 'সিলেক্ট বা টাইপ করে খুঁজুন...',
+            placeholder: $this.data('placeholder') || 'Select or type to search...',
             allowClear: true,
             width: '100%'
         });

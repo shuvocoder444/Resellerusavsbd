@@ -17,40 +17,40 @@ class AttendanceSettingForm(forms.ModelForm):
         widgets = {
             'website_name': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'যেমন: JBD IT বা আপনার শপের নাম'
+                'placeholder': 'e.g. DeshDoor or your Sender ID'
             }),
             'send_id_token': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'SMS Gateway API Token লিখুন...'
+                'placeholder': 'Enter SMS Gateway API Token...'
             }),
             'reg_sms': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
-                'placeholder': 'শর্টকোড: [name], [phone]'
+                'placeholder': 'Shortcodes: [name], [phone]'
             }),
             'login_sms': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
-                'placeholder': 'শর্টকোড: [name], [otp]'
+                'placeholder': 'Shortcodes: [name], [otp]'
             }),
             'order_sms': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
-                'placeholder': 'শর্টকোড: [name], [phone], [order_id]'
+                'placeholder': 'Shortcodes: [name], [phone], [order_id]'
             }),
         }
         labels = {
             'website_name': 'Sender ID / Website Name',
             'send_id_token': 'SMS API Token',
-            'reg_sms': 'রেজিস্ট্রেশন SMS টেমপ্লেট (বাংলা)',
-            'login_sms': 'OTP / লগইন SMS টেমপ্লেট (বাংলা)',
-            'order_sms': 'অর্ডার কনফার্মেশন SMS টেমপ্লেট (বাংলা)',
+            'reg_sms': 'Registration SMS Template',
+            'login_sms': 'OTP / Login SMS Template',
+            'order_sms': 'Order Confirmation SMS Template',
         }
         help_texts = {
-            'website_name': 'এখানে SMS gateway থেকে অনুমোদিত Sender ID/Originator হুবহু লিখুন। Website-এর সাধারণ নাম দিলে SMS পাঠানো নাও যেতে পারে।',
-            'reg_sms': 'ডায়নামিক মান বসাতে [name] এবং [phone] ট্যাগ ব্যবহার করুন।',
-            'login_sms': 'ওটিপির জন্য অবশ্যই [otp] ট্যাগ যুক্ত রাখবেন।',
-            'order_sms': 'অর্ডার আইডির জন্য [order_id] এবং গ্রাহকের জন্য [name] ট্যাগ ব্যবহার করুন।',
+            'website_name': 'Enter the exact approved Sender ID / Originator from your SMS gateway.',
+            'reg_sms': 'Use [name] and [phone] placeholders for dynamic values.',
+            'login_sms': 'Include the [otp] placeholder for the OTP code.',
+            'order_sms': 'Use [order_id] and [name] placeholders for order details.',
         }
 
 
@@ -67,21 +67,21 @@ class SiteSettingForm(forms.ModelForm):
 
         widgets = {
             # --- Institution Information ---
-            'institution_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'প্রতিষ্ঠানের নাম'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'ইমেইল ঠিকানা'}),
-            'post_office': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'পোস্ট অফিস'}),
-            'location_address': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'সম্পূর্ণ লোকেশন লিখুন'}),
-            'upozila': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'উপজেলা'}),
-            'district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'জেলা'}),
-            'eiin': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'EIIN নম্বর'}),
-            'school_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'স্কুল কোড (ঐচ্ছিক)'}),
-            'established_at': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'স্থাপিত সাল'}),
-            'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ফোন নম্বর'}),
-            'map_link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'গুগল ম্যাপ লিংক'}),
+            'institution_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Organization / Site Name'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email Address'}),
+            'post_office': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Post Office'}),
+            'location_address': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Full Address'}),
+            'upozila': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Upazila / Area'}),
+            'district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'District'}),
+            'eiin': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'EIIN / Registration Number'}),
+            'school_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Code (Optional)'}),
+            'established_at': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Established Year'}),
+            'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Phone Number'}),
+            'map_link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'Google Maps Link'}),
 
             # --- New Fields ---
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'প্রতিষ্ঠানের বর্ণনা'}),
-            'copyright_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'কপিরাইট টেক্সট'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Description'}),
+            'copyright_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Copyright Text'}),
 
             # --- Weekend Checkboxes ---
             'friday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -129,7 +129,7 @@ class EmailOTPSettingsForm(forms.ModelForm):
         required=False,
         strip=False,
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'autocomplete': 'new-password'}),
-        help_text="ফাঁকা রাখলে আগের সংরক্ষিত password অপরিবর্তিত থাকবে।",
+        help_text="Leave blank to keep the existing saved password.",
     )
     test_recipient = forms.EmailField(
         required=False,
@@ -165,13 +165,13 @@ class EmailOTPSettingsForm(forms.ModelForm):
             'resend_cooldown_seconds': forms.NumberInput(attrs={'class': 'form-control', 'min': 30, 'max': 3600}),
             'max_otp_attempts': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 10}),
             'email_otp_subject': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'DeshDoor email verification code'}),
-            'email_otp_template': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'আপনার DeshDoor verification OTP: [otp]'}),
+            'email_otp_template': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Your DeshDoor verification OTP: [otp]'}),
         }
 
     def clean(self):
         cleaned_data = super().clean()
         if cleaned_data.get('use_ssl') and cleaned_data.get('use_tls'):
-            raise forms.ValidationError("SSL এবং TLS একই সাথে চালু করা যাবে না।")
+            raise forms.ValidationError("SSL and TLS cannot be enabled at the same time.")
 
         for field_name, lower, upper in (
             ('smtp_port', 1, 65535),
@@ -181,25 +181,25 @@ class EmailOTPSettingsForm(forms.ModelForm):
         ):
             value = cleaned_data.get(field_name)
             if value is not None and not lower <= value <= upper:
-                self.add_error(field_name, f"মানটি {lower} থেকে {upper}-এর মধ্যে হতে হবে।")
+                self.add_error(field_name, f"Value must be between {lower} and {upper}.")
 
         password = cleaned_data.get('smtp_password')
         if password and not settings.SECRET_KEY:
             self.add_error(
                 'smtp_password',
-                "SMTP password নিরাপদে সংরক্ষণের জন্য server-এর SECRET_KEY সেট করা নেই। Hosting environment-এ SECRET_KEY দিন।",
+                "Server SECRET_KEY is not configured for encrypting SMTP passwords. Please set SECRET_KEY in the hosting environment.",
             )
 
         if cleaned_data.get('email_otp_enabled'):
             required_fields = ('smtp_host', 'smtp_username', 'from_email')
             for field_name in required_fields:
                 if not cleaned_data.get(field_name):
-                    self.add_error(field_name, "Email OTP চালু করতে এই তথ্যটি প্রয়োজন।")
+                    self.add_error(field_name, "This field is required when Email OTP is enabled.")
             if not cleaned_data.get('use_ssl') and not cleaned_data.get('use_tls'):
-                self.add_error('use_ssl', "Email OTP চালু করতে SSL অথবা TLS ব্যবহার করুন।")
+                self.add_error('use_ssl', "Enable either SSL or TLS when Email OTP is enabled.")
 
             if not password and not self.instance.smtp_password_encrypted:
-                self.add_error('smtp_password', "Email OTP চালু করতে SMTP password দিন।")
+                self.add_error('smtp_password', "Please enter the SMTP password to enable Email OTP.")
 
         return cleaned_data
 

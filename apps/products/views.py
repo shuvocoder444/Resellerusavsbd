@@ -1,3 +1,6 @@
+import base64
+from io import BytesIO
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -10,10 +13,8 @@ from django.db.models import Avg, Count, Prefetch, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, DeleteView, ListView, TemplateView, UpdateView
-import base64
-from io import BytesIO
 
 from apps.accounts.models import Account
 from apps.accounts.rbac import has_role_permission, is_vendor_role
@@ -43,6 +44,35 @@ def tag_suggestions(request):
         if query in tag['name'].casefold()
     ][:10]
     return JsonResponse({'tags': tags})
+
+
+@require_GET
+def product_search_suggestions(request):
+    query = request.GET.get('q', '').strip()
+    category_slug = request.GET.get('category', '').strip()
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    products = Product.objects.filter(
+        is_active=True,
+        status=Product.StatusChoice.PUBLISHED,
+    ).filter(
+        Q(title__icontains=query) | Q(title_bn__icontains=query) | Q(description__icontains=query)
+    ).select_related('category').order_by('-created_at', '-pk')
+
+    if category_slug and category_slug.casefold() != 'all':
+        products = products.filter(category__slug=category_slug)
+
+    results = []
+    for product in products[:8]:
+        results.append({
+            'title': product.title,
+            'price': str(product.price),
+            'image': product.image.url if product.image else '',
+            'url': product.get_absolute_url(),
+        })
+
+    return JsonResponse({'results': results})
 
 
 @login_required
@@ -168,7 +198,10 @@ class PublicProductListView(VuxyVerticalLayoutMixin, ListView):
             )
 
         # ক্যাটাগরি ফিল্টারিং: ID অথবা Slug দুটিই হ্যান্ডেল করার লজিক
-        raw_categories = self.request.GET.getlist('category')
+        raw_categories = [
+            category for category in self.request.GET.getlist('category')
+            if category and category.casefold() != 'all'
+        ]
         if raw_categories:
             cat_ids = [int(c) for c in raw_categories if c.isdigit()]
             cat_slugs = [c for c in raw_categories if not c.isdigit()]
@@ -299,6 +332,7 @@ class PublicCategoryListView(VuxyVerticalLayoutMixin, ListView):
         q = self.request.GET.get('q')
         if q:
             qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
+            qs = qs.filter(Q(title__icontains=q) | Q(title_bn__icontains=q) | Q(description__icontains=q))
 
         # ২. ব্র্যান্ড ফিল্টার
         selected_brands = self.request.GET.getlist('brand')
@@ -358,22 +392,18 @@ class PublicCategoryListView(VuxyVerticalLayoutMixin, ListView):
         context['min_price'] = self.request.GET.get('min_price', '')
         context['max_price'] = self.request.GET.get('max_price', '')
 
-        # প্রোডাক্টগুলোতে ডাইনামিক রেটিং ও রিভিউ সংখ্যা যোগ করা
-        sample_counts = [15, 18, 20, 22, 25, 28, 30, 35, 42, 50]
-        sample_ratings = [4.5, 4.7, 4.8, 4.9, 5.0]
-
+        # প্রোডাক্টগুলোতে রিয়েল রেটিং ও রিভিউ সংখ্যা যোগ করা
         products_list = context.get('products', [])
         for prod in products_list:
-            real_count = getattr(prod, 'review_count', 0)
+            real_count = getattr(prod, 'review_count', 0) or 0
             real_rating = getattr(prod, 'avg_rating', None)
 
-            if real_count and real_count > 0:
+            if real_count > 0:
                 prod.custom_review_count = real_count
-                prod.custom_rating = round(float(real_rating), 1) if real_rating else 5.0
+                prod.custom_rating = round(float(real_rating), 1) if real_rating else 0.0
             else:
-                rng = random.Random(prod.id)
-                prod.custom_review_count = rng.choice(sample_counts)
-                prod.custom_rating = rng.choice(sample_ratings)
+                prod.custom_review_count = 0
+                prod.custom_rating = 0.0
 
         return context
 
@@ -599,7 +629,7 @@ class CategoryCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Succes
     form_class = CategoryForm
     template_name = 'backend/add_category.html'
     success_url = reverse_lazy('category_list')
-    success_message = "ক্যাটাগরি সফলভাবে তৈরি করা হয়েছে!"
+    success_message = "Category created successfully!"
 
 
 class CategoryUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, SuccessMessageMixin, UpdateView):
@@ -607,7 +637,7 @@ class CategoryUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Succes
     form_class = CategoryForm
     template_name = 'backend/add_category.html'
     success_url = reverse_lazy('category_list')
-    success_message = "ক্যাটাগরি সফলভাবে আপডেট করা হয়েছে!"
+    success_message = "Category updated successfully!"
 
 
 class CategoryDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteView):
@@ -616,7 +646,7 @@ class CategoryDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Delete
     success_url = reverse_lazy('category_list')
 
     def delete(self, request, *args, **kwargs):
-        messages.success(self.request, "ক্যাটাগরি সফলভাবে ডিলিট করা হয়েছে!")
+        messages.success(self.request, "Category deleted successfully!")
         return super().delete(request, *args, **kwargs)
 
 
@@ -626,9 +656,9 @@ class CategoryBulkDeleteView(AdminRoleRequiredMixin, View):
         category_ids = request.POST.getlist('selected_categories')
         if category_ids:
             deleted_count, _ = Category.objects.filter(id__in=category_ids).delete()
-            messages.success(request, f'সফলভাবে {deleted_count} টি ক্যাটাগরি ডিলিট করা হয়েছে।')
+            messages.success(request, f'Successfully deleted {deleted_count} category(ies).')
         else:
-            messages.warning(request, 'ডিলিট করার জন্য কোনো ক্যাটাগরি সিলেক্ট করা হয়নি।')
+            messages.warning(request, 'No categories selected for deletion.')
 
         return redirect('category_list')
 
@@ -732,7 +762,7 @@ class BrandCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, CreateVie
     success_url = reverse_lazy('brand_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "নতুন ব্র্যান্ড সফলভাবে তৈরি করা হয়েছে!")
+        messages.success(self.request, "Brand created successfully!")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -749,7 +779,7 @@ class BrandUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateVie
     success_url = reverse_lazy('brand_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "ব্র্যান্ড সফলভাবে আপডেট করা হয়েছে!")
+        messages.success(self.request, "Brand updated successfully!")
         return super().form_valid(form)
 
 
@@ -758,7 +788,7 @@ class BrandDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteVie
     success_url = reverse_lazy('brand_list')
 
     def delete(self, request, *args, **kwargs):
-        messages.success(self.request, "ব্র্যান্ড সফলভাবে ডিলিট করা হয়েছে!")
+        messages.success(self.request, "Brand deleted successfully!")
         return super().delete(request, *args, **kwargs)
 
 
@@ -789,7 +819,7 @@ class SizeCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, CreateView
     success_url = reverse_lazy('size_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "নতুন সাইজ সফলভাবে তৈরি করা হয়েছে!")
+        messages.success(self.request, "Size created successfully!")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -806,7 +836,7 @@ class SizeUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateView
     success_url = reverse_lazy('size_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "সাইজ সফলভাবে আপডেট করা হয়েছে!")
+        messages.success(self.request, "Size updated successfully!")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -821,7 +851,7 @@ class SizeDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteView
     success_url = reverse_lazy('size_list')
 
     def delete(self, request, *args, **kwargs):
-        messages.success(self.request, "সাইজ সফলভাবে ডিলিট করা হয়েছে!")
+        messages.success(self.request, "Size deleted successfully!")
         return super().delete(request, *args, **kwargs)
 
 
@@ -831,7 +861,7 @@ class ColorCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, CreateVie
     success_url = reverse_lazy('size_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "নতুন কালার সফলভাবে তৈরি করা হয়েছে!")
+        messages.success(self.request, "Color created successfully!")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -848,7 +878,7 @@ class ColorUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateVie
     success_url = reverse_lazy('size_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "কালার সফলভাবে আপডেট করা হয়েছে!")
+        messages.success(self.request, "Color updated successfully!")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -863,7 +893,7 @@ class ColorDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteVie
     success_url = reverse_lazy('size_list')
 
     def delete(self, request, *args, **kwargs):
-        messages.success(self.request, "কালার সফলভাবে ডিলিট করা হয়েছে!")
+        messages.success(self.request, "Color deleted successfully!")
         return super().delete(request, *args, **kwargs)
 
 
@@ -926,7 +956,7 @@ class CollectionCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Crea
     success_url = reverse_lazy('collection_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "নতুন কালেকশন সফলভাবে তৈরি করা হয়েছে!")
+        messages.success(self.request, "Collection created successfully!")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -943,7 +973,7 @@ class CollectionUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Upda
     success_url = reverse_lazy('collection_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "কালেকশন সফলভাবে আপডেট করা হয়েছে!")
+        messages.success(self.request, "Collection updated successfully!")
         return super().form_valid(form)
 
 
@@ -951,7 +981,7 @@ class CollectionDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Dele
     model = Collection
     success_url = reverse_lazy('collection_list')
     def delete(self, request, *args, **kwargs):
-        messages.success(self.request, "কালেকশন সফলভাবে ডিলিট করা হয়েছে!")
+        messages.success(self.request, "Collection deleted successfully!")
         return super().delete(request, *args, **kwargs)
 
 
@@ -1153,7 +1183,7 @@ class ProductDetailView(VuxyVerticalLayoutMixin, TemplateView):
         product = self.get_product()
 
         if not request.user.is_authenticated:
-            messages.error(request, "রিভিউ প্রদান করতে অনুগ্রহ করে প্রথমে লগইন করুন।")
+            messages.error(request, "Please sign in first to submit a review.")
             return redirect('login')
 
         form = ProductReviewForm(request.POST)
@@ -1162,9 +1192,9 @@ class ProductDetailView(VuxyVerticalLayoutMixin, TemplateView):
             review.product = product
             review.user = request.user
             review.save()
-            messages.success(request, "আপনার মূল্যবান রিভিউটি সফলভাবে জমা হয়েছে!")
+            messages.success(request, "Thank you! Your review has been submitted.")
         else:
-            messages.error(request, "রিভিউ সাবমিট করতে সমস্যা হয়েছে। সঠিক তথ্য প্রদান করুন।")
+            messages.error(request, "Could not submit review. Please provide valid details.")
 
         return redirect(product.get_absolute_url())
 
@@ -1278,7 +1308,7 @@ class ProductListView(VuxyVerticalLayoutMixin, ListView):
 
   def dispatch(self, request, *args, **kwargs):
     if not request.user.is_authenticated:
-      messages.error(request, 'অনুগ্রহ করে প্রথমে লগইন করুন।')
+      messages.error(request, 'Please sign in first.')
       return redirect('login')
     return super().dispatch(request, *args, **kwargs)
 
@@ -1398,7 +1428,7 @@ class ProductListView(VuxyVerticalLayoutMixin, ListView):
 
 #     def dispatch(self, request, *args, **kwargs):
 #         if not request.user.is_authenticated:
-#             messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+#             messages.error(request, "Please sign in first.")
 #             return redirect("login")
 
 #         user = request.user
@@ -1409,7 +1439,7 @@ class ProductListView(VuxyVerticalLayoutMixin, ListView):
 #         )
 
 #         if not (is_admin or is_approved_vendor):
-#             messages.error(request, "এই পেজে প্রবেশের অনুমতি নেই।")
+#             messages.error(request, "You do not have permission to access this page.")
 #             return redirect("dashboard_redirect")
 
 #         return super().dispatch(request, *args, **kwargs)
@@ -1435,7 +1465,7 @@ class ProductListView(VuxyVerticalLayoutMixin, ListView):
 #             # ২. ডায়নামিক ভ্যারিয়েন্ট সংরক্ষণ
 #             self._save_variants()
 
-#         messages.success(self.request, "প্রোডাক্ট সফলভাবে তৈরি করা হয়েছে!")
+#         messages.success(self.request, "Product created successfully!")
 #         return redirect(self.success_url)
 
 #     def _save_variants(self):
@@ -1543,7 +1573,7 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
-            messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+            messages.error(request, "Please sign in first.")
             return redirect("login")
 
         user = request.user
@@ -1554,7 +1584,7 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
         )
 
         if not (is_admin or is_approved_vendor):
-            messages.error(request, "এই পেজে প্রবেশের অনুমতি নেই।")
+            messages.error(request, "You do not have permission to access this page.")
             return redirect("dashboard_redirect")
 
         if not is_admin and is_approved_vendor:
@@ -1592,6 +1622,9 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
         context['sizes'] = Size.objects.all().order_by('order', 'name')
         context['colors'] = Color.objects.all().order_by('order', 'name')
         context['existing_gallery'] = []
+        from apps.products.models import DeliverySettings
+        ds = DeliverySettings.objects.filter(pk=1).first()
+        context['usd_to_bdt_rate'] = float(ds.bdt_per_usd_rate) if (ds and ds.bdt_per_usd_rate) else 120.0
         return context
 
     def form_valid(self, form):
@@ -1633,7 +1666,7 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
             # ডায়নামিক ভ্যারিয়েন্ট সেভ
             self._save_variants(created_gallery_objs=created_gallery_objs)
 
-        messages.success(self.request, "প্রোডাক্ট সফলভাবে তৈরি করা হয়েছে!")
+        messages.success(self.request, "Product created successfully!")
         return redirect(self.success_url)
 
     def _save_variants(self, created_gallery_objs=None):
@@ -1762,7 +1795,7 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
-            messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+            messages.error(request, "Please sign in first.")
             return redirect("login")
 
         user = request.user
@@ -1773,7 +1806,7 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
         )
 
         if not (is_admin or is_approved_vendor):
-            messages.error(request, "এই পেজে প্রবেশের অনুমতি নেই।")
+            messages.error(request, "You do not have permission to access this page.")
             return redirect("dashboard_redirect")
 
         return super().dispatch(request, *args, **kwargs)
@@ -1797,6 +1830,9 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
         context['existing_variants'] = self.object.variants.prefetch_related('sizes').all()
         context['sizes'] = Size.objects.all().order_by('order', 'name')
         context['colors'] = Color.objects.all().order_by('order', 'name')
+        from apps.products.models import DeliverySettings
+        ds = DeliverySettings.objects.filter(pk=1).first()
+        context['usd_to_bdt_rate'] = float(ds.bdt_per_usd_rate) if (ds and ds.bdt_per_usd_rate) else 120.0
         return context
 
     def form_valid(self, form):
@@ -1838,7 +1874,7 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
             # ৩. ভ্যারিয়েন্ট আপডেট ও নতুন তৈরি হ্যান্ডলিং (পূর্বের ছবি রক্ষা করে)
             self._update_variants(newly_created_gallery=new_created_gallery)
 
-        messages.success(self.request, "প্রোডাক্ট সফলভাবে আপডেট করা হয়েছে!")
+        messages.success(self.request, "Product updated successfully!")
         return redirect(self.success_url)
 
     def _update_variants(self, newly_created_gallery=None):
@@ -1998,7 +2034,7 @@ class ProductDeleteView(VuxyVerticalLayoutMixin, DeleteView):
     def dispatch(self, request, *args, **kwargs):
         # ১. লগইন চেক
         if not request.user.is_authenticated:
-            messages.error(request, "অনুগ্রহ করে প্রথমে লগইন করুন।")
+            messages.error(request, "Please sign in first.")
             return redirect("login")
 
         # ২. রোল চেক (এডমিন অথবা অনুমোদিত ভেন্ডার)
@@ -2010,7 +2046,7 @@ class ProductDeleteView(VuxyVerticalLayoutMixin, DeleteView):
         )
 
         if not (is_admin or is_approved_vendor):
-            messages.error(request, "এই পেজে প্রবেশের অনুমতি নেই।")
+            messages.error(request, "You do not have permission to access this page.")
             return redirect("dashboard_redirect")
 
         return super().dispatch(request, *args, **kwargs)
@@ -2029,7 +2065,7 @@ class ProductDeleteView(VuxyVerticalLayoutMixin, DeleteView):
         """
         Django 4.0+ এ DeleteView-তে ডিলিট সম্পন্ন হলে সাকসেস মেসেজ দেখানোর স্ট্যান্ডার্ড নিয়ম
         """
-        messages.success(self.request, "প্রোডাক্ট সফলভাবে ডিলিট করা হয়েছে!")
+        messages.success(self.request, "Product deleted successfully!")
         return super().form_valid(form)
 
 
@@ -2054,9 +2090,9 @@ def submit_review(request, pk):
           comment=comment,
           is_approved=True,  # অ্যাডমিন মডারেশন চাইলে False করে দিতে পারেন
       )
-      messages.success(request, 'আপনার রিভিউটি সফলভাবে জমা দেওয়া হয়েছে!')
+      messages.success(request, 'Your review has been submitted!')
     else:
-      messages.error(request, 'রিভিউ কমেন্ট খালি রাখা যাবে না।')
+      messages.error(request, 'Review comment cannot be empty.')
 
   return redirect(request.META.get('HTTP_REFERER', '/'))
 
@@ -2090,11 +2126,11 @@ class CampaignCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Succes
     form_class = DealCampaignForm
     template_name = 'backend/campaign_form.html'
     success_url = reverse_lazy('campaign_list')
-    success_message = "ক্যাম্পেইন সফলভাবে তৈরি করা হয়েছে!"
+    success_message = "Campaign created successfully!"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = "নতুন ডিল ক্যাম্পেইন তৈরি করুন"
+        context['title'] = "Create New Deal Campaign"
         context['active_menu'] = 'campaign_list'
 
         from django.db.models import Count
@@ -2123,11 +2159,11 @@ class CampaignUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Succes
     form_class = DealCampaignForm
     template_name = 'backend/campaign_form.html'
     success_url = reverse_lazy('campaign_list')
-    success_message = "ক্যাম্পেইন সফলভাবে আপডেট করা হয়েছে!"
+    success_message = "Campaign updated successfully!"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = f"ক্যাম্পেইন এডিট: {self.object.name}"
+        context['title'] = f"Edit Campaign: {self.object.name}"
         context['active_menu'] = 'campaign_list'
 
         from django.db.models import Count
@@ -2157,20 +2193,20 @@ class CampaignDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Delete
     success_url = reverse_lazy('campaign_list')
 
     def delete(self, request, *args, **kwargs):
-        messages.success(self.request, "ক্যাম্পেইন সফলভাবে মুছে ফেলা হয়েছে!")
+        messages.success(self.request, "Campaign deleted successfully!")
         return super().delete(request, *args, **kwargs)
 
 
 @login_required
 def campaign_toggle_status(request, pk):
     if not (request.user.is_superuser or getattr(request.user, 'role', '') in ['ADMIN', 'SUPER_ADMIN']):
-        messages.error(request, "অননুমোদিত অ্যাক্সেস!")
+        messages.error(request, "Unauthorized access!")
         return redirect('dashboard_redirect')
     campaign = get_object_or_404(DealCampaign, pk=pk)
     campaign.is_active = not campaign.is_active
     campaign.save(update_fields=['is_active'])
-    status_text = "সক্রিয়" if campaign.is_active else "নিষ্ক্রিয়"
-    messages.success(request, f"ক্যাম্পেইন '{campaign.name}' এখন {status_text} করা হয়েছে।")
+    status_text = "Active" if campaign.is_active else "Inactive"
+    messages.success(request, f"Campaign '{campaign.name}' is now {status_text}.")
     return redirect('campaign_list')
 
 
@@ -2191,9 +2227,6 @@ class DealCampaignLandingView(DetailView):
         context['layout'] = 'front'
         context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
 
-        sample_counts = [1, 5, 10, 14, 25, 32, 47, 54, 88, 120]
-        sample_ratings = [4.5, 4.7, 4.8, 4.9, 5.0]
-
         def enrich_products(prods):
             if not prods:
                 return []
@@ -2209,15 +2242,14 @@ class DealCampaignLandingView(DetailView):
                 sold_map = {item['product_id']: item['total_qty'] for item in sold_qs}
 
             for prod in prods:
-                real_count = getattr(prod, 'db_review_count', None) or getattr(prod, 'display_review_count', 0)
-                real_rating = getattr(prod, 'db_avg_rating', None) or getattr(prod, 'rating', None)
-                if real_count and real_count > 0:
+                real_count = getattr(prod, 'db_review_count', None) or getattr(prod, 'total_reviews', 0) or 0
+                real_rating = getattr(prod, 'db_avg_rating', None)
+                if real_count > 0:
                     prod.custom_review_count = real_count
-                    prod.custom_rating = round(float(real_rating), 1) if real_rating else 5.0
+                    prod.custom_rating = round(float(real_rating), 1) if real_rating else round(float(prod.average_rating or 0), 1)
                 else:
-                    rng = random.Random(prod.id)
-                    prod.custom_review_count = rng.choice(sample_counts)
-                    prod.custom_rating = rng.choice(sample_ratings)
+                    prod.custom_review_count = 0
+                    prod.custom_rating = 0.0
 
                 if prod.old_price and prod.old_price > prod.price:
                     prod.discount_percent = int(round((float(prod.old_price - prod.price) / float(prod.old_price)) * 100))
@@ -2318,9 +2350,6 @@ class DealCampaignDealsView(DetailView):
         context['layout'] = 'front'
         context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
 
-        sample_counts = [1, 5, 10, 14, 25, 32, 47, 54, 88, 120]
-        sample_ratings = [4.5, 4.7, 4.8, 4.9, 5.0]
-
         def enrich_products(prods):
             if not prods:
                 return []
@@ -2336,15 +2365,14 @@ class DealCampaignDealsView(DetailView):
                 sold_map = {item['product_id']: item['total_qty'] for item in sold_qs}
 
             for prod in prods:
-                real_count = getattr(prod, 'db_review_count', None) or getattr(prod, 'display_review_count', 0)
-                real_rating = getattr(prod, 'db_avg_rating', None) or getattr(prod, 'rating', None)
-                if real_count and real_count > 0:
+                real_count = getattr(prod, 'db_review_count', None) or getattr(prod, 'total_reviews', 0) or 0
+                real_rating = getattr(prod, 'db_avg_rating', None)
+                if real_count > 0:
                     prod.custom_review_count = real_count
-                    prod.custom_rating = round(float(real_rating), 1) if real_rating else 5.0
+                    prod.custom_rating = round(float(real_rating), 1) if real_rating else round(float(prod.average_rating or 0), 1)
                 else:
-                    rng = random.Random(prod.id)
-                    prod.custom_review_count = rng.choice(sample_counts)
-                    prod.custom_rating = rng.choice(sample_ratings)
+                    prod.custom_review_count = 0
+                    prod.custom_rating = 0.0
 
                 if prod.old_price and prod.old_price > prod.price:
                     prod.discount_percent = int(round((float(prod.old_price - prod.price) / float(prod.old_price)) * 100))
@@ -2480,7 +2508,7 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             try:
                 product.profit_margin_percent = Decimal(margin_raw)
             except InvalidOperation:
-                messages.error(request, 'সঠিক Profit Margin (%) দিন।')
+                messages.error(request, 'Please enter a valid Profit Margin (%).')
                 return redirect('admin_product_approval')
 
         if action == 'approve':
@@ -2493,10 +2521,10 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             notify_user_email_and_sms(
                 product.vendor,
                 f"Product Approved: {product.title}",
-                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
-                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
+                f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
+                f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
             )
-            messages.success(request, f"'{product.title}' অনুমোদিত ও প্রকাশিত হয়েছে।")
+            messages.success(request, f"'{product.title}' approved and published.")
         elif action == 'reject':
             product.status = Product.StatusChoice.REJECTED
             product.approval_note = note or 'Product did not meet marketplace guidelines.'
@@ -2504,10 +2532,10 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             notify_user_email_and_sms(
                 product.vendor,
                 f"Product Rejected: {product.title}",
-                f"দুঃখিত, আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়নি। কারণ: {product.approval_note}",
-                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
+                f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
+                f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
             )
-            messages.warning(request, f"'{product.title}' রিজেক্ট করা হয়েছে।")
+            messages.warning(request, f"'{product.title}' rejected.")
 
         return redirect('admin_product_approval')
 
@@ -2560,7 +2588,7 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             try:
                 product.profit_margin_percent = Decimal(margin_raw)
             except InvalidOperation:
-                messages.error(request, 'সঠিক Profit Margin (%) দিন।')
+                messages.error(request, 'Please enter a valid Profit Margin (%).')
                 return redirect('admin_product_approval')
 
         if action == 'approve':
@@ -2573,10 +2601,10 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             notify_user_email_and_sms(
                 product.vendor,
                 f"Product Approved: {product.title}",
-                f"অভিনন্দন! আপনার প্রোডাক্ট '{product.title}' DeshDoor অ্যাডমিন কর্তৃক অনুমোদিত ও প্রকাশিত হয়েছে। প্ল্যাটফর্ম মার্জিন: {product.effective_profit_margin_percent}%।",
-                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়েছে (মার্জিন {product.effective_profit_margin_percent}%)।",
+                f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
+                f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
             )
-            messages.success(request, f"'{product.title}' অনুমোদিত ও প্রকাশিত হয়েছে।")
+            messages.success(request, f"'{product.title}' approved and published.")
         elif action == 'reject':
             product.status = Product.StatusChoice.REJECTED
             product.approval_note = note or 'Product did not meet marketplace guidelines.'
@@ -2584,9 +2612,9 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             notify_user_email_and_sms(
                 product.vendor,
                 f"Product Rejected: {product.title}",
-                f"দুঃখিত, আপনার প্রোডাক্ট '{product.title}' অনুমোদিত হয়নি। কারণ: {product.approval_note}",
-                f"DeshDoor: আপনার প্রোডাক্ট '{product.title}' বাতিল হয়েছে। কারণ: {product.approval_note}",
+                f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
+                f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
             )
-            messages.warning(request, f"'{product.title}' রিজেক্ট করা হয়েছে।")
+            messages.warning(request, f"'{product.title}' rejected.")
 
         return redirect('admin_product_approval')

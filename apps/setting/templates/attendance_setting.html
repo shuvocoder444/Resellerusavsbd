@@ -51,7 +51,7 @@
                                     {{ form.send_id_token.label }}
                                 </label>
                                 {{ form.send_id_token }}
-                                <div class="form-text text-muted small mt-1"><i class="bx bx-lock-alt me-1"></i>নিরাপত্তার স্বার্থে API টোকেন গোপন রাখুন।</div>
+                                <div class="form-text text-muted small mt-1"><i class="bx bx-lock-alt me-1"></i>Keep your API token confidential for security.</div>
                                 {% if form.send_id_token.errors %}
                                     <div class="text-danger small mt-1"><i class="bx bx-error-circle me-1"></i>{{ form.send_id_token.errors.0 }}</div>
                                 {% endif %}
@@ -74,7 +74,7 @@
                                 <div class="form-text mt-2 bg-light-primary p-3 rounded-3 small border-start border-primary border-3 text-dark d-flex align-items-start flex-grow-1">
                                     <span class="me-2 mt-0-5">💡</span>
                                     <div>
-                                        <strong>পরামর্শ:</strong> {{ form.reg_sms.help_text|default:"মেসেজের ভেতরে যেখানে [name] লিখবেন সেখানে গ্রাহকের নাম এবং [phone] লিখবেন সেখানে ফোন নম্বরটি ডাইনামিকালি রিপ্লেস হবে।" }}
+                                        <strong>Tip:</strong> {{ form.reg_sms.help_text|default:"Use [name] and [phone] placeholders in the message; they will be replaced dynamically." }}
                                     </div>
                                 </div>
                                 {% if form.reg_sms.errors %}
@@ -94,7 +94,7 @@
                                 <div class="form-text mt-2 bg-light-success p-3 rounded-3 small border-start border-success border-3 text-dark d-flex align-items-start flex-grow-1">
                                     <span class="me-2 mt-0-5">💡</span>
                                     <div>
-                                        <strong>পরামর্শ:</strong> {{ form.login_sms.help_text|default:"মেসেজের ভেতরে ওটিপির জন্য অবশ্যই [otp] এবং গ্রাহকের নামের জন্য [name] ট্যাগ ব্যবহার করুন।" }}
+                                        <strong>Tip:</strong> {{ form.login_sms.help_text|default:"Use [otp] for the OTP code and [name] for the customer's name." }}
                                     </div>
                                 </div>
                                 {% if form.login_sms.errors %}
@@ -112,7 +112,7 @@
                                 <div class="form-text mt-2 bg-light-info p-3 rounded-3 small border-start border-info border-3 text-dark d-flex align-items-start">
                                     <span class="me-2 mt-0-5">💡</span>
                                     <div>
-                                        <strong>পরামর্শ:</strong> {{ form.order_sms.help_text|default:"মেসেজের ভেতরে অর্ডারের তথ্যের জন্য [order_id], গ্রাহকের নামের জন্য [name] এবং ফোন নম্বরের জন্য [phone] শর্টকোড ব্যবহার করুন।" }}
+                                        <strong>Tip:</strong> {{ form.order_sms.help_text|default:"Use [order_id], [name], and [phone] shortcodes for order notifications." }}
                                     </div>
                                 </div>
                                 {% if form.order_sms.errors %}

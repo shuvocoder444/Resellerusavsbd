@@ -8,7 +8,7 @@
     <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
         <div>
             <h2 class="fw-bold mb-1">Menu & Category Hierarchy Setup</h2>
-            <p class="text-muted mb-0">ক্যাটাগরিগুলোকে দেখলেই বোঝা যাবে কোনটি <strong>Main Category</strong> এবং কোনটি <strong>Sub Category</strong>। আপনি তীর বাটন (<i class="fas fa-arrow-right text-primary"></i> / <i class="fas fa-arrow-left text-secondary"></i>) দিয়ে যেকোনো সাবকে মেইন অথবা মেইনকে সাব বানাতে পারবেন।</p>
+            <p class="text-muted mb-0">Categories clearly indicate <strong>Main Category</strong> and <strong>Sub Category</strong>. Use the arrow buttons (<i class="fas fa-arrow-right text-primary"></i> / <i class="fas fa-arrow-left text-secondary"></i>) to promote a subcategory or nest a main category.</p>
         </div>
     </div>
 
@@ -23,7 +23,7 @@
                     </span>
                 </div>
                 <div class="card-body p-2 bg-light">
-                    <small class="text-muted d-block mb-2 px-1">এখানে থাকা আইটেমগুলো মেনুতে দেখতে ডানে টেনে ছেড়ে দিন।</small>
+                    <small class="text-muted d-block mb-2 px-1">Drag items from here to the right menus to display them.</small>
                     <ul id="unassigned_box" class="list-group list-group-flush sortable-box p-1" style="min-height: 240px; max-height: 520px; overflow-y: auto;" data-group="none">
                         {% for page in unassigned_pages %}
                             <li class="list-group-item d-flex justify-content-between align-items-center mb-1 rounded border shadow-xs bg-white menu-node" data-id="{{ page.id }}" data-type="page" data-is-sub="0">
@@ -316,7 +316,7 @@
 
         if (makeSub === 1) {
             if (!prevLi.length) {
-                alert('প্রথম ক্যাটাগরিটিকে সাব-ক্যাটাগরি বানানো যাবে না। এর ওপরে একটি মেইন ক্যাটাগরি থাকা আবশ্যক।');
+                alert('The first category cannot be a subcategory. A main category must be above it.');
                 return;
             }
             li.addClass('is-subcat').attr('data-is-sub', '1');
@@ -381,7 +381,7 @@
 
     // রিমুভ ফাংশন (মেনু থেকে বাদ দেওয়া)
     function removeFromMenu(itemId, itemType, btnElem) {
-        if (!confirm('আপনি কি নিশ্চিত এটি এই মেনু থেকে সরাতে চান? (মূল ক্যাটাগরি বা পেজ ডিলিট হবে না)')) {
+        if (!confirm('Are you sure you want to remove this from the menu? (The original category or page will not be deleted.)')) {
             return;
         }
 
@@ -412,7 +412,7 @@
                 }
             },
             error: function (err) {
-                alert('রিকোয়েস্ট ব্যর্থ হয়েছে।');
+                alert('Request failed.');
                 console.error(err);
             }
         });

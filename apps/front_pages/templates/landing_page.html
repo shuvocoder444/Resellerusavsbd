@@ -19,22 +19,23 @@
   .hero-slider{position:relative}
   .hero-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-behavior:smooth}
   .hero-row::-webkit-scrollbar{display:none}
-  .banner{flex:0 0 311px;height:463px;border-radius:8px;color:#fff;padding:16px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;scroll-snap-align:start}
+  .banner{flex:0 0 311px;height:463px;border-radius:8px;color:#fff;padding:16px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;scroll-snap-align:start;text-decoration:none}
   .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.48),transparent 42%,rgba(0,0,0,.55));z-index:1}
-  .banner h3{font-weight:800;font-size:1.35rem;line-height:1.15;margin:0;position:relative;z-index:2}
+  .banner:nth-child(5n+1){background:linear-gradient(160deg,#2b6b4f,#0f3d2b)}
+  .banner:nth-child(5n+2){background:linear-gradient(160deg,#b6a8d1,#6e617e)}
+  .banner:nth-child(5n+3){background:linear-gradient(160deg,#7367f0,#3d2fb8)}
+  .banner:nth-child(5n+4){background:linear-gradient(160deg,#ff9f43,#a85818)}
+  .banner:nth-child(5n){background:linear-gradient(160deg,#a8429c,#5b1d63)}
+  .banner h3{font-weight:800;font-size:1.35rem;line-height:1.15;margin:0}
   .banner .banner-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:0}
-  .banner-badges{position:relative;z-index:2}
+  .banner-content{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:space-between;gap:12px;height:100%}
+  .banner-subtitle{margin:8px 0 0;font-size:.95rem}
+  .banner-button{align-self:flex-start;border-radius:999px;background:#fff;color:#252525;padding:8px 14px;font-weight:700;font-size:.85rem}
   .hero-control{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:#333;font-size:1.75rem;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
   .hero-control:hover{background:#f1f0f5}
   .hero-control-prev{left:8px}
   .hero-control-next{right:8px}
   .pill{display:inline-block;background:#fff;color:#333;font-size:.7rem;font-weight:600;padding:2px 6px;border-radius:4px;margin-right:4px}
-  .b1{background:linear-gradient(160deg,#2b6b4f,#0f3d2b)}
-  .b2{background:#d9c8ff;color:#2d2350}
-  .b3{background:linear-gradient(160deg,#7367f0,#3d2fb8)}
-  .b4{background:linear-gradient(160deg,#ff9f43,#e0731a)}
-  .b5{background:linear-gradient(160deg,#a8429c,#5b1d63)}
-  .b6{background:linear-gradient(160deg,#00bad1,#007a8a)}
   .section-title{color:#000;font-weight:800;font-size:1.1rem;margin:18px 0 10px}
   .product-slider-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .product-slider-heading .section-title{margin:18px 0 10px}
@@ -81,17 +82,26 @@
 <div class="wrap">
 
   <!-- hero banners -->
+  {% if sliders %}
   <div class="hero-slider" aria-label="Featured promotions">
-    <button class="hero-control hero-control-prev" type="button" aria-label="Previous banners">&lsaquo;</button>
+    {% if sliders|length > 1 %}<button class="hero-control hero-control-prev" type="button" aria-label="Previous banners">&lsaquo;</button>{% endif %}
     <div class="hero-row">
-      <div class="banner b1"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-jute-baskets.jpg" alt="Jute Baskets" loading="lazy"><h3>Jute Products</h3></div>
-      <div class="banner b2"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-muslim-clothing.jpg" alt="Islamic Attire" loading="lazy"><h3>Islamic Attire</h3></div>
-      <div class="banner b3"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-dried-fish.webp" alt="Cox's Bazar Dried Fish" loading="lazy"><h3>Dried Fish</h3></div>
-      <div class="banner b4"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-sundarbans-honey.jpg" alt="Sundarbans Honey" loading="lazy"><h3>Sundarbans Honey</h3></div>
-      <div class="banner b5"><img class="banner-photo" src="{% get_media_prefix %}sliders/hero-tant-saree.jpg" alt="Handloom Saree" loading="lazy"><h3>Handloom Saree</h3></div>
+      {% for slider in sliders %}
+      <div class="banner">
+        {% if slider.image %}<img class="banner-photo" src="{{ slider.image.url }}" alt="{{ slider.title|default:'Featured promotion' }}" loading="lazy">{% endif %}
+        <div class="banner-content">
+          <div>
+            {% if slider.title %}<h3>{{ slider.title }}</h3>{% endif %}
+            {% if slider.subtitle %}<p class="banner-subtitle">{{ slider.subtitle }}</p>{% endif %}
+          </div>
+          {% if slider.button_text and slider.button_url %}<a class="banner-button text-decoration-none" href="{{ slider.button_url }}">{{ slider.button_text }}</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
     </div>
-    <button class="hero-control hero-control-next" type="button" aria-label="Next banners">&rsaquo;</button>
+    {% if sliders|length > 1 %}<button class="hero-control hero-control-next" type="button" aria-label="Next banners">&rsaquo;</button>{% endif %}
   </div>
+  {% endif %}
 
   <!-- 4 card row -->
   <div class="row g-3 mt-1">
@@ -189,7 +199,7 @@
     const slider = document.querySelector(".hero-slider");
     const track = slider?.querySelector(".hero-row");
     const banners = track?.querySelectorAll(".banner");
-    if (!slider || !track || !banners.length) return;
+    if (!slider || !track || banners.length < 2) return;
 
     const move = (direction) => {
       const step = banners[0].getBoundingClientRect().width + parseFloat(getComputedStyle(track).gap || 0);

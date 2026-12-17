@@ -1,12 +1,6 @@
 {
   "menu": [
     {
-      "url": "dashboard_redirect",
-      "name": "Dashboard",
-      "icon": "menu-icon tf-icons ti ti-smart-home",
-      "slug": "dashboard_redirect"
-    },
-    {
       "url": "/",
       "name": "Visit Website",
       "icon": "menu-icon tf-icons ti ti-world",
@@ -15,10 +9,51 @@
       "target": "_blank"
     },
     {
-      "name": "Product Management",
-      "icon": "menu-icon tf-icons ti ti-file-text",
-      "slug": "e-commerce_management",
+      "menu_header": "--- Backend ---"
+    },
+    {
+      "url": "dashboard_redirect",
+      "name": "Dashboard",
+      "icon": "menu-icon tf-icons ti ti-smart-home",
+      "slug": "dashboard_redirect"
+    },
+    {
+      "name": "Users",
+      "icon": "menu-icon tf-icons ti ti-users",
+      "slug": "user_management",
       "submenu": [
+        {
+          "url": "admin_user_create",
+          "name": "Add New User",
+          "slug": "admin_user_create"
+        },
+        {
+          "url": "admin_user_list",
+          "name": "All Vendors",
+          "slug": "admin_vendor_list"
+        },
+        {
+          "url": "admin_user_list",
+          "name": "All Customers",
+          "slug": "admin_customer_list"
+        },
+        {
+          "url": "admin_vendor_kyc",
+          "name": "Vendor KYC Queue",
+          "slug": "admin_vendor_kyc"
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "icon": "menu-icon tf-icons ti ti-package",
+      "slug": "product_management",
+      "submenu": [
+        {
+          "url": "product_add",
+          "name": "Add Product",
+          "slug": "product_add"
+        },
         {
           "url": "product_list",
           "name": "All Products",
@@ -28,95 +63,28 @@
           "url": "admin_product_approval",
           "name": "Product Approval",
           "slug": "admin_product_approval"
-        },
-        {
-          "url": "product_add",
-          "name": "Add Product",
-          "slug": "product_add"
         }
       ]
     },
     {
-"name": "Order Management",
-"icon": "menu-icon tf-icons ti ti-shopping-cart",
-"slug": "order_management",
-"submenu": [
-{
-"url": "admin_order_list",
-"name": "All Orders & Tracking",
-"slug": "admin_order_list"
-},
-{
-"url": "steadfast_dashboard",
-"name": "Steadfast API & Balance",
-"slug": "steadfast_dashboard"
-},
-{
-"url": "steadfast_pickup_request",
-"name": "Steadfast Pickup Requests",
-"slug": "steadfast_pickup_request"
-},
-{
-"url": "order_tracking_settings",
-"name": "Customer Tracking Visibility",
-"slug": "order_tracking_settings"
-}
-]
-},
-
-    {
-      "name": "Page Management",
-      "icon": "menu-icon tf-icons ti ti-file-text",
-      "slug": "page_management",
-      "submenu": [
-        {
-          "url": "page_list",
-          "name": "All Pages",
-          "slug": "page_list"
-        },
-        {
-          "url": "page_create",
-          "name": "Add Page",
-          "slug": "page_create"
-        },
-        {
-          "url": "menu_setup",
-          "name": "Menu Setup",
-          "slug": "menu_setup"
-        },
-        {
-          "url": "slider_list",
-          "name": "Slider",
-          "slug": "slider_list"
-        }
-      ]
-    },
-
-    {
-      "name": "E-commerce Management",
-      "icon": "menu-icon tf-icons ti ti-file-text",
+      "name": "Catalog & Offers",
+      "icon": "menu-icon tf-icons ti ti-category",
       "slug": "e-commerce_management",
       "submenu": [
-
         {
           "url": "category_list",
-          "name": "Category",
+          "name": "Categories",
           "slug": "category_list"
         },
         {
-          "url": "tag_list",
-          "name": "Tags",
-          "slug": "tag_list"
+          "url": "brand_list",
+          "name": "Brands",
+          "slug": "brand_list"
         },
         {
           "url": "collection_list",
-          "name": "Collection",
+          "name": "Collections",
           "slug": "collection_list"
-        },
-        {
-          "url": "brand_list",
-          "name": "Brand",
-          "slug": "brand_list"
         },
         {
           "url": "size_list",
@@ -124,27 +92,36 @@
           "slug": "size_list"
         },
         {
+          "url": "tag_list",
+          "name": "Tags",
+          "slug": "tag_list"
+        },
+        {
           "url": "coupon_list",
           "name": "Coupons",
           "slug": "coupon_list"
-        },
-        {
-          "url": "seller_delivery_settings",
-          "name": "Delivery Settings",
-          "icon": "menu-icon tf-icons ti ti-truck-delivery",
-          "slug": "seller_delivery_settings"
-        },
-        {
-          "url": "campaign_list",
-          "name": "Campaigns & Mega Deals",
-          "icon": "menu-icon tf-icons ti ti-flame",
-          "slug": "campaign_list"
         }
       ]
     },
-
     {
-      "name": "Subscription & Commission",
+      "name": "Orders",
+      "icon": "menu-icon tf-icons ti ti-shopping-cart",
+      "slug": "order_management",
+      "submenu": [
+        {
+          "url": "admin_order_list",
+          "name": "All Orders & Tracking",
+          "slug": "admin_order_list"
+        },
+        {
+          "url": "order_tracking_settings",
+          "name": "Customer Tracking Settings",
+          "slug": "order_tracking_settings"
+        }
+      ]
+    },
+    {
+      "name": "Plans & Commission",
       "icon": "menu-icon tf-icons ti ti-crown",
       "slug": "subscription_commission",
       "submenu": [
@@ -170,9 +147,8 @@
         }
       ]
     },
-
     {
-      "name": "Settings and Configuration",
+      "name": "Settings & Delivery",
       "icon": "menu-icon tf-icons ti ti-settings",
       "slug": "settings",
       "submenu": [
@@ -180,28 +156,22 @@
           "url": "update_site_settings",
           "name": "General Settings",
           "slug": "update_site_settings"
-        }
-      ]
-    },
-    {
-      "name": "User Management",
-      "icon": "menu-icon tf-icons ti ti-users",
-      "slug": "user_management",
-      "submenu": [
-        {
-          "url": "admin_user_list",
-          "name": "All Users",
-          "slug": "admin_user_list"
         },
         {
-          "url": "admin_user_create",
-          "name": "Add New User",
-          "slug": "admin_user_create"
+          "url": "admin_delivery_settings",
+          "name": "Delivery & Weight",
+          "icon": "menu-icon tf-icons ti ti-scale",
+          "slug": "admin_delivery_settings"
         },
         {
-          "url": "admin_vendor_kyc",
-          "name": "Vendor KYC Queue",
-          "slug": "admin_vendor_kyc"
+          "url": "steadfast_dashboard",
+          "name": "Steadfast API & Balance",
+          "slug": "steadfast_dashboard"
+        },
+        {
+          "url": "steadfast_pickup_request",
+          "name": "Steadfast Pickup Requests",
+          "slug": "steadfast_pickup_request"
         },
         {
           "url": "email_otp_settings",
@@ -211,11 +181,53 @@
       ]
     },
     {
-      "url": "admin_customer_service",
-      "name": "Customer Service",
-      "icon": "menu-icon tf-icons ti ti-headset",
-      "slug": "admin_customer_service"
+      "menu_header": "--- Frontend ---"
+    },
+    {
+      "name": "Pages & Campaigns",
+      "icon": "menu-icon tf-icons ti ti-file-description",
+      "slug": "page_management",
+      "submenu": [
+        {
+          "url": "page_list",
+          "name": "All Pages",
+          "slug": "page_list"
+        },
+        {
+          "url": "page_create",
+          "name": "Add Page",
+          "slug": "page_create"
+        },
+        {
+          "url": "campaign_list",
+          "name": "Campaigns & Mega Deals",
+          "icon": "menu-icon tf-icons ti ti-flame",
+          "slug": "campaign_list"
+        }
+      ]
+    },
+    {
+      "name": "Frontend Settings",
+      "icon": "menu-icon tf-icons ti ti-palette",
+      "slug": "frontend_management",
+      "submenu": [
+        {
+          "url": "menu_setup",
+          "name": "Menu Setup",
+          "slug": "menu_setup"
+        },
+        {
+          "url": "slider_list",
+          "name": "Sliders",
+          "slug": "slider_list"
+        },
+        {
+          "url": "admin_customer_service",
+          "name": "Customer Service",
+          "icon": "menu-icon tf-icons ti ti-headset",
+          "slug": "admin_customer_service"
+        }
+      ]
     }
-
   ]
 }

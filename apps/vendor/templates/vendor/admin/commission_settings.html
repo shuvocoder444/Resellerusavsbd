@@ -9,12 +9,12 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
       <h4 class="fw-bold mb-1 text-primary">
-        <i class="ti ti-percentage me-2"></i>{% trans "কমিশন কন্ট্রোল সেন্টার" %}
+        <i class="ti ti-percentage me-2"></i>Commission Control Center
       </h4>
-      <p class="text-muted mb-0">{% trans "প্ল্যাটফর্মের গ্লোবাল, ক্যাটাগরি-ভিত্তিক এবং সেলার-নির্দিষ্ট কমিশন পরিচালনা করুন" %}</p>
+      <p class="text-muted mb-0">Manage global, category-based, and seller-specific platform commissions</p>
     </div>
     <a href="{% url 'admin_commission_report' %}" class="btn btn-outline-primary rounded-pill">
-      <i class="ti ti-chart-arrows-vertical me-1"></i> {% trans "কমিশন ও আর্নিংস রিপোর্ট" %}
+      <i class="ti ti-chart-arrows-vertical me-1"></i> Commission & Earnings Report
     </a>
   </div>
 
@@ -36,12 +36,12 @@
         <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
           <div>
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-world me-2 text-primary"></i>১. গ্লোবাল ডিফল্ট কমিশন (Platform Default)
+              <i class="ti ti-world me-2 text-primary"></i>1. Global Default Commission (Platform Default)
             </h5>
-            <small class="text-muted">যদি কোনো ক্যাটাগরি বা সেলারের বিশেষ রেট না থাকে, তবে এই রেটটি প্রযোজ্য হবে।</small>
+            <small class="text-muted">Applies whenever no category or seller-specific override is configured.</small>
           </div>
           <span class="badge bg-label-primary fs-6 px-3 py-2">
-            বর্তমান ডিফল্ট: {{ global_setting.default_rate }}{% if global_setting.default_type == 'percentage' %}%{% else %}৳{% endif %}
+            Current Default: {{ global_setting.default_rate }}{% if global_setting.default_type == 'percentage' %}%{% else %}৳{% endif %}
           </span>
         </div>
         <div class="card-body">
@@ -50,16 +50,16 @@
             <input type="hidden" name="action" value="update_global">
 
             <div class="col-md-4">
-              <label class="form-label fw-bold">কমিশন টাইপ</label>
+              <label class="form-label fw-bold">Commission Type</label>
               {{ global_form.default_type }}
             </div>
             <div class="col-md-5">
-              <label class="form-label fw-bold">ডিফল্ট রেট (% বা ৳)</label>
+              <label class="form-label fw-bold">Default Rate (% or ৳)</label>
               {{ global_form.default_rate }}
             </div>
             <div class="col-md-3">
               <button type="submit" class="btn btn-primary w-100 rounded-pill">
-                <i class="ti ti-check me-1"></i> গ্লোবাল রেট সংরক্ষণ করুন
+                <i class="ti ti-check me-1"></i> Save Global Rate
               </button>
             </div>
           </form>
@@ -75,12 +75,12 @@
         <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
           <div>
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-category me-2 text-info"></i>২. ক্যাটাগরি-ভিত্তিক কমিশন (Category Overrides)
+              <i class="ti ti-category me-2 text-info"></i>2. Category-Based Commission (Category Overrides)
             </h5>
-            <small class="text-muted">নির্দিষ্ট ক্যাটাগরির পণ্যের জন্য ভিন্ন কমিশন রেট নির্ধারণ করুন।</small>
+            <small class="text-muted">Set custom commission rates for specific product categories.</small>
           </div>
           <button class="btn btn-sm btn-info rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#addCategoryCommissionCollapse">
-            <i class="ti ti-plus me-1"></i> নতুন ক্যাটাগরি রেট যোগ করুন
+            <i class="ti ti-plus me-1"></i> Add Category Rate
           </button>
         </div>
 
@@ -91,20 +91,20 @@
             <input type="hidden" name="action" value="add_category_commission">
 
             <div class="col-md-4">
-              <label class="form-label fw-bold">ক্যাটাগরি</label>
+              <label class="form-label fw-bold">Category</label>
               {{ cat_comm_form.category }}
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-bold">কমিশন টাইপ</label>
+              <label class="form-label fw-bold">Commission Type</label>
               {{ cat_comm_form.commission_type }}
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-bold">কমিশন রেট</label>
+              <label class="form-label fw-bold">Commission Rate</label>
               {{ cat_comm_form.rate }}
             </div>
             <div class="col-md-2">
               <button type="submit" class="btn btn-info w-100 rounded-pill text-white">
-                <i class="ti ti-plus me-1"></i> যোগ করুন
+                <i class="ti ti-plus me-1"></i> Add
               </button>
             </div>
           </form>
@@ -115,11 +115,11 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th>ক্যাটাগরির নাম</th>
-                <th>কমিশন টাইপ</th>
-                <th>নির্ধারিত কমিশন রেট</th>
-                <th>স্ট্যাটাস</th>
-                <th class="text-end">অ্যাকশন</th>
+                <th>Category Name</th>
+                <th>Commission Type</th>
+                <th>Assigned Commission Rate</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -138,15 +138,15 @@
                 </td>
                 <td>
                   {% if cc.is_active %}
-                    <span class="badge bg-success rounded-pill">সক্রিয়</span>
+                    <span class="badge bg-success rounded-pill">Active</span>
                   {% else %}
-                    <span class="badge bg-secondary rounded-pill">নিষ্ক্রিয়</span>
+                    <span class="badge bg-secondary rounded-pill">Inactive</span>
                   {% endif %}
                 </td>
                 <td class="text-end">
-                  <form action="{% url 'admin_category_commission_delete' cc.pk %}" method="POST" class="d-inline" onsubmit="return confirm('এই ক্যাটাগরি কমিশন মুছে ফেলতে চান? গ্লোবাল রেট কার্যকর হবে।');">
+                  <form action="{% url 'admin_category_commission_delete' cc.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Delete this category commission? Global rate will apply instead.');">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger rounded-circle" title="রিমুভ">
+                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger rounded-circle" title="Remove">
                       <i class="ti ti-trash"></i>
                     </button>
                   </form>
@@ -155,7 +155,7 @@
               {% empty %}
               <tr>
                 <td colspan="5" class="text-center py-4 text-muted">
-                  কোনো ক্যাটাগরি-ভিত্তিক কমিশন সেট করা নেই। সকল ক্যাটাগরিতে গ্লোবাল ডিফল্ট রেট প্রযোজ্য।
+                  No category-based commissions set. Global default rate applies to all categories.
                 </td>
               </tr>
               {% endfor %}
@@ -173,12 +173,12 @@
         <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
           <div>
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-star me-2 text-warning"></i>৩. সেলার-নির্দিষ্ট কাস্টম কমিশন (Seller Overrides)
+              <i class="ti ti-star me-2 text-warning"></i>3. Seller-Specific Custom Commission (Seller Overrides)
             </h5>
-            <small class="text-muted">ভিআইপি বা বিশেষ এগ্রিমেন্ট করা সেলারের জন্য স্পেশাল কমিশন রেট (গ্লোবাল ও ক্যাটাগরি রেটের চেয়ে অগ্রাধিকার পাবে)।</small>
+            <small class="text-muted">Special commission rate for VIP or partner sellers (takes priority over global and category rates).</small>
           </div>
           <button class="btn btn-sm btn-warning rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#addSellerOverrideCollapse">
-            <i class="ti ti-plus me-1"></i> সেলার স্পেশাল রেট যোগ করুন
+            <i class="ti ti-plus me-1"></i> Add Seller Special Rate
           </button>
         </div>
 
@@ -189,24 +189,24 @@
             <input type="hidden" name="action" value="add_seller_override">
 
             <div class="col-md-3">
-              <label class="form-label fw-bold">সেলার নির্বাচন করুন</label>
+              <label class="form-label fw-bold">Select Seller</label>
               {{ seller_override_form.seller }}
             </div>
             <div class="col-md-2">
-              <label class="form-label fw-bold">কমিশন টাইপ</label>
+              <label class="form-label fw-bold">Commission Type</label>
               {{ seller_override_form.commission_type }}
             </div>
             <div class="col-md-2">
-              <label class="form-label fw-bold">স্পেশাল রেট</label>
+              <label class="form-label fw-bold">Special Rate</label>
               {{ seller_override_form.rate }}
             </div>
             <div class="col-md-3">
-              <label class="form-label fw-bold">নোট / চুক্তি রেফারেন্স</label>
+              <label class="form-label fw-bold">Note / Agreement Reference</label>
               {{ seller_override_form.note }}
             </div>
             <div class="col-md-2">
               <button type="submit" class="btn btn-warning w-100 rounded-pill">
-                <i class="ti ti-check me-1"></i> সেভ করুন
+                <i class="ti ti-check me-1"></i> Save
               </button>
             </div>
           </form>
@@ -217,12 +217,12 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th>সেলার ও স্টোর নাম</th>
-                <th>কমিশন টাইপ</th>
-                <th>স্পেশাল কমিশন রেট</th>
-                <th>নোট / কারণ</th>
-                <th>স্ট্যাটাস</th>
-                <th class="text-end">অ্যাকশন</th>
+                <th>Seller & Store Name</th>
+                <th>Commission Type</th>
+                <th>Special Commission Rate</th>
+                <th>Note / Reason</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -250,19 +250,19 @@
                   </span>
                 </td>
                 <td>
-                  <span class="text-muted small">{{ so.note|default:"বিশেষ এগ্রিমেন্ট" }}</span>
+                  <span class="text-muted small">{{ so.note|default:"Special Agreement" }}</span>
                 </td>
                 <td>
                   {% if so.is_active %}
-                    <span class="badge bg-success rounded-pill">সক্রিয়</span>
+                    <span class="badge bg-success rounded-pill">Active</span>
                   {% else %}
-                    <span class="badge bg-secondary rounded-pill">নিষ্ক্রিয়</span>
+                    <span class="badge bg-secondary rounded-pill">Inactive</span>
                   {% endif %}
                 </td>
                 <td class="text-end">
-                  <form action="{% url 'admin_seller_commission_override_delete' so.pk %}" method="POST" class="d-inline" onsubmit="return confirm('এই সেলারের কাস্টম কমিশন মুছে ফেলতে চান?');">
+                  <form action="{% url 'admin_seller_commission_override_delete' so.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Delete this seller's custom commission?');">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger rounded-circle" title="রিমুভ">
+                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger rounded-circle" title="Remove">
                       <i class="ti ti-trash"></i>
                     </button>
                   </form>
@@ -271,7 +271,7 @@
               {% empty %}
               <tr>
                 <td colspan="6" class="text-center py-4 text-muted">
-                  কোনো সেলারের জন্য আলাদা কাস্টম কমিশন ওভাররাইড সেট করা নেই।
+                  No seller-specific commission overrides configured.
                 </td>
               </tr>
               {% endfor %}

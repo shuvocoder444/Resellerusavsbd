@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
   <div>
     <h4 class="fw-bold mb-1"><i class="ti ti-truck-delivery text-primary me-2"></i>Delivery &amp; Weight Settings</h4>
-    <p class="text-muted mb-0">বেস ডেলিভারি চার্জ এবং আসল ওজন / কার্টন ভলিউমেট্রিক ওজন (`(L × W × H) / 5000`) অনুযায়ী অতিরিক্ত প্রতি kg চার্জ নিয়ন্ত্রণ করুন।</p>
+    <p class="text-muted mb-0">Configure base delivery charges and extra per-kg rates based on actual or volumetric carton weight ((L x W x H) / 5000).</p>
   </div>
 </div>
 
@@ -29,12 +29,12 @@
         <div class="col-md-6">
           <label class="form-label fw-semibold">Base Weight Limit (kg)</label>
           <input type="number" step="0.01" min="0" name="free_weight_limit_kg" class="form-control" value="{{ d_settings.free_weight_limit_kg }}">
-          <small class="text-muted">এই ওজন পর্যন্ত শুধু Base Charge প্রযোজ্য হবে (যেমন: 1.00 kg)।</small>
+          <small class="text-muted">Base charge applies up to this weight (e.g. 1.00 kg).</small>
         </div>
         <div class="col-md-6">
           <label class="form-label fw-semibold">1 USD = BDT Rate (৳)</label>
           <input type="number" step="0.01" min="1" name="bdt_per_usd_rate" class="form-control" value="{{ d_settings.bdt_per_usd_rate }}">
-          <small class="text-muted">USA চেকআউটে USD ↔ BDT রূপান্তর রেট।</small>
+          <small class="text-muted">USD ↔ BDT conversion rate for USA checkout and product pricing.</small>
         </div>
         <div class="col-md-6">
           <label class="form-label fw-semibold">USA Domestic Base ($ USD)</label>
@@ -67,7 +67,7 @@
 <div class="card border-0 shadow-sm mt-4">
   <div class="card-header border-bottom py-3">
     <h5 class="card-title mb-0 fw-bold"><i class="ti ti-layers-linked text-primary me-2"></i>Shipping Rate Plans (1kg / 5kg / 10kg / 20kg)</h5>
-    <small class="text-muted">এখানে তৈরি করা প্রতিটি রেট প্ল্যান প্রোডাক্ট আপলোডের ড্রপডাউনে দেখাবে।</small>
+    <small class="text-muted">Each rate plan created here appears in the product upload Shipping Rate Plan dropdown.</small>
   </div>
   <div class="card-body p-4">
     <form method="post" class="row g-3 align-items-end mb-4">
@@ -131,7 +131,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" class="text-center text-muted py-3">এখনো কোনো আলাদা ওজন-ভিত্তিক রেট প্ল্যান তৈরি করা হয়নি।</td></tr>
+          <tr><td colspan="6" class="text-center text-muted py-3">No custom weight-based rate plans created yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>

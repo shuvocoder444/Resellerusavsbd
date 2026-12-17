@@ -1,7 +1,7 @@
 {% extends layout_path %}
 {% load static %}
 
-{% block title %}ব্র্যান্ড তালিকা | ড্যাশবোর্ড{% endblock %}
+{% block title %}Brand List | Dashboard{% endblock %}
 
 {% block content %}
 <!-- Alert Messages -->
@@ -16,47 +16,47 @@
 
 <div class="card">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="mb-0">ব্র্যান্ড তালিকা</h5>
+    <h5 class="mb-0">Brand List</h5>
     <!-- Create Modal Trigger Button -->
     <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createBrandModal">
-      <i class="fa-solid fa-plus me-1"></i> নতুন ব্র্যান্ড যোগ করুন
+      <i class="fa-solid fa-plus me-1"></i> Add New Brand
     </button>
   </div>
 
-  <!-- ফিল্টার বার -->
+  <!-- Filter বার -->
   <div class="card-body border-bottom py-3 bg-light-subtle">
     <form method="get" class="row g-2 align-items-center">
       <div class="col-12 col-md-4 col-lg-4">
         <div class="input-group input-group-sm">
-          <button type="submit" class="input-group-text bg-white border-end-0 border" style="cursor: pointer;" title="খুঁজুন">
+          <button type="submit" class="input-group-text bg-white border-end-0 border" style="cursor: pointer;" title="Search">
             <i class="fa-solid fa-magnifying-glass text-muted"></i>
           </button>
-          <input type="search" name="q" value="{{ q }}" class="form-control border-start-0" placeholder="ব্র্যান্ডের নাম বা স্লাগ দিয়ে খুঁজুন...">
+          <input type="search" name="q" value="{{ q }}" class="form-control border-start-0" placeholder="Search by brand name or slug...">
         </div>
       </div>
       <div class="col-6 col-md-3 col-lg-3">
         <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="-id" {% if sort == '-id' or not sort %}selected{% endif %}>সর্বশেষ তৈরি (Newest First)</option>
-          <option value="id" {% if sort == 'id' %}selected{% endif %}>পুরাতন প্রথম (Oldest First)</option>
-          <option value="name" {% if sort == 'name' %}selected{% endif %}>নামানুসারে (A to Z)</option>
-          <option value="-name" {% if sort == '-name' %}selected{% endif %}>নামানুসারে (Z to A)</option>
-          <option value="-prod_count" {% if sort == '-prod_count' %}selected{% endif %}>সর্বোচ্চ প্রোডাক্ট</option>
+          <option value="-id" {% if sort == '-id' or not sort %}selected{% endif %}>Newest First</option>
+          <option value="id" {% if sort == 'id' %}selected{% endif %}>Oldest First</option>
+          <option value="name" {% if sort == 'name' %}selected{% endif %}>Name (A to Z)</option>
+          <option value="-name" {% if sort == '-name' %}selected{% endif %}>Name (Z to A)</option>
+          <option value="-prod_count" {% if sort == '-prod_count' %}selected{% endif %}>Most Products</option>
         </select>
       </div>
       <div class="col-6 col-md-2 col-lg-2">
         <select name="has_products" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">সকল ব্র্যান্ড</option>
-          <option value="yes" {% if has_products == 'yes' %}selected{% endif %}>প্রোডাক্ট আছে</option>
-          <option value="no" {% if has_products == 'no' %}selected{% endif %}>প্রোডাক্ট নেই</option>
+          <option value="">All Brands</option>
+          <option value="yes" {% if has_products == 'yes' %}selected{% endif %}>Has Products</option>
+          <option value="no" {% if has_products == 'no' %}selected{% endif %}>No Products</option>
         </select>
       </div>
       <div class="col-12 col-md-3 col-lg-3 d-flex gap-2">
         <button type="submit" class="btn btn-sm btn-primary px-3">
-          <i class="fa-solid fa-filter me-1"></i> ফিল্টার
+          <i class="fa-solid fa-filter me-1"></i> Filter
         </button>
         {% if q or sort != '-id' and sort or has_products %}
-          <a href="{% url 'brand_list' %}" class="btn btn-sm btn-outline-secondary px-3" title="ফিল্টার রিসেট">
-            <i class="fa-solid fa-arrows-rotate me-1"></i> রিসেট
+          <a href="{% url 'brand_list' %}" class="btn btn-sm btn-outline-secondary px-3" title="Reset Filters">
+            <i class="fa-solid fa-arrows-rotate me-1"></i> Reset
           </a>
         {% endif %}
       </div>
@@ -67,11 +67,11 @@
     <table class="table table-hover">
       <thead>
         <tr>
-          <th>লোগো</th>
-          <th>নাম</th>
-          <th>স্লাগ</th>
-          <th>মোট প্রোডাক্ট</th>
-          <th class="text-center">অ্যাকশন</th>
+          <th>Logo</th>
+          <th>Name</th>
+          <th>Slug</th>
+          <th>Total Products</th>
+          <th class="text-center">Actions</th>
         </tr>
       </thead>
       <tbody class="table-border-bottom-0">
@@ -86,9 +86,9 @@
           </td>
           <td><strong>{{ brand.name }}</strong></td>
           <td><code>{{ brand.slug }}</code></td>
-          <td>{{ brand.prod_count|default:0 }} টি</td>
+          <td>{{ brand.prod_count|default:0 }}</td>
           <td class="text-center">
-            <a href="{% url 'brand_update' brand.pk %}" class="btn btn-sm btn-icon btn-outline-primary me-1" title="এডিট করুন">
+            <a href="{% url 'brand_update' brand.pk %}" class="btn btn-sm btn-icon btn-outline-primary me-1" title="Edit">
               <i class="fa-solid fa-pen-to-square"></i>
             </a>
             <!-- Delete Modal Trigger Button -->
@@ -98,14 +98,14 @@
                     data-bs-target="#deleteBrandModal"
                     data-url="{% url 'brand_delete' brand.pk %}"
                     data-name="{{ brand.name }}"
-                    title="মুছে ফেলুন">
+                    title="Delete">
               <i class="fa-solid fa-trash"></i>
             </button>
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="5" class="text-center py-4 text-muted">কোনো ব্র্যান্ড পাওয়া যায়নি।</td>
+          <td colspan="5" class="text-center py-4 text-muted">No brands found.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -116,11 +116,11 @@
   <div class="card-footer d-flex justify-content-end">
     <ul class="pagination pagination-sm mb-0">
       {% if page_obj.has_previous %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">পূর্ববর্তী</a></li>
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Previous</a></li>
       {% endif %}
       <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
       {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">পরবর্তী</a></li>
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Next</a></li>
       {% endif %}
     </ul>
   </div>
@@ -137,23 +137,23 @@
         {% csrf_token %}
         <div class="modal-header">
           <h5 class="modal-title fw-bold" id="createBrandModalLabel">
-            <i class="fa-solid fa-plus-circle text-primary me-1"></i> নতুন ব্র্যান্ড তৈরি করুন
+            <i class="fa-solid fa-plus-circle text-primary me-1"></i> Create New Brand
           </h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label fw-semibold">ব্র্যান্ডের নাম <span class="text-danger">*</span></label>
+            <label class="form-label fw-semibold">Brand Name <span class="text-danger">*</span></label>
             {{ form.name }}
           </div>
           <div class="mb-3">
-            <label class="form-label fw-semibold">ব্র্যান্ড লোগো</label>
+            <label class="form-label fw-semibold">Brand Logo</label>
             {{ form.logo }}
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">বাতিল</button>
-          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save me-1"></i> সংরক্ষণ করুন</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save me-1"></i> Save</button>
         </div>
       </form>
     </div>
@@ -172,14 +172,14 @@
           <div class="text-danger mb-3">
             <i class="fa-solid fa-circle-exclamation fa-3x"></i>
           </div>
-          <h5 class="fw-bold mb-2">আপনি কি নিশ্চিত?</h5>
+          <h5 class="fw-bold mb-2">Are you sure?</h5>
           <p class="text-muted small mb-0">
-            আপনি <strong id="deleteBrandName" class="text-dark"></strong> ব্র্যান্ডটি মুছে ফেলতে যাচ্ছেন।
+            You are about to delete the brand <strong id="deleteBrandName" class="text-dark"></strong>.
           </p>
         </div>
         <div class="modal-footer justify-content-center border-0 pt-0">
-          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">না, বাতিল</button>
-          <button type="submit" class="btn btn-danger btn-sm">হ্যাঁ, ডিলিট করুন</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm">Yes, Delete</button>
         </div>
       </form>
     </div>

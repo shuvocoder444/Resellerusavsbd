@@ -477,24 +477,24 @@ class VendorStoreProfileForm(forms.ModelForm):
     shop_name = forms.CharField(
         max_length=150,
         required=True,
-        label='দোকান / শপের নাম',
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Fashion Hub'})
+        label='Store / Shop Name',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Fashion Hub'})
     )
     first_name = forms.CharField(
         max_length=150,
         required=False,
-        label='নামের প্রথম অংশ',
+        label='First Name',
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name'})
     )
     last_name = forms.CharField(
         max_length=150,
         required=False,
-        label='নামের শেষ অংশ',
+        label='Last Name',
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name'})
     )
     email = forms.EmailField(
         required=False,
-        label='ব্যবসায়িক ইমেইল',
+        label='Business Email',
         widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'seller@example.com'})
     )
 
@@ -516,15 +516,15 @@ class VendorStoreProfileForm(forms.ModelForm):
         widgets = {
             'country': forms.Select(attrs={'class': 'form-select', 'id': 'id_store_country'}),
             'payout_currency': forms.Select(attrs={'class': 'form-select'}),
-            'bd_district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Dhaka'}),
-            'bd_city': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Gulshan'}),
-            'bd_address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'বিস্তারিত ঠিকানা'}),
-            'nid_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'NID নম্বর'}),
+            'bd_district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Dhaka'}),
+            'bd_city': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Gulshan'}),
+            'bd_address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Full Address'}),
+            'nid_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'NID Number'}),
             'nid_front_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
             'nid_back_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'trade_license_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ট্রেড লাইসেন্স নম্বর'}),
+            'trade_license_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Trade License Number'}),
             'trade_license_document': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'tin_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'TIN / BIN নম্বর (ঐচ্ছিক)'}),
+            'tin_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'TIN / BIN Number (Optional)'}),
             'us_street_address': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '123 Main St, Suite 100'}),
             'us_city': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'New York'}),
             'us_state': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'NY'}),
@@ -535,25 +535,25 @@ class VendorStoreProfileForm(forms.ModelForm):
             'ach_routing_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '9-digit ACH Routing'}),
             'ach_account_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'US Bank Account Number'}),
             'us_payout_email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'payout@usstore.com'}),
-            'account_holder_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: MD. RAHIM'}),
-            'bank_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Dutch-Bangla Bank'}),
-            'bank_account_number': forms.TextInput(attrs={'class': 'form-control', 'inputmode': 'numeric', 'placeholder': 'ব্যাংক হিসাব নম্বর'}),
-            'bank_branch_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: গুলশান ব্রাঞ্চ'}),
-            'bank_routing_number': forms.TextInput(attrs={'class': 'form-control', 'inputmode': 'numeric', 'placeholder': 'রাউটিং নম্বর'}),
+            'account_holder_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. MD. RAHIM'}),
+            'bank_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Dutch-Bangla Bank'}),
+            'bank_account_number': forms.TextInput(attrs={'class': 'form-control', 'inputmode': 'numeric', 'placeholder': 'Bank Account Number'}),
+            'bank_branch_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Gulshan Branch'}),
+            'bank_routing_number': forms.TextInput(attrs={'class': 'form-control', 'inputmode': 'numeric', 'placeholder': 'Routing Number'}),
             'mobile_banking_provider': forms.Select(
-                choices=[('', 'সিলেক্ট করুন'), ('bKash', 'bKash'), ('Nagad', 'Nagad'), ('Rocket', 'Rocket'), ('Upay', 'Upay')],
+                choices=[('', 'Select Provider'), ('bKash', 'bKash'), ('Nagad', 'Nagad'), ('Rocket', 'Rocket'), ('Upay', 'Upay')],
                 attrs={'class': 'form-select'}
             ),
             'mobile_banking_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '01XXXXXXXXX', 'inputmode': 'tel'}),
         }
         labels = {
-            'account_holder_name': 'অ্যাকাউন্ট হোল্ডারের নাম',
-            'bank_name': 'ব্যাংকের নাম',
-            'bank_account_number': 'ব্যাংক অ্যাকাউন্ট নম্বর',
-            'bank_branch_name': 'শাখা / ব্রাঞ্চ',
-            'bank_routing_number': 'রাউটিং নম্বর',
-            'mobile_banking_provider': 'মোবাইল ব্যাংকিং মাধ্যম',
-            'mobile_banking_number': 'মোবাইল ব্যাংকিং নম্বর',
+            'account_holder_name': 'Account Holder Name',
+            'bank_name': 'Bank Name',
+            'bank_account_number': 'Bank Account Number',
+            'bank_branch_name': 'Branch Name',
+            'bank_routing_number': 'Routing Number',
+            'mobile_banking_provider': 'Mobile Banking Provider',
+            'mobile_banking_number': 'Mobile Banking Number',
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -612,9 +612,9 @@ DASHBOARD_ROLE_CHOICES = [
 
 class AdminUserCreateForm(forms.ModelForm):
     password = forms.CharField(
-        label='পাসওয়ার্ড',
+        label='Password',
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
-        help_text='কমপক্ষে ৮ অক্ষরের শক্তিশালী পাসওয়ার্ড দিন।'
+        help_text='Use a strong password of at least 8 characters.'
     )
     role = forms.ChoiceField(
         choices=DASHBOARD_ROLE_CHOICES,
@@ -625,8 +625,8 @@ class AdminUserCreateForm(forms.ModelForm):
     shop_name = forms.CharField(
         max_length=150,
         required=False,
-        label='দোকান / শপের নাম (সেলারদের জন্য)',
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: ঢাকা ফ্যাশন স্টোর'})
+        label='Store / Shop Name (for Sellers)',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Dhaka Fashion Store'})
     )
     account_holder_name = forms.CharField(max_length=150, required=False, label='Account Holder Name', widget=forms.TextInput(attrs={'class': 'form-control'}))
     bank_name = forms.CharField(max_length=150, required=False, label='Bank Name', widget=forms.TextInput(attrs={'class': 'form-control'}))
@@ -668,7 +668,7 @@ class AdminUserCreateForm(forms.ModelForm):
     def clean_role(self):
         role = self.cleaned_data.get('role')
         if role == Account.Role.SUPER_ADMIN:
-            raise ValidationError("সুপার এডমিন অ্যাকাউন্ট শুধুমাত্র জ্যাঙ্গোর ডিফল্ট এডমিন প্যানেল থেকে তৈরি করা সম্ভব।")
+            raise ValidationError("Super Admin accounts can only be created from the Django admin panel.")
         return role
 
     def clean(self):
@@ -687,13 +687,13 @@ class AdminUserCreateForm(forms.ModelForm):
         if email:
             email = email.strip()
             if Account.objects.filter(email__iexact=email).exists():
-                raise ValidationError("এই ইমেইলটি ইতিমধ্যে ব্যবহার করা হয়েছে।")
+                raise ValidationError("This email address is already in use.")
         return email or None
 
     def clean_username(self):
         username = self.cleaned_data.get('username', '').strip()
         if Account.objects.filter(username__iexact=username).exists():
-            raise ValidationError("এই ইউজারনেমটি ইতিমধ্যে বিদ্যমান।")
+            raise ValidationError("This username already exists.")
         return username
 
     def save(self, commit=True):
@@ -736,10 +736,10 @@ class AdminUserCreateForm(forms.ModelForm):
 
 class AdminUserEditForm(forms.ModelForm):
     password = forms.CharField(
-        label='পাসওয়ার্ড রিসেট করুন (পরিবর্তন না করতে চাইলে ফাঁকা রাখুন)',
+        label='Reset Password (leave blank to keep current)',
         required=False,
         widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': '••••••••'}),
-        help_text='বর্তমান পাসওয়ার্ড অপরিবর্তিত রাখতে ফাঁকা রাখুন।'
+        help_text='Leave blank to keep the current password.'
     )
     role = forms.ChoiceField(
         choices=DASHBOARD_ROLE_CHOICES,
@@ -749,8 +749,8 @@ class AdminUserEditForm(forms.ModelForm):
     shop_name = forms.CharField(
         max_length=150,
         required=False,
-        label='দোকান / শপের নাম (সেলারদের জন্য)',
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: ঢাকা ফ্যাশন স্টোর'})
+        label='Store / Shop Name (for Sellers)',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Dhaka Fashion Store'})
     )
     account_holder_name = forms.CharField(max_length=150, required=False, label='Account Holder Name', widget=forms.TextInput(attrs={'class': 'form-control'}))
     bank_name = forms.CharField(max_length=150, required=False, label='Bank Name', widget=forms.TextInput(attrs={'class': 'form-control'}))
@@ -809,7 +809,7 @@ class AdminUserEditForm(forms.ModelForm):
     def clean_role(self):
         role = self.cleaned_data.get('role')
         if role == Account.Role.SUPER_ADMIN:
-            raise ValidationError("সুপার এডমিন অ্যাকাউন্ট শুধুমাত্র জ্যাঙ্গোর ডিফল্ট এডমিন প্যানেল থেকে পরিচালনা করা সম্ভব।")
+            raise ValidationError("Super Admin accounts can only be managed from the Django admin panel.")
         return role
 
     def clean(self):
@@ -831,7 +831,7 @@ class AdminUserEditForm(forms.ModelForm):
             if self.instance and self.instance.pk:
                 qs = qs.exclude(pk=self.instance.pk)
             if qs.exists():
-                raise ValidationError("এই ইমেইলটি অন্য একটি অ্যাকাউন্টে ব্যবহার করা হচ্ছে।")
+                raise ValidationError("This email is already used by another account.")
         return email or None
 
     def clean_username(self):
@@ -840,7 +840,7 @@ class AdminUserEditForm(forms.ModelForm):
         if self.instance and self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise ValidationError("এই ইউজারনেমটি অন্য কেউ ব্যবহার করছে।")
+            raise ValidationError("This username is already taken.")
         return username
 
     def save(self, commit=True):

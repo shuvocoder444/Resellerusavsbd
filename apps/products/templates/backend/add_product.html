@@ -1,4 +1,162 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Product: {{ form.instance.title }}{% else %}Add New Product{% endif %} | Dashboard{% endblock %}
+
+{% block content %}
 <style>
+  /* =========================================================
+     Professional Product Form Theme & Scoped Styles
+     ========================================================= */
+  .product-form-page {
+    --pf-primary: #14a800;
+    --pf-primary-hover: #118f00;
+    --pf-primary-soft: #e8f5e9;
+    --pf-border: #e2e8f0;
+    --pf-card-radius: 12px;
+    --pf-bg-soft: #f8fafc;
+    --pf-text-dark: #1e293b;
+  }
+
+  /* Sticky Top Action Bar */
+  .pf-sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 1015;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-card-radius);
+    padding: 1rem 1.25rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  }
+
+  /* Sticky Right Sidebar */
+  @media (min-width: 992px) {
+    .pf-main-row {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: flex-start !important;
+    }
+    .pf-main-col {
+      min-width: 0 !important;
+      flex: 0 0 66.666667% !important;
+      max-width: 66.666667% !important;
+    }
+    .pf-side-col {
+      min-width: 0 !important;
+      flex: 0 0 33.333333% !important;
+      max-width: 33.333333% !important;
+    }
+    .pf-sidebar-sticky {
+      position: sticky;
+      top: 96px;
+    }
+  }
+
+  /* Refined Cards */
+  .product-form-page .pf-card {
+    border: 1px solid var(--pf-border) !important;
+    border-radius: var(--pf-card-radius);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+    transition: box-shadow 0.2s ease;
+    overflow: visible;
+  }
+  .product-form-page .pf-card:hover {
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+  }
+  .product-form-page .pf-card .card-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--pf-border);
+    padding: 1rem 1.25rem;
+    border-top-left-radius: var(--pf-card-radius);
+    border-top-right-radius: var(--pf-card-radius);
+  }
+  .product-form-page .pf-card .card-body {
+    padding: 1.25rem;
+  }
+  .pf-section-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  /* Form Controls Focus */
+  .product-form-page .form-control:focus,
+  .product-form-page .form-select:focus {
+    border-color: var(--pf-primary);
+    box-shadow: 0 0 0 0.18rem rgba(20, 168, 0, 0.15);
+  }
+  .pf-btn-primary {
+    background-color: var(--pf-primary) !important;
+    border-color: var(--pf-primary) !important;
+    color: #fff !important;
+    font-weight: 600;
+  }
+  .pf-btn-primary:hover {
+    background-color: var(--pf-primary-hover) !important;
+    border-color: var(--pf-primary-hover) !important;
+  }
+
+  /* Symmetrical Form-Check Box for Grid Alignment */
+  .pf-check-box {
+    min-height: 38px;
+    border: 1px solid #dbdade;
+    border-radius: 0.375rem;
+    padding: 0 12px;
+    background-color: #f8fafc;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Professional Media Upload Boxes */
+  .pf-upload-box {
+    background-color: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 0.9rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .pf-upload-box:hover {
+    border-color: #14a800;
+    background-color: #f0fdf4;
+  }
+  .pf-upload-preview {
+    height: 82px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 0.65rem;
+  }
+  .pf-upload-preview img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+  }
+  .pf-seo-counter {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+  }
+
   /* Shipping Radio Styling */
   .shipping-radio-wrapper label {
     cursor: pointer;
@@ -17,13 +175,8 @@
     cursor: pointer;
   }
 
-
-
-
-
-  
   /* Form-Check Alignment & Spacing Fix */
-  .form-check {
+  .product-form-page .form-check {
     display: flex !important;
     align-items: center !important;
     gap: 10px !important;
@@ -31,7 +184,7 @@
     margin-bottom: 0.75rem;
     min-height: auto;
   }
-  .form-check .form-check-input {
+  .product-form-page .form-check .form-check-input {
     float: none !important;
     margin: 0 !important;
     width: 1.15em !important;
@@ -39,26 +192,54 @@
     cursor: pointer;
     flex-shrink: 0;
   }
-  .form-check .form-check-label {
+  .product-form-page .form-check.form-switch .form-check-input {
+    width: 2.2em !important;
+    height: 1.2em !important;
+  }
+  .product-form-page .form-check .form-check-label {
     cursor: pointer;
     margin-bottom: 0 !important;
     user-select: none;
   }
 
-  .variant-table th, .variant-table td {
-    vertical-align: middle;
-    padding: 0.5rem 0.5rem !important;
+  /* Scroll-Free Variant Cards */
+  .variant-item-card {
+    background-color: #ffffff;
+    border: 1px solid var(--pf-border);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .variant-table .form-control-sm {
-    padding: 0.32rem 0.45rem;
-    font-size: 0.8rem;
+  .variant-item-card:last-child {
+    margin-bottom: 0;
   }
-  .variant-table input::-webkit-outer-spin-button,
-  .variant-table input::-webkit-inner-spin-button {
+  .variant-item-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  }
+  .variant-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px dashed var(--pf-border);
+  }
+  .variant-sub-panel {
+    background-color: var(--pf-bg-soft);
+    border: 1px solid var(--pf-border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    height: 100%;
+  }
+  .variant-item-card input::-webkit-outer-spin-button,
+  .variant-item-card input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
-  .variant-table input[type=number] {
+  .variant-item-card input[type=number] {
     -moz-appearance: textfield;
   }
   .variant-color-picker {
@@ -71,9 +252,9 @@
 
   /* Vendor Scoreboard Box */
   .vendor-metric-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    background: var(--pf-bg-soft);
+    border: 1px solid var(--pf-border);
+    border-radius: 10px;
     padding: 10px 6px;
     text-align: center;
   }
@@ -94,10 +275,10 @@
     justify-content: space-between;
     align-items: center;
     color: #4b465c;
-    transition: border-color 0.15s ease-in-out;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
   }
   .searchable-select-btn:hover {
-    border-color: #c4c3c7;
+    border-color: #14a800;
   }
   .searchable-dropdown-menu {
     position: absolute;
@@ -106,8 +287,8 @@
     right: 0;
     background: #ffffff;
     border: 1px solid #dbdade;
-    border-radius: 0.375rem;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
     z-index: 1050;
     margin-top: 4px;
     display: none;
@@ -123,7 +304,7 @@
     max-height: 220px;
     overflow-y: auto;
     list-style: none;
-    padding: 0;
+    padding: 4px 0;
     margin: 0;
   }
   .searchable-option-item {
@@ -139,6 +320,8 @@
     color: #14a800;
     font-weight: 600;
   }
+
+  /* Product Tag Editor */
   .product-tag-editor {
     position: relative;
     border: 1px solid #dbdade;
@@ -287,31 +470,29 @@
   }
 </style>
 
-{% extends layout_path %}
-{% load static %}
-
-{% block title %}{% if form.instance.pk %}Edit Product: {{ form.instance.title }}{% else %}Add New Product{% endif %} | Dashboard{% endblock %}
-
-{% block content %}
-<div class="container-xxl flex-grow-1 container-p-y">
+<div class="container-xxl flex-grow-1 container-p-y product-form-page">
   {% if messages %}
     {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
         {{ message }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>
     {% endfor %}
   {% endif %}
 
-  <!-- Top Bar -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+  <!-- Sticky Top Action Bar -->
+  <div class="pf-sticky-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-      <h4 class="fw-bold mb-1">{% if form.instance.pk %}Edit Product{% else %}Add New Product{% endif %}</h4>
-      <p class="text-muted mb-0">Manage media gallery, dynamic variants, inventory, and specifications</p>
+      <h4 class="fw-bold mb-1 text-dark">
+        {% if form.instance.pk %}Edit Product{% else %}Add New Product{% endif %}
+      </h4>
+      <p class="text-muted small mb-0">Manage media gallery, dynamic variants, pricing, shipping, compliance, and SEO</p>
     </div>
     <div class="d-flex gap-2">
-      <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">Cancel</a>
-      <button type="submit" form="productForm" class="btn btn-primary" style="background-color: #14a800; border-color: #14a800;">
+      <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+        <i class="ti ti-arrow-left me-1"></i> Cancel
+      </a>
+      <button type="submit" form="productForm" class="btn pf-btn-primary px-4 shadow-sm">
         <i class="ti ti-check me-1"></i> {% if form.instance.pk %}Save Changes{% else %}Publish Product{% endif %}
       </button>
     </div>
@@ -319,8 +500,8 @@
 
   <!-- Form Errors -->
   {% if form.errors %}
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-      <strong>Please correct the following errors:</strong>
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+      <strong><i class="ti ti-alert-triangle me-1"></i> Please correct the following errors:</strong>
       <ul class="mb-0 mt-2">
         {% for field in form %}
           {% for error in field.errors %}
@@ -338,101 +519,188 @@
   <form method="post" enctype="multipart/form-data" id="productForm">
     {% csrf_token %}
 
-    <div class="row">
+    <div class="row g-4 pf-main-row">
       <!-- Left Column (8 Columns): Main Content -->
-      <div class="col-12 col-lg-8">
+      <div class="col-12 col-lg-8 pf-main-col">
 
-        <!-- 1. Basic Title, Slug & Description -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Product Information</h5>
+        <!-- 1. Product Information (3 + 3 = 6 Grid + Descriptions) -->
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="pf-section-icon"><i class="ti ti-info-circle"></i></span>
+            <div>
+              <h5 class="card-title mb-0 fw-bold">Product Information</h5>
+              <small class="text-muted">Titles, identifiers, and product descriptions</small>
+            </div>
           </div>
-          <div class="card-body pt-3">
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">Product Title <span class="text-danger">*</span></label>
-              {{ form.title }}
-            </div>
-
-            <!-- Custom Slug Field -->
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="{{ form.slug.id_for_label }}">Custom URL Slug</label>
-              {{ form.slug }}
-              <small class="text-muted">Leave blank to auto-generate from the title</small>
-            </div>
-
+          <div class="card-body">
+            <!-- Row 1: 3 Fields -->
             <div class="row g-3 mb-3">
-              <div class="col-md-6">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">Product Title (English) <span class="text-danger">*</span></label>
+                {{ form.title }}
+                <small class="text-muted d-block mt-1">Primary display title</small>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.title_bn.id_for_label }}">Product Title (Bangla)</label>
+                {{ form.title_bn }}
+                <small class="text-muted d-block mt-1">Optional Bangla title</small>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.slug.id_for_label }}">Custom URL Slug</label>
+                {{ form.slug }}
+                <small class="text-muted d-block mt-1">Blank = auto-generate</small>
+              </div>
+            </div>
+
+            <!-- Row 2: 3 Fields (3 + 3 = 6) -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="{{ form.color_family.id_for_label }}">Color Family</label>
+                {{ form.color_family }}
+                <small class="text-muted d-block mt-1">Primary color group</small>
+              </div>
+              <div class="col-md-4">
                 <label class="form-label fw-semibold" for="{{ form.sku.id_for_label }}">SKU</label>
                 {{ form.sku }}
-                <small class="text-muted">Leave blank to auto-generate a unique code</small>
+                <small class="text-muted d-block mt-1">Blank = auto-generate</small>
               </div>
-              <div class="col-md-6">
+              <div class="col-md-4">
                 <label class="form-label fw-semibold" for="{{ form.barcode.id_for_label }}">Barcode</label>
                 {{ form.barcode }}
+                <small class="text-muted d-block mt-1">EAN / UPC scan code</small>
               </div>
             </div>
 
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="{{ form.color_family.id_for_label }}">Color Family</label>
-              {{ form.color_family }}
-            </div>
+            <hr class="my-3 opacity-25">
 
+            <!-- Descriptions -->
             <div class="mb-3">
               <label class="form-label fw-semibold" for="{{ form.short_description.id_for_label }}">Short Description</label>
               {{ form.short_description }}
             </div>
 
-            <div class="mb-3">
+            <div class="mb-0">
               <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">Full Description <span class="text-danger">*</span></label>
               {{ form.description }}
             </div>
           </div>
         </div>
 
-        <!-- 2. Main Image & Gallery -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Media & Gallery</h5>
+        <!-- 2. Media & Gallery (3-Column Balanced Upload Cards) -->
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="pf-section-icon"><i class="ti ti-photo"></i></span>
+            <div>
+              <h5 class="card-title mb-0 fw-bold">Media & Gallery</h5>
+              <small class="text-muted">Thumbnail, multi-image gallery, and promotional detail banner</small>
+            </div>
           </div>
-          <div class="card-body pt-3">
-            <!-- Thumbnail Image -->
-            <div class="mb-4">
-              <label class="form-label fw-semibold" for="{{ form.image.id_for_label }}">
-                Featured Image (Thumbnail) <span class="text-danger">*</span>
-              </label>
-              {% if form.instance.pk and form.instance.image %}
-                <div class="mb-2">
-                  <img src="{{ form.instance.image.url }}" alt="Thumbnail Preview" style="max-height: 100px; border-radius: 8px; border: 1px solid #ddd;">
+          <div class="card-body">
+            <!-- 3 Balanced Upload Columns -->
+            <div class="row g-3">
+              <!-- Col 1: Featured Thumbnail -->
+              <div class="col-md-4">
+                <div class="pf-upload-box">
+                  <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <label class="form-label fw-semibold small mb-0" for="{{ form.image.id_for_label }}">
+                        Featured Image <span class="text-danger">*</span>
+                      </label>
+                      <span class="badge bg-label-success" style="font-size: 0.65rem;">Thumbnail</span>
+                    </div>
+                    <div class="pf-upload-preview">
+                      {% if form.instance.pk and form.instance.image %}
+                        <img src="{{ form.instance.image.url }}" alt="Thumbnail Preview">
+                      {% else %}
+                        <div class="text-center text-muted small">
+                          <i class="ti ti-photo-plus fs-4 d-block"></i>
+                          <span>Main Thumbnail</span>
+                        </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div>
+                    {{ form.image }}
+                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">JPG, PNG, WebP</small>
+                  </div>
                 </div>
-              {% endif %}
-              {{ form.image }}
+              </div>
+
+              <!-- Col 2: Product Gallery (Multiple) -->
+              <div class="col-md-4">
+                <div class="pf-upload-box">
+                  <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <label class="form-label fw-semibold small mb-0" for="galleryImagesInput">
+                        Product Gallery
+                      </label>
+                      <span class="badge bg-label-primary" style="font-size: 0.65rem;">Multiple</span>
+                    </div>
+                    <div class="pf-upload-preview">
+                      <div class="text-center text-muted small">
+                        <i class="ti ti-photos fs-4 d-block text-primary"></i>
+                        <span>Select Multiple Files</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <input type="file" name="gallery_images" id="galleryImagesInput" class="form-control form-control-sm" multiple accept="image/*">
+                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Hold Ctrl / Cmd for multiple</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Col 3: Detail Page Promo Banner -->
+              <div class="col-md-4">
+                <div class="pf-upload-box">
+                  <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <label class="form-label fw-semibold small mb-0" for="{{ form.detail_banner.id_for_label }}">
+                        Detail Page Banner
+                      </label>
+                      <span class="badge bg-label-info" style="font-size: 0.65rem;">Optional</span>
+                    </div>
+                    <div class="pf-upload-preview position-relative">
+                      {% if form.instance.pk and form.instance.detail_banner %}
+                        <img src="{{ form.instance.detail_banner.url }}" alt="Detail Banner Preview">
+                        <span class="badge bg-success position-absolute top-0 start-0 m-1" style="font-size: 0.6rem;">Active</span>
+                      {% else %}
+                        <div class="text-center text-muted small">
+                          <i class="ti ti-ad-2 fs-4 d-block text-info"></i>
+                          <span>850 Ã— 130 px</span>
+                        </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div>
+                    {{ form.detail_banner }}
+                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Shown below pricing card (Max 2MB)</small>
+                    {% if form.detail_banner.errors %}
+                      <div class="text-danger small mt-1">{{ form.detail_banner.errors }}</div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <hr class="my-3 opacity-25">
-
-            <!-- Multiple Gallery Images Upload -->
-            <div class="mb-2">
-              <label class="form-label fw-semibold">Product Gallery (Multiple Images)</label>
-              <input type="file" name="gallery_images" id="galleryImagesInput" class="form-control" multiple accept="image/*">
-              <small class="text-muted d-block mt-1">Hold <strong>Ctrl</strong> (or <strong>Cmd</strong> on Mac) to select multiple files</small>
-              <div id="newGalleryPreviewWrap" class="mt-3 d-none">
-                <label class="form-label small fw-bold text-success mb-2"><i class="ti ti-upload me-1"></i>New Gallery Uploads (নিচের ভ্যারিয়েন্টে লিঙ্ক করা যাবে):</label>
-                <div class="d-flex gap-2 flex-wrap" id="newGalleryPreviews"></div>
-              </div>
+            <!-- New Gallery Upload Previews -->
+            <div id="newGalleryPreviewWrap" class="mt-3 pt-3 border-top d-none">
+              <label class="form-label small fw-bold text-success mb-2"><i class="ti ti-upload me-1"></i>New Gallery Uploads (can be linked to variants below):</label>
+              <div class="d-flex gap-2 flex-wrap" id="newGalleryPreviews"></div>
             </div>
 
             <!-- Existing Gallery Images -->
             {% if form.instance.pk %}
               {% with gallery_list=existing_gallery|default:form.instance.gallery_images.all %}
                 {% if gallery_list %}
-                  <div class="mt-4">
+                  <div class="mt-3 pt-3 border-top">
                     <label class="form-label small fw-bold text-muted mb-2">Existing Gallery Images (Check to delete):</label>
                     <div class="d-flex gap-3 flex-wrap" id="existingGalleryList">
                       {% for g in gallery_list %}
                         <div class="border p-2 rounded text-center bg-light shadow-sm existing-gallery-card" data-gallery-id="{{ g.id }}" data-gallery-url="{{ g.image.url }}" style="width: 100px;">
-                          <div class="badge bg-secondary mb-1" style="font-size: 0.68rem;">ছবি #{{ forloop.counter }}</div>
+                          <div class="badge bg-secondary mb-1" style="font-size: 0.68rem;">Image #{{ forloop.counter }}</div>
                           <img src="{{ g.image.url }}" alt="Gallery" style="width: 80px; height: 80px; object-fit: cover; border-radius: 6px;">
-                          <div class="form-check mt-2 text-start d-flex justify-content-center">
+                          <div class="form-check mt-2 text-start d-flex justify-content-center mb-0">
                             <input type="checkbox" name="delete_gallery_images[]" value="{{ g.id }}" class="form-check-input" id="del_img_{{ g.id }}">
                             <label class="form-check-label small text-danger ms-1" for="del_img_{{ g.id }}">Delete</label>
                           </div>
@@ -443,386 +711,416 @@
                 {% endif %}
               {% endwith %}
             {% endif %}
-
-            <hr class="my-4 opacity-25">
-
-            <!-- Product Single Page Promo Banner -->
-            <div class="mb-3">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label fw-semibold mb-0" for="{{ form.detail_banner.id_for_label }}">
-                  <i class="ti ti-ad-2 text-primary me-1"></i> Product Detail Page Banner (Pricing-Card এর নিচে)
-                </label>
-                <span class="badge bg-label-info text-info" style="font-size: 0.72rem;">Optional</span>
-              </div>
-              <div class="p-2 mb-2 rounded bg-light border" style="font-size: 0.82rem;">
-                <i class="ti ti-info-circle text-info me-1"></i>
-                <strong>Recommended Size: 850 × 130 px</strong> (or 1200 × 180 px). Aspect ratio ~6.5:1. Max size: 2MB (JPG, PNG, WebP).
-                <div class="text-muted small mt-1">This promotional banner appears directly underneath the pricing block on the product single page.</div>
-              </div>
-
-              {% if form.instance.pk and form.instance.detail_banner %}
-                <div class="mb-2 position-relative d-inline-block">
-                  <img src="{{ form.instance.detail_banner.url }}" alt="Detail Banner Preview" class="img-fluid rounded border shadow-sm" style="max-height: 90px; object-fit: cover;">
-                  <span class="badge bg-success position-absolute top-0 start-0 m-1" style="font-size: 0.65rem;">Active Banner</span>
-                </div>
-              {% endif %}
-              {{ form.detail_banner }}
-              {% if form.detail_banner.errors %}
-                <div class="text-danger small mt-1">{{ form.detail_banner.errors }}</div>
-              {% endif %}
-            </div>
-
           </div>
         </div>
 
-        <!-- 3. Product Variants -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div>
-              <div class="d-flex align-items-center gap-2">
-                <h5 class="card-title mb-0 fw-bold">
-                  <i class="ti ti-box-model-2 text-primary me-1"></i> Product Variants
-                </h5>
-                <a href="{% url 'attribute_list' %}" target="_blank" class="badge rounded-pill px-2 py-1 text-decoration-none" style="background-color: #e0e7ff; color: #4338ca; font-weight: 500;" title="Manage Sizes & Colors in new tab">
-                  <i class="ti ti-settings me-1"></i> Manage Attributes
-                </a>
+        <!-- 3. Product Variants (Zero Horizontal Scroll + Side-by-Side Color & Image + 4+4=8 Grid) -->
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="pf-section-icon"><i class="ti ti-box-model-2"></i></span>
+              <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <h5 class="card-title mb-0 fw-bold">Product Variants</h5>
+                  <a href="{% url 'attribute_list' %}" target="_blank" class="badge rounded-pill px-2 py-1 text-decoration-none" style="background-color: #e0e7ff; color: #4338ca; font-weight: 500;" title="Manage Sizes & Colors in new tab">
+                    <i class="ti ti-settings me-1"></i> Manage Attributes
+                  </a>
+                </div>
+                <small class="text-muted">Color & Image side by side
               </div>
-              <small class="text-muted">Configure colors, sizes, custom prices, inventory, SKU, and variant images</small>
             </div>
             <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" id="addVariantRowBtn">
               <i class="ti ti-plus me-1"></i> Add Variant
             </button>
           </div>
-          <div class="card-body pt-3">
-            <div class="table-responsive">
-              <table class="table table-bordered align-middle variant-table mb-0" id="variantTable">
-                <thead class="table-light small text-center text-uppercase">
-                  <tr>
-                    <th style="min-width: 190px;">Color (Name & Code)</th>
-                    <th style="min-width: 175px;">Size (সাইজসমূহ)</th>
-                    <th style="min-width: 110px;">Price (৳) <span class="text-danger">*</span></th>
-                    <th style="min-width: 110px;">Old Price (৳)</th>
-                    <th style="min-width: 85px;">Stock <span class="text-danger">*</span></th>
-                    <th style="min-width: 115px;">Variant SKU</th>
-                    <th style="min-width: 90px;">Weight</th>
-                    <th style="min-width: 165px;">Carton (L × W × H)</th>
-                    <th style="min-width: 195px;">Image (গ্যালারি বা আপলোড)</th>
-                    <th style="width: 45px;">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="variantContainer">
-                  {% if form.instance.pk and existing_variants %}
-                    {% for variant in existing_variants %}
-                      <tr class="variant-row">
-                        <input type="hidden" name="variant_id[]" value="{{ variant.id }}">
-                        <td>
-                          <div class="d-flex flex-column gap-1">
-                            <select class="form-select form-select-sm variant-color-select" title="Choose predefined color or custom">
-                              <option value="">-- Select Color --</option>
-                              {% for c in colors %}
-                                <option value="{{ c.name }}" data-hex="{{ c.hex_code }}" {% if variant.color_name|lower == c.name|lower %}selected{% endif %}>{{ c.name }}</option>
-                              {% endfor %}
-                              <option value="__custom__" {% if variant.color_name %}selected{% endif %}>+ Custom Color</option>
-                            </select>
-                            <div class="input-group input-group-sm">
-                              <span class="input-group-text p-1 bg-white">
-                                <input type="color" class="variant-color-picker" value="{{ variant.color_code|default:'#000000' }}" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
-                              </span>
-                              <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" value="{{ variant.color_name|default:'' }}" placeholder="Color Name">
-                              <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" value="{{ variant.color_code|default:'' }}" placeholder="#HEX" style="max-width: 85px;">
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1" style="max-width: 185px;">
-                            {% for s in sizes %}
-                              <label class="badge {% if s.pk in variant.selected_size_ids %}bg-primary text-white shadow-xs{% else %}bg-light text-secondary border{% endif %} p-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.72rem; font-weight: 500;">
-                                <input type="checkbox" name="variant_sizes_{{ forloop.parentloop.counter0 }}[]" value="{{ s.pk }}" class="d-none variant-size-checkbox" {% if s.pk in variant.selected_size_ids %}checked{% endif %}>
-                                {{ s.name }}
-                              </label>
-                            {% endfor %}
-                          </div>
-                          <small class="text-muted d-block mt-1" style="font-size: 0.65rem;">ক্লিক করে নির্বাচন করুন</small>
-                        </td>
-                        <td>
-                          <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm text-end" value="{{ variant.price }}" placeholder="0.00" required>
-                        </td>
-                        <td>
-                          <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm text-end" value="{{ variant.old_price|default:'' }}" placeholder="0.00">
-                        </td>
-                        <td>
-                          <input type="number" name="variant_stock[]" class="form-control form-control-sm text-center" value="{{ variant.stock|default_if_none:'' }}" placeholder="Unlimited" min="0">
-                        </td>
-                        <td>
-                          <input type="text" name="variant_sku[]" class="form-control form-control-sm" value="{{ variant.variant_sku|default:'' }}" placeholder="VAR-SKU">
-                        </td>
-                        <td>
-                          <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm text-end" value="{{ variant.actual_weight|default:'' }}" placeholder="0.000">
-                        </td>
-                        <td>
-                          <div class="d-flex gap-1">
-                            <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm text-center" value="{{ variant.carton_length|default:'' }}" placeholder="L">
-                            <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm text-center" value="{{ variant.carton_width|default:'' }}" placeholder="W">
-                            <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm text-center" value="{{ variant.carton_height|default:'' }}" placeholder="H">
-                          </div>
-                        </td>
-                        <td>
-                          <div class="d-flex align-items-center gap-2 mb-1">
-                            <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0" style="width: 38px; height: 38px;">
-                              {% if variant.get_image_url %}
-                                <img src="{{ variant.get_image_url }}" style="width: 100%; height: 100%; object-fit: cover;" alt="Variant">
-                              {% else %}
-                                <i class="ti ti-photo text-muted"></i>
-                              {% endif %}
-                            </div>
-                            <div class="flex-grow-1">
-                              <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="গ্যালারির ছবি থেকে নির্বাচন করুন">
-                                <option value="">-- গ্যালারি ছবি --</option>
-                                {% if form.instance.pk %}
-                                  {% for g in existing_gallery|default:form.instance.gallery_images.all %}
-                                    <option value="{{ g.id }}" data-url="{{ g.image.url }}" {% if variant.gallery_image_id == g.id %}selected{% endif %}>ছবি #{{ forloop.counter }}</option>
-                                  {% endfor %}
-                                {% endif %}
-                              </select>
-                            </div>
-                          </div>
-                          <input type="file" name="variant_image_{{ forloop.counter0 }}" class="form-control form-control-sm variant-file-input" accept="image/*" title="অথবা সরাসরি নতুন ফাইল দিন">
-                        </td>
-                        <td class="text-center">
-                          <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn p-1 px-2" title="Remove variant">
-                            <i class="ti ti-trash"></i>
-                          </button>
-                        </td>
-                      </tr>
-                    {% endfor %}
-                  {% else %}
-                    <!-- Initial default row for new product or products without variants -->
-                    <tr class="variant-row">
-                      <input type="hidden" name="variant_id[]" value="">
-                      <td>
-                        <div class="d-flex flex-column gap-1">
-                          <select class="form-select form-select-sm variant-color-select" title="Choose predefined color or custom">
-                            <option value="">-- Select Color --</option>
-                            {% for c in colors %}
-                              <option value="{{ c.name }}" data-hex="{{ c.hex_code }}">{{ c.name }}</option>
-                            {% endfor %}
-                            <option value="__custom__">+ Custom Color</option>
-                          </select>
-                          <div class="input-group input-group-sm">
-                            <span class="input-group-text p-1 bg-white">
-                              <input type="color" class="variant-color-picker" value="#000000" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
-                            </span>
-                            <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" placeholder="Color Name">
-                            <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" placeholder="#HEX" style="max-width: 85px;">
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1" style="max-width: 185px;">
-                          {% for s in sizes %}
-                            <label class="badge bg-light text-secondary border p-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.72rem; font-weight: 500;">
-                              <input type="checkbox" name="variant_sizes_0[]" value="{{ s.pk }}" class="d-none variant-size-checkbox">
-                              {{ s.name }}
-                            </label>
+          <div class="card-body" id="variantContainer">
+            {% if form.instance.pk and existing_variants %}
+              {% for variant in existing_variants %}
+                <div class="variant-row variant-item-card">
+                  <input type="hidden" name="variant_id[]" value="{{ variant.id }}">
+
+                  <div class="variant-item-header">
+                    <span class="badge bg-label-success fw-bold variant-index-badge">Variant #{{ forloop.counter }}</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn py-1 px-2" title="Remove variant">
+                      <i class="ti ti-trash me-1"></i> Remove
+                    </button>
+                  </div>
+
+                  <!-- Top Row: Color & Image side by side
+                  <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                      <div class="variant-sub-panel">
+                        <label class="form-label fw-semibold small mb-2">
+                          <i class="ti ti-palette text-primary me-1"></i> Color (Name & Code)
+                        </label>
+                        <select class="form-select form-select-sm variant-color-select mb-2" title="Choose predefined color or custom">
+                          <option value="">-- Select Color --</option>
+                          {% for c in colors %}
+                            <option value="{{ c.name }}" data-hex="{{ c.hex_code }}" {% if variant.color_name|lower == c.name|lower %}selected{% endif %}>{{ c.name }}</option>
                           {% endfor %}
+                          <option value="__custom__" {% if variant.color_name %}selected{% endif %}>+ Custom Color</option>
+                        </select>
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text p-1 bg-white">
+                            <input type="color" class="variant-color-picker" value="{{ variant.color_code|default:'#000000' }}" style="width: 26px; height: 22px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
+                          </span>
+                          <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" value="{{ variant.color_name|default:'' }}" placeholder="Color Name">
+                          <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" value="{{ variant.color_code|default:'' }}" placeholder="#HEX" style="max-width: 90px;">
                         </div>
-                        <small class="text-muted d-block mt-1" style="font-size: 0.65rem;">ক্লিক করে নির্বাচন করুন</small>
-                      </td>
-                      <td>
-                        <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm text-end" placeholder="0.00">
-                      </td>
-                      <td>
-                        <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm text-end" placeholder="0.00">
-                      </td>
-                      <td>
-                        <input type="number" name="variant_stock[]" class="form-control form-control-sm text-center" placeholder="Unlimited" min="0">
-                      </td>
-                      <td>
-                        <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="SKU-001">
-                      </td>
-                      <td>
-                        <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm text-end" placeholder="0.000">
-                      </td>
-                      <td>
-                        <div class="d-flex gap-1">
-                          <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm text-center" placeholder="L">
-                          <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm text-center" placeholder="W">
-                          <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm text-center" placeholder="H">
-                        </div>
-                      </td>
-                      <td>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                          <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0" style="width: 38px; height: 38px;">
-                            <i class="ti ti-photo text-muted"></i>
+                      </div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <div class="variant-sub-panel">
+                        <label class="form-label fw-semibold small mb-2">
+                          <i class="ti ti-photo text-success me-1"></i> Image (Gallery or Upload)
+                        </label>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                          <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-white overflow-hidden flex-shrink-0" style="width: 44px; height: 44px;">
+                            {% if variant.get_image_url %}
+                              <img src="{{ variant.get_image_url }}" style="width: 100%; height: 100%; object-fit: cover;" alt="Variant">
+                            {% else %}
+                              <i class="ti ti-photo text-muted"></i>
+                            {% endif %}
                           </div>
                           <div class="flex-grow-1">
-                            <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="গ্যালারির ছবি থেকে নির্বাচন করুন">
-                              <option value="">-- গ্যালারি ছবি --</option>
+                            <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="Select from gallery">
+                              <option value="">-- Select Gallery Image --</option>
                               {% if form.instance.pk %}
                                 {% for g in existing_gallery|default:form.instance.gallery_images.all %}
-                                  <option value="{{ g.id }}" data-url="{{ g.image.url }}">ছবি #{{ forloop.counter }}</option>
+                                  <option value="{{ g.id }}" data-url="{{ g.image.url }}" {% if variant.gallery_image_id == g.id %}selected{% endif %}>Image #{{ forloop.counter }}</option>
                                 {% endfor %}
                               {% endif %}
                             </select>
                           </div>
                         </div>
-                        <input type="file" name="variant_image_0" class="form-control form-control-sm variant-file-input" accept="image/*" title="অথবা সরাসরি নতুন ফাইল দিন">
-                      </td>
-                      <td class="text-center">
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn p-1 px-2" title="Remove variant">
-                          <i class="ti ti-trash"></i>
-                        </button>
-                      </td>
-                    </tr>
-                  {% endif %}
-                </tbody>
-              </table>
-            </div>
+                        <input type="file" name="variant_image_{{ forloop.counter0 }}" class="form-control form-control-sm variant-file-input" accept="image/*" title="Or upload a new image">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Middle Row: Sizes Pills -->
+                  <div class="mb-3 p-2 px-3 rounded border bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <label class="form-label fw-semibold small mb-0">Size</label>
+                      <small class="text-muted" style="font-size: 0.72rem;">Click to select one or more sizes</small>
+                    </div>
+                    <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1 mt-1">
+                      {% for s in sizes %}
+                        <label class="badge {% if s.pk in variant.selected_size_ids %}bg-primary text-white shadow-xs{% else %}bg-white text-secondary border{% endif %} py-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.76rem; font-weight: 500;">
+                          <input type="checkbox" name="variant_sizes_{{ forloop.parentloop.counter0 }}[]" value="{{ s.pk }}" class="d-none variant-size-checkbox" {% if s.pk in variant.selected_size_ids %}checked{% endif %}>
+                          {{ s.name }}
+                        </label>
+                      {% endfor %}
+                    </div>
+                  </div>
+
+                  <!-- Bottom Grid: 4 + 4 = 8 Fields -->
+                  <div class="row g-2 mb-2">
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Price (৳) <span class="text-danger">*</span></label>
+                      <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm" value="{{ variant.price }}" placeholder="0.00" required>
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Old Price (৳)</label>
+                      <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm" value="{{ variant.old_price|default:'' }}" placeholder="0.00">
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Stock <span class="text-danger">*</span></label>
+                      <input type="number" name="variant_stock[]" class="form-control form-control-sm" value="{{ variant.stock|default_if_none:'' }}" placeholder="Unlimited" min="0">
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Variant SKU</label>
+                      <input type="text" name="variant_sku[]" class="form-control form-control-sm" value="{{ variant.variant_sku|default:'' }}" placeholder="VAR-SKU">
+                    </div>
+                  </div>
+
+                  <div class="row g-2">
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Weight (kg)</label>
+                      <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm" value="{{ variant.actual_weight|default:'' }}" placeholder="0.000">
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Carton Length (L)</label>
+                      <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm" value="{{ variant.carton_length|default:'' }}" placeholder="L">
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Carton Width (W)</label>
+                      <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm" value="{{ variant.carton_width|default:'' }}" placeholder="W">
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Carton Height (H)</label>
+                      <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm" value="{{ variant.carton_height|default:'' }}" placeholder="H">
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <!-- Initial Default Variant Card -->
+              <div class="variant-row variant-item-card">
+                <input type="hidden" name="variant_id[]" value="">
+
+                <div class="variant-item-header">
+                  <span class="badge bg-label-success fw-bold variant-index-badge">Variant #1</span>
+                  <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn py-1 px-2" title="Remove variant">
+                    <i class="ti ti-trash me-1"></i> Remove
+                  </button>
+                </div>
+
+                <!-- Top Row: Color & Image side by side
+                <div class="row g-3 mb-3">
+                  <div class="col-md-6">
+                    <div class="variant-sub-panel">
+                      <label class="form-label fw-semibold small mb-2">
+                        <i class="ti ti-palette text-primary me-1"></i> Color (Name & Code)
+                      </label>
+                      <select class="form-select form-select-sm variant-color-select mb-2" title="Choose predefined color or custom">
+                        <option value="">-- Select Color --</option>
+                        {% for c in colors %}
+                          <option value="{{ c.name }}" data-hex="{{ c.hex_code }}">{{ c.name }}</option>
+                        {% endfor %}
+                        <option value="__custom__">+ Custom Color</option>
+                      </select>
+                      <div class="input-group input-group-sm">
+                        <span class="input-group-text p-1 bg-white">
+                          <input type="color" class="variant-color-picker" value="#000000" style="width: 26px; height: 22px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
+                        </span>
+                        <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" placeholder="Color Name">
+                        <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" placeholder="#HEX" style="max-width: 90px;">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="variant-sub-panel">
+                      <label class="form-label fw-semibold small mb-2">
+                        <i class="ti ti-photo text-success me-1"></i> Image (Gallery or Upload)
+                      </label>
+                      <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-white overflow-hidden flex-shrink-0" style="width: 44px; height: 44px;">
+                          <i class="ti ti-photo text-muted"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                          <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="Select from gallery">
+                            <option value="">-- Select Gallery Image --</option>
+                            {% if form.instance.pk %}
+                              {% for g in existing_gallery|default:form.instance.gallery_images.all %}
+                                <option value="{{ g.id }}" data-url="{{ g.image.url }}">Image #{{ forloop.counter }}</option>
+                              {% endfor %}
+                            {% endif %}
+                          </select>
+                        </div>
+                      </div>
+                      <input type="file" name="variant_image_0" class="form-control form-control-sm variant-file-input" accept="image/*" title="Or upload a new image">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Middle Row: Sizes Pills -->
+                <div class="mb-3 p-2 px-3 rounded border bg-light">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label fw-semibold small mb-0">Size</label>
+                    <small class="text-muted" style="font-size: 0.72rem;">Click to select one or more sizes</small>
+                  </div>
+                  <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1 mt-1">
+                    {% for s in sizes %}
+                      <label class="badge bg-white text-secondary border py-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.76rem; font-weight: 500;">
+                        <input type="checkbox" name="variant_sizes_0[]" value="{{ s.pk }}" class="d-none variant-size-checkbox">
+                        {{ s.name }}
+                      </label>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <!-- Bottom Grid: 4 + 4 = 8 Fields -->
+                <div class="row g-2 mb-2">
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Price (৳) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm" placeholder="0.00">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Old Price (৳)</label>
+                    <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm" placeholder="0.00">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Stock <span class="text-danger">*</span></label>
+                    <input type="number" name="variant_stock[]" class="form-control form-control-sm" placeholder="Unlimited" min="0">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Variant SKU</label>
+                    <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="SKU-001">
+                  </div>
+                </div>
+
+                <div class="row g-2">
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Weight (kg)</label>
+                    <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm" placeholder="0.000">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Carton Length (L)</label>
+                    <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm" placeholder="L">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Carton Width (W)</label>
+                    <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm" placeholder="W">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Carton Height (H)</label>
+                    <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm" placeholder="H">
+                  </div>
+                </div>
+              </div>
+            {% endif %}
           </div>
         </div>
 
-        <!-- 4. Base Pricing & Inventory -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Base Pricing & Inventory</h5>
-          </div>
-          <div class="card-body pt-3">
-            <div class="row g-3 mb-3">
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.price.id_for_label }}">Base Selling Price (৳) <span class="text-danger">*</span></label>
-                {{ form.price }}
-              </div>
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.old_price.id_for_label }}">Regular Price / Discount (৳)</label>
-                {{ form.old_price }}
+        <!-- 4. Base Pricing & Inventory (4 + 4 = 8 Grid) -->
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="pf-section-icon"><i class="ti ti-currency-taka"></i></span>
+              <div>
+                <h5 class="card-title mb-0 fw-bold">Base Pricing & Inventory</h5>
+                <small class="text-muted">Enter price in BDT (৳) or USD ($) — the other updates automatically.</small>
               </div>
             </div>
-
+            <span class="badge bg-label-primary">1 USD = ৳{{ usd_to_bdt_rate|default:"120.00"|floatformat:2 }}</span>
+          </div>
+          <div class="card-body">
+            <!-- Row 1: 4 Fields -->
             <div class="row g-3 mb-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.stock_qty.id_for_label }}">Stock Quantity (QTY)</label>
-                {{ form.stock_qty }}
-                <small class="text-muted">খালি রাখলে স্টক আনলিমিটেড থাকবে।</small>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.price.id_for_label }}">Selling Price (৳) <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text">৳</span>
+                  {{ form.price }}
+                </div>
               </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.product_in_transit.id_for_label }}">In Transit Stock</label>
-                {{ form.product_in_transit }}
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="sellingPriceUsd">Selling Price ($)</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" step="0.01" min="0" id="sellingPriceUsd" class="form-control" placeholder="0.00">
+                </div>
               </div>
-              <div class="col-md-4 d-flex align-items-center pt-3">
-                <div class="form-check">
-                  {{ form.charge_tax }}
-                  <label class="form-check-label fw-semibold" for="{{ form.charge_tax.id_for_label }}">Charge Tax</label>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.old_price.id_for_label }}">Regular Price (৳)</label>
+                <div class="input-group">
+                  <span class="input-group-text">৳</span>
+                  {{ form.old_price }}
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="oldPriceUsd">Regular Price ($)</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  <input type="number" step="0.01" min="0" id="oldPriceUsd" class="form-control" placeholder="0.00">
                 </div>
               </div>
             </div>
 
+            <!-- Row 2: 4 Fields (4 + 4 = 8) -->
             <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.product_id_type.id_for_label }}">Product ID Type (ISBN/UPC/EAN/GTIN)</label>
-                {{ form.product_id_type }}
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.stock_qty.id_for_label }}">Stock Quantity</label>
+                {{ form.stock_qty }}
+                <small class="text-muted d-block mt-1">Leave blank for unlimited</small>
               </div>
-              <div class="col-md-6">
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.product_id_type.id_for_label }}">Product ID Type</label>
+                {{ form.product_id_type }}
+                <small class="text-muted d-block mt-1">ISBN/UPC/EAN/GTIN</small>
+              </div>
+              <div class="col-6 col-md-3">
                 <label class="form-label fw-semibold" for="{{ form.product_id_number.id_for_label }}">Product ID Number</label>
                 {{ form.product_id_number }}
+                <small class="text-muted d-block mt-1">Identification No.</small>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold">Tax Option</label>
+                <div class="pf-check-box">
+                  <div class="form-check mb-0">
+                    {{ form.charge_tax }}
+                    <label class="form-check-label fw-semibold" for="{{ form.charge_tax.id_for_label }}">Charge Tax</label>
+                  </div>
+                </div>
+                <small class="text-muted d-block mt-1">Apply product tax</small>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 4.5. Shipping Weight & Carton Dimensions -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
-            <div>
-              <h5 class="card-title mb-0 fw-bold"><i class="ti ti-package text-primary me-1"></i> Shipping Weight & Carton Dimensions</h5>
-              <small class="text-muted">আসল ওজন ও কার্টনের দৈর্ঘ্য-প্রস্থ-উচ্চতা দিন (BD ↔ USA শিপিং ও ভলিউমেট্রিক ওজন হিসাবের জন্য)</small>
+        <!-- 4.5. Shipping Weight & Carton Dimensions (4 + 4 = 8 Grid) -->
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="pf-section-icon"><i class="ti ti-package"></i></span>
+              <div>
+                <h5 class="card-title mb-0 fw-bold">Shipping Weight & Carton Dimensions</h5>
+                <small class="text-muted">Enter actual weight & carton dimensions (BD ↔ USA shipping & volumetric weight).</small>
+              </div>
             </div>
             <span class="badge bg-label-info" id="volumetricPreviewBadge">Volumetric: 0.000 kg | Billable: 0.000 kg</span>
           </div>
-          <div class="card-body pt-3">
-            <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.actual_weight.id_for_label }}">আসল ওজন (Actual Weight)</label>
-                <div class="input-group">
-                  {{ form.actual_weight }}
-                  {{ form.weight_unit }}
-                </div>
+          <div class="card-body">
+            <!-- Row 1: 4 Fields -->
+            <div class="row g-3 mb-3">
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.actual_weight.id_for_label }}">Actual Weight</label>
+                {{ form.actual_weight }}
               </div>
-              <div class="col-md-2">
-                <label class="form-label fw-semibold" for="{{ form.carton_length.id_for_label }}">দৈর্ঘ্য (Length)</label>
-                {{ form.carton_length }}
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.weight_unit.id_for_label }}">Weight Unit</label>
+                {{ form.weight_unit }}
               </div>
-              <div class="col-md-2">
-                <label class="form-label fw-semibold" for="{{ form.carton_width.id_for_label }}">প্রস্থ (Width)</label>
-                {{ form.carton_width }}
-              </div>
-              <div class="col-md-2">
-                <label class="form-label fw-semibold" for="{{ form.carton_height.id_for_label }}">উচ্চতা (Height)</label>
-                {{ form.carton_height }}
-              </div>
-              <div class="col-md-2">
-                <label class="form-label fw-semibold" for="{{ form.dimension_unit.id_for_label }}">একক (Unit)</label>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.dimension_unit.id_for_label }}">Dimension Unit</label>
                 {{ form.dimension_unit }}
               </div>
-            </div>
-            <div class="row g-3 mt-1">
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.shipping_rate_plan.id_for_label }}">Shipping Rate Plan (1kg / 5kg / 10kg / 20kg)</label>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.shipping_rate_plan.id_for_label }}">Shipping Rate Plan</label>
                 {{ form.shipping_rate_plan }}
-                <small class="form-text text-muted">ড্যাশবোর্ড থেকে তৈরি করা ওজন-ভিত্তিক রেট প্ল্যান সিলেক্ট করুন (ঐচ্ছিক)।</small>
               </div>
-              <div class="col-md-6">
+            </div>
+
+            <!-- Row 2: 4 Fields (4 + 4 = 8) -->
+            <div class="row g-3">
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.carton_length.id_for_label }}">Carton Length</label>
+                {{ form.carton_length }}
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.carton_width.id_for_label }}">Carton Width</label>
+                {{ form.carton_width }}
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold" for="{{ form.carton_height.id_for_label }}">Carton Height</label>
+                {{ form.carton_height }}
+              </div>
+              <div class="col-6 col-md-3">
                 <label class="form-label fw-semibold" for="{{ form.hs_code.id_for_label }}">HS Code</label>
                 {{ form.hs_code }}
-                <small class="form-text text-muted">Enter the verified 6-12 digit tariff code for this product and destination country. This does not calculate customs duties.</small>
                 {% if form.hs_code.errors %}<div class="text-danger small mt-1">{{ form.hs_code.errors }}</div>{% endif %}
               </div>
             </div>
+            <small class="text-muted d-block mt-2">
+              <i class="ti ti-info-circle me-1"></i>Enter the verified 6-12 digit tariff code for HS Code (does not calculate customs duties).
+            </small>
           </div>
         </div>
-        <script>
-          (function () {
-            const ids = [
-              '{{ form.actual_weight.id_for_label }}',
-              '{{ form.weight_unit.id_for_label }}',
-              '{{ form.carton_length.id_for_label }}',
-              '{{ form.carton_width.id_for_label }}',
-              '{{ form.carton_height.id_for_label }}',
-              '{{ form.dimension_unit.id_for_label }}'
-            ];
-            const badge = document.getElementById('volumetricPreviewBadge');
-            function updateVolumetric() {
-              const actual = parseFloat((document.getElementById(ids[0]) || {}).value) || 0;
-              const weightUnit = (document.getElementById(ids[1]) || {}).value || 'kg';
-              const l = parseFloat((document.getElementById(ids[2]) || {}).value) || 0;
-              const w = parseFloat((document.getElementById(ids[3]) || {}).value) || 0;
-              const h = parseFloat((document.getElementById(ids[4]) || {}).value) || 0;
-              const unit = (document.getElementById(ids[5]) || {}).value || 'cm';
-              const dimensionFactor = unit === 'in' ? 2.54 : 1;
-              const weightFactors = { kg: 1, g: 0.001, lb: 0.453592, oz: 0.0283495 };
-              const actualKg = actual * (weightFactors[weightUnit] || 1);
-              const volumetric = ((l * dimensionFactor) * (w * dimensionFactor) * (h * dimensionFactor)) / 5000;
-              const billable = Math.max(actualKg, volumetric);
-              if (badge) {
-                badge.textContent = 'Volumetric: ' + volumetric.toFixed(3) + ' kg | Billable: ' + billable.toFixed(3) + ' kg';
-              }
-            }
-            ids.forEach(function (id) {
-              const el = document.getElementById(id);
-              if (el) {
-                el.addEventListener('input', updateVolumetric);
-                el.addEventListener('change', updateVolumetric);
-              }
-            });
-            updateVolumetric();
-          })();
-        </script>
 
-        <!-- 5. Specifications & Warranty -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Specifications & Warranty</h5>
+        <!-- 5. Specifications & Warranty (3-Column Aligned Grid) -->
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="pf-section-icon"><i class="ti ti-list-details"></i></span>
+            <div>
+              <h5 class="card-title mb-0 fw-bold">Specifications & Warranty</h5>
+              <small class="text-muted">Technical specs, warranty coverage, expiry, and tags</small>
+            </div>
           </div>
-          <div class="card-body pt-3">
+          <div class="card-body">
+            <!-- Row 1: 3 Symmetrical Columns -->
             <div class="row g-3 mb-3">
               <div class="col-md-4">
                 <label class="form-label fw-semibold" for="{{ form.wattage.id_for_label }}">Wattage</label>
@@ -838,34 +1136,55 @@
               </div>
             </div>
 
+            <!-- Row 2: Aligned with 3-Column Grid (4 + 8) -->
             <div class="row g-3">
-              <div class="col-md-6">
+              <div class="col-md-4">
                 <label class="form-label fw-semibold" for="{{ form.expiry_date.id_for_label }}">Expiry Date</label>
                 {{ form.expiry_date }}
               </div>
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.tag_entries.id_for_label }}">Tags</label>
-                {{ form.tag_entries }}
-                {{ form.tags }}
-                <small class="form-text text-muted">Choose one or more tags. Manage tags from the Tags page.</small>
-                {% if form.tag_entries.errors %}<div class="text-danger small mt-1">{{ form.tag_entries.errors }}</div>{% endif %}
-                {% if form.tags.errors %}
-                  <div class="text-danger small mt-1">{{ form.tags.errors }}</div>
+              <div class="col-md-8">
+                <label class="form-label fw-semibold" for="tagDropdownBtn">Product Tags</label>
+                <div class="d-none">{{ form.tag_entries }}</div>
+                {% if form.tags %}
+                  <div class="d-none">{{ form.tags }}</div>
                 {% endif %}
+                <div class="dropdown w-100" id="tagDropdownContainer">
+                  <button
+                    class="form-select text-start d-flex justify-content-between align-items-center"
+                    type="button"
+                    id="tagDropdownBtn"
+                    data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside"
+                    aria-expanded="false"
+                  >
+                    <span id="tagDropdownLabel" class="text-truncate text-muted">Select tags...</span>
+                  </button>
+                  <div class="dropdown-menu w-100 p-2 shadow-sm" id="tagDropdownMenu" style="max-height: 260px; overflow-y: auto;">
+                    <input type="text" class="form-control form-control-sm mb-2" id="tagDropdownSearch" placeholder="Search tags...">
+                    <div id="tagDropdownList"></div>
+                  </div>
+                </div>
+                <small class="form-text text-muted">Select one or more tags from the dropdown.</small>
+                {% if form.tag_entries.errors %}<div class="text-danger small mt-1">{{ form.tag_entries.errors }}</div>{% endif %}
+                {% if form.tags.errors %}<div class="text-danger small mt-1">{{ form.tags.errors }}</div>{% endif %}
               </div>
             </div>
           </div>
         </div>
 
         <!-- 6. Compliance & Trust Verification (BSTI & DeshDoor) -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-shield-check text-success me-1"></i> Compliance & Trust Verification
-            </h5>
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+              <span class="pf-section-icon"><i class="ti ti-shield-check"></i></span>
+              <div>
+                <h5 class="card-title mb-0 fw-bold">Compliance & Trust Verification</h5>
+                <small class="text-muted">BSTI documentation & platform authenticity badges</small>
+              </div>
+            </div>
             <span class="badge bg-label-success">Trust Badges</span>
           </div>
-          <div class="card-body pt-3">
+          <div class="card-body">
             <div class="row g-3">
               <!-- BSTI Verification Box -->
               <div class="col-md-6">
@@ -973,88 +1292,88 @@
           </div>
         </div>
 
-        <!-- 7. Search Engine Optimization (SEO) -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-seo me-1 text-primary"></i> Search Engine Optimization (SEO)
-            </h5>
-            <small class="text-muted">Setup search engine metadata</small>
-          </div>
-          <div class="card-body pt-3">
-            <!-- Meta Title -->
-            <div class="mb-3">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label fw-semibold mb-0" for="{{ form.meta_title.id_for_label }}">
-                  Meta Title
-                </label>
-                <small class="text-muted"><span id="metaTitleCount">0</span> / 70 characters</small>
+<!-- 7. Search Engine Optimization (SEO) -->
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+              <span class="pf-section-icon"><i class="ti ti-seo"></i></span>
+              <div>
+                <h5 class="card-title mb-0 fw-bold">Search Engine Optimization (SEO)</h5>
+                <small class="text-muted">Setup search engine metadata</small>
               </div>
-              {{ form.meta_title }}
-              {% if form.meta_title.errors %}
-                <div class="text-danger small mt-1">{{ form.meta_title.errors }}</div>
-              {% endif %}
-              <small class="text-muted">Leave empty to use product title by default.</small>
+            </div>
+            <span class="badge bg-label-primary">Google Search Ready</span>
+          </div>
+          <div class="card-body">
+            <!-- Row 1: Meta Title & Meta Keywords Side-by-Side -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label fw-semibold mb-0" for="{{ form.meta_title.id_for_label }}">Meta Title</label>
+                  <span class="pf-seo-counter"><span id="metaTitleCount">0</span> / 70</span>
+                </div>
+                {{ form.meta_title }}
+                {% if form.meta_title.errors %}
+                  <div class="text-danger small mt-1">{{ form.meta_title.errors }}</div>
+                {% endif %}
+                <small class="text-muted d-block mt-1">Leave empty to use product title by default.</small>
+              </div>
+
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label fw-semibold mb-0" for="metaKeywordEntry">Meta Keywords</label>
+                  <button type="button" class="btn btn-xs btn-outline-danger d-none p-0 px-2" id="clearAllKeywordsBtn" style="font-size: 0.72rem; line-height: 1.8;">
+                    <i class="ti ti-trash me-1"></i>Clear All
+                  </button>
+                </div>
+                <div class="meta-keyword-editor" id="metaKeywordEditor">
+                  <div class="meta-keyword-chips" id="metaKeywordChips"></div>
+                  <input type="text"
+                         class="meta-keyword-entry"
+                         id="metaKeywordEntry"
+                         placeholder="Type or paste keywords & press Enter/Comma"
+                         autocomplete="off"
+                         aria-label="Add meta keywords">
+                  {{ form.meta_keywords }}
+                </div>
+                {% if form.meta_keywords.errors %}
+                  <div class="text-danger small mt-1">{{ form.meta_keywords.errors }}</div>
+                {% endif %}
+                <small class="text-muted d-block mt-1">
+                  <i class="ti ti-info-circle me-1"></i>Press comma (,) or Enter to add each keyword tag. Pasting multiple keywords auto-splits them.
+                </small>
+              </div>
             </div>
 
-            <!-- Meta Description -->
-            <div class="mb-3">
+            <!-- Row 2: Full Width Meta Description -->
+            <div class="mb-0">
               <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label fw-semibold mb-0" for="{{ form.meta_description.id_for_label }}">
-                  Meta Description
-                </label>
-                <small class="text-muted"><span id="metaDescCount">0</span> / 160 characters</small>
+                <label class="form-label fw-semibold mb-0" for="{{ form.meta_description.id_for_label }}">Meta Description</label>
+                <span class="pf-seo-counter"><span id="metaDescCount">0</span> / 160</span>
               </div>
               {{ form.meta_description }}
               {% if form.meta_description.errors %}
                 <div class="text-danger small mt-1">{{ form.meta_description.errors }}</div>
               {% endif %}
-              <small class="text-muted">Recommended length: 150-160 characters.</small>
-            </div>
-
-            <!-- Meta Keywords (Interactive Tags / Button Chips) -->
-            <div class="mb-3">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label fw-semibold mb-0" for="metaKeywordEntry">
-                  Meta Keywords
-                </label>
-                <button type="button" class="btn btn-xs btn-outline-danger d-none p-0 px-2" id="clearAllKeywordsBtn" style="font-size: 0.72rem; line-height: 1.8;">
-                  <i class="ti ti-trash me-1"></i>Clear All
-                </button>
-              </div>
-              <div class="meta-keyword-editor" id="metaKeywordEditor">
-                <div class="meta-keyword-chips" id="metaKeywordChips"></div>
-                <input type="text"
-                       class="meta-keyword-entry"
-                       id="metaKeywordEntry"
-                       placeholder="Paste keywords from Notepad, Excel, or type and press Enter/Comma"
-                       autocomplete="off"
-                       aria-label="Add meta keywords">
-                {{ form.meta_keywords }}
-              </div>
-              {% if form.meta_keywords.errors %}
-                <div class="text-danger small mt-1">{{ form.meta_keywords.errors }}</div>
-              {% endif %}
-              <small class="text-muted d-block mt-1">
-                <i class="ti ti-info-circle me-1"></i>কমা (,) বা এন্টার দিলে আলাদা বাটন হবে। নোটপ্যাড বা এক্সেল থেকে একাধিক কিওয়ার্ড কপি করে এখানে পেস্ট করলেই সব কিওয়ার্ড স্বয়ংক্রিয়ভাবে আলাদা বাটন হিসেবে তৈরি হয়ে যাবে।
-              </small>
+              <small class="text-muted d-block mt-1">Recommended length: 150-160 characters.</small>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Right Column (4 Columns): Organization, Shipping & Performance -->
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-lg-4 pf-side-col">
+        <div class="pf-sidebar-sticky">
 
         <!-- Sold by Vendor Performance -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+        <div class="card pf-card mb-4">
+          <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0 fw-bold">
               <i class="ti ti-building-store text-success me-1"></i> Sold by Seller
             </h5>
             <span class="badge bg-label-success">Verified</span>
           </div>
-          <div class="card-body pt-3">
+          <div class="card-body">
             <!-- Vendor Selection -->
             <div class="mb-3">
               <label class="form-label fw-semibold" for="{{ form.vendor.id_for_label }}">
@@ -1108,11 +1427,13 @@
         </div>
 
         <!-- Organization -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Organization</h5>
+        <div class="card pf-card mb-4">
+          <div class="card-header">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-category text-primary me-1"></i> Organization
+            </h5>
           </div>
-          <div class="card-body pt-3">
+          <div class="card-body">
             <div class="mb-3">
               <label class="form-label fw-semibold" for="{{ form.status.id_for_label }}">Status</label>
               {{ form.status }}
@@ -1176,7 +1497,7 @@
               <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">Product is Active</label>
             </div>
 
-            <div class="form-check">
+            <div class="form-check mb-0">
               {{ form.is_featured }}
               <label class="form-check-label fw-semibold" for="{{ form.is_featured.id_for_label }}">Featured Product</label>
             </div>
@@ -1184,11 +1505,13 @@
         </div>
 
         <!-- Shipping & Delivery Information -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Shipping & Delivery</h5>
+        <div class="card pf-card mb-4">
+          <div class="card-header">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-truck-delivery text-primary me-1"></i> Shipping & Delivery
+            </h5>
           </div>
-          <div class="card-body pt-3">
+          <div class="card-body">
             <!-- Shipping Type -->
             <div class="mb-3">
               <label class="form-label fw-semibold d-block mb-2">
@@ -1205,41 +1528,6 @@
               {% if form.shipping_type.errors %}
                 <div class="text-danger small mt-1">{{ form.shipping_type.errors }}</div>
               {% endif %}
-            </div>
-
-            <!-- Delivery Charges -->
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fw-semibold small" for="{{ form.delivery_charge_inside_dhaka.id_for_label }}">
-                  Inside Dhaka (৳)
-                </label>
-                {{ form.delivery_charge_inside_dhaka }}
-                <small class="form-text text-muted">{{ form.delivery_charge_inside_dhaka.help_text }}</small>
-              </div>
-              <div class="col-6">
-                <label class="form-label fw-semibold small" for="{{ form.delivery_charge_outside_dhaka.id_for_label }}">
-                  Outside Dhaka (৳)
-                </label>
-                {{ form.delivery_charge_outside_dhaka }}
-                <small class="form-text text-muted">{{ form.delivery_charge_outside_dhaka.help_text }}</small>
-              </div>
-            </div>
-
-            <!-- Product Free Delivery Options -->
-            <div class="p-3 mb-3 bg-light rounded border">
-              <div class="form-check form-switch mb-2">
-                {{ form.is_free_delivery }}
-                <label class="form-check-label fw-bold text-success" for="{{ form.is_free_delivery.id_for_label }}">
-                  <i class="ti ti-truck-delivery me-1"></i>প্রোডাক্ট-লেভেল ফ্রি ডেলিভারি
-                </label>
-              </div>
-              <small class="text-muted d-block mb-2">এই অপশন চালু থাকলে এই প্রোডাক্ট কিনলেই কাস্টমার ফ্রি ডেলিভারি পাবেন।</small>
-
-              <label class="form-label fw-semibold small mb-1" for="{{ form.free_delivery_threshold.id_for_label }}">
-                অথবা ফ্রি ডেলিভারি থ্রেশহোল্ড (৳)
-              </label>
-              {{ form.free_delivery_threshold }}
-              <small class="text-muted">যেমন: 200 লিখলে, এই প্রোডাক্টের মোট ক্রয়মূল্য ৳২০০ হলে ফ্রি ডেলিভারি হবে।</small>
             </div>
 
             <div class="mb-3">
@@ -1262,7 +1550,7 @@
               {% endif %}
             </div>
 
-            <div class="form-check">
+            <div class="form-check mb-0">
               {{ form.is_global_delivery }}
               <label class="form-check-label fw-semibold" for="{{ form.is_global_delivery.id_for_label }}">
                 Global Delivery Available
@@ -1272,18 +1560,20 @@
         </div>
 
         <!-- Payment Options -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Payment Options</h5>
+        <div class="card pf-card mb-4">
+          <div class="card-header">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-credit-card text-primary me-1"></i> Payment Options
+            </h5>
           </div>
-          <div class="card-body pt-3">
+          <div class="card-body">
             <div class="form-check mb-2">
               {{ form.cash_on_delivery }}
               <label class="form-check-label fw-semibold" for="{{ form.cash_on_delivery.id_for_label }}">
                 Cash on Delivery (COD)
               </label>
             </div>
-            <div class="form-check">
+            <div class="form-check mb-0">
               {{ form.online_payment }}
               <label class="form-check-label fw-semibold" for="{{ form.online_payment.id_for_label }}">
                 Online Payment (Cards / MFS)
@@ -1293,11 +1583,13 @@
         </div>
 
         <!-- Special Attributes -->
-        <div class="card mb-4 shadow-sm border-0">
-          <div class="card-header bg-transparent border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">Special Attributes</h5>
+        <div class="card pf-card mb-4">
+          <div class="card-header">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-sparkles text-primary me-1"></i> Special Attributes
+            </h5>
           </div>
-          <div class="card-body pt-3">
+          <div class="card-body">
             <div class="form-check mb-2">
               {{ form.is_fragile }}
               <label class="form-check-label fw-semibold" for="{{ form.is_fragile.id_for_label }}">Fragile Item</label>
@@ -1306,13 +1598,14 @@
               {{ form.is_frozen }}
               <label class="form-check-label fw-semibold" for="{{ form.is_frozen.id_for_label }}">Frozen / Perishable</label>
             </div>
-            <div class="form-check">
+            <div class="form-check mb-0">
               {{ form.is_biodegradable }}
               <label class="form-check-label fw-semibold" for="{{ form.is_biodegradable.id_for_label }}">Biodegradable</label>
             </div>
           </div>
         </div>
 
+        </div>
       </div>
     </div>
   </form>
@@ -1370,9 +1663,127 @@
   </div>
 </div>
 
-<!-- JavaScript for Searchable Category, Dynamic Variants & SEO -->
+<!-- Unified JavaScript -->
 <script>
   document.addEventListener('DOMContentLoaded', function() {
+    // -------------------------------------------------------------
+    // 0A. BDT <-> USD Live Price Sync
+    // -------------------------------------------------------------
+    const usdToBdtRate = parseFloat("{{ usd_to_bdt_rate|default:'120.0' }}") || 120.0;
+    function bindCurrencyPair(bdtId, usdId) {
+      const bdtEl = document.getElementById(bdtId);
+      const usdEl = document.getElementById(usdId);
+      if (!bdtEl || !usdEl) return;
+      if (bdtEl.value) {
+        const v = parseFloat(bdtEl.value);
+        if (!isNaN(v)) usdEl.value = (v / usdToBdtRate).toFixed(2);
+      }
+      bdtEl.addEventListener('input', function () {
+        const v = parseFloat(this.value);
+        usdEl.value = (!isNaN(v) && this.value !== '') ? (v / usdToBdtRate).toFixed(2) : '';
+      });
+      usdEl.addEventListener('input', function () {
+        const v = parseFloat(this.value);
+        bdtEl.value = (!isNaN(v) && this.value !== '') ? (v * usdToBdtRate).toFixed(2) : '';
+      });
+    }
+    bindCurrencyPair('{{ form.price.id_for_label }}', 'sellingPriceUsd');
+    bindCurrencyPair('{{ form.old_price.id_for_label }}', 'oldPriceUsd');
+
+    // -------------------------------------------------------------
+    // 0B. Volumetric & Billable Weight Live Calculator
+    // -------------------------------------------------------------
+    const weightFieldIds = [
+      '{{ form.actual_weight.id_for_label }}',
+      '{{ form.weight_unit.id_for_label }}',
+      '{{ form.carton_length.id_for_label }}',
+      '{{ form.carton_width.id_for_label }}',
+      '{{ form.carton_height.id_for_label }}',
+      '{{ form.dimension_unit.id_for_label }}'
+    ];
+    const volumetricBadge = document.getElementById('volumetricPreviewBadge');
+    function updateVolumetric() {
+      const actual = parseFloat((document.getElementById(weightFieldIds[0]) || {}).value) || 0;
+      const weightUnit = (document.getElementById(weightFieldIds[1]) || {}).value || 'kg';
+      const l = parseFloat((document.getElementById(weightFieldIds[2]) || {}).value) || 0;
+      const w = parseFloat((document.getElementById(weightFieldIds[3]) || {}).value) || 0;
+      const h = parseFloat((document.getElementById(weightFieldIds[4]) || {}).value) || 0;
+      const unit = (document.getElementById(weightFieldIds[5]) || {}).value || 'cm';
+      const dimensionFactor = unit === 'in' ? 2.54 : 1;
+      const weightFactors = { kg: 1, g: 0.001, lb: 0.453592, oz: 0.0283495 };
+      const actualKg = actual * (weightFactors[weightUnit] || 1);
+      const volumetric = ((l * dimensionFactor) * (w * dimensionFactor) * (h * dimensionFactor)) / 5000;
+      const billable = Math.max(actualKg, volumetric);
+      if (volumetricBadge) {
+        volumetricBadge.textContent = 'Volumetric: ' + volumetric.toFixed(3) + ' kg | Billable: ' + billable.toFixed(3) + ' kg';
+      }
+    }
+    weightFieldIds.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', updateVolumetric);
+        el.addEventListener('change', updateVolumetric);
+      }
+    });
+    updateVolumetric();
+
+    // -------------------------------------------------------------
+    // 0C. Searchable Multi-Select Tag Dropdown
+    // -------------------------------------------------------------
+    const tagSelectEl = document.getElementById('{{ form.tag_entries.id_for_label }}');
+    const tagListEl = document.getElementById('tagDropdownList');
+    const tagLabelEl = document.getElementById('tagDropdownLabel');
+    const tagSearchEl = document.getElementById('tagDropdownSearch');
+    if (tagSelectEl && tagListEl && tagLabelEl) {
+      function syncTagDropdownLabel() {
+        const selected = Array.from(tagSelectEl.options).filter(o => o.selected).map(o => o.text);
+        if (selected.length) {
+          tagLabelEl.textContent = selected.join(', ');
+          tagLabelEl.classList.remove('text-muted');
+        } else {
+          tagLabelEl.textContent = 'Select tags...';
+          tagLabelEl.classList.add('text-muted');
+        }
+      }
+
+      function renderTagDropdownOptions(filter) {
+        const q = (filter || '').toLowerCase();
+        tagListEl.innerHTML = '';
+        Array.from(tagSelectEl.options).forEach(function (opt) {
+          if (q && !opt.text.toLowerCase().includes(q)) return;
+          const wrap = document.createElement('label');
+          wrap.className = 'dropdown-item d-flex align-items-center gap-2 rounded py-1 px-2';
+          wrap.style.cursor = 'pointer';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'form-check-input m-0';
+          cb.checked = opt.selected;
+          cb.addEventListener('change', function () {
+            opt.selected = this.checked;
+            syncTagDropdownLabel();
+          });
+          const span = document.createElement('span');
+          span.textContent = opt.text;
+          wrap.append(cb, span);
+          tagListEl.appendChild(wrap);
+        });
+        if (!tagListEl.children.length) {
+          tagListEl.innerHTML = '<div class="text-muted small px-2 py-1">No matching tags</div>';
+        }
+      }
+
+      renderTagDropdownOptions('');
+      syncTagDropdownLabel();
+      if (tagSearchEl) {
+        tagSearchEl.addEventListener('input', function () {
+          renderTagDropdownOptions(this.value);
+        });
+      }
+    }
+
+    // -------------------------------------------------------------
+    // 0D. Product Tag Chip Editor (Fallback / Optional)
+    // -------------------------------------------------------------
     const tagEditor = document.getElementById('productTagEditor');
     const tagEntry = document.getElementById('productTagEntry');
     const tagChips = document.getElementById('productTagChips');
@@ -1446,11 +1857,11 @@
         tagSuggestions.classList.toggle('show', suggestions.length > 0);
       }
 
-      splitExistingTags(tagsField.value).forEach(addTag);
-
       function splitExistingTags(value) {
         return value.split(',').map(tag => tag.trim()).filter(Boolean);
       }
+
+      splitExistingTags(tagsField.value).forEach(addTag);
 
       tagEntry.addEventListener('input', function() {
         const query = this.value.trim();
@@ -1555,7 +1966,6 @@
 
       function addKeywords(rawText) {
         if (!rawText) return;
-        // Split by comma, semicolon, tab, newline
         const tokens = rawText.split(/[,;\t\r\n]+/);
         let added = false;
         tokens.forEach(function(token) {
@@ -1570,7 +1980,6 @@
         }
       }
 
-      // Initial load
       if (metaKwHidden.value) {
         addKeywords(metaKwHidden.value);
       }
@@ -1635,13 +2044,12 @@
     let userManuallyChangedCategory = false;
 
     if (nativeCategorySelect && customCategoryBtn && categoryDropdownMenu) {
-      // populate custom dropdown from Django form select options
       function buildCategoryList() {
         categoryOptionsList.innerHTML = '';
         const options = Array.from(nativeCategorySelect.options);
 
         options.forEach(opt => {
-          if (!opt.value) return; // skip empty placeholder
+          if (!opt.value) return;
           const li = document.createElement('li');
           li.className = 'searchable-option-item';
           li.dataset.value = opt.value;
@@ -1669,7 +2077,6 @@
         selectedCategoryText.textContent = text;
         selectedCategoryText.classList.remove('text-muted');
 
-        // highlight selected in list
         const items = categoryOptionsList.querySelectorAll('.searchable-option-item');
         items.forEach(item => {
           if (item.dataset.value === val) {
@@ -1680,10 +2087,8 @@
         });
       }
 
-      // Initial Build
       buildCategoryList();
 
-      // Toggle dropdown open/close
       customCategoryBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         const isOpen = categoryDropdownMenu.classList.contains('show');
@@ -1697,32 +2102,25 @@
         }
       });
 
-      // Filter options on search input
       function filterCategoryOptions(query) {
         const filter = query.trim().toLowerCase();
         const items = categoryOptionsList.querySelectorAll('.searchable-option-item');
         items.forEach(item => {
           const text = item.textContent.toLowerCase();
-          if (text.includes(filter)) {
-            item.style.display = '';
-          } else {
-            item.style.display = 'none';
-          }
+          item.style.display = text.includes(filter) ? '' : 'none';
         });
       }
 
-      categorySearchInput.addEventListener('input', function(e) {
+      categorySearchInput.addEventListener('input', function() {
         filterCategoryOptions(this.value);
       });
 
-      // Close dropdown when clicking outside
       document.addEventListener('click', function(e) {
         if (!e.target.closest('#searchableCategoryWrapper')) {
           categoryDropdownMenu.classList.remove('show');
         }
       });
 
-      // Expose setter for Auto Category match
       window.selectCategoryProgrammatically = function(val) {
         const option = nativeCategorySelect.querySelector(`option[value="${val}"]`);
         if (option) {
@@ -1764,13 +2162,11 @@
         const rawTitle = this.value;
         const titleText = rawTitle.trim().toLowerCase();
 
-        // Auto-fill Meta Title if not edited manually
         if (metaTitleInput && !userManuallyChangedMetaTitle) {
           metaTitleInput.value = rawTitle.substring(0, 70);
           if (metaTitleCount) metaTitleCount.textContent = metaTitleInput.value.length;
         }
 
-        // Auto Match Category
         if (!nativeCategorySelect || userManuallyChangedCategory || titleText.length < 2) return;
 
         const options = Array.from(nativeCategorySelect.options);
@@ -1812,12 +2208,11 @@
     }
 
     // -------------------------------------------------------------
-    // 4. Dynamic Variant Rows (Add / Remove / Color Sync)
+    // 4. Dynamic Variant Cards (Add / Remove / Color Sync / Gallery Sync)
     // -------------------------------------------------------------
     const variantContainer = document.getElementById('variantContainer');
     const addVariantRowBtn = document.getElementById('addVariantRowBtn');
 
-    // Standard Color Name to Hex Mapping for instant auto-color sync
     const COLOR_NAME_MAP = {
       'white': '#FFFFFF',
       'black': '#000000',
@@ -1904,7 +2299,6 @@
       }
 
       if (colorPicker && colorCodeInput) {
-        // Initial smart color fix on load (e.g., if White had default #000000 black picker)
         const nameVal = colorNameInput ? colorNameInput.value.trim().toLowerCase() : '';
         if (nameVal && COLOR_NAME_MAP[nameVal] && (!colorCodeInput.value || colorCodeInput.value === '#000000')) {
           colorPicker.value = COLOR_NAME_MAP[nameVal];
@@ -1913,12 +2307,10 @@
           colorPicker.value = colorCodeInput.value.trim();
         }
 
-        // A. Color Picker Input -> Updates Hex Text
         colorPicker.addEventListener('input', function() {
           colorCodeInput.value = this.value.toUpperCase();
         });
 
-        // B. Hex Text Input -> Updates Color Picker Swatch
         colorCodeInput.addEventListener('input', function() {
           let val = this.value.trim();
           if (val && !val.startsWith('#')) {
@@ -1931,7 +2323,6 @@
         });
       }
 
-      // C. Color Name Input -> Auto-suggests and sets hex & swatch if standard color
       if (colorNameInput && colorPicker && colorCodeInput) {
         colorNameInput.addEventListener('input', function() {
           const val = this.value.trim().toLowerCase();
@@ -1943,7 +2334,6 @@
         });
       }
 
-      // D. Multiple Sizes Pill Click Handler
       row.querySelectorAll('.variant-size-pill').forEach(pill => {
         pill.addEventListener('click', function(e) {
           e.preventDefault();
@@ -1951,18 +2341,17 @@
           if (cb) {
             cb.checked = !cb.checked;
             if (cb.checked) {
-              this.classList.remove('bg-light', 'text-secondary', 'border');
+              this.classList.remove('bg-white', 'text-secondary', 'border');
               this.classList.add('bg-primary', 'text-white', 'shadow-xs');
             } else {
               this.classList.remove('bg-primary', 'text-white', 'shadow-xs');
-              this.classList.add('bg-light', 'text-secondary', 'border');
+              this.classList.add('bg-white', 'text-secondary', 'border');
             }
           }
         });
       });
     }
 
-    // Dynamic Gallery image sync between top multi-file input and variant dropdowns
     let newGalleryBlobs = [];
     const galleryInput = document.getElementById('galleryImagesInput');
     const newPreviewWrap = document.getElementById('newGalleryPreviewWrap');
@@ -1970,18 +2359,18 @@
 
     function getGalleryOptionsHtml() {
       const existingCards = document.querySelectorAll('.existing-gallery-card');
-      let baseOptions = '<option value="">-- গ্যালারি ছবি --</option>';
+      let baseOptions = '<option value="">-- Select Gallery Image --</option>';
 
       existingCards.forEach((card, idx) => {
         const id = card.dataset.galleryId;
         const url = card.dataset.galleryUrl;
-        baseOptions += `<option value="${id}" data-url="${url}">ছবি #${idx + 1}</option>`;
+        baseOptions += `<option value="${id}" data-url="${url}">Image #${idx + 1}</option>`;
       });
 
       if (newGalleryBlobs.length > 0) {
-        baseOptions += '<optgroup label="নতুন আপলোডকৃত">';
+        baseOptions += '<optgroup label="New Uploads">';
         newGalleryBlobs.forEach((blob, idx) => {
-          baseOptions += `<option value="new_gal_${idx}" data-url="${blob.url}">নতুন ছবি #${idx + 1}</option>`;
+          baseOptions += `<option value="new_gal_${idx}" data-url="${blob.url}">à¦¨à¦¤à§à¦¨ Image #${idx + 1}</option>`;
         });
         baseOptions += '</optgroup>';
       }
@@ -2011,7 +2400,7 @@
               div.className = 'border p-1 rounded text-center bg-white shadow-xs';
               div.style.width = '70px';
               div.innerHTML = `
-                <div class="badge bg-success mb-1" style="font-size:0.6rem;">নতুন #${idx+1}</div>
+                <div class="badge bg-success mb-1" style="font-size:0.6rem;">à¦¨à¦¤à§à¦¨ #${idx + 1}</div>
                 <img src="${url}" style="width:58px; height:58px; object-fit:cover; border-radius:4px;">
               `;
               newPreviews.appendChild(div);
@@ -2024,11 +2413,14 @@
       });
     }
 
-    // Re-index variant rows (to guarantee image file input names and size checkboxes match backend loop)
     function reindexVariantRows() {
       if (!variantContainer) return;
       const rows = variantContainer.querySelectorAll('.variant-row');
       rows.forEach((row, index) => {
+        const badge = row.querySelector('.variant-index-badge');
+        if (badge) {
+          badge.textContent = `Variant #${index + 1}`;
+        }
         const fileInput = row.querySelector('.variant-file-input') || row.querySelector('input[type="file"]');
         if (fileInput) {
           fileInput.name = `variant_image_${index}`;
@@ -2041,85 +2433,118 @@
     }
 
     if (variantContainer) {
-      // Initialize existing rows
       variantContainer.querySelectorAll('.variant-row').forEach(row => initVariantRow(row));
 
       if (addVariantRowBtn) {
         addVariantRowBtn.addEventListener('click', function() {
           const rowIndex = variantContainer.querySelectorAll('.variant-row').length;
-          const newRow = document.createElement('tr');
-          newRow.className = 'variant-row';
+          const newRow = document.createElement('div');
+          newRow.className = 'variant-row variant-item-card';
           newRow.innerHTML = `
             <input type="hidden" name="variant_id[]" value="">
-            <td>
-              <div class="d-flex flex-column gap-1">
-                <select class="form-select form-select-sm variant-color-select" title="Choose color or custom">
-                  <option value="">-- Select Color --</option>
-                  {% for c in colors %}
-                    <option value="{{ c.name }}" data-hex="{{ c.hex_code }}">{{ c.name }}</option>
-                  {% endfor %}
-                  <option value="__custom__">+ Custom Color</option>
-                </select>
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text p-1 bg-white">
-                    <input type="color" class="variant-color-picker" value="#000000" style="width: 24px; height: 20px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
-                  </span>
-                  <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" placeholder="Color Name">
-                  <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" placeholder="#HEX" style="max-width: 85px;">
+
+            <div class="variant-item-header">
+              <span class="badge bg-label-success fw-bold variant-index-badge">Variant #${rowIndex + 1}</span>
+              <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn py-1 px-2" title="Remove variant">
+                <i class="ti ti-trash me-1"></i> Remove
+              </button>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="variant-sub-panel">
+                  <label class="form-label fw-semibold small mb-2">
+                    <i class="ti ti-palette text-primary me-1"></i> Color (Name & Code)
+                  </label>
+                  <select class="form-select form-select-sm variant-color-select mb-2" title="Choose predefined color or custom">
+                    <option value="">-- Select Color --</option>
+                    {% for c in colors %}
+                      <option value="{{ c.name }}" data-hex="{{ c.hex_code }}">{{ c.name }}</option>
+                    {% endfor %}
+                    <option value="__custom__">+ Custom Color</option>
+                  </select>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text p-1 bg-white">
+                      <input type="color" class="variant-color-picker" value="#000000" style="width: 26px; height: 22px; border:none; padding:0; background:none; cursor:pointer;" title="Pick color swatch">
+                    </span>
+                    <input type="text" name="variant_color_name[]" class="form-control form-control-sm variant-color-name" placeholder="Color Name">
+                    <input type="text" name="variant_color_code[]" class="form-control form-control-sm font-monospace text-uppercase variant-color-code" placeholder="#HEX" style="max-width: 90px;">
+                  </div>
                 </div>
               </div>
-            </td>
-            <td>
-              <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1" style="max-width: 185px;">
+
+              <div class="col-md-6">
+                <div class="variant-sub-panel">
+                  <label class="form-label fw-semibold small mb-2">
+                    <i class="ti ti-photo text-success me-1"></i> Image (Gallery or Upload)
+                  </label>
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-white overflow-hidden flex-shrink-0" style="width: 44px; height: 44px;">
+                      <i class="ti ti-photo text-muted"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                      <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="Select from gallery">
+                        ${getGalleryOptionsHtml()}
+                      </select>
+                    </div>
+                  </div>
+                  <input type="file" name="variant_image_${rowIndex}" class="form-control form-control-sm variant-file-input" accept="image/*" title="Or upload a new image">
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-3 p-2 px-3 rounded border bg-light">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold small mb-0">Size</label>
+                <small class="text-muted" style="font-size: 0.72rem;">Click to select one or more sizes</small>
+              </div>
+              <div class="variant-sizes-pill-wrap d-flex flex-wrap gap-1 mt-1">
                 {% for s in sizes %}
-                  <label class="badge bg-light text-secondary border p-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.72rem; font-weight: 500;">
+                  <label class="badge bg-white text-secondary border py-1 px-2 variant-size-pill" style="cursor: pointer; user-select: none; font-size: 0.76rem; font-weight: 500;">
                     <input type="checkbox" name="variant_sizes_${rowIndex}[]" value="{{ s.pk }}" class="d-none variant-size-checkbox">
                     {{ s.name }}
                   </label>
                 {% endfor %}
               </div>
-              <small class="text-muted d-block mt-1" style="font-size: 0.65rem;">ক্লিক করে নির্বাচন করুন</small>
-            </td>
-            <td>
-              <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm text-end" placeholder="0.00" required>
-            </td>
-            <td>
-              <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm text-end" placeholder="0.00">
-            </td>
-            <td>
-              <input type="number" name="variant_stock[]" class="form-control form-control-sm text-center" placeholder="Unlimited" min="0">
-            </td>
-            <td>
-              <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="VAR-SKU">
-            </td>
-            <td>
-              <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm text-end" placeholder="0.000">
-            </td>
-            <td>
-              <div class="d-flex gap-1">
-                <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm text-center" placeholder="L">
-                <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm text-center" placeholder="W">
-                <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm text-center" placeholder="H">
+            </div>
+
+            <div class="row g-2 mb-2">
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Price (৳) <span class="text-danger">*</span></label>
+                <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm" placeholder="0.00" required>
               </div>
-            </td>
-            <td>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <div class="variant-img-preview border rounded d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0" style="width: 38px; height: 38px;">
-                  <i class="ti ti-photo text-muted"></i>
-                </div>
-                <div class="flex-grow-1">
-                  <select name="variant_gallery_image[]" class="form-select form-select-sm variant-gallery-select" title="গ্যালারির ছবি থেকে নির্বাচন করুন">
-                    ${getGalleryOptionsHtml()}
-                  </select>
-                </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Old Price (৳)</label>
+                <input type="number" step="0.01" name="variant_old_price[]" class="form-control form-control-sm" placeholder="0.00">
               </div>
-              <input type="file" name="variant_image_${rowIndex}" class="form-control form-control-sm variant-file-input" accept="image/*" title="অথবা সরাসরি নতুন ফাইল দিন">
-            </td>
-            <td class="text-center">
-              <button type="button" class="btn btn-sm btn-outline-danger remove-variant-btn p-1 px-2" title="Remove variant">
-                <i class="ti ti-trash"></i>
-              </button>
-            </td>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Stock <span class="text-danger">*</span></label>
+                <input type="number" name="variant_stock[]" class="form-control form-control-sm" placeholder="Unlimited" min="0">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Variant SKU</label>
+                <input type="text" name="variant_sku[]" class="form-control form-control-sm" placeholder="VAR-SKU">
+              </div>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Weight (kg)</label>
+                <input type="number" step="0.001" min="0" name="variant_actual_weight[]" class="form-control form-control-sm" placeholder="0.000">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Carton Length (L)</label>
+                <input type="number" step="0.01" min="0" name="variant_carton_length[]" class="form-control form-control-sm" placeholder="L">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Carton Width (W)</label>
+                <input type="number" step="0.01" min="0" name="variant_carton_width[]" class="form-control form-control-sm" placeholder="W">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold mb-1">Carton Height (H)</label>
+                <input type="number" step="0.01" min="0" name="variant_carton_height[]" class="form-control form-control-sm" placeholder="H">
+              </div>
+            </div>
           `;
           variantContainer.appendChild(newRow);
           initVariantRow(newRow);
@@ -2135,8 +2560,19 @@
             reindexVariantRows();
           } else {
             row.querySelectorAll('input').forEach(input => {
-              if (input.type !== 'hidden') input.value = '';
+              if (input.type === 'checkbox') {
+                input.checked = false;
+              } else if (input.type !== 'hidden') {
+                input.value = '';
+              }
             });
+            row.querySelectorAll('select').forEach(sel => sel.value = '');
+            row.querySelectorAll('.variant-size-pill').forEach(pill => {
+              pill.classList.remove('bg-primary', 'text-white', 'shadow-xs');
+              pill.classList.add('bg-white', 'text-secondary', 'border');
+            });
+            const previewBox = row.querySelector('.variant-img-preview');
+            if (previewBox) previewBox.innerHTML = `<i class="ti ti-photo text-muted"></i>`;
             const picker = row.querySelector('.variant-color-picker');
             if (picker) picker.value = '#000000';
           }

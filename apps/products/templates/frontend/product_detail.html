@@ -127,24 +127,31 @@
   /* Main Card */
   .product-main-card {
     background: var(--bg-surface);
-    border-radius: 16px;
+    border-radius: 14px;
     border: 1px solid var(--line);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.03);
     margin-bottom: 24px;
     padding: 24px;
   }
 
-  /* Gallery & Zoom */
-  .gallery-wrapper { position: sticky; top: 90px; }
+  /* Gallery & Zoom (Amazon Left-Thumbnail Layout) */
+  .gallery-wrapper {
+    position: sticky;
+    top: 90px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
   .main-image-container {
     position: relative;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     padding-top: 100%;
     background: #ffffff;
-    border-radius: 12px;
+    border-radius: 10px;
     overflow: hidden;
-    border: 1px solid var(--line);
-    margin-bottom: 12px;
+    border: none;
+    margin-bottom: 0;
     cursor: crosshair;
   }
   .main-image-container img#mainZoomImage {
@@ -211,28 +218,49 @@
   .badge-chip.global { background: #8b5cf6; }
   .badge-chip.transit { background: #d97706; }
 
-  /* Thumbnails */
+  /* Thumbnails (Vertical Left Strip like Amazon) */
   .thumb-list {
     display: flex;
+    flex-direction: column;
     gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 6px;
+    width: 62px;
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 2px;
+    flex-shrink: 0;
+    order: -1;
   }
-  .thumb-list::-webkit-scrollbar { height: 4px; }
+  .thumb-list::-webkit-scrollbar { width: 4px; height: 4px; }
   .thumb-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
   .thumb-item {
-    width: 68px;
-    height: 68px;
+    width: 58px;
+    height: 58px;
     border-radius: 8px;
-    border: 2px solid transparent;
+    border: 1.5px solid #e2e8f0;
     overflow: hidden;
     cursor: pointer;
     background: #fff;
     flex-shrink: 0;
     transition: all 0.2s ease;
+    padding: 2px;
   }
-  .thumb-item.active, .thumb-item:hover { border-color: var(--brand-primary); }
-  .thumb-item img { width: 100%; height: 100%; object-fit: contain; }
+  .thumb-item.active, .thumb-item:hover {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 2px rgba(230, 20, 67, 0.16);
+  }
+  .thumb-item img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
+  @media (max-width: 767.98px) {
+    .gallery-wrapper { flex-direction: column; }
+    .main-image-container { width: 100%; }
+    .thumb-list {
+      flex-direction: row;
+      width: 100%;
+      max-height: none;
+      overflow-x: auto;
+      order: 0;
+      padding-bottom: 4px;
+    }
+  }
 
   /* Center Details */
   .prod-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -265,20 +293,21 @@
   }
   .star-group { color: var(--star-color); display: inline-flex; gap: 2px; font-size: 0.82rem; }
 
-  /* Pricing */
+  /* Pricing (Clean Amazon-style) */
   .pricing-card {
-    background: #fcfdfc;
-    border: 1px solid #eef7ed;
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 18px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 0;
+    padding: 4px 0 14px;
+    margin-bottom: 14px;
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
   }
-  .current-price { font-size: 30px; font-weight: 500; color: var(--brand-primary); }
-  .cut-price { font-size: 1.05rem; color: var(--muted); text-decoration: line-through; }
+  .current-price { font-size: 28px; font-weight: 600; color: var(--dark); }
+  .cut-price { font-size: 0.98rem; color: var(--muted); text-decoration: line-through; }
   .discount-pill {
     background: #ffe8e8;
     color: #e11d48;
@@ -551,16 +580,17 @@
   .qty-btn:hover { background: #e2e8f0; }
   .qty-input { width: 46px; height: 36px; border: none; border-left: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; font-weight: 700; outline: none; }
 
-  /* Action Buttons */
-  .btn-action-row { display: grid; grid-template-columns: 1fr 1fr 52px; gap: 12px; }
+  /* Action Buttons (Amazon Buy Box Stacked Pill Style) */
+  .btn-action-row { display: flex; flex-direction: column; gap: 9px; }
   .btn-buy-now {
-    background: var(--brand-accent);
-    color: #fff;
+    background: #f59e0b;
+    color: #111827;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     border: none;
-    border-radius: 8px;
-    padding: 12px;
+    border-radius: 9999px;
+    padding: 10px 16px;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -568,15 +598,16 @@
     cursor: pointer;
     transition: background 0.2s;
   }
-  .btn-buy-now:hover:not(:disabled) { background: var(--brand-accent-hover); color: #fff; }
+  .btn-buy-now:hover:not(:disabled) { background: #d97706; color: #fff; }
   .btn-add-cart {
     background: var(--brand-primary);
     color: #fff;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     border: none;
-    border-radius: 8px;
-    padding: 12px;
+    border-radius: 9999px;
+    padding: 10px 16px;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -590,8 +621,15 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     background: #fff;
-    color: var(--muted);
-    font-size: 1.15rem;
+    color: var(--dark);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 12px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     cursor: pointer;
     transition: all 0.2s;
   }
@@ -602,8 +640,20 @@
   }
   .btn-wishlist-action:disabled { opacity: 0.65; cursor: wait; }
 
-  /* Sidebar */
-  .sidebar-column { background: #fafafa; border-radius: 12px; border: 1px solid var(--line); padding: 18px; }
+  /* Sidebar (Amazon Buy Box) */
+  .sidebar-column {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #d5d9d9;
+    padding: 16px;
+  }
+  .buybox-price-top {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--dark);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
   .sidebar-section-title { font-size: 0.74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
   .delivery-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; font-size: 0.83rem; }
   .delivery-item i { font-size: 1.15rem; color: var(--muted); margin-top: 2px; }
@@ -1837,14 +1887,12 @@
     <div class="product-main-card">
       <div class="row g-4">
 
-        <!-- Column 1: Image Gallery -->
-        <div class="col-lg-4 col-md-5">
+        <!-- Column 1: Image Gallery (Left Thumbnails + Main Image) -->
+        <div class="col-lg-5 col-md-5">
           <div class="gallery-wrapper">
             <div class="main-image-container" id="mainImageContainer" onclick="handleMainImageClick(event)">
               <!-- Feature and Status Badges -->
               <div class="prod-badge-stack">
-                {% if product.is_free_delivery %}<span class="badge-chip" style="background: #15803d; color: #fff;"><i class="fa-solid fa-truck-fast"></i> Free Delivery</span>{% endif %}
-                {% if product.free_delivery_threshold %}<span class="badge-chip" style="background: #0284c7; color: #fff;"><i class="fa-solid fa-truck"></i> Free Delivery ৳{{ product.free_delivery_threshold }}</span>{% endif %}
                 {% if product.is_featured %}<span class="badge-chip featured"><i class="fa-solid fa-bolt"></i> Featured</span>{% endif %}
                 {% if product.is_fragile %}<span class="badge-chip fragile"><i class="fa-solid fa-wine-glass"></i> Fragile</span>{% endif %}
                 {% if product.is_frozen %}<span class="badge-chip frozen"><i class="fa-solid fa-snowflake"></i> Frozen</span>{% endif %}
@@ -1894,7 +1942,20 @@
         </div>
 
         <!-- Column 2: Center Information & Selectors -->
-        <div class="col-lg-5 col-md-7">
+        <div class="col-lg-4 col-md-7">
+          {% if product.brand or product.vendor.store %}
+            <div class="mb-1 d-flex align-items-center flex-wrap gap-2" style="font-size: 0.85rem;">
+              {% if product.brand %}
+                <span class="fw-bold text-uppercase" style="letter-spacing: 0.5px; color: var(--dark);">{{ product.brand.name|default:product.brand }}</span>
+              {% endif %}
+              {% if product.vendor.store %}
+                <a href="{% url 'store_profile' slug=product.vendor.store.slug %}" class="text-decoration-none fw-medium" style="color: #007185;">
+                  Visit the {{ product.vendor.store.name }} Store
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+
           {% if product.has_paimart_verification or product.is_bsti_verified %}
           <div class="prod-top-badges-wrap d-flex align-items-center gap-2 flex-wrap">
             {% if product.has_paimart_verification %}
@@ -1941,7 +2002,7 @@
           </div>
 
           <div class="meta-sub-bar">
-            <!-- Dynamic Average Star Display -->
+            <!-- Dynamic Average Star Display (Real reviews only, no random rating) -->
             <div class="star-group">
               {% for i in "12345" %}
                 {% if forloop.counter <= product.average_rating %}
@@ -1952,22 +2013,12 @@
                   <i class="fa-regular fa-star text-muted"></i>
                 {% endif %}
               {% endfor %}
-              <strong class="text-dark ms-1">{{ product.average_rating|default:"0.0" }}</strong>
+              <strong class="text-dark ms-1">{% if product.total_reviews > 0 %}{{ product.average_rating }}{% else %}0.0{% endif %}</strong>
             </div>
 
-            <a href="#reviewsSection" class="text-decoration-none text-muted">({{ product.total_reviews|default:0 }} Reviews)</a>
+            <a href="#reviewsSection" class="text-decoration-none" style="color: #007185;">({{ product.total_reviews|default:0 }} Reviews)</a>
             <span>|</span>
 
-            <!-- Brand Link & Name -->
-            <span>Brand:
-              {% if product.brand %}
-                <strong>{{ product.brand.name|default:product.brand }}</strong>
-              {% else %}
-                <span class="text-muted">No Brand</span>
-              {% endif %}
-            </span>
-
-            <span>|</span>
             <span class="text-muted">SKU: <strong id="dynamicSkuDisplay">{{ product.sku|default:'N/A' }}</strong></span>
             {% if product.barcode %}
               <span>|</span>
@@ -2031,19 +2082,21 @@
                     {% endwith %}
                   </strong>
                 {% else %}
-                  Select Option: <strong id="selectedVariantText">
-                    {% with first_var=product.variants.first %}
-                      {% if first_var.color_name and first_var.size %}
-                        {{ first_var.color_name }} - {{ first_var.size }}
-                      {% elif first_var.color_name %}
-                        {{ first_var.color_name }}
-                      {% elif first_var.size %}
-                        {{ first_var.size }}
-                      {% else %}
-                        Variant #1
-                      {% endif %}
-                    {% endwith %}
-                  </strong>
+                  {% with first_var=product.variants.first %}
+                    {% if first_var.color_name or first_var.size %}
+                      Select Option: <strong id="selectedVariantText">
+                        {% if first_var.color_name and first_var.size %}
+                          {{ first_var.color_name }} - {{ first_var.size }}
+                        {% elif first_var.color_name %}
+                          {{ first_var.color_name }}
+                        {% else %}
+                          {{ first_var.size }}
+                        {% endif %}
+                      </strong>
+                    {% else %}
+                      <span id="selectedVariantText" class="d-none"></span>
+                    {% endif %}
+                  {% endwith %}
                 {% endif %}
               </div>
 
@@ -2115,214 +2168,101 @@
             </div>
           {% endif %}
 
-          <!-- Stock & Quantity -->
-          <div class="quantity-row">
-            <span class="var-label mb-0">Quantity:</span>
-            <div class="quantity-control">
-              <button type="button" class="qty-btn" onclick="decreaseQty()">-</button>
-              <input type="text" id="qtyDisplay" class="qty-input" value="1" readonly>
-              <button type="button" class="qty-btn" onclick="increaseQty()">+</button>
+          {% if product.short_description %}
+            <div class="mt-3 pt-3 border-top">
+              <div class="fw-bold text-dark mb-2" style="font-size: 0.92rem;">About this item</div>
+              <p class="text-secondary small mb-0 lh-base">{{ product.short_description|linebreaksbr }}</p>
             </div>
-            <span class="text-muted" style="font-size: 0.8rem;">
-              <span id="stockBadgeWrapper">
+          {% endif %}
+        </div>
+
+        <!-- Column 3: Amazon-style Buy Box (Price, USA Delivery, Stock, Qty, Cart/Buy, Seller, Wishlist) -->
+        <div class="col-lg-3 col-md-12">
+          <div class="sidebar-column">
+            <div class="buybox-price-top" id="buyBoxPrice">৳ {{ product.price }}</div>
+
+            <!-- USA Delivery Options -->
+            <div class="mb-3">
+              <div class="delivery-row pt-0">
+                <div class="delivery-row-left">
+                  <i class="fa-solid fa-location-dot delivery-row-icon text-danger"></i>
+                  <div>
+                    <div class="delivery-location-name">Delivered to USA</div>
+                    <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
+                      Ships to United States (All 50 States)
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="delivery-row pb-0">
+                <div class="delivery-row-left">
+                  <i class="fa-solid fa-plane-departure delivery-row-icon text-primary"></i>
+                  <div>
+                    <div class="delivery-service-title">USA Standard &amp; Air Shipping</div>
+                    <div class="delivery-eta-subtitle">
+                      {% if product.delivery_option %}{{ product.delivery_option }}{% else %}Shipping calculated at checkout{% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% if product.is_global_delivery %}
+              <div class="delivery-item mb-3">
+                <i class="fa-solid fa-earth-americas text-primary"></i>
+                <div>
+                  <strong>Global Delivery Available</strong>
+                  <span>Supports international &amp; USA addresses</span>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Stock Status -->
+            <div class="mb-3">
+              <span id="stockBadgeWrapper" style="font-size: 1rem;">
                 {% if product.is_in_stock %}
                   <span class="text-success fw-bold">In Stock</span>
                 {% else %}
                   <span class="text-danger fw-bold">Out of Stock</span>
                 {% endif %}
               </span>
-            </span>
-          </div>
-
-          <!-- Purchase Form -->
-          <form id="purchaseForm" method="post" action="{% if product.pk %}{% url 'add_to_cart' product.pk %}{% else %}#{% endif %}">
-            {% csrf_token %}
-            <input type="hidden" name="next" id="redirectNext" value="{% url 'cart' %}">
-            <input type="hidden" name="quantity" id="cartQty" value="1">
-            <input type="hidden" name="selected_variant_id" id="cartVariantId" value="{% if product.variants.first %}{{ product.variants.first.pk }}{% endif %}">
-            <input type="hidden" name="variant_id" id="cartVariantIdLegacy" value="{% if product.variants.first %}{{ product.variants.first.pk }}{% endif %}">
-            <input type="hidden" name="selected_size" id="cartSelectedSize" value="">
-            <input type="hidden" name="selected_color" id="cartSelectedColor" value="{% if product.variants.first %}{{ product.variants.first.color_name|default:'' }}{% endif %}">
-
-            <div class="btn-action-row">
-              <button type="button" class="btn-buy-now d-none d-md-flex" id="buyNowBtn" onclick="triggerBuyNow()" {% if not product.is_in_stock %}disabled{% endif %}>
-                <i class="fa-solid fa-bolt"></i> Buy Now
-              </button>
-              <button type="submit" class="btn-add-cart d-none d-md-flex" id="addToCartBtn" {% if not product.is_in_stock %}disabled{% endif %}>
-                <i class="fa-solid fa-cart-shopping"></i> Add to Cart
-              </button>
-              <button type="button" class="btn-wishlist-action wishlist-toggle {% if is_wishlisted %}active{% endif %}" data-wishlist-url="{% url 'toggle_wishlist' product.pk %}" title="Wishlist" aria-label="Add to wishlist" aria-pressed="{{ is_wishlisted|yesno:'true,false' }}">
-                <i class="{% if is_wishlisted %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
-                <span class="d-inline d-md-none ms-1 font-weight-medium">Wishlist</span>
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Column 3: Delivery, Payments & Vendor Sidebar -->
-        <div class="col-lg-3 col-md-12">
-          <div class="sidebar-column">
-
-            <!-- Daraz Style Delivery Options Card -->
-            <div class="delivery-card-box">
-              <div class="delivery-card-header">
-                <span class="delivery-card-title">Delivery Options</span>
-                <i class="fa-solid fa-circle-info text-muted" title="Estimated delivery and courier rates based on destination" style="font-size: 0.82rem; cursor: pointer;"></i>
-              </div>
-
-              <!-- Location Row with CHANGE and Anchored Popover -->
-              <div class="delivery-row" id="deliveryLocationRow">
-                <div class="delivery-row-left">
-                  <i class="fa-solid fa-location-dot delivery-row-icon text-danger"></i>
-                  <div>
-                    <div class="delivery-location-name" id="displayDeliveryLocation">
-                      Detecting location...
-                    </div>
-                    <div class="delivery-location-source small text-muted" id="displayLocSource" style="font-size: 0.72rem;">
-                      <i class="fa-solid fa-satellite-dish me-1"></i>Detecting your location...
-                    </div>
-                  </div>
-                </div>
-                <button type="button" class="btn-change-location" id="btnChangeLocation" onclick="toggleLocationDropdown(event)">CHANGE</button>
-
-                <!-- Daraz Style Anchored Dropdown Popover (Opens right underneath!) -->
-                <div class="daraz-loc-dropdown" id="darazLocDropdown" style="display: none;" onclick="event.stopPropagation()">
-                  <!-- Quick GPS Device Location Tracker -->
-                  <div class="daraz-loc-gps-bar">
-                    <button type="button" class="daraz-gps-btn" id="btnDetectGpsLocation" onclick="detectDeviceGpsLocation(event)">
-                      <i class="fa-solid fa-crosshairs text-success"></i>
-                      <span>Use Current Device Location</span>
-                    </button>
-                  </div>
-
-                  <!-- Breadcrumb / Tabs Bar with Close Button -->
-                  <div class="daraz-loc-tabs-bar">
-                    <div class="daraz-loc-tabs" id="darazLocTabs">
-                      <span class="daraz-loc-tab active">Select Division</span>
-                    </div>
-                    <button type="button" class="daraz-loc-close-btn" onclick="closeLocationDropdown()" title="Close" aria-label="Close location selector">&times;</button>
-                  </div>
-
-                  <!-- Search box -->
-                  <div class="daraz-loc-search-wrap">
-                    <input type="text" class="daraz-loc-search-input" id="darazLocSearchInput" placeholder="Search division, district or area..." oninput="onLocationSearchInput()">
-                    <i class="fa-solid fa-magnifying-glass daraz-loc-search-icon"></i>
-                  </div>
-
-                  <!-- List of items -->
-                  <div class="daraz-loc-list" id="darazLocList">
-                    <div class="p-3 text-center text-muted small"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading locations...</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="delivery-row-divider"></div>
-
-              <!-- Standard Delivery Row -->
-              <div class="delivery-row">
-                <div class="delivery-row-left">
-                  <i class="fa-solid fa-truck-fast delivery-row-icon"></i>
-                  <div>
-                    <div class="delivery-service-title">Standard Delivery</div>
-                    <div class="delivery-eta-subtitle" id="displayDeliveryEta">Guaranteed delivery</div>
-                  </div>
-                </div>
-                <div class="delivery-charge-price" id="displayDeliveryCharge">
-                  {% if product.is_free_delivery %}
-                    <span class="badge bg-success text-white py-1 px-2"><i class="fa-solid fa-bolt me-1"></i>FREE</span>
-                  {% else %}
-                    ৳ {{ product.effective_delivery_charge_inside_dhaka|floatformat:2 }}
-                  {% endif %}
-                </div>
-              </div>
-
-              {% if product.vendor.store and product.vendor.store.free_delivery_enabled and product.vendor.store.free_delivery_min_order_amount %}
-                <div class="p-2 mt-2 rounded-2 bg-success-subtle border border-success-subtle d-flex align-items-center gap-2">
-                  <i class="fa-solid fa-gift text-success fs-5"></i>
-                  <div>
-                    <strong class="text-success small d-block">Seller Free Delivery Offer!</strong>
-                    <span class="text-muted" style="font-size: 0.74rem;">Free delivery when you spend ৳{{ product.vendor.store.free_delivery_min_order_amount }} from this seller!</span>
-                  </div>
-                </div>
-              {% endif %}
-
-              <div class="delivery-row-divider"></div>
-{% comment %}
-              <!-- Cash on Delivery Row -->
-              <div class="delivery-row">
-                <div class="delivery-row-left align-items-center">
-                  <i class="fa-solid fa-hand-holding-dollar delivery-row-icon {% if product.cash_on_delivery %}text-success{% else %}text-muted{% endif %}"></i>
-                  <div class="cod-badge-text">
-                    {% if product.cash_on_delivery %}
-                      <span>Cash on Delivery Available</span>
-                    {% else %}
-                      <span class="text-muted">Cash on Delivery Unavailable</span>
-                    {% endif %}
-                  </div>
-                </div>
-              </div> {% endcomment %}
             </div>
 
-            {% if product.is_global_delivery %}
-              <div class="delivery-item">
-                <i class="fa-solid fa-earth-americas text-primary"></i>
-                <div>
-                  <strong>Global Delivery Available</strong>
-                  <span>Supports international addresses</span>
-                </div>
-              </div>
-            {% endif %}
-
-            <!-- Payment Methods Supported -->
-            <div class="sidebar-section-title mt-4">
-              <span>Payment Options</span>
-              <i class="fa-solid fa-credit-card text-muted"></i>
-            </div>
-
-            {% if product.cash_on_delivery %}
-            <div class="delivery-item">
-              <i class="fa-solid fa-hand-holding-dollar text-success"></i>
-              <div>
-                <strong>Cash on Delivery</strong>
-                <span>Available at delivery location</span>
-              </div>
-            </div>
-            {% endif %}
-
-            <div class="delivery-item">
-              <i class="fa-solid fa-wallet {% if product.online_payment %}text-primary{% else %}text-muted{% endif %}"></i>
-              <div>
-                <strong>Online Payment</strong>
-                <span>{% if product.online_payment %}bKash / Nagad / Cards Supported{% else %}Online payment unavailable{% endif %}</span>
+            <!-- Quantity -->
+            <div class="quantity-row mb-3">
+              <span class="var-label mb-0">Quantity:</span>
+              <div class="quantity-control">
+                <button type="button" class="qty-btn" onclick="decreaseQty()">-</button>
+                <input type="text" id="qtyDisplay" class="qty-input" value="1" readonly>
+                <button type="button" class="qty-btn" onclick="increaseQty()">+</button>
               </div>
             </div>
 
-            <!-- Warranty & Returns -->
-            <div class="sidebar-section-title mt-4">
-              <span>Warranty & Service</span>
-              <i class="fa-solid fa-shield-halved text-muted"></i>
-            </div>
+            <!-- Purchase Form -->
+            <form id="purchaseForm" method="post" action="{% if product.pk %}{% url 'add_to_cart' product.pk %}{% else %}#{% endif %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" id="redirectNext" value="{% url 'cart' %}">
+              <input type="hidden" name="quantity" id="cartQty" value="1">
+              <input type="hidden" name="selected_variant_id" id="cartVariantId" value="{% if product.variants.first %}{{ product.variants.first.pk }}{% endif %}">
+              <input type="hidden" name="variant_id" id="cartVariantIdLegacy" value="{% if product.variants.first %}{{ product.variants.first.pk }}{% endif %}">
+              <input type="hidden" name="selected_size" id="cartSelectedSize" value="">
+              <input type="hidden" name="selected_color" id="cartSelectedColor" value="{% if product.variants.first %}{{ product.variants.first.color_name|default:'' }}{% endif %}">
 
-            <div class="delivery-item">
-              <i class="fa-solid fa-clock-rotate-left"></i>
-              <div>
-                <strong>Warranty Period</strong>
-                <span>{{ product.warranty_period|default:"No warranty" }}</span>
+              <div class="btn-action-row mb-3">
+                <button type="submit" class="btn-add-cart d-none d-md-flex" id="addToCartBtn" {% if not product.is_in_stock %}disabled{% endif %}>
+                  <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+                </button>
+                <button type="button" class="btn-buy-now d-none d-md-flex" id="buyNowBtn" onclick="triggerBuyNow()" {% if not product.is_in_stock %}disabled{% endif %}>
+                  <i class="fa-solid fa-bolt"></i> Buy Now
+                </button>
               </div>
-            </div>
+            </form>
 
-            <div class="delivery-item">
-              <i class="fa-solid fa-certificate"></i>
-              <div>
-                <strong>Warranty Type</strong>
-                <span>{{ product.warranty_type|default:"Brand/Seller Warranty" }}</span>
-              </div>
-            </div>
-
-            <!-- Sold by Seller (Dynamic Ratings & Default Metrics) -->
-            <div class="seller-box">
+            <!-- Shipper / Seller -->
+            <div class="seller-box border-top pt-3 mt-2" style="border-radius: 0; border-left: none; border-right: none; border-bottom: none; padding-left: 0; padding-right: 0;">
               <div class="d-flex align-items-center justify-content-between mb-2">
-                <span class="stat-label text-uppercase fw-bold text-muted" style="letter-spacing: 0.5px;">Sold by Seller</span>
+                <span class="stat-label text-uppercase fw-bold text-muted" style="letter-spacing: 0.5px;">Shipper / Seller</span>
                 {% if product.has_paimart_verification %}
                   <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 0.68rem;" title="DeshDoor Verified Partner">
                     <i class="fa-solid fa-shield-check me-1"></i>DeshDoor Verified
@@ -2333,29 +2273,21 @@
               </div>
 
               <div class="seller-name">
-                <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-2" style="width: 32px; height: 32px; background: #26292b; font-size: 0.85rem;">
+                <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-2" style="width: 30px; height: 30px; background: #26292b; font-size: 0.8rem;">
                   {% if product.vendor.store %}{{ product.vendor.store.name|make_list|first|upper }}{% else %}{{ product.vendor.get_full_name|default:product.vendor.username|make_list|first|upper }}{% endif %}
                 </div>
                 <div>
                   <span class="d-block lh-sm">{% if product.vendor.store %}{{ product.vendor.store.name }}{% else %}{{ product.vendor.get_full_name|default:product.vendor.username|title }}{% endif %}</span>
                   {% if product.vendor.store %}
-                    <a href="{% url 'store_profile' slug=product.vendor.store.slug %}" class="d-inline-block mt-1 text-decoration-none fw-semibold" style="color: #e61443; font-size: 0.75rem;">Go to Store <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
+                    <a href="{% url 'store_profile' slug=product.vendor.store.slug %}" class="d-inline-block mt-1 text-decoration-none fw-semibold" style="color: #007185; font-size: 0.75rem;">Go to Store <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
                   {% endif %}
-                  <small class="text-muted fw-normal" style="font-size: 0.72rem;">
-                    {% if product.total_reviews and product.total_reviews > 0 %}
-                      <span class="text-warning">★ {{ product.average_rating }}</span> ({{ product.total_reviews }} Reviews)
-                    {% else %}
-                      <span class="text-success"><i class="fa-solid fa-check"></i> Top Rated Seller</span>
-                    {% endif %}
-                  </small>
                 </div>
               </div>
 
-              <div class="seller-stats-grid">
+              <div class="seller-stats-grid mt-2">
                 <div>
                   <div class="stat-val">
                     {% if product.total_reviews and product.total_reviews > 0 %}
-                      {# ৫ স্টার স্কেল থেকে শতকরা ১০০% হিসাব #}
                       {% widthratio product.average_rating 5 100 %}%
                     {% else %}
                       97%
@@ -2374,6 +2306,13 @@
               </div>
             </div>
 
+            <!-- Add to List / Wishlist -->
+            <div class="mt-3 pt-2 border-top">
+              <button type="button" class="btn-wishlist-action wishlist-toggle {% if is_wishlisted %}active{% endif %}" data-wishlist-url="{% url 'toggle_wishlist' product.pk %}" title="Add to List" aria-label="Add to wishlist" aria-pressed="{{ is_wishlisted|yesno:'true,false' }}">
+                <i class="{% if is_wishlisted %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
+                <span>Add to List</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2416,8 +2355,6 @@
           <div class="spec-row"><span class="spec-k">{{ product.get_product_id_type_display }}</span><span class="spec-v">{{ product.product_id_number }}</span></div>
         {% endif %}
 
-        <div class="spec-row"><span class="spec-k">Inside Dhaka Shipping</span><span class="spec-v">৳{{ product.effective_delivery_charge_inside_dhaka|floatformat:2 }}</span></div>
-        <div class="spec-row"><span class="spec-k">Outside Dhaka Shipping</span><span class="spec-v">৳{{ product.effective_delivery_charge_outside_dhaka|floatformat:2 }}</span></div>
         <div class="spec-row">
           <span class="spec-k">BSTI Compliance</span>
           <span class="spec-v">
@@ -2602,7 +2539,7 @@
                 </div>
                 <div class="related-card-rating">
                   <i class="fa-solid fa-star text-warning"></i>
-                  <span>{{ rel_prod.average_rating|default:"5.0" }}</span>
+                  <span>{{ rel_prod.average_rating|default:"0.0" }}</span>
                   <span class="text-muted small">({{ rel_prod.total_reviews|default:0 }})</span>
                 </div>
               </div>
@@ -2708,6 +2645,7 @@
       <!-- 5. Product Title & Ratings Row -->
       <div class="daraz-title-row">
         <h1 class="daraz-product-title">{{ product.title }}</h1>
+        <h1 class="daraz-product-title"><span class="dd-bilingual-title notranslate" data-title-en="{{ product.title }}" data-title-bn="{{ product.title_bn|default:'' }}">{{ product.title }}</span></h1>
         <div class="daraz-rating-row">
           <div class="daraz-stars">
             {% for i in "12345" %}
@@ -2720,8 +2658,8 @@
               {% endif %}
             {% endfor %}
           </div>
-          <span class="daraz-rating-num">{{ product.average_rating|default:"5" }}</span>
-          <span class="daraz-review-count">({{ product.total_reviews|default:"1" }})</span>
+          <span class="daraz-rating-num">{{ product.average_rating|default:"0.0" }}</span>
+          <span class="daraz-review-count">({{ product.total_reviews|default:"0" }})</span>
         </div>
       </div>
 
@@ -2827,21 +2765,17 @@
 
       <!-- 8. Delivery Row -->
       <div class="daraz-card-section">
-        <div class="daraz-link-row" onclick="toggleLocationDropdown(event)">
+        <div class="daraz-link-row">
           <span class="daraz-row-label">Delivery</span>
           <div class="d-flex align-items-center gap-1 ms-auto">
-            <span class="daraz-delivery-loc-highlight" id="mobileDeliveryLocText">
-              Dhaka, Dhaka North, Banani Road No. 12 - 19
+            <span class="daraz-delivery-loc-highlight">
+              Delivered to USA
             </span>
-            <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px; color: #e61443;"></i>
-            <i class="fa-solid fa-chevron-right daraz-row-arrow ms-1"></i>
           </div>
         </div>
         <div class="d-flex align-items-center justify-content-between pt-2 mt-2 border-top" style="font-size: 12px; color: #757575;">
-          <span>Standard Delivery (<span id="mobileDeliveryEta">Guaranteed delivery</span>)</span>
-          <span class="fw-bold text-dark" id="mobileDeliveryCost">
-            {% if product.is_free_delivery %}FREE{% else %}৳ {{ product.effective_delivery_charge_inside_dhaka|floatformat:0 }}{% endif %}
-          </span>
+          <span>USA Standard &amp; Air Shipping</span>
+          <span class="fw-bold text-dark">USA</span>
         </div>
       </div>
 
@@ -2902,7 +2836,7 @@
       <div class="daraz-card-section" id="mobileReviewsSection">
         <div class="d-flex align-items-center justify-content-between mb-3">
           <h3 class="fw-bold text-dark mb-0" style="font-size: 14px;">Ratings & Reviews ({{ product.total_reviews|default:0 }})</h3>
-          <span class="fw-bold text-warning" style="font-size: 14px;">★ {{ product.average_rating|default:"5.0" }}</span>
+          <span class="fw-bold text-warning" style="font-size: 14px;">★ {{ product.average_rating|default:"0.0" }}</span>
         </div>
         {% for rev in product.reviews.all %}
           {% if rev.is_approved %}
@@ -2961,7 +2895,7 @@
                   </div>
                   <div class="d-flex align-items-center gap-1 mt-1 small text-muted" style="font-size: 0.72rem;">
                     <i class="fa-solid fa-star text-warning" style="font-size: 0.7rem;"></i>
-                    <span>{{ rel_prod.average_rating|default:"5.0" }}</span>
+                    <span>{{ rel_prod.average_rating|default:"0.0" }}</span>
                   </div>
                 </div>
               </div>
@@ -3057,12 +2991,7 @@
     oldPrice: parseFloat("{{ product.old_price|default:0 }}") || 0,
     stock: {% if product.has_unlimited_stock %}null{% else %}{{ product.stock_qty }}{% endif %},
     sku: "{{ product.sku|default:'N/A'|escapejs }}",
-    insideDhakaCharge: parseFloat("{{ product.effective_delivery_charge_inside_dhaka }}"),
-    outsideDhakaCharge: parseFloat("{{ product.effective_delivery_charge_outside_dhaka }}"),
-    freeDelivery: {{ product.is_free_delivery|yesno:"true,false" }},
-    freeDeliveryThreshold: parseFloat("{{ product.free_delivery_threshold|default:0 }}") || 0,
-    sellerFreeDelivery: {% if product.vendor.store and product.vendor.store.free_delivery_enabled %}true{% else %}false{% endif %},
-    sellerFreeDeliveryThreshold: parseFloat("{% if product.vendor.store %}{{ product.vendor.store.free_delivery_min_order_amount|default:0 }}{% else %}0{% endif %}") || 0
+    isGlobalDelivery: {{ product.is_global_delivery|yesno:"true,false" }},
   };
 
   let currentStock = baseProduct.stock === null ? Infinity : baseProduct.stock;
@@ -3482,6 +3411,10 @@
     if (priceEl) {
       priceEl.innerText = '৳ ' + price.toFixed(2);
     }
+    const buyBoxPriceEl = document.getElementById('buyBoxPrice');
+    if (buyBoxPriceEl) {
+      buyBoxPriceEl.innerText = '৳ ' + price.toFixed(2);
+    }
 
     const skuEl = document.getElementById('dynamicSkuDisplay');
     if (skuEl) {
@@ -3785,29 +3718,11 @@
     }
 
     const isDhaka = district.toLowerCase() === 'dhaka';
-    const charge = isDhaka ? baseProduct.insideDhakaCharge : baseProduct.outsideDhakaCharge;
-    const quantity = parseInt(document.getElementById('qtyDisplay')?.value || '1', 10) || 1;
-    const isFreeDelivery = baseProduct.freeDelivery ||
-      (baseProduct.freeDeliveryThreshold > 0 && baseProduct.price * quantity >= baseProduct.freeDeliveryThreshold) ||
-      (baseProduct.sellerFreeDelivery &&
-        (baseProduct.sellerFreeDeliveryThreshold <= 0 ||
-          baseProduct.price * quantity >= baseProduct.sellerFreeDeliveryThreshold));
     const etaText = calculateDeliveryDates(isDhaka);
 
-    if (chargeEl) {
-      if (isFreeDelivery) {
-        chargeEl.innerHTML = `<span class="badge bg-success text-white py-1 px-2"><i class="fa-solid fa-bolt me-1"></i>FREE</span>`;
-      } else {
-        chargeEl.innerText = `৳ ${charge.toFixed(2)}`;
-      }
-    }
-    if (mobileCostEl) {
-      if (isFreeDelivery) {
-        mobileCostEl.innerText = 'FREE';
-      } else {
-        mobileCostEl.innerText = `৳ ${Math.round(charge)}`;
-      }
-    }
+    const shippingLabel = baseProduct.isGlobalDelivery ? 'Rate at checkout' : 'Steadfast';
+    if (chargeEl) chargeEl.innerText = shippingLabel;
+    if (mobileCostEl) mobileCostEl.innerText = shippingLabel;
 
     if (etaEl) {
       etaEl.innerText = etaText;

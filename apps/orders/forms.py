@@ -115,15 +115,15 @@ class CouponForm(forms.ModelForm):
             'start_date', 'end_date', 'usage_limit', 'is_active'
         ]
         widgets = {
-            'code': forms.TextInput(attrs={'class': 'form-control text-uppercase', 'placeholder': 'যেমন: EID50, SAVE20'}),
+            'code': forms.TextInput(attrs={'class': 'form-control text-uppercase', 'placeholder': 'e.g. EID50, SAVE20'}),
             'seller': forms.Select(attrs={'class': 'form-select'}),
             'discount_type': forms.Select(attrs={'class': 'form-select'}),
-            'discount_value': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: 10 অথবা 50', 'step': '0.01'}),
-            'min_purchase_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: 500', 'step': '0.01'}),
-            'max_discount_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: 200 (শতাংশের ক্ষেত্রে প্রযোজ্য)', 'step': '0.01'}),
+            'discount_value': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 10 or 50', 'step': '0.01'}),
+            'min_purchase_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 500', 'step': '0.01'}),
+            'max_discount_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 200 (for percentage coupons)', 'step': '0.01'}),
             'start_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'end_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
-            'usage_limit': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'খালি রাখলে সীমাহীন'}),
+            'usage_limit': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Leave blank for unlimited'}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
@@ -138,7 +138,7 @@ class CouponForm(forms.ModelForm):
         elif 'seller' in self.fields:
             from apps.accounts.models import Account
             self.fields['seller'].queryset = Account.objects.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR'])
-            self.fields['seller'].empty_label = "— গ্লোবাল কুপন (সকল সেলার / পুরো সাইট) —"
+            self.fields['seller'].empty_label = "— Global Coupon (All Sellers / Entire Site) —"
 
 
 class SellerDeliverySettingsForm(forms.ModelForm):
@@ -147,12 +147,12 @@ class SellerDeliverySettingsForm(forms.ModelForm):
         model = VendorStore
         fields = ['free_delivery_enabled', 'free_delivery_min_order_amount']
         labels = {
-            'free_delivery_enabled': "স্টোর ফ্রি ডেলিভারি চালু করুন",
-            'free_delivery_min_order_amount': "ফ্রি ডেলিভারির জন্য ন্যূনতম অর্ডার মূল্য (৳)",
+            'free_delivery_enabled': "Enable Store Free Delivery",
+            'free_delivery_min_order_amount': "Minimum Order Amount for Free Delivery (৳)",
         }
         widgets = {
             'free_delivery_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'free_delivery_min_order_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: 200', 'step': '0.01'}),
+            'free_delivery_min_order_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 200', 'step': '0.01'}),
         }
 
     def clean_free_delivery_min_order_amount(self):
@@ -160,7 +160,7 @@ class SellerDeliverySettingsForm(forms.ModelForm):
         if amount is None:
             return 0.00
         if amount < 0:
-            raise forms.ValidationError("ন্যূনতম অর্ডারের পরিমাণ ঋণাত্মক হতে পারে না।")
+            raise forms.ValidationError("Minimum order amount cannot be negative.")
         return amount
 
 
@@ -184,13 +184,13 @@ class GlobalDeliverySettingsForm(forms.ModelForm):
     def clean_inside_dhaka_charge(self):
         charge = self.cleaned_data['inside_dhaka_charge']
         if charge < 0:
-            raise forms.ValidationError("ডেলিভারি চার্জ ঋণাত্মক হতে পারে না।")
+            raise forms.ValidationError("Delivery charge cannot be negative.")
         return charge
 
     def clean_outside_dhaka_charge(self):
         charge = self.cleaned_data['outside_dhaka_charge']
         if charge < 0:
-            raise forms.ValidationError("ডেলিভারি চার্জ ঋণাত্মক হতে পারে না।")
+            raise forms.ValidationError("Delivery charge cannot be negative.")
         return charge
 
 
@@ -204,8 +204,8 @@ class OrderStatusUpdateForm(forms.ModelForm):
         ('eCourier', 'eCourier'),
         ('Sundarban Courier', 'Sundarban Courier'),
         ('SA Paribahan', 'SA Paribahan'),
-        ('In-house Delivery', 'In-house Delivery (নিজেদের ডেলিভারি)'),
-        ('Other', 'Other / অন্যান্য'),
+        ('In-house Delivery', 'In-house Delivery'),
+        ('Other', 'Other'),
     ]
 
     courier_select = forms.ChoiceField(

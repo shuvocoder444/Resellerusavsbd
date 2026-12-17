@@ -9,12 +9,12 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
       <h4 class="fw-bold mb-1 text-primary">
-        <i class="ti ti-wallet me-2"></i>{% trans "আমার আয় ও কমিশন বিবরণী" %}
+        <i class="ti ti-wallet me-2"></i>My Earnings & Commission Statement
       </h4>
-      <p class="text-muted mb-0">{% trans "আপনার বিক্রিত পণ্যের মোট মূল্য, প্ল্যাটফর্ম কমিশন কর্তন এবং প্রাপ্য আয়ের বিস্তারিত হিসাব" %}</p>
+      <p class="text-muted mb-0">Detailed breakdown of gross sales, platform commission deductions, and net earnings</p>
     </div>
     <a href="{% url 'vendor_orders' %}" class="btn btn-outline-primary rounded-pill">
-      <i class="ti ti-shopping-cart me-1"></i> {% trans "সকল অর্ডার দেখুন" %}
+      <i class="ti ti-shopping-cart me-1"></i> View All Orders
     </a>
   </div>
 
@@ -38,7 +38,7 @@
             <i class="ti ti-receipt-2 fs-2 text-info"></i>
           </div>
           <div>
-            <span class="text-muted d-block mb-1">মোট বিক্রয় (Gross Sales)</span>
+            <span class="text-muted d-block mb-1">Gross Sales</span>
             <h4 class="mb-0 fw-bold">৳{{ total_sales|floatformat:2 }}</h4>
           </div>
         </div>
@@ -51,7 +51,7 @@
             <i class="ti ti-percentage fs-2 text-danger"></i>
           </div>
           <div>
-            <span class="text-muted d-block mb-1">প্ল্যাটফর্ম কমিশন কর্তন</span>
+            <span class="text-muted d-block mb-1">Platform Commission</span>
             <h4 class="mb-0 fw-bold text-danger">৳{{ total_commission_deducted|floatformat:2 }}</h4>
           </div>
         </div>
@@ -64,7 +64,7 @@
             <i class="ti ti-cash fs-2 text-success"></i>
           </div>
           <div>
-            <span class="text-muted d-block mb-1">নিট ইনকাম (Net Earning)</span>
+            <span class="text-muted d-block mb-1">Net Earnings</span>
             <h4 class="mb-0 fw-bold text-success">৳{{ net_earnings|floatformat:2 }}</h4>
           </div>
         </div>
@@ -78,20 +78,20 @@
       <div class="d-flex align-items-center">
         <i class="ti ti-info-circle text-primary fs-3 me-3"></i>
         <div>
-          <span class="fw-bold text-dark d-block">আপনার প্রযোজ্য কমিশন রেট:</span>
+          <span class="fw-bold text-dark d-block">Your Applicable Commission Rate:</span>
           <small class="text-muted">
             {% if active_override %}
-              <span class="badge bg-label-warning me-1">স্পেশাল সেলার রেট</span> আপনার জন্য স্পেশাল রেট নির্ধারিত: {{ active_override.rate }}{% if active_override.commission_type == 'percentage' %}%{% else %}৳{% endif %}
+              <span class="badge bg-label-warning me-1">Special Seller Rate</span> Custom rate assigned to your store: {{ active_override.rate }}{% if active_override.commission_type == 'percentage' %}%{% else %}৳{% endif %}
             {% elif subscription and subscription.plan %}
-              <span class="badge bg-label-primary me-1">{{ subscription.plan.name }} প্ল্যান রেট</span> আপনার সাবস্ক্রিপশন প্ল্যানের কমিশন রেট: {{ subscription.plan.commission_rate }}%
+              <span class="badge bg-label-primary me-1">{{ subscription.plan.name }} Plan Rate</span> Your subscription plan commission rate: {{ subscription.plan.commission_rate }}%
             {% else %}
-              <span class="badge bg-label-secondary me-1">গ্লোবাল প্ল্যাটফর্ম রেট</span> সাধারণ স্ট্যান্ডার্ড কমিশন প্রযোজ্য।
+              <span class="badge bg-label-secondary me-1">Global Platform Rate</span> Standard platform commission rate applies.
             {% endif %}
           </small>
         </div>
       </div>
       <a href="{% url 'vendor_subscription' %}" class="btn btn-sm btn-outline-primary rounded-pill">
-        <i class="ti ti-crown me-1"></i> সাবস্ক্রিপশন প্ল্যান দেখুন
+        <i class="ti ti-crown me-1"></i> View Subscription Plans
       </a>
     </div>
   </div>
@@ -100,20 +100,20 @@
   <div class="card shadow-sm border-0">
     <div class="card-header border-bottom bg-transparent d-flex justify-content-between align-items-center">
       <h5 class="card-title mb-0 fw-bold">
-        <i class="ti ti-list me-2 text-primary"></i>অর্ডার আইটেম ও কমিশন ট্রানজেকশন তালিকা
+        <i class="ti ti-list me-2 text-primary"></i>Order Item & Commission Transactions
       </h5>
     </div>
     <div class="table-responsive text-nowrap">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>অর্ডার আইডি</th>
-            <th>পণ্য ও পরিমাণ</th>
-            <th>মোট পণ্য মূল্য (৳)</th>
-            <th>প্রযোজ্য কমিশন হার</th>
-            <th>প্ল্যাটফর্ম কমিশন (৳)</th>
-            <th>আপনার নিট আয় (৳)</th>
-            <th>তারিখ</th>
+            <th>Order ID</th>
+            <th>Product & Quantity</th>
+            <th>Gross Item Total (৳)</th>
+            <th>Commission Rate</th>
+            <th>Platform Commission (৳)</th>
+            <th>Your Net Earning (৳)</th>
+            <th>Date</th>
           </tr>
         </thead>
         <tbody>
@@ -126,7 +126,7 @@
             </td>
             <td>
               <div class="fw-semibold text-dark">{{ comm.order_item.product.title|truncatechars:35 }}</div>
-              <small class="text-muted">মূল্য: ৳{{ comm.item_price }} × {{ comm.quantity }}</small>
+              <small class="text-muted">Price: ৳{{ comm.item_price }} × {{ comm.quantity }}</small>
             </td>
             <td>
               <span class="fw-bold text-dark">৳{{ comm.total_item_amount }}</span>
@@ -149,7 +149,7 @@
           <tr>
             <td colspan="7" class="text-center py-5 text-muted">
               <i class="ti ti-file-invoice-dollar fs-1 d-block mb-2"></i>
-              এখনো কোনো সম্পন্ন অর্ডারের কমিশন ট্রানজেকশন তৈরি হয়নি।
+              No commission transactions recorded yet.
             </td>
           </tr>
           {% endfor %}
@@ -159,13 +159,13 @@
 
     {% if is_paginated %}
     <div class="card-footer d-flex justify-content-between align-items-center">
-      <small class="text-muted">পৃষ্ঠা {{ page_obj.number }} / {{ paginator.num_pages }}</small>
+      <small class="text-muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</small>
       <ul class="pagination pagination-sm mb-0">
         {% if page_obj.has_previous %}
-          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">পূর্ববর্তী</a></li>
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
         {% endif %}
         {% if page_obj.has_next %}
-          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">পরবর্তী</a></li>
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
         {% endif %}
       </ul>
     </div>

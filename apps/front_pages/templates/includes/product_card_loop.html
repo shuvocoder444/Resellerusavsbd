@@ -20,6 +20,7 @@
           <span class="badge-bsti-card" title="BSTI Certified">BSTI</span>
         {% endif %}
         {{ product.title }}
+        <span class="dd-bilingual-title notranslate" data-title-en="{{ product.title }}" data-title-bn="{{ product.title_bn|default:'' }}">{{ product.title }}</span>
       </a>
 
       <div class="prod-price-row">

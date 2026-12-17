@@ -41,7 +41,7 @@ class CategoryForm(forms.ModelForm):
             }),
             'parent': forms.Select(attrs={
                 'class': 'form-select select2',
-                'data-placeholder': 'প্যারেন্ট ক্যাটাগরি সার্চ করুন (খালি রাখলে Main Category হবে)',
+                'data-placeholder': 'Search parent category (leave blank for Main Category)',
                 'data-allow-clear': 'true'
             }),
             'order': forms.NumberInput(attrs={
@@ -92,7 +92,7 @@ class CategoryForm(forms.ModelForm):
         # Slugs must be supplied and unique; category names may be left blank.
         self.fields['slug'].required = True
 
-        # ২. প্যারেন্ট ড্রপডাউনে ট্রি-হায়ারার্কি তৈরি (Parent -> Child নিচে নিচে সাজানো)
+        #
         def get_descendant_ids(cat_id):
             descendant_ids = []
             child_ids = Category.objects.filter(parent_id=cat_id).values_list('id', flat=True)
@@ -115,12 +115,12 @@ class CategoryForm(forms.ModelForm):
 
         categories = Category.objects.all()
 
-        # এডিট করার সময় নিজের আইডি বা নিজের কোনো সাব-ক্যাটাগরি যেন প্যারেন্ট ড্রপডাউনে না আসে
+        #
         if self.instance and self.instance.pk:
             excluded_ids = [self.instance.pk] + get_descendant_ids(self.instance.pk)
             categories = categories.exclude(id__in=excluded_ids)
 
-        # কাস্টম চয়েস লিস্ট অ্যাসাইন করা
+        #
         choices = [('', '')] + get_category_tree(categories)
         self.fields['parent'].choices = choices
         self.fields['parent'].required = False
@@ -129,11 +129,11 @@ class CategoryForm(forms.ModelForm):
         parent = self.cleaned_data.get('parent')
         if parent and self.instance and self.instance.pk:
             if parent.pk == self.instance.pk:
-                raise forms.ValidationError("একটি ক্যাটাগরি নিজেই নিজের প্যারেন্ট হতে পারে না।")
+                raise forms.ValidationError("à¦à¦•à¦Ÿà¦¿ à¦•à§à¦¯à¦¾à¦Ÿà¦¾à¦—à¦°à¦¿ à¦¨à¦¿à¦œà§‡à¦‡ à¦¨à¦¿à¦œà§‡à¦° à¦ªà§à¦¯à¦¾à¦°à§‡à¦¨à§à¦Ÿ à¦¹à¦¤à§‡ à¦ªà¦¾à¦°à§‡ à¦¨à¦¾à¥¤")
             curr = parent
             while curr:
                 if curr.pk == self.instance.pk:
-                    raise forms.ValidationError("সাব-ক্যাটাগরিকে প্যারেন্ট হিসেবে নির্বাচন করা যাবে না।")
+                    raise forms.ValidationError("A subcategory cannot be selected as parent.")
                 curr = curr.parent
         return parent
 
@@ -144,7 +144,6 @@ from .models import (
     Brand,
     Collection,
     Color,
-    DeliverySettings,
     Product,
     ProductImage,
     ProductReview,
@@ -160,7 +159,7 @@ class BrandForm(forms.ModelForm):
         model = Brand
         fields = ['name', 'logo']
         widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'ব্র্যান্ডের নাম'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'à¦¬à§à¦°à§à¦¯à¦¾à¦¨à§à¦¡à§‡à¦° à¦¨à¦¾à¦®'}),
             'logo': forms.ClearableFileInput(attrs={'class': 'form-control'}),
         }
 
@@ -169,7 +168,7 @@ class CollectionForm(forms.ModelForm):
         model = Collection
         fields = ['name']
         widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'কালেকশনের নাম'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Collection Name'}),
         }
 
 
@@ -220,18 +219,11 @@ class ProductForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        settings = DeliverySettings.objects.filter(pk=1).first()
-        inside_charge = settings.inside_dhaka_charge if settings else 60
-        outside_charge = settings.outside_dhaka_charge if settings else 120
+        if 'product_in_transit' in self.fields:
+            self.fields['product_in_transit'].required = False
+            self.fields['product_in_transit'].label = 'In Transit Stock'
         if self.instance and self.instance.pk:
             self.initial['tag_entries'] = self.instance.tag_entries.all()
-
-        self.fields['delivery_charge_inside_dhaka'].help_text = (
-            f"খালি রাখলে গ্লোবাল চার্জ ৳{inside_charge} প্রযোজ্য হবে।"
-        )
-        self.fields['delivery_charge_outside_dhaka'].help_text = (
-            f"খালি রাখলে গ্লোবাল চার্জ ৳{outside_charge} প্রযোজ্য হবে।"
-        )
 
     @staticmethod
     def _category_label(category):
@@ -241,6 +233,10 @@ class ProductForm(forms.ModelForm):
 
     def clean_stock_qty(self):
         return self.cleaned_data.get('stock_qty')
+
+    def clean_product_in_transit(self):
+        val = self.cleaned_data.get('product_in_transit')
+        return 0 if val is None else val
 
     def clean_slug(self):
         slug = self.cleaned_data.get('slug')
@@ -273,10 +269,9 @@ class ProductForm(forms.ModelForm):
         model = Product
         fields = [
             'vendor', 'title', 'slug', 'sku', 'barcode', 'hs_code',
+            'vendor', 'title', 'title_bn', 'slug', 'sku', 'barcode', 'hs_code',
             'short_description', 'description', 'image',
             'price', 'old_price', 'charge_tax',
-            'delivery_charge_inside_dhaka', 'delivery_charge_outside_dhaka',
-            'is_free_delivery', 'free_delivery_threshold',
             'cash_on_delivery', 'online_payment',
             'stock_qty', 'product_in_transit',
             'category', 'collection', 'brand',
@@ -296,6 +291,8 @@ class ProductForm(forms.ModelForm):
         widgets = {
             'vendor': forms.Select(attrs={'class': 'form-select'}),
             'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Product Title'}),
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Product Title (English)'}),
+            'title_bn': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Product Title in Bangla (Optional)'}),
             'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Custom slug (leave empty to auto-generate)'}),
             'sku': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'SKU'}),
             'barcode': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Barcode'}),
@@ -318,12 +315,6 @@ class ProductForm(forms.ModelForm):
             'price': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Selling Price (৳)', 'step': '0.01'}),
             'old_price': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Regular / Old Price (৳)', 'step': '0.01'}),
             'charge_tax': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-
-            # Delivery Charges & Free Delivery
-            'delivery_charge_inside_dhaka': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Inside Dhaka Charge (৳)', 'step': '0.01'}),
-            'delivery_charge_outside_dhaka': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Outside Dhaka Charge (৳)', 'step': '0.01'}),
-            'is_free_delivery': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'free_delivery_threshold': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Min product total for free delivery (৳)', 'step': '0.01'}),
 
             # Payment Methods
             'cash_on_delivery': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -392,10 +383,15 @@ class ProductForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['stock_qty'].required = False
+        if 'product_in_transit' in self.fields:
+            self.fields['product_in_transit'].required = False
+            self.fields['product_in_transit'].label = 'In Transit Stock'
+        if self.instance and self.instance.pk:
+            self.initial['tag_entries'] = self.instance.tag_entries.all()
         self.user = user
         is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['ADMIN', 'admin'])
 
-        # ভেন্ডার নিজে নিজেকে BSTI বা DeshDoor ভেরিফাই করতে পারবে না (শুধুমাত্র এডমিন পারবে)
+        #
         if not is_admin:
             if 'is_bsti_verified' in self.fields:
                 self.fields['is_bsti_verified'].disabled = True
@@ -407,7 +403,7 @@ class ProductForm(forms.ModelForm):
         if 'vendor' in self.fields:
             self.fields['vendor'].empty_label = "Select Vendor"
 
-            # ইউজার মডেলের ফিল্ড চেক করে স্বয়ংক্রিয় ফিল্টার
+            #
             user_field_names = [f.name for f in User._meta.get_fields()]
             vendor_qs = User.objects.none()
 
@@ -418,7 +414,7 @@ class ProductForm(forms.ModelForm):
             elif 'is_vendor' in user_field_names:
                 vendor_qs = User.objects.filter(is_vendor=True)
 
-            # কোনো ফিল্টার ম্যাচ না করলে কাস্টমার বাদে বাকিদের দেখাবে
+            #
             if not vendor_qs.exists():
                 if 'role' in user_field_names:
                     vendor_qs = User.objects.exclude(role__in=['customer', 'CUSTOMER'])
@@ -433,7 +429,7 @@ class ProductForm(forms.ModelForm):
                 lambda obj: f"{obj.get_full_name() or obj.username}" + (f" ({obj.email})" if obj.email else "")
             )
 
-        # ক্যাটাগরি, কালেকশন ও ব্র্যান্ড প্লেসহোল্ডার
+        #
         if 'category' in self.fields:
             self.fields['category'].empty_label = "Select Category"
             self.fields['category'].queryset = Category.objects.select_related('parent').all()
@@ -445,7 +441,7 @@ class ProductForm(forms.ModelForm):
 
 
 
-# ৩. গ্যালারি ইমেজ ফর্মসেট
+#
 ProductImageFormSet = inlineformset_factory(
     Product,
     ProductImage,
@@ -458,7 +454,7 @@ ProductImageFormSet = inlineformset_factory(
     }
 )
 
-# ২. ভ্যারিয়েন্ট ফর্মসেট (variant_sku সহ)
+#
 ProductVariantFormSet = inlineformset_factory(
     Product,
     ProductVariant,
@@ -466,30 +462,30 @@ ProductVariantFormSet = inlineformset_factory(
     extra=3,
     can_delete=True,
     widgets={
-        'color_name': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'কালার নাম (যেমন: Red)'}),
-        'color_code': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': '#HEX কোড'}),
+        'color_name': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'Color Name (e.g. Red)'}),
+        'color_code': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': '#HEX Code'}),
         'size': forms.Select(attrs={'class': 'form-select form-select-sm'}),
-        'price': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'মূল্য (৳)', 'step': '0.01'}),
-        'old_price': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'পূর্বের মূল্য (৳)', 'step': '0.01'}),
-        'stock': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'স্টক'}),
-        'variant_sku': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'ভ্যারিয়েন্ট SKU'}),
+        'price': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'à¦®à§‚à¦²à§à¦¯ (৳)', 'step': '0.01'}),
+        'old_price': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'à¦ªà§‚à¦°à§à¦¬à§‡à¦° à¦®à§‚à¦²à§à¦¯ (৳)', 'step': '0.01'}),
+        'stock': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'à¦¸à§à¦Ÿà¦•'}),
+        'variant_sku': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'à¦­à§à¦¯à¦¾à¦°à¦¿à§Ÿà§‡à¦¨à§à¦Ÿ SKU'}),
         'variant_image': forms.ClearableFileInput(attrs={'class': 'form-control form-control-sm'}),
     }
 )
 
 
-# ৩. কাস্টমার রিভিউ ও রেটিং ফর্ম
+#
 class ProductReviewForm(forms.ModelForm):
     class Meta:
         model = ProductReview
         fields = ['rating', 'comment']
         widgets = {
             'rating': forms.Select(attrs={'class': 'form-select'}),
-            'comment': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'প্রোডাক্টটি সম্পর্কে আপনার মতামত লিখুন...'}),
+            'comment': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿà¦Ÿà¦¿ à¦¸à¦®à§à¦ªà¦°à§à¦•à§‡ à¦†à¦ªà¦¨à¦¾à¦° à¦®à¦¤à¦¾à¦®à¦¤ à¦²à¦¿à¦–à§à¦¨...'}),
         }
 
 
-# ৪. ডিল ক্যাম্পেইন ফর্ম (Mega Deals, Flash Sale, ইত্যাদি)
+#
 class DealCampaignForm(forms.ModelForm):
     class Meta:
         from .models import DealCampaign
@@ -514,17 +510,17 @@ class DealCampaignForm(forms.ModelForm):
             'order',
         ]
         widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Mega Deals অথবা Flash Sale'}),
-            'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: mega-deals অথবা flash-sale'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Mega Deals or Flash Sale'}),
+            'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. mega-deals or flash-sale'}),
             'campaign_type': forms.Select(attrs={'class': 'form-select'}),
-            'product_badge': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: MEGA SALE অথবা FLASH SALE'}),
-            'badge_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: 9.9 ANNIVERSARY SALE'}),
-            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: MEGA DEALS অথবা FLASH SALE'}),
-            'subtitle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Mega Discounts, Mega savings'}),
-            'side_badge_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: BEST PRICES'}),
+            'product_badge': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. MEGA SALE or FLASH SALE'}),
+            'badge_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 9.9 ANNIVERSARY SALE'}),
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. MEGA DEALS or FLASH SALE'}),
+            'subtitle': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Mega Discounts, Mega savings'}),
+            'side_badge_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BEST PRICES'}),
             'banner_image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
             'theme_color': forms.Select(attrs={'class': 'form-select'}),
-            'ribbon_title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'যেমন: Best of Mega Deals অথবা Deals You Will Love'}),
+            'ribbon_title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Best of Mega Deals or Deals You Will Love'}),
             'end_time': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'featured_products': forms.SelectMultiple(attrs={'class': 'form-select', 'size': '8'}),
             'categories': forms.SelectMultiple(attrs={'class': 'form-select', 'size': '6'}),

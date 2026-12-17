@@ -1,7 +1,7 @@
 {% extends layout_path %}
 {% load static %}
 
-{% block title %}স্লাইডার ফর্ম{% endblock %}
+{% block title %}Slider Form{% endblock %}
 
 {% block content %}
   {% if messages %}
@@ -19,8 +19,8 @@
     <div class="col-xl">
       <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-          <h5 class="mb-0">স্লাইডার তথ্য পূরণ করুন</h5>
-          <a href="{% url 'slider_list' %}" class="btn btn-secondary btn-sm">তালিকায় ফিরে যান</a>
+          <h5 class="mb-0">Slider Details</h5>
+          <a href="{% url 'slider_list' %}" class="btn btn-secondary btn-sm">Back to List</a>
         </div>
         <div class="card-body">
           <form method="post" enctype="multipart/form-data">
@@ -38,7 +38,7 @@
               </div>
             {% endfor %}
 
-            <button type="submit" class="btn btn-primary">সংরক্ষণ করুন</button>
+            <button type="submit" class="btn btn-primary">Save</button>
           </form>
         </div>
       </div>

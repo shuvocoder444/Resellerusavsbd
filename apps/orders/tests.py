@@ -27,17 +27,20 @@ class CheckoutEmailOTPTests(TestCase):
             image='products/test.jpg',
         )
         email_settings = EmailOTPSettings.get_solo()
-        email_settings.email_otp_enabled = True
+        email_settings.email_otp_enabled = False
         email_settings.set_smtp_password('test-smtp-password')
         email_settings.save()
 
         self.client.get(reverse('checkout'))
         session = self.client.session
-        session['checkout_otp_verified'] = True
-        session['checkout_verified_phone'] = '01712345678'
         session.save()
         cart = Cart.objects.get(session_key=session.session_key)
         CartItem.objects.create(cart=cart, product=product)
+        checkout_response = self.client.get(reverse('checkout'))
+        self.assertContains(checkout_response, 'name="email"')
+        self.assertContains(checkout_response, 'An account will be created at checkout')
+        self.assertTrue(checkout_response.context['form'].fields['email'].required)
+        self.assertNotContains(checkout_response, 'Phone Verification')
 
         with patch('apps.accounts.email_verification.secrets.randbelow', return_value=234567):
             response = self.client.post(reverse('checkout'), {
@@ -53,8 +56,17 @@ class CheckoutEmailOTPTests(TestCase):
         user = Account.objects.get(email='checkout@example.com')
         self.assertFalse(user.is_active)
         self.assertEqual(Order.objects.get().user, user)
-        self.assertTrue(EmailVerificationOTP.objects.filter(user=user).exists())
+        verification = EmailVerificationOTP.objects.get(user=user)
+        self.assertTrue(verification.otp_hash)
         send_email.assert_called_once()
+
+        verify_response = self.client.post(reverse('verify_email'), {
+            'email': user.email,
+            'otp': '234567',
+        })
+        self.assertRedirects(verify_response, reverse('login'))
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
 
 
 class DeliveryWeightAndCartonTests(TestCase):

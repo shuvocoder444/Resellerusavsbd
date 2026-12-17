@@ -5,10 +5,10 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
       <h4 class="fw-bold mb-1">
-        <i class="ti ti-user-circle text-primary me-2"></i>{% trans "সেলার প্রোফাইল ও পেমেন্ট সেটিংস" %}
+        <i class="ti ti-user-circle text-primary me-2"></i>Seller Profile & Payment Settings
       </h4>
       <p class="text-muted mb-0">
-        {% trans "আপনার শপের তথ্য এবং ব্যাংক ও মোবাইল ব্যাংকিং পেমেন্ট অ্যাকাউন্ট পরিচালনা করুন।" %}
+        Manage your store details, KYC documents, and bank or mobile banking payout accounts.
       </p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
@@ -52,21 +52,21 @@
         <div class="card shadow-sm border-0 h-100">
           <div class="card-header border-bottom py-3">
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-building-store text-primary me-2"></i>১. সেলার ও শপ তথ্য
+              <i class="ti ti-building-store text-primary me-2"></i>1. Seller & Store Information
             </h5>
           </div>
           <div class="card-body p-4">
             <div class="row g-3">
               <div class="col-md-6">
-                <label class="form-label fw-semibold">ইউজারনেম</label>
+                <label class="form-label fw-semibold">Username</label>
                 <input type="text" class="form-control bg-light" value="{{ user.username }}" readonly />
-                <div class="form-text">ইউজারনেম পরিবর্তনযোগ্য নয়।</div>
+                <div class="form-text">Username cannot be changed.</div>
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold">যাচাইকৃত ফোন নাম্বার</label>
+                <label class="form-label fw-semibold">Verified Phone Number</label>
                 <input type="text" class="form-control bg-light" value="{{ user.phone_number }}" readonly />
-                <div class="form-text text-success"><i class="ti ti-check me-1"></i>OTP যাচাইকৃত</div>
+                <div class="form-text text-success"><i class="ti ti-check me-1"></i>OTP Verified</div>
               </div>
 
               <div class="col-12">
@@ -104,11 +104,11 @@
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">ভেন্ডরের দেশ (BD / USA)</label>
+                <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">Vendor Country (BD / USA)</label>
                 {{ form.country }}
               </div>
               <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.payout_currency.id_for_label }}">পেআউট কারেন্সি (BDT / USD)</label>
+                <label class="form-label fw-semibold" for="{{ form.payout_currency.id_for_label }}">Payout Currency (BDT / USD)</label>
                 {{ form.payout_currency }}
               </div>
             </div>
@@ -121,13 +121,13 @@
         <div class="card shadow-sm border-0 h-100">
           <div class="card-header border-bottom py-3">
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-device-mobile text-primary me-2"></i>২. মোবাইল ব্যাংকিং (MFS)
+              <i class="ti ti-device-mobile text-primary me-2"></i>2. Mobile Banking (MFS)
             </h5>
           </div>
           <div class="card-body p-4">
             <div class="alert alert-light border small mb-3">
               <i class="ti ti-info-circle text-primary me-1"></i>
-              বিকাশ, নগদ বা রকেট এর মাধ্যমে দ্রুত বিক্রয় লভ্যাংশ পেতে আপনার মোবাইল ব্যাংকিং তথ্য দিন।
+              Provide your bKash, Nagad, or Rocket details for fast payouts.
             </div>
 
             <div class="row g-3">
@@ -158,13 +158,13 @@
         <div class="card shadow-sm border-0">
           <div class="card-header border-bottom py-3">
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-building-bank text-primary me-2"></i>৩. ব্যাংক অ্যাকাউন্ট তথ্য (Bank Payout)
+              <i class="ti ti-building-bank text-primary me-2"></i>3. Bank Account Information (Bank Payout)
             </h5>
           </div>
           <div class="card-body p-4">
             <div class="alert alert-light border small mb-3">
               <i class="ti ti-lock text-success me-1"></i>
-              আপনার ব্যাংক বিবরণ নিরাপদ রাখা হয় এবং শুধুমাত্র পে-আউট ও ভেরিফিকেশনের জন্য ব্যবহার করা হবে।
+              Your bank details are kept secure and used only for payouts and verification.
             </div>
 
             <div class="row g-3">
@@ -222,45 +222,45 @@
         <div class="card shadow-sm border-0">
           <div class="card-header border-bottom py-3">
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-id-badge-2 text-primary me-2"></i>৪. বাংলাদেশ (BD) KYC ভেরিফিকেশন ও ঠিকানা
+              <i class="ti ti-id-badge-2 text-primary me-2"></i>4. Bangladesh (BD) KYC Verification & Address
             </h5>
           </div>
           <div class="card-body p-4">
             <div class="row g-3">
               <div class="col-md-4">
-                <label class="form-label fw-semibold">NID নম্বর</label>
+                <label class="form-label fw-semibold">NID Number</label>
                 {{ form.nid_number }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">ট্রেড লাইসেন্স নম্বর</label>
+                <label class="form-label fw-semibold">Trade License Number</label>
                 {{ form.trade_license_number }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">TIN / BIN নম্বর (ঐচ্ছিক)</label>
+                <label class="form-label fw-semibold">TIN / BIN Number (Optional)</label>
                 {{ form.tin_number }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">NID সামনের ছবি</label>
+                <label class="form-label fw-semibold">NID Front Image</label>
                 {{ form.nid_front_document }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">NID পেছনের ছবি</label>
+                <label class="form-label fw-semibold">NID Back Image</label>
                 {{ form.nid_back_document }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">ট্রেড লাইসেন্স ফাইল</label>
+                <label class="form-label fw-semibold">Trade License File</label>
                 {{ form.trade_license_document }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">জেলা</label>
+                <label class="form-label fw-semibold">District</label>
                 {{ form.bd_district }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">শহর / থানা</label>
+                <label class="form-label fw-semibold">City / Thana</label>
                 {{ form.bd_city }}
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold">বিস্তারিত ঠিকানা</label>
+                <label class="form-label fw-semibold">Full Address</label>
                 {{ form.bd_address }}
               </div>
             </div>
@@ -272,7 +272,7 @@
         <div class="card shadow-sm border-0">
           <div class="card-header border-bottom py-3">
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-flag text-primary me-2"></i>৪. USA KYC Verification, Address & USD Payout
+              <i class="ti ti-flag text-primary me-2"></i>4. USA KYC Verification, Address & USD Payout
             </h5>
           </div>
           <div class="card-body p-4">
@@ -325,7 +325,7 @@
       <!-- Submit Button -->
       <div class="col-12 text-end">
         <button type="submit" class="btn btn-primary btn-lg px-5 rounded-pill shadow-sm">
-          <i class="ti ti-check me-2"></i>{% trans "তথ্য সংরক্ষণ করুন" %}
+          <i class="ti ti-check me-2"></i>Save Changes
         </button>
       </div>
     </div>

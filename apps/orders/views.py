@@ -6,7 +6,6 @@ from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -19,38 +18,36 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 from django.utils.safestring import mark_safe
 from django.views import View
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.views.generic import ListView, TemplateView
 
-from apps.accounts.models import Account, PhoneOTP
+from apps.accounts.models import Account
 from apps.accounts.rbac import is_vendor_role
 from apps.accounts.views import VuxyVerticalLayoutMixin, is_admin_user
 from apps.orders.forms import (
     AdminOrderEditForm,
     CheckoutForm,
     CouponForm,
-    GlobalDeliverySettingsForm,
-    SellerDeliverySettingsForm,
 )
 from apps.orders.models import (Cart, CartItem, Coupon, Order, OrderItem,
                                 OrderTrackingEvent, OrderTrackingSettings, SteadfastConfig,
                                 SteadfastPickupRequest)
 from apps.orders.tracking import create_tracking_event
 from apps.products.models import Category, DeliverySettings, Product, ProductVariant
-from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
+from apps.setting.utils import clean_bangladeshi_phone, send_custom_sms
 from web_project.template_helpers.theme import TemplateHelper
 
 
 def get_frontend_layout_context(request=None, base_context=None):
     """
-    গ্লোবাল লেআউট কনটেক্সট তৈরি করার ফাংশন (TemplateLayout ছাড়া)
+    à¦—à§à¦²à§‹à¦¬à¦¾à¦² à¦²à§‡à¦†à¦‰à¦Ÿ à¦•à¦¨à¦Ÿà§‡à¦•à§à¦¸à¦Ÿ à¦¤à§ˆà¦°à¦¿ à¦•à¦°à¦¾à¦° à¦«à¦¾à¦‚à¦¶à¦¨ (TemplateLayout à¦›à¦¾à¦¡à¦¼à¦¾)
     """
     if base_context is None:
         base_context = {}
 
     context = base_context.copy()
 
-    # ফ্রন্টএন্ড লেআউটের জন্য প্রয়োজনীয় প্যারামিটারগুলো যুক্ত করা
+    # à¦«à§à¦°à¦¨à§à¦Ÿà¦à¦¨à§à¦¡ à¦²à§‡à¦†à¦‰à¦Ÿà§‡à¦° à¦œà¦¨à§à¦¯ à¦ªà§à¦°à¦¯à¦¼à§‹à¦œà¦¨à§€à¦¯à¦¼ à¦ªà§à¦¯à¦¾à¦°à¦¾à¦®à¦¿à¦Ÿà¦¾à¦°à¦—à§à¦²à§‹ à¦¯à§à¦•à§à¦¤ à¦•à¦°à¦¾
     context.update({
         "layout": "front",
         "is_frontend": True,
@@ -143,13 +140,13 @@ def get_order_tracking_context(order):
     )
     if order.shipping_country == 'US':
         if 'BD' in vendor_countries and 'US' in vendor_countries:
-            fulfillment_route = 'BD & USA vendors → warehouse/QC → international cargo → USA warehouse → USA courier → customer'
+            fulfillment_route = 'BD & USA vendors â†’ warehouse/QC â†’ international cargo â†’ USA warehouse â†’ USA courier â†’ customer'
         elif 'BD' in vendor_countries:
-            fulfillment_route = 'BD vendor → BD warehouse/QC → BD-to-USA cargo → USA warehouse → USA courier → customer'
+            fulfillment_route = 'BD vendor â†’ BD warehouse/QC â†’ BD-to-USA cargo â†’ USA warehouse â†’ USA courier â†’ customer'
         else:
-            fulfillment_route = 'USA vendor / USA warehouse → USA courier → customer'
+            fulfillment_route = 'USA vendor / USA warehouse â†’ USA courier â†’ customer'
     else:
-        fulfillment_route = 'Vendor → local warehouse / courier → customer'
+        fulfillment_route = 'Vendor â†’ local warehouse / courier â†’ customer'
     return {
         'tracking_steps': tracking_steps,
         'current_stage': current_stage,
@@ -252,13 +249,13 @@ def get_customer_visible_tracking_steps(order, tracking_settings=None):
 
 def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
     """
-    ২ স্তরের ফ্রি ডেলিভারি (প্রোডাক্ট-লেভেল এবং সেলার-লেভেল)
-    এবং কুপন ডিসকাউন্ট হিসাব করার কেন্দ্রীয় ফাংশন।
+    à§¨ à¦¸à§à¦¤à¦°à§‡à¦° à¦«à§à¦°à¦¿ à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ (à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ-à¦²à§‡à¦­à§‡à¦² à¦à¦¬à¦‚ à¦¸à§‡à¦²à¦¾à¦°-à¦²à§‡à¦­à§‡à¦²)
+    à¦à¦¬à¦‚ à¦•à§à¦ªà¦¨ à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¹à¦¿à¦¸à¦¾à¦¬ à¦•à¦°à¦¾à¦° à¦•à§‡à¦¨à§à¦¦à§à¦°à§€à§Ÿ à¦«à¦¾à¦‚à¦¶à¦¨à¥¤
     """
     items = list(cart.items.select_related('product', 'product__vendor', 'product__vendor__store', 'variant').all())
     subtotal = sum(item.total_price for item in items)
 
-    # সেলার অনুযায়ী আইটেম গ্রুপ করা
+    # à¦¸à§‡à¦²à¦¾à¦° à¦…à¦¨à§à¦¯à¦¾à§Ÿà§€ à¦†à¦‡à¦Ÿà§‡à¦® à¦—à§à¦°à§à¦ª à¦•à¦°à¦¾
     seller_items = {}
     for item in items:
         seller = item.product.vendor
@@ -274,52 +271,16 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
 
     total_delivery_charge = Decimal('0.00')
     free_delivery_messages = []
-    for seller_id, s_data in seller_items.items():
-        seller = s_data['seller']
-        s_subtotal = s_data['seller_subtotal']
-        store = getattr(seller, 'store', None) if seller else None
-
-        # ১. প্রোডাক্ট-লেভেল ফ্রি ডেলিভারি চেক
-        non_free_item_charges = []
-        for item in s_data['items']:
-            prod = item.product
-            threshold = prod.free_delivery_threshold or Decimal('0.00')
-            item_is_free = prod.is_free_delivery or (
-                threshold > 0 and item.total_price >= threshold
-            )
-            if not item_is_free:
-                charge = (
-                    prod.effective_delivery_charge_inside_dhaka
-                    if delivery_zone == 'inside'
-                    else prod.effective_delivery_charge_outside_dhaka
-                )
-                non_free_item_charges.append(charge or Decimal('0.00'))
-
-        # ২. সেলার/স্টোর-লেভেল ফ্রি ডেলিভারি চেক (যেমন: সেলার থেকে ২০০ টাকার অর্ডার)
-        seller_free = False
-        if store and store.free_delivery_enabled:
-            min_amount = store.free_delivery_min_order_amount or Decimal('0.00')
-            if min_amount <= 0 or s_subtotal >= min_amount:
-                seller_free = True
-            else:
-                needed = min_amount - s_subtotal
-                seller_name = store.name or (seller.username if seller else "Seller")
-                free_delivery_messages.append(f"Spend ৳{needed:,.2f} more from {seller_name} to get free delivery!")
-
-        if not non_free_item_charges or seller_free:
-            s_data['delivery_fee'] = Decimal('0.00')
-            s_data['is_free'] = True
-        else:
-            # A seller's products are treated as one shipment; use its highest item rate.
-            s_delivery = max(non_free_item_charges)
-            s_data['delivery_fee'] = s_delivery
-            s_data['is_free'] = False
-            total_delivery_charge += s_delivery
+    for s_data in seller_items.values():
+        # Bangladesh delivery charges are handled through courier pickup;
+        # legacy per-product/store Dhaka fees are no longer applied.
+        s_data['delivery_fee'] = Decimal('0.00')
+        s_data['is_free'] = True
 
     if not items:
         total_delivery_charge = Decimal('0.00')
 
-    # শিপিং ওজন ও কার্টনের মাপ হিসাব (Actual Weight vs Volumetric Weight)
+    # à¦¶à¦¿à¦ªà¦¿à¦‚ à¦“à¦œà¦¨ à¦“ à¦•à¦¾à¦°à§à¦Ÿà¦¨à§‡à¦° à¦®à¦¾à¦ª à¦¹à¦¿à¦¸à¦¾à¦¬ (Actual Weight vs Volumetric Weight)
     from apps.products.models import DeliverySettings
     total_actual_weight_kg = Decimal('0.000')
     total_volumetric_weight_kg = Decimal('0.000')
@@ -380,19 +341,7 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
         total_delivery_usd = (base_usd + surcharge_usd).quantize(Decimal('0.01'))
         weight_surcharge = (surcharge_usd * bdt_per_usd).quantize(Decimal('0.01'))
         total_delivery_charge = (total_delivery_usd * bdt_per_usd).quantize(Decimal('0.01'))
-    elif items and total_delivery_charge > 0 and d_settings:
-        limit_kg = d_settings.free_weight_limit_kg or Decimal('1.00')
-        per_kg = (
-            d_settings.extra_per_kg_inside_dhaka
-            if delivery_zone == 'inside'
-            else d_settings.extra_per_kg_outside_dhaka
-        ) or Decimal('0.00')
-        if per_kg > 0 and total_chargeable_weight_kg > limit_kg:
-            extra_kg = total_chargeable_weight_kg - limit_kg
-            weight_surcharge = (extra_kg * per_kg).quantize(Decimal('0.01'))
-            total_delivery_charge += weight_surcharge
-
-    # কুপন ডিসকাউন্ট হিসাব
+    # à¦•à§à¦ªà¦¨ à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¹à¦¿à¦¸à¦¾à¦¬
     discount_amount = Decimal('0.00')
     coupon_obj = None
     coupon_message = ''
@@ -432,7 +381,7 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
 
     grand_total = max(Decimal('0.00'), subtotal + total_delivery_charge - discount_amount)
 
-    # পণ্যের রেগুলার মূল্য ও মোট সেভিংস হিসাব (প্রোডাক্ট ছাড় + কুপন ছাড়)
+    # à¦ªà¦£à§à¦¯à§‡à¦° à¦°à§‡à¦—à§à¦²à¦¾à¦° à¦®à§‚à¦²à§à¦¯ à¦“ à¦®à§‹à¦Ÿ à¦¸à§‡à¦­à¦¿à¦‚à¦¸ à¦¹à¦¿à¦¸à¦¾à¦¬ (à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦›à¦¾à§œ + à¦•à§à¦ªà¦¨ à¦›à¦¾à§œ)
     total_regular_amount = sum(
         ((item.unit_old_price or item.unit_price) * item.quantity)
         for item in items
@@ -490,9 +439,36 @@ def cart_view(request):
     context['applied_coupon_code'] = coupon_code if totals['coupon_valid'] else None
     return render(request, 'orders/cart.html', context)
 
+
+@require_GET
+def cart_drawer_api(request):
+    cart = get_or_create_cart(request)
+    items = cart.items.select_related('product', 'variant').all()
+    item_data = [
+        {
+            'title': item.product.title,
+            'image': item.display_image_url,
+            'url': item.product.get_absolute_url(),
+            'quantity': item.quantity,
+            'unit_price': str(item.unit_price),
+        }
+        for item in items
+    ]
+    return JsonResponse({
+        'status': 'success',
+        'cart_count': sum(item['quantity'] for item in item_data),
+        'items': item_data,
+        'subtotal': str(sum((item.total_price for item in items), Decimal('0.00'))),
+    })
+
+
 def add_to_cart(request, product_id):
     product = get_object_or_404(Product, pk=product_id, is_active=True)
     cart = get_or_create_cart(request)
+    is_ajax = (
+        request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        or 'application/json' in request.headers.get('Accept', '')
+    )
 
     qty = 1
     if request.method == 'POST':
@@ -501,7 +477,7 @@ def add_to_cart(request, product_id):
         except (ValueError, TypeError):
             qty = 1
 
-    # ভ্যারিয়েন্ট নির্ণয় (Color / Size)
+    # à¦­à§à¦¯à¦¾à¦°à¦¿à¦¯à¦¼à§‡à¦¨à§à¦Ÿ à¦¨à¦¿à¦°à§à¦£à¦¯à¦¼ (Color / Size)
     variant_id = (
         request.POST.get('selected_variant_id')
         or request.POST.get('variant_id')
@@ -518,14 +494,18 @@ def add_to_cart(request, product_id):
     if not variant and product.variants.exists():
         variant = product.variants.select_related('size').first()
 
-    # স্টক চেক: ভ্যারিয়েন্ট স্টক অগ্রাধিকার পাবে
+    # à¦¸à§à¦Ÿà¦• à¦šà§‡à¦•: à¦­à§à¦¯à¦¾à¦°à¦¿à¦¯à¦¼à§‡à¦¨à§à¦Ÿ à¦¸à§à¦Ÿà¦• à¦…à¦—à§à¦°à¦¾à¦§à¦¿à¦•à¦¾à¦° à¦ªà¦¾à¦¬à§‡
     effective_stock = variant.stock if (variant and variant.stock is not None) else product.stock_qty
     is_in_stock = (variant.stock is None or variant.stock > 0) if variant else product.is_in_stock
 
     if not is_in_stock or (effective_stock is not None and effective_stock < 1):
+        if is_ajax:
+            return JsonResponse({'success': False, 'message': 'This product/variant is currently out of stock.'}, status=400)
         messages.error(request, "This product/variant is currently out of stock.")
         return redirect(request.META.get('HTTP_REFERER') or reverse('public_product_list'))
     if effective_stock is not None and qty > effective_stock:
+        if is_ajax:
+            return JsonResponse({'success': False, 'message': f'Only {effective_stock} unit(s) of this product are in stock.'}, status=400)
         messages.error(request, f"Only {effective_stock} unit(s) of this product are in stock.")
         return redirect(request.META.get('HTTP_REFERER') or reverse('public_product_list'))
 
@@ -564,10 +544,6 @@ def add_to_cart(request, product_id):
 
     cart_url = reverse('cart')
 
-    is_ajax = (
-        request.headers.get('x-requested-with') == 'XMLHttpRequest'
-        or 'application/json' in request.headers.get('Accept', '')
-    )
     if is_ajax:
         return JsonResponse({
             'success': True,
@@ -577,7 +553,7 @@ def add_to_cart(request, product_id):
             'cart_url': cart_url,
         })
 
-    # কার্ট পেজের সঠিক লিংকের জন্য 'cart' নেম ব্যবহার করা হয়েছে (আপনার urls.py অনুযায়ী নাম মিলবে)
+    # à¦•à¦¾à¦°à§à¦Ÿ à¦ªà§‡à¦œà§‡à¦° à¦¸à¦ à¦¿à¦• à¦²à¦¿à¦‚à¦•à§‡à¦° à¦œà¦¨à§à¦¯ 'cart' à¦¨à§‡à¦® à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡ (à¦†à¦ªà¦¨à¦¾à¦° urls.py à¦…à¦¨à§à¦¯à¦¾à§Ÿà§€ à¦¨à¦¾à¦® à¦®à¦¿à¦²à¦¬à§‡)
     success_msg = mark_safe(f'{product.title} added to cart. <a href="{cart_url}" class="btn btn-sm btn-outline-success ms-3 fw-bold px-3 py-1">View Cart</a>')
     messages.success(request, success_msg)
 
@@ -626,13 +602,15 @@ def update_cart_quantity(request, item_id):
     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
         cart_item.refresh_from_db()
         location = get_delivery_location(request)
+        delivery_zone = delivery_zone_for_district(location.get('district'))
         totals = calculate_cart_totals(
             cart,
-            delivery_zone=delivery_zone_for_district(location.get('district')),
+            delivery_zone=delivery_zone,
             coupon_code=request.session.get('applied_coupon_code'),
         )
         return JsonResponse({
             'status': 'success',
+            'delivery_zone': delivery_zone,
             'subtotal': float(totals['subtotal']),
             'delivery_charge': float(totals['delivery_charge']),
             'discount_amount': float(totals['discount_amount']),
@@ -727,67 +705,15 @@ def update_cart_quantity(request, item_id):
 
 
 
-def send_checkout_otp_view(request):
-    """চেকআউটে ফোন নাম্বারে রিয়েল SMS গেটওয়ে দিয়ে OTP পাঠানো"""
-    if request.method != 'POST':
-        return JsonResponse({'status': 'error', 'message': 'Invalid request method.'}, status=400)
-
-    try:
-        data = json.loads(request.body)
-        raw_phone = data.get('phone', '')
-        clean_11, _ = clean_bangladeshi_phone(raw_phone)
-
-        if len(clean_11) != 11 or not clean_11.startswith('01'):
-            return JsonResponse({'status': 'error', 'message': 'Please enter a valid 11-digit phone number.'})
-
-        success, response_msg, otp = generate_and_send_otp(clean_11)
-
-        if success:
-            request.session['checkout_phone'] = clean_11
-            return JsonResponse({'status': 'success', 'message': 'OTP sent successfully.'})
-        else:
-            return JsonResponse({'status': 'error', 'message': f"Failed to send SMS: {response_msg}"})
-
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': f"Error: {e!s}"}, status=500)
-
-
-def verify_checkout_otp_view(request):
-    """PhoneOTP মডেলের সাথে ওটিপি ভ্যালিডেশন"""
-    if request.method != 'POST':
-        return JsonResponse({'status': 'error', 'message': 'Invalid request method.'}, status=400)
-
-    try:
-        data = json.loads(request.body)
-        clean_11, _ = clean_bangladeshi_phone(data.get('phone', ''))
-        entered_otp = str(data.get('otp', '')).strip()
-
-        # PhoneOTP ডাটাবেজ থেকে চেক
-        otp_record = PhoneOTP.objects.filter(phone=clean_11, otp=entered_otp).first()
-
-        if otp_record:
-            request.session['checkout_otp_verified'] = True
-            request.session['checkout_verified_phone'] = clean_11
-            return JsonResponse({'status': 'success', 'message': 'OTP verified successfully.'})
-
-        return JsonResponse({'status': 'error', 'message': 'Invalid or expired OTP code!'})
-
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': f"Error: {e!s}"}, status=500)
-
 def checkout_view(request):
     from apps.accounts.models import EmailVerificationOTP
-    from apps.setting.models import EmailOTPSettings
 
     cart = get_or_create_cart(request)
     if not cart.items.exists():
         messages.error(request, "Your cart is empty.")
         return redirect('public_product_list')
 
-    email_otp_settings = EmailOTPSettings.get_solo()
-    require_checkout_email_otp = (
-        not request.user.is_authenticated and email_otp_settings.email_otp_enabled
-    )
+    require_checkout_email_otp = not request.user.is_authenticated
     coupon_code = request.session.get('applied_coupon_code')
 
     if request.method == 'POST':
@@ -809,77 +735,68 @@ def checkout_view(request):
             pending_email_user = None
             new_email_otp_user = False
 
-            # ইউজার লগইন না থাকলে ওটিপি ভেরিফিকেশন যাচাই ও অটো একাউন্ট তৈরি
+            # Guest checkout creates a pending account verified through email.
             if not user:
-                is_verified = request.session.get('checkout_otp_verified', False)
-                verified_phone = request.session.get('checkout_verified_phone')
-
-                if not (is_verified and verified_phone == clean_11):
-                    messages.error(request, "Phone number was not verified. Please try again.")
-                    return redirect('checkout')
-
                 full_name = form.cleaned_data.get('full_name', '').strip()
                 email = form.cleaned_data.get('email', '').strip()
 
                 with transaction.atomic():
-                    # ফোন নাম্বার দিয়ে পূর্বে ইউজার আছে কিনা দেখা
-                    existing_user = Account.objects.filter(phone_number=clean_11).first() or \
-                                    Account.objects.filter(username=clean_11).first()
+                    existing_user = None
+                    if clean_11:
+                        existing_user = Account.objects.filter(phone_number=clean_11).first() or \
+                                        Account.objects.filter(username=clean_11).first()
 
-                    if require_checkout_email_otp and existing_user:
-                        if existing_user.is_active:
-                            user = existing_user
-                            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-                        elif (
-                            (existing_user.email or '').casefold() == email.casefold()
-                            and EmailVerificationOTP.objects.filter(user=existing_user).exists()
-                        ):
-                            user = existing_user
-                            pending_email_user = existing_user
-                        else:
-                            user = None
-                    elif require_checkout_email_otp and Account.objects.filter(email__iexact=email).exists():
-                        # Do not silently link a verified email to a different phone account.
-                        user = None
-                    elif existing_user:
+                    if (
+                        existing_user
+                        and not existing_user.is_active
+                        and (existing_user.email or '').casefold() == email.casefold()
+                        and EmailVerificationOTP.objects.filter(user=existing_user).exists()
+                    ):
                         user = existing_user
-                        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                        pending_email_user = existing_user
+                    elif existing_user or Account.objects.filter(email__iexact=email).exists():
+                        # Do not silently sign in to or attach an existing account to a guest order.
+                        user = None
                     else:
                         generated_password = get_random_string(10)
                         first_name = full_name.split(' ')[0] if full_name else ''
                         last_name = ' '.join(full_name.split(' ')[1:]) if len(full_name.split(' ')) > 1 else ''
+                        username_base = clean_11 or re.sub(r'\D', '', raw_phone) or email.split('@')[0]
+                        username = username_base[:140]
+                        while Account.objects.filter(username__iexact=username).exists():
+                            username = f"{username}-{get_random_string(8)}"
 
                         user = Account.objects.create_user(
-                            username=clean_11,
+                            username=username,
                             email=email,
                             password=generated_password,
-                            role=getattr(Account.Role, 'CUSTOMER', 'CUSTOMER'),
-                            phone_number=clean_11,
+                            role=Account.Role.CUSTOMER,
+                            phone_number=clean_11 or raw_phone,
                             first_name=first_name,
                             last_name=last_name,
-                            is_active=not require_checkout_email_otp,
+                            is_active=False,
                         )
-                        if require_checkout_email_otp:
-                            pending_email_user = user
-                            new_email_otp_user = True
+                        pending_email_user = user
+                        new_email_otp_user = True
 
-                        # নতুন ইউজারকে রেজিস্ট্রেশন এসএমএস পাঠানো
+                        # à¦¨à¦¤à§à¦¨ à¦‡à¦‰à¦œà¦¾à¦°à¦•à§‡ à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà§à¦°à§‡à¦¶à¦¨ à¦à¦¸à¦à¦®à¦à¦¸ à¦ªà¦¾à¦ à¦¾à¦¨à§‹
                         try:
-                            send_custom_sms(clean_11, 'reg', {'name': full_name or clean_11, 'phone': clean_11})
+                            send_custom_sms(
+                                clean_11 or raw_phone,
+                                'reg',
+                                {
+                                    'name': full_name or clean_11 or raw_phone,
+                                    'phone': clean_11 or raw_phone,
+                                },
+                            )
                         except Exception:
                             pass
 
-                        if not require_checkout_email_otp:
-                            # ইউজারকে সরাসরি লগইন করানো
-                            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-
-                # সেশন ডাটা রিসেট ও OTP রেকর্ড ডিলিট
-                PhoneOTP.objects.filter(phone=clean_11).delete()
                 request.session.pop('checkout_otp_verified', None)
                 request.session.pop('checkout_verified_phone', None)
                 request.session.pop('checkout_phone', None)
 
-            # ডেলিভারি জোন ও টোটাল হিসাব
+            # à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦œà§‹à¦¨ à¦“ à¦Ÿà§‹à¦Ÿà¦¾à¦² à¦¹à¦¿à¦¸à¦¾à¦¬
             shipping_country = form.cleaned_data.get('shipping_country') or 'US'
             if shipping_country == 'US':
                 delivery_zone = form.cleaned_data.get('shipping_zone_type') or 'usa_domestic'
@@ -889,7 +806,7 @@ def checkout_view(request):
                 delivery_zone = delivery_zone_for_district(form.cleaned_data.get('district'))
             totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
 
-            # অর্ডার তৈরি (USA / BD ঠিকানা ও ওজনসহ)
+            # à¦…à¦°à§à¦¡à¦¾à¦° à¦¤à§ˆà¦°à¦¿ (USA / BD à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦“ à¦“à¦œà¦¨à¦¸à¦¹)
             with transaction.atomic():
                 order = Order.objects.create(
                     user=user,
@@ -934,7 +851,7 @@ def checkout_view(request):
                         offer_original_price=item.offer_original_price,
                     )
 
-                # স্বয়ংক্রিয়ভাবে প্রতিটি সেলারের অর্ডার কমিশন হিসাব করে সংরক্ষণ
+                # à¦¸à§à¦¬à§Ÿà¦‚à¦•à§à¦°à¦¿à§Ÿà¦­à¦¾à¦¬à§‡ à¦ªà§à¦°à¦¤à¦¿à¦Ÿà¦¿ à¦¸à§‡à¦²à¦¾à¦°à§‡à¦° à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦®à¦¿à¦¶à¦¨ à¦¹à¦¿à¦¸à¦¾à¦¬ à¦•à¦°à§‡ à¦¸à¦‚à¦°à¦•à§à¦·à¦£
                 try:
                     from apps.vendor.utils import process_order_commissions
                     process_order_commissions(order)
@@ -958,7 +875,7 @@ def checkout_view(request):
                 request=request,
             )
 
-            # কনফার্মেশন এসএমএস পাঠানো
+            # à¦•à¦¨à¦«à¦¾à¦°à§à¦®à§‡à¦¶à¦¨ à¦à¦¸à¦à¦®à¦à¦¸ à¦ªà¦¾à¦ à¦¾à¦¨à§‹
             try:
                 customer_name = user.get_full_name() if user else full_name
                 send_custom_sms(clean_11, 'order', {'name': customer_name or clean_11, 'phone': clean_11, 'order_id': order.id})
@@ -968,19 +885,21 @@ def checkout_view(request):
             messages.success(request, f"Order #{order.id} placed successfully!")
             if pending_email_user:
                 request.session['pending_email_verification_user_id'] = pending_email_user.pk
+                request.session['checkout_email_verification_user_id'] = pending_email_user.pk
                 if new_email_otp_user:
                     from apps.accounts.views import registration_success_response
 
                     return registration_success_response(
                         request,
                         pending_email_user,
-                        "Order সফল হয়েছে। Email verify করে account চালু করুন।",
+                        "Order placed successfully. Please verify your email to activate your account.",
+                        force_email_otp=True,
                     )
                 return redirect('verify_email')
             if require_checkout_email_otp and not user:
                 messages.info(
                     request,
-                    "আপনার order guest হিসেবে নেওয়া হয়েছে। Order update SMS-এ পাঠানো হবে।",
+                    "Your order has been placed as guest. Order updates will be sent via SMS.",
                 )
                 return redirect('public_product_list')
             return redirect('customer_orders')
@@ -1426,25 +1345,28 @@ class CustomerOrderInvoiceView(LoginRequiredMixin, TemplateView):
 # ======================================================
 @require_POST
 def apply_coupon_view(request):
-    """কুপন কোড প্রয়োগ করার AJAX এন্ডপয়েন্ট"""
+    """à¦•à§à¦ªà¦¨ à¦•à§‹à¦¡ à¦ªà§à¦°à§Ÿà§‹à¦— à¦•à¦°à¦¾à¦° AJAX à¦à¦¨à§à¦¡à¦ªà¦¯à¦¼à§‡à¦¨à§à¦Ÿ"""
     try:
         data = json.loads(request.body)
         coupon_code = data.get('coupon_code', '').strip().upper()
+        requested_zone = data.get('delivery_zone', '')
     except Exception:
         coupon_code = request.POST.get('coupon_code', '').strip().upper()
+        requested_zone = request.POST.get('delivery_zone', '')
 
     if not coupon_code:
         return JsonResponse({'status': 'error', 'message': 'Please enter a coupon code.'}, status=400)
 
     cart = get_or_create_cart(request)
     location = get_delivery_location(request)
-    delivery_zone = delivery_zone_for_district(location.get('district'))
+    delivery_zone = requested_zone if requested_zone in ('inside', 'outside', 'usa_domestic', 'bd_to_usa') else delivery_zone_for_district(location.get('district'))
     totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
 
     if totals['coupon_valid']:
         request.session['applied_coupon_code'] = coupon_code
         return JsonResponse({
             'status': 'success',
+            'delivery_zone': delivery_zone,
             'message': totals['coupon_message'],
             'discount_amount': float(totals['discount_amount']),
             'delivery_charge': float(totals['delivery_charge']),
@@ -1463,7 +1385,7 @@ def apply_coupon_view(request):
 
 @require_POST
 def remove_coupon_view(request):
-    """কুপন কোড মুছে ফেলার AJAX এন্ডপয়েন্ট"""
+    """à¦•à§à¦ªà¦¨ à¦•à§‹à¦¡ à¦®à§à¦›à§‡ à¦«à§‡à¦²à¦¾à¦° AJAX à¦à¦¨à§à¦¡à¦ªà¦¯à¦¼à§‡à¦¨à§à¦Ÿ"""
     request.session.pop('applied_coupon_code', None)
     cart = get_or_create_cart(request)
     location = get_delivery_location(request)
@@ -1473,6 +1395,7 @@ def remove_coupon_view(request):
     return JsonResponse({
         'status': 'success',
         'message': 'Coupon removed.',
+        'delivery_zone': delivery_zone,
         'discount_amount': 0.0,
         'delivery_charge': float(totals['delivery_charge']),
         'subtotal': float(totals['subtotal']),
@@ -1483,16 +1406,18 @@ def remove_coupon_view(request):
 
 
 def cart_summary_api(request):
-    """কার্টের আপডেট তথ্য (ডেলিভারি চার্জ ও কুপন সহ) পাওয়ার API"""
+    """à¦•à¦¾à¦°à§à¦Ÿà§‡à¦° à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¤à¦¥à§à¦¯ (à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦šà¦¾à¦°à§à¦œ à¦“ à¦•à§à¦ªà¦¨ à¦¸à¦¹) à¦ªà¦¾à¦“à§Ÿà¦¾à¦° API"""
     cart = get_or_create_cart(request)
     location = get_delivery_location(request)
-    delivery_zone = delivery_zone_for_district(location.get('district'))
+    requested_zone = request.GET.get('delivery_zone', '')
+    delivery_zone = requested_zone if requested_zone in ('inside', 'outside', 'usa_domestic', 'bd_to_usa') else delivery_zone_for_district(location.get('district'))
     coupon_code = request.session.get('applied_coupon_code')
     totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
 
     return JsonResponse({
         'status': 'success',
         'item_count': cart.items.count(),
+        'delivery_zone': delivery_zone,
         'subtotal': float(totals['subtotal']),
         'delivery_charge': float(totals['delivery_charge']),
         'is_free_delivery': totals['is_free_delivery'],
@@ -1511,7 +1436,7 @@ def cart_summary_api(request):
 # SELLER & ADMIN DASHBOARD: COUPON & DELIVERY CONTROLS
 # ======================================================
 class SellerOrAdminRequiredMixin:
-    """সেলার বা অ্যাডমিন রোল ভেরিফাই করার সিকিউরিটি মিক্সিন"""
+    """à¦¸à§‡à¦²à¦¾à¦° à¦¬à¦¾ à¦…à§à¦¯à¦¾à¦¡à¦®à¦¿à¦¨ à¦°à§‹à¦² à¦­à§‡à¦°à¦¿à¦«à¦¾à¦‡ à¦•à¦°à¦¾à¦° à¦¸à¦¿à¦•à¦¿à¦‰à¦°à¦¿à¦Ÿà¦¿ à¦®à¦¿à¦•à§à¦¸à¦¿à¦¨"""
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             messages.error(request, "Please sign in first.")
@@ -1519,7 +1444,7 @@ class SellerOrAdminRequiredMixin:
         user_role = getattr(request.user, 'role', None)
         is_seller = is_vendor_role(user_role)
         if not (is_seller or is_admin_user(request.user)):
-            messages.error(request, "আপনার এই পেজটি দেখার অনুমতি নেই।")
+            messages.error(request, "You do not have permission to view this page.")
             return redirect('dashboard_redirect')
         return super().dispatch(request, *args, **kwargs)
 
@@ -1550,7 +1475,7 @@ class CouponCreateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, Temp
         context = super().get_context_data(**kwargs)
         if 'form' not in context:
             context['form'] = CouponForm(user=self.request.user)
-        context['title'] = 'নতুন কুপন তৈরি করুন'
+        context['title'] = 'Create New Coupon'
         context['is_admin'] = is_admin_user(self.request.user)
         context['active_menu'] = 'coupon_create'
         return context
@@ -1562,7 +1487,7 @@ class CouponCreateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, Temp
             if not is_admin_user(request.user):
                 coupon.seller = request.user
             coupon.save()
-            messages.success(request, f"কুপন '{coupon.code}' সফলভাবে তৈরি হয়েছে!")
+            messages.success(request, f"à¦•à§à¦ªà¦¨ '{coupon.code}' à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà§‡à¦›à§‡!")
             return redirect('coupon_list')
 
         context = self.get_context_data(form=form)
@@ -1583,7 +1508,7 @@ class CouponUpdateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, Temp
         context['coupon'] = coupon
         if 'form' not in context:
             context['form'] = CouponForm(instance=coupon, user=self.request.user)
-        context['title'] = f"কুপন সম্পাদনা: {coupon.code}"
+        context['title'] = f"à¦•à§à¦ªà¦¨ à¦¸à¦®à§à¦ªà¦¾à¦¦à¦¨à¦¾: {coupon.code}"
         context['is_admin'] = is_admin_user(self.request.user)
         context['active_menu'] = 'coupon_list'
         return context
@@ -1596,7 +1521,7 @@ class CouponUpdateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, Temp
             if not is_admin_user(request.user):
                 coupon.seller = request.user
             coupon.save()
-            messages.success(request, f"কুপন '{coupon.code}' সফলভাবে আপডেট হয়েছে!")
+            messages.success(request, f"à¦•à§à¦ªà¦¨ '{coupon.code}' à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à§Ÿà§‡à¦›à§‡!")
             return redirect('coupon_list')
 
         context = self.get_context_data(form=form, **kwargs)
@@ -1611,7 +1536,7 @@ class CouponDeleteView(SellerOrAdminRequiredMixin, View):
             coupon = get_object_or_404(Coupon, pk=pk, seller=request.user)
         code = coupon.code
         coupon.delete()
-        messages.success(request, f"কুপন '{code}' সফলভাবে মুছে ফেলা হয়েছে!")
+        messages.success(request, f"à¦•à§à¦ªà¦¨ '{code}' à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦®à§à¦›à§‡ à¦«à§‡à¦²à¦¾ à¦¹à§Ÿà§‡à¦›à§‡!")
         return redirect('coupon_list')
 
 
@@ -1623,13 +1548,13 @@ class CouponToggleActiveView(SellerOrAdminRequiredMixin, View):
             coupon = get_object_or_404(Coupon, pk=pk, seller=request.user)
         coupon.is_active = not coupon.is_active
         coupon.save(update_fields=['is_active'])
-        status_text = "সক্রিয়" if coupon.is_active else "নিষ্ক্রিয়"
-        messages.success(request, f"কুপন '{coupon.code}' এখন {status_text}।")
+        status_text = "à¦¸à¦•à§à¦°à¦¿à§Ÿ" if coupon.is_active else "à¦¨à¦¿à¦·à§à¦•à§à¦°à¦¿à§Ÿ"
+        messages.success(request, f"à¦•à§à¦ªà¦¨ '{coupon.code}' à¦à¦–à¦¨ {status_text}à¥¤")
         return redirect('coupon_list')
 
 
 class SellerDeliverySettingsView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
-    """সেলার বা অ্যাডমিন কর্তৃক সেলার ফ্রি ডেলিভারি অপশন কনফিগারেশন"""
+    """à¦¸à§‡à¦²à¦¾à¦° à¦¬à¦¾ à¦…à§à¦¯à¦¾à¦¡à¦®à¦¿à¦¨ à¦•à¦°à§à¦¤à§ƒà¦• à¦¸à§‡à¦²à¦¾à¦° à¦«à§à¦°à¦¿ à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ à¦…à¦ªà¦¶à¦¨ à¦•à¦¨à¦«à¦¿à¦—à¦¾à¦°à§‡à¦¶à¦¨"""
     template_name = 'dashboards/seller_delivery_settings.html'
 
     def get_store(self, request):
@@ -1657,47 +1582,13 @@ class SellerDeliverySettingsView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutM
             return store
 
     def get_context_data(self, **kwargs):
-        from apps.vendor.models import VendorStore
         context = super().get_context_data(**kwargs)
-        store = self.get_store(self.request)
-        context['store'] = store
-        if 'form' not in context:
-            context['form'] = SellerDeliverySettingsForm(instance=store)
-        if is_admin_user(self.request.user) and 'global_delivery_form' not in context:
-            delivery_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
-            context['global_delivery_form'] = GlobalDeliverySettingsForm(instance=delivery_settings)
-        context['stores'] = VendorStore.objects.select_related('owner').all() if is_admin_user(self.request.user) else None
-        context['is_admin'] = is_admin_user(self.request.user)
         context['active_menu'] = 'seller_delivery_settings'
         return context
 
     def post(self, request, *args, **kwargs):
-        if 'save_global_delivery' in request.POST:
-            if not is_admin_user(request.user):
-                messages.error(request, "গ্লোবাল ডেলিভারি চার্জ পরিবর্তনের অনুমতি আপনার নেই।")
-                return redirect('seller_delivery_settings')
-
-            delivery_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
-            global_form = GlobalDeliverySettingsForm(request.POST, instance=delivery_settings)
-            if global_form.is_valid():
-                global_form.save()
-                messages.success(request, "গ্লোবাল ডেলিভারি চার্জ সফলভাবে আপডেট হয়েছে।")
-                return redirect('seller_delivery_settings')
-
-            context = self.get_context_data(global_delivery_form=global_form)
-            return self.render_to_response(context)
-
-        store = self.get_store(request)
-        form = SellerDeliverySettingsForm(request.POST, instance=store)
-        if form.is_valid():
-            form.save()
-            messages.success(request, f"'{store.name}'-এর ফ্রি ডেলিভারি সেটিংস সফলভাবে সংরক্ষিত হয়েছে!")
-            if is_admin_user(request.user) and request.GET.get('seller_id'):
-                return redirect(f"{reverse('seller_delivery_settings')}?seller_id={store.owner_id}")
-            return redirect('seller_delivery_settings')
-
-        context = self.get_context_data(form=form, **kwargs)
-        return self.render_to_response(context)
+        messages.info(request, 'Bangladesh delivery charges and free-delivery offers are not configurable here; use the Steadfast pickup workflow.')
+        return redirect('seller_delivery_settings')
 
 
 # ======================================================
@@ -2063,7 +1954,7 @@ class SteadfastOrderStatusSyncView(LoginRequiredMixin, View):
 
 
 class AdminOrderListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
-    """অ্যাডমিন প্যানেলে সকল অর্ডারের তালিকা এবং স্ট্যাটাস ফিল্টারিং"""
+    """à¦…à§à¦¯à¦¾à¦¡à¦®à¦¿à¦¨ à¦ªà§à¦¯à¦¾à¦¨à§‡à¦²à§‡ à¦¸à¦•à¦² à¦…à¦°à§à¦¡à¦¾à¦°à§‡à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾ à¦à¦¬à¦‚ à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦«à¦¿à¦²à§à¦Ÿà¦¾à¦°à¦¿à¦‚"""
     model = Order
     template_name = 'dashboards/admin_orders.html'
     context_object_name = 'orders'
@@ -2138,7 +2029,7 @@ class AdminOrderListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVi
 
 
 class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
-    """অ্যাডমিন প্যানেলে নির্দিষ্ট অর্ডারের পূর্ণাঙ্গ বিবরণ ও স্ট্যাটাস চেঞ্জার"""
+    """à¦…à§à¦¯à¦¾à¦¡à¦®à¦¿à¦¨ à¦ªà§à¦¯à¦¾à¦¨à§‡à¦²à§‡ à¦¨à¦¿à¦°à§à¦¦à¦¿à¦·à§à¦Ÿ à¦…à¦°à§à¦¡à¦¾à¦°à§‡à¦° à¦ªà§‚à¦°à§à¦£à¦¾à¦™à§à¦— à¦¬à¦¿à¦¬à¦°à¦£ à¦“ à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦šà§‡à¦žà§à¦œà¦¾à¦°"""
     template_name = 'dashboards/admin_order_detail.html'
 
     def post(self, request, *args, **kwargs):
@@ -2251,7 +2142,7 @@ class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
 
 
 class VendorOrdersListView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
-    """সেলার / ভেন্ডর ড্যাশবোর্ডে অর্ডারের তালিকা এবং স্ট্যাটাস ফিল্টারিং"""
+    """à¦¸à§‡à¦²à¦¾à¦° / à¦­à§‡à¦¨à§à¦¡à¦° à¦¡à§à¦¯à¦¾à¦¶à¦¬à§‹à¦°à§à¦¡à§‡ à¦…à¦°à§à¦¡à¦¾à¦°à§‡à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾ à¦à¦¬à¦‚ à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦«à¦¿à¦²à§à¦Ÿà¦¾à¦°à¦¿à¦‚"""
     model = Order
     template_name = 'dashboards/vendor_orders.html'
     context_object_name = 'orders'
@@ -2335,7 +2226,7 @@ class VendorOrdersListView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Lis
 
 
 class VendorOrderDetailView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
-    """সেলার ড্যাশবোর্ডে নির্দিষ্ট অর্ডারের বিস্তারিত ও ট্র্যাকিং স্ট্যাটাস আপডেট"""
+    """à¦¸à§‡à¦²à¦¾à¦° à¦¡à§à¦¯à¦¾à¦¶à¦¬à§‹à¦°à§à¦¡à§‡ à¦¨à¦¿à¦°à§à¦¦à¦¿à¦·à§à¦Ÿ à¦…à¦°à§à¦¡à¦¾à¦°à§‡à¦° à¦¬à¦¿à¦¸à§à¦¤à¦¾à¦°à¦¿à¦¤ à¦“ à¦Ÿà§à¦°à§à¦¯à¦¾à¦•à¦¿à¦‚ à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦†à¦ªà¦¡à§‡à¦Ÿ"""
     template_name = 'dashboards/vendor_order_detail.html'
 
     def get_context_data(self, **kwargs):
@@ -2455,7 +2346,7 @@ class OrderTrackingEventCreateView(LoginRequiredMixin, View):
 
 
 class OrderStatusUpdateView(LoginRequiredMixin, View):
-    """অ্যাডমিন ও সেলার কর্তৃক অর্ডার স্ট্যাটাস এবং ট্র্যাকিং তথ্য পরিবর্তনের সার্বজনীন এন্ডপয়েন্ট"""
+    """à¦…à§à¦¯à¦¾à¦¡à¦®à¦¿à¦¨ à¦“ à¦¸à§‡à¦²à¦¾à¦° à¦•à¦°à§à¦¤à§ƒà¦• à¦…à¦°à§à¦¡à¦¾à¦° à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦à¦¬à¦‚ à¦Ÿà§à¦°à§à¦¯à¦¾à¦•à¦¿à¦‚ à¦¤à¦¥à§à¦¯ à¦ªà¦°à¦¿à¦¬à¦°à§à¦¤à¦¨à§‡à¦° à¦¸à¦¾à¦°à§à¦¬à¦œà¦¨à§€à¦¨ à¦à¦¨à§à¦¡à¦ªà¦¯à¦¼à§‡à¦¨à§à¦Ÿ"""
     def post(self, request, pk):
         is_admin = is_admin_user(request.user)
         user_role = getattr(request.user, 'role', None)
@@ -2545,7 +2436,7 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
                 request=request,
             )
 
-        # স্বয়ংক্রিয় কমিশন হিসাব (Delivered অথবা Confirmed অর্ডারের জন্য)
+        # à¦¸à§à¦¬à§Ÿà¦‚à¦•à§à¦°à¦¿à§Ÿ à¦•à¦®à¦¿à¦¶à¦¨ à¦¹à¦¿à¦¸à¦¾à¦¬ (Delivered à¦…à¦¥à¦¬à¦¾ Confirmed à¦…à¦°à§à¦¡à¦¾à¦°à§‡à¦° à¦œà¦¨à§à¦¯)
         if new_status in [Order.StatusChoice.DELIVERED, Order.StatusChoice.CONFIRMED]:
             try:
                 from apps.vendor.utils import process_order_commissions
@@ -2557,16 +2448,16 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
         if order.shipping_country == 'BD' and new_status in [Order.StatusChoice.CONFIRMED, Order.StatusChoice.SHIPPED, Order.StatusChoice.DELIVERED] and order.phone_number:
             try:
                 status_msg_map = {
-                    Order.StatusChoice.CONFIRMED: f"আপনার অর্ডার #{order.order_id} কনফার্ম ও ভেরিফাই করা হয়েছে।",
-                    Order.StatusChoice.SHIPPED: f"আপনার অর্ডার #{order.order_id} কুরিয়ারে পাঠানো হয়েছে। কুরিয়ার: {order.courier_name or 'Courier'}, ট্র্যাকিং: {order.tracking_number or '-'}",
-                    Order.StatusChoice.DELIVERED: f"আপনার অর্ডার #{order.order_id} সফলভাবে ডেলিভারি হয়েছে। ধন্যবাদ!",
+                    Order.StatusChoice.CONFIRMED: f"Your order #{order.order_id} has been confirmed.",
+                    Order.StatusChoice.SHIPPED: f"Your order #{order.order_id} has been shipped.",
+                    Order.StatusChoice.DELIVERED: f"Your order #{order.order_id} has been delivered. Thank you!",
                 }
                 # If custom SMS is configured, it will send; otherwise fails silently
                 send_custom_sms(order.phone_number, 'order_status', {'msg': status_msg_map.get(new_status, '')})
             except Exception:
                 pass
 
-        messages.success(request, f"অর্ডার #{order.order_id} এর স্ট্যাটাস সফলভাবে আপডেট হয়ে '{order.get_status_display()}' করা হয়েছে।")
+        messages.success(request, f"à¦…à¦°à§à¦¡à¦¾à¦° #{order.order_id} à¦à¦° à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à§Ÿà§‡ '{order.get_status_display()}' à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤")
 
         is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
         if is_ajax:
@@ -2644,10 +2535,10 @@ class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
                 base = Decimal(request.POST.get('base_charge_usd', '15').strip())
                 extra = Decimal(request.POST.get('extra_per_kg_usd', '10').strip())
             except Exception:
-                messages.error(request, 'সঠিক সংখ্যা দিন।')
+                messages.error(request, 'Please enter valid numbers.')
                 return redirect('admin_delivery_settings')
             if not name:
-                messages.error(request, 'রেট প্ল্যানের নাম দিন (যেমন: 10kg Bulk Rate)।')
+                messages.error(request, 'Please enter a rate plan name (e.g. 10kg Bulk Rate).')
                 return redirect('admin_delivery_settings')
             ShippingRatePlan.objects.create(
                 name=name,
@@ -2656,14 +2547,14 @@ class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
                 base_charge_usd=base,
                 extra_per_kg_usd=extra,
             )
-            messages.success(request, f"শিপিং রেট প্ল্যান '{name}' তৈরি হয়েছে! এখন প্রোডাক্ট আপলোড ড্রপডাউনে দেখাবে।")
+            messages.success(request, f"Shipping rate plan '{name}' created! Now available in product upload.")
             return redirect('admin_delivery_settings')
 
         if action == 'delete_plan':
             plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
             if plan:
                 plan.delete()
-                messages.info(request, 'শিপিং রেট প্ল্যান ডিলিট করা হয়েছে।')
+                messages.info(request, 'Shipping rate plan deleted.')
             return redirect('admin_delivery_settings')
 
         d_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
@@ -2686,5 +2577,5 @@ class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
         d_settings.bd_to_usa_base_charge_usd = _dec('bd_to_usa_base_charge_usd', d_settings.bd_to_usa_base_charge_usd)
         d_settings.bd_to_usa_per_kg_usd = _dec('bd_to_usa_per_kg_usd', d_settings.bd_to_usa_per_kg_usd)
         d_settings.save()
-        messages.success(request, 'ডেলিভারি চার্জ ও ওজন/কার্টন সেটিংস সফলভাবে সংরক্ষিত হয়েছে!')
+        messages.success(request, 'Delivery & weight/carton settings saved successfully.')
         return redirect('admin_delivery_settings')

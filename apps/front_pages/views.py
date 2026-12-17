@@ -16,7 +16,7 @@ class FrontPagesView(TemplateView):
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
 
         # ১. একটিভ স্লাইডার
-        sliders = Slider.objects.filter(is_active=True)
+        sliders = Slider.objects.filter(is_active=True).order_by('-created_at', '-pk')
 
         # ২. ক্যাটাগরি
         recent_categories = Category.objects.filter(
@@ -353,7 +353,7 @@ class SliderCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, CreateVi
     success_url = reverse_lazy('slider_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "স্লাইডার সফলভাবে তৈরি করা হয়েছে!")
+        messages.success(self.request, "Slider created successfully!")
         return super().form_valid(form)
 
 
@@ -364,7 +364,7 @@ class SliderUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateVi
     success_url = reverse_lazy('slider_list')
 
     def form_valid(self, form):
-        messages.success(self.request, "স্লাইডার সফলভাবে আপডেট করা হয়েছে!")
+        messages.success(self.request, "Slider updated successfully!")
         return super().form_valid(form)
 
 class SliderDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteView):
@@ -373,7 +373,7 @@ class SliderDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DeleteVi
     success_url = reverse_lazy('slider_list')
 
     def delete(self, request, *kwargs):
-        messages.success(self.request, "স্লাইডার সফলভাবে ডিলিট করা হয়েছে!")
+        messages.success(self.request, "Slider deleted successfully!")
         return super().delete(request, *kwargs)
 
 
@@ -554,7 +554,7 @@ class AdminCustomerServiceView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             cs.announcement_note = request.POST.get('announcement_note', '').strip()
             cs.is_contact_form_enabled = request.POST.get('is_contact_form_enabled') == 'on'
             cs.save()
-            messages.success(request, 'Customer Service পেজের সেটিংস আপডেট হয়েছে।')
+            messages.success(request, 'Customer Service page settings updated.')
         elif action == 'update_message':
             msg_obj = get_object_or_404(ContactMessage, pk=request.POST.get('message_id'))
             new_status = request.POST.get('status', msg_obj.status)
@@ -562,10 +562,10 @@ class AdminCustomerServiceView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                 msg_obj.status = new_status
             msg_obj.admin_note = request.POST.get('admin_note', msg_obj.admin_note).strip()
             msg_obj.save(update_fields=['status', 'admin_note', 'updated_at'])
-            messages.success(request, f"টিকেট #{msg_obj.pk} আপডেট করা হয়েছে।")
+            messages.success(request, f"Ticket #{msg_obj.pk} updated.")
         elif action == 'delete_message':
             msg_obj = get_object_or_404(ContactMessage, pk=request.POST.get('message_id'))
             msg_obj.delete()
-            messages.info(request, 'মেসেজটি ডিলিট করা হয়েছে।')
+            messages.info(request, 'Message deleted.')
 
         return redirect('admin_customer_service')

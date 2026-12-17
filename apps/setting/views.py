@@ -62,9 +62,9 @@ class SMSLogDeleteView(LoginRequiredMixin, AdminRoleRequiredMixin, View):
 
         if log_ids:
             deleted_count, _ = SMSLog.objects.filter(id__in=log_ids).delete()
-            messages.success(request, f"সফলভাবে {deleted_count}টি এসএমএস লগ ডিলিট করা হয়েছে।")
+            messages.success(request, f"Successfully deleted {deleted_count} SMS log(s).")
         else:
-            messages.warning(request, "ডিলিট করার জন্য কোনো লগ সিলেক্ট করা হয়নি!")
+            messages.warning(request, "No logs selected for deletion!")
 
         return redirect('sms_history')
 
@@ -97,11 +97,11 @@ class UpdateSiteSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVer
             return redirect(self.success_url)
 
         except Exception as e:
-            messages.error(self.request, f"⚠️ সেটিংস আপডেট করা যায়নি! কারণ: {e!s}")
+            messages.error(self.request, f"Could not update settings: {e!s}")
             return super().form_invalid(form)
 
     def form_invalid(self, form):
-        messages.error(self.request, "ফর্মে ভুল রয়েছে! দয়া করে সঠিক তথ্য প্রদান করুন।")
+        messages.error(self.request, "There are errors in the form. Please check your entries.")
         return super().form_invalid(form)
 
 
@@ -121,11 +121,11 @@ class EmailOTPSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerti
         form = EmailOTPSettingsForm(request.POST, instance=settings_obj)
         action = request.POST.get('action', 'save')
         if not form.is_valid():
-            messages.error(request, "Email/OTP settings-এ ভুল আছে।")
+            messages.error(request, "There are errors in Email/OTP settings.")
             return self.render_to_response(self.get_context_data(form=form))
 
         if action == 'test' and not form.cleaned_data.get('test_recipient'):
-            form.add_error('test_recipient', "Test email পাঠানোর জন্য recipient email দিন।")
+            form.add_error('test_recipient', "Enter a recipient email to send a test email.")
             return self.render_to_response(self.get_context_data(form=form))
 
         settings_obj = form.save()
@@ -134,15 +134,15 @@ class EmailOTPSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerti
                 send_configured_email(
                     settings_obj,
                     "DeshDoor SMTP test",
-                    "আপনার DeshDoor SMTP settings থেকে test email পাঠানো হয়েছে।",
+                    "Test email sent from your DeshDoor SMTP settings.",
                     form.cleaned_data['test_recipient'],
                 )
             except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValueError) as exc:
-                messages.error(request, f"Test email পাঠানো যায়নি: {exc}")
+                messages.error(request, f"Failed to send test email: {exc}")
             else:
-                messages.success(request, "Test email সফলভাবে পাঠানো হয়েছে।")
+                messages.success(request, "Test email sent successfully.")
         else:
-            messages.success(request, "Email/OTP settings সংরক্ষণ করা হয়েছে।")
+            messages.success(request, "Email/OTP settings saved.")
 
         return redirect('email_otp_settings')
 
@@ -159,7 +159,7 @@ class SendDirectSMSView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVertical
         message_text = request.POST.get('message', '').strip()
 
         if not phone_number or not message_text:
-            messages.error(request, "ফোন নম্বর এবং মেসেজ দেওয়া বাধ্যতামূলক।")
+            messages.error(request, "Phone number and message are required.")
             return redirect('send_direct_sms')
 
         custom_message = message_text.replace("[name]", full_name or "")
@@ -174,7 +174,7 @@ class SendDirectSMSView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVertical
                 sms_type='direct_custom',
                 status='success'
             )
-            messages.success(request, f"'{phone_number}' নম্বরে এসএমএস সফলভাবে পাঠানো হয়েছে।")
+            messages.success(request, f"SMS sent successfully to '{phone_number}'.")
         else:
             SMSLog.objects.create(
                 student_name=full_name or "N/A",
@@ -184,7 +184,7 @@ class SendDirectSMSView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVertical
                 status='failed',
                 error_message=api_message
             )
-            messages.error(request, f"এসএমএস পাঠাতে ব্যর্থ হয়েছে: {api_message}")
+            messages.error(request, f"Failed to send SMS: {api_message}")
 
         return redirect('send_direct_sms')
 
@@ -229,13 +229,13 @@ class AttendanceSettingView(
                 setting.save()
                 form.save_m2m()
 
-            messages.success(self.request, "SMS ও ইনস্টিটিউট সেটিংস সফলভাবে আপডেট করা হয়েছে!")
+            messages.success(self.request, "SMS & organization settings updated successfully!")
             return redirect(self.success_url)
 
         except Exception as e:
-            messages.error(self.request, f"⚠️ সেটিংস আপডেট করা যায়নি! কারণ: {e!s}")
+            messages.error(self.request, f"Could not update settings: {e!s}")
             return super().form_invalid(form)
 
     def form_invalid(self, form):
-        messages.error(self.request, "ফর্মে ভুল রয়েছে! দয়া করে সঠিক তথ্য প্রদান করুন।")
+        messages.error(self.request, "There are errors in the form. Please check your entries.")
         return super().form_invalid(form)

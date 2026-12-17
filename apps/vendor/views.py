@@ -63,7 +63,7 @@ class AdminSubscriptionPlanCreateView(AdminRoleRequiredMixin, VuxyVerticalLayout
     success_url = reverse_lazy('admin_subscription_plans')
 
     def form_valid(self, form):
-        messages.success(self.request, f"সাবস্ক্রিপশন প্ল্যান '{form.instance.name}' সফলভাবে তৈরি হয়েছে!")
+        messages.success(self.request, f"Subscription plan '{form.instance.name}' created successfully!")
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
@@ -81,7 +81,7 @@ class AdminSubscriptionPlanUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayout
     success_url = reverse_lazy('admin_subscription_plans')
 
     def form_valid(self, form):
-        messages.success(self.request, f"সাবস্ক্রিপশন প্ল্যান '{form.instance.name}' আপডেট করা হয়েছে!")
+        messages.success(self.request, f"Subscription plan '{form.instance.name}' updated!")
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
@@ -100,7 +100,7 @@ class AdminSubscriptionPlanDeleteView(AdminRoleRequiredMixin, VuxyVerticalLayout
         plan = self.get_object()
         plan_name = plan.name
         plan.delete()
-        messages.success(request, f"প্ল্যান '{plan_name}' মুছে ফেলা হয়েছে।")
+        messages.success(request, f"Plan '{plan_name}' deleted.")
         return redirect(self.success_url)
 
 
@@ -201,7 +201,7 @@ class AdminSellerSubscriptionAssignView(AdminRoleRequiredMixin, VuxyVerticalLayo
                 sub.end_date = timezone.now() + timezone.timedelta(days=sub.plan.duration_days)
 
             sub.save()
-            messages.success(request, f"সেলার '{sub.seller.username}'-এর সাবস্ক্রিপশন প্ল্যান সফলভাবে সেট করা হয়েছে!")
+            messages.success(request, f"Subscription plan assigned to seller '{sub.seller.username}'!")
             return redirect('admin_seller_subscriptions')
 
         return self.render_to_response(self.get_context_data(form=form, seller_id=seller_id))
@@ -244,9 +244,9 @@ class AdminCommissionSettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixi
             global_form = GlobalCommissionSettingForm(request.POST, instance=global_setting)
             if global_form.is_valid():
                 global_form.save()
-                messages.success(request, "গ্লোবাল ডিফল্ট কমিশন রেট সফলভাবে আপডেট করা হয়েছে!")
+                messages.success(request, "Global default commission rate updated!")
             else:
-                messages.error(request, "গ্লোবাল কমিশন আপডেট করতে সমস্যা হয়েছে।")
+                messages.error(request, "Failed to update global commission rate.")
                 return self.render_to_response(self.get_context_data(global_form=global_form))
 
         elif action == 'add_category_commission':
@@ -261,9 +261,9 @@ class AdminCommissionSettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixi
                         'is_active': cat_form.cleaned_data['is_active'],
                     }
                 )
-                messages.success(request, f"ক্যাটাগরি '{category.name}'-এর কমিশন রেট সেট করা হয়েছে!")
+                messages.success(request, f"Commission rate set for category '{category.name}'!")
             else:
-                messages.error(request, "ক্যাটাগরি কমিশন যোগ করতে সমস্যা হয়েছে। ফিল্ডগুলো সঠিকভাবে পূরণ করুন।")
+                messages.error(request, "Failed to add category commission. Please fill in all fields properly.")
                 return self.render_to_response(self.get_context_data(cat_comm_form=cat_form))
 
         elif action == 'add_seller_override':
@@ -279,9 +279,9 @@ class AdminCommissionSettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixi
                         'is_active': seller_form.cleaned_data['is_active'],
                     }
                 )
-                messages.success(request, f"সেলার '{seller.username}'-এর কাস্টম কমিশন ওভাররাইড সেট করা হয়েছে!")
+                messages.success(request, f"Custom commission override set for seller '{seller.username}'!")
             else:
-                messages.error(request, "সেলার কাস্টম কমিশন রেট সংরক্ষণে সমস্যা হয়েছে।")
+                messages.error(request, "Failed to save seller custom commission rate.")
                 return self.render_to_response(self.get_context_data(seller_override_form=seller_form))
 
         return redirect('admin_commission_settings')
@@ -291,7 +291,7 @@ class AdminCategoryCommissionDeleteView(AdminRoleRequiredMixin, View):
     def post(self, request, pk):
         item = get_object_or_404(CategoryCommission, pk=pk)
         item.delete()
-        messages.success(request, "ক্যাটাগরি কমিশন রেট রিমুভ করা হয়েছে। এখন থেকে গ্লোবাল রেট কার্যকর হবে।")
+        messages.success(request, "Category commission rate removed. Global default rate now applies.")
         return redirect('admin_commission_settings')
 
 
@@ -299,7 +299,7 @@ class AdminSellerCommissionOverrideDeleteView(AdminRoleRequiredMixin, View):
     def post(self, request, pk):
         item = get_object_or_404(SellerCommissionOverride, pk=pk)
         item.delete()
-        messages.success(request, "সেলার কাস্টম কমিশন ওভাররাইড রিমুভ করা হয়েছে।")
+        messages.success(request, "Seller custom commission override removed.")
         return redirect('admin_commission_settings')
 
 
