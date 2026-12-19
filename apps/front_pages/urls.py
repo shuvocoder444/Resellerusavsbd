@@ -113,6 +113,9 @@ urlpatterns = [
     path('pages/create/', PageCreateView.as_view(), name='page_create'),
     path('pages/update/<slug:slug>/', PageUpdateView.as_view(), name='page_update'),
     path('pages/delete/<slug:slug>/', page_delete_view, name='page_delete'),
+    path('page/deshdoor-live/', views.DeshiDoorLiveView.as_view(), name='page_deshidoor_live'),
+    path('page/customer-service/', views.CustomerServiceView.as_view(), name='page_customer_service'),
+    path('page/todays-deals/', views.TodaysDealsView.as_view(), name='page_todays_deals'),
     path('page/<slug:slug>/', PageDetailView.as_view(), name='page_detail'),
     path('ajax/load-more-products/', load_more_just_for_you, name='load_more_products'),
 ]

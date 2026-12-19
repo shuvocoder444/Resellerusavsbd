@@ -225,15 +225,22 @@ class ProductForm(forms.ModelForm):
         for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
             if optional_ship_field in self.fields:
                 self.fields[optional_ship_field].required = False
+        is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['ADMIN', 'admin'])
         if 'shipping_rate_plan' in self.fields:
             from .models import ShippingRatePlan
             self.fields['shipping_rate_plan'].required = True
             self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
             active_qs = ShippingRatePlan.objects.filter(is_active=True)
+            if not is_admin and user:
+                user_role = getattr(user, 'role', '')
+                store = getattr(user, 'store', None)
+                store_country = getattr(store, 'country', '') if store else ''
+                if user_role == 'USA_VENDOR' or store_country == 'US':
+                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.USA_DOMESTIC)
+                elif user_role in ('BD_VENDOR', 'SELLER', 'VENDOR', 'seller', 'vendor') or store_country == 'BD':
+                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.BD_TO_USA)
             if self.instance and self.instance.pk and self.instance.shipping_rate_plan_id:
-                active_qs = ShippingRatePlan.objects.filter(
-                    models.Q(is_active=True) | models.Q(pk=self.instance.shipping_rate_plan_id)
-                ) if hasattr(self, 'models') else (active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id))
+                active_qs = active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id)
             self.fields['shipping_rate_plan'].queryset = active_qs.distinct()
         if self.instance and self.instance.pk:
             self.initial['tag_entries'] = self.instance.tag_entries.all()
@@ -402,15 +409,22 @@ class ProductForm(forms.ModelForm):
         for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
             if optional_ship_field in self.fields:
                 self.fields[optional_ship_field].required = False
+        is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['ADMIN', 'admin'])
         if 'shipping_rate_plan' in self.fields:
             from .models import ShippingRatePlan
             self.fields['shipping_rate_plan'].required = True
             self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
             active_qs = ShippingRatePlan.objects.filter(is_active=True)
+            if not is_admin and user:
+                user_role = getattr(user, 'role', '')
+                store = getattr(user, 'store', None)
+                store_country = getattr(store, 'country', '') if store else ''
+                if user_role == 'USA_VENDOR' or store_country == 'US':
+                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.USA_DOMESTIC)
+                elif user_role in ('BD_VENDOR', 'SELLER', 'VENDOR', 'seller', 'vendor') or store_country == 'BD':
+                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.BD_TO_USA)
             if self.instance and self.instance.pk and self.instance.shipping_rate_plan_id:
-                active_qs = ShippingRatePlan.objects.filter(
-                    models.Q(is_active=True) | models.Q(pk=self.instance.shipping_rate_plan_id)
-                ) if hasattr(self, 'models') else (active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id))
+                active_qs = active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id)
             self.fields['shipping_rate_plan'].queryset = active_qs.distinct()
         if self.instance and self.instance.pk:
             self.initial['tag_entries'] = self.instance.tag_entries.all()

@@ -16,18 +16,7 @@
           "name": "All Orders & Fulfillment",
           "slug": "vendor-orders"
         },
-            {
-      "url": "vendor_subscription",
-      "name": "My Subscription",
-      "icon": "menu-icon tf-icons ti ti-crown",
-      "slug": "vendor_subscription"
-    },
-    {
-      "url": "vendor_earnings",
-      "name": "Earnings & Commission",
-      "icon": "menu-icon tf-icons ti ti-wallet",
-      "slug": "vendor_earnings"
-    }
+
 
       ]
     },
@@ -66,14 +55,7 @@
       ]
     },
     {
-      "url": "seller_delivery_settings",
-      "name": "Delivery Settings",
-      "icon": "menu-icon tf-icons ti ti-truck-delivery",
-      "slug": "seller_delivery_settings"
-    },
-
-    {
-      "name": "Account Settings",
+      "name": "Settings",
       "icon": "menu-icon tf-icons ti ti-user-circle",
       "slug": "seller-account",
       "submenu": [
@@ -86,7 +68,14 @@
           "url": "vendor_customers",
           "name": "Customers",
           "slug": "vendor-customers"
-        }
+        },
+        {
+          "url": "vendor_subscription",
+          "name": "My Subscription",
+          "icon": "menu-icon tf-icons ti ti-crown",
+          "slug": "vendor_subscription"
+        },
+
 
       ]
     }

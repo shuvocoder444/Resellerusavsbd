@@ -5,11 +5,22 @@
 
 {% block content %}
 <div class="container-fluid px-4">
-    <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-4 mb-3">
         <div>
-            <h2 class="fw-bold mb-1">Menu & Category Hierarchy Setup</h2>
-            <p class="text-muted mb-0">Categories clearly indicate <strong>Main Category</strong> and <strong>Sub Category</strong>. Use the arrow buttons (<i class="fas fa-arrow-right text-primary"></i> / <i class="fas fa-arrow-left text-secondary"></i>) to promote a subcategory or nest a main category.</p>
+            <h2 class="fw-bold mb-1">Menu &amp; Category Hierarchy Setup</h2>
+            <p class="text-muted mb-0">Drag items between <strong>Header Menu</strong>, <strong>All Categories Menu</strong>, and <strong>Footer 1–4</strong>, then click <strong>Save Menu Changes</strong>.</p>
         </div>
+        <div class="d-flex gap-2 align-items-center">
+            <a href="{% url 'page_list' %}" class="btn btn-outline-secondary btn-sm">All Pages</a>
+            <a href="{% url 'page_create' %}" class="btn btn-outline-primary btn-sm">+ Add New Page</a>
+            <button type="button" id="saveAllMenusBtn" class="btn btn-success btn-sm px-3 fw-semibold" onclick="saveAllMenus(this)">
+                <i class="fas fa-save me-1"></i> Save Menu Changes
+            </button>
+        </div>
+    </div>
+    <div id="menuSaveAlert" class="alert alert-success alert-dismissible fade show d-none" role="alert">
+        <span id="menuSaveAlertText">All menu changes saved successfully!</span>
+        <button type="button" class="btn-close" onclick="document.getElementById('menuSaveAlert').classList.add('d-none')"></button>
     </div>
 
     <div class="row">
@@ -19,7 +30,7 @@
                 <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
                     <span><i class="fas fa-box-open me-1"></i> Available / Removed Items</span>
                     <span class="badge bg-dark text-white rounded-pill" id="unassigned-count">
-                        {{ unassigned_pages|length|add:unassigned_categories|length }}
+                        {{ unassigned_count }}
                     </span>
                 </div>
                 <div class="card-body p-2 bg-light">
@@ -58,7 +69,7 @@
             <div class="card shadow-sm h-100 border-0">
                 <div class="card-header bg-primary text-white fw-semibold d-flex justify-content-between align-items-center">
                     <span><i class="fas fa-bars me-1"></i> Header Menu</span>
-                    <span class="badge bg-white text-primary rounded-pill">{{ header_pages|length|add:header_categories|length }}</span>
+                    <span class="badge bg-white text-primary rounded-pill">{{ header_count }}</span>
                 </div>
                 <ul id="header" class="list-group list-group-flush sortable-box p-2" style="min-height: 240px; background: #fafafa;" data-group="header">
                     {% for page in header_pages %}
@@ -96,7 +107,7 @@
             <div class="card shadow-sm h-100 border-0">
                 <div class="card-header bg-secondary text-white fw-semibold d-flex justify-content-between align-items-center">
                     <span><i class="fas fa-layer-group me-1"></i> All Categories Menu</span>
-                    <span class="badge bg-white text-dark rounded-pill">{{ all_categories_pages|length|add:all_categories_categories|length }}</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ all_categories_count }}</span>
                 </div>
                 <ul id="all_categories" class="list-group list-group-flush sortable-box p-2" style="min-height: 240px; background: #fafafa;" data-group="all_categories">
                     {% for page in all_categories_pages %}
@@ -130,11 +141,12 @@
         </div>
 
         <!-- 3. Footer 1 (About us) -->
+        <!-- 3. Footer 1 (Get to Know Us) -->
         <div class="col-md-3 mb-4">
             <div class="card shadow-sm h-100 border-0">
                 <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
-                    <span>Footer 1 (About us)</span>
-                    <span class="badge bg-white text-dark rounded-pill">{{ footer_1_pages|length|add:footer_1_categories|length }}</span>
+                    <span>Footer 1 (Get to Know Us)</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_1_count }}</span>
                 </div>
                 <ul id="footer_1" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_1">
                     {% for page in footer_1_pages %}
@@ -154,11 +166,12 @@
         </div>
 
         <!-- 4. Footer 2 -->
+        <!-- 4. Footer 2 (Customer Service) -->
         <div class="col-md-3 mb-4">
             <div class="card shadow-sm h-100 border-0">
                 <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
-                    <span>Footer 2</span>
-                    <span class="badge bg-white text-dark rounded-pill">{{ footer_2_pages|length|add:footer_2_categories|length }}</span>
+                    <span>Footer 2 (Customer Service)</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_2_count }}</span>
                 </div>
                 <ul id="footer_2" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_2">
                     {% for page in footer_2_pages %}
@@ -178,11 +191,12 @@
         </div>
 
         <!-- 5. Footer 3 -->
+        <!-- 5. Footer 3 (Guidelines & Policies) -->
         <div class="col-md-3 mb-4">
             <div class="card shadow-sm h-100 border-0">
                 <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
-                    <span>Footer 3</span>
-                    <span class="badge bg-white text-dark rounded-pill">{{ footer_3_pages|length|add:footer_3_categories|length }}</span>
+                    <span>Footer 3 (Guidelines &amp; Policies)</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_3_count }}</span>
                 </div>
                 <ul id="footer_3" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_3">
                     {% for page in footer_3_pages %}
@@ -202,11 +216,12 @@
         </div>
 
         <!-- 6. Footer 4 -->
+        <!-- 6. Footer 4 (More Info) -->
         <div class="col-md-3 mb-4">
             <div class="card shadow-sm h-100 border-0">
                 <div class="card-header bg-dark text-white fw-semibold d-flex justify-content-between align-items-center">
-                    <span>Footer 4</span>
-                    <span class="badge bg-white text-dark rounded-pill">{{ footer_4_pages|length|add:footer_4_categories|length }}</span>
+                    <span>Footer 4 (More Info)</span>
+                    <span class="badge bg-white text-dark rounded-pill">{{ footer_4_count }}</span>
                 </div>
                 <ul id="footer_4" class="list-group list-group-flush sortable-box p-2" style="min-height: 220px; background: #fafafa;" data-group="footer_4">
                     {% for page in footer_4_pages %}
@@ -331,9 +346,7 @@
         saveMenuHierarchy(ul);
     }
 
-    // মেনুর হায়ারার্কি এবং প্যারেন্ট-চাইল্ড ডাটাবেজে সংরক্ষণ
-    function saveMenuHierarchy(ulElement) {
-        const targetGroup = ulElement.data('group');
+    function collectBoxItems(ulElement) {
         let itemsData = [];
         let currentParentId = null;
 
@@ -352,7 +365,6 @@
                     'parent_id': null
                 });
             } else {
-                // এটি সাব-ক্যাটাগরি
                 itemsData.push({
                     'id': id,
                     'type': type,
@@ -361,6 +373,12 @@
                 });
             }
         });
+        return itemsData;
+    }
+
+    function saveMenuHierarchy(ulElement) {
+        const targetGroup = ulElement.data('group');
+        const itemsData = collectBoxItems(ulElement);
 
         $.ajax({
             url: "{% url 'menu_reorder' %}",
@@ -375,6 +393,44 @@
             },
             error: function (err) {
                 console.error("Error saving hierarchy:", err);
+            }
+        });
+    }
+
+    function saveAllMenus(btn) {
+        const allGroupsData = {};
+        document.querySelectorAll('ul.sortable-box').forEach(ul => {
+            const grp = ul.dataset.group;
+            if (grp) {
+                allGroupsData[grp] = collectBoxItems($(ul));
+            }
+        });
+
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+        $.ajax({
+            url: "{% url 'menu_reorder' %}",
+            method: "POST",
+            data: {
+                'action': 'save_all',
+                'all_groups_data': JSON.stringify(allGroupsData),
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function (res) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                const alertEl = document.getElementById('menuSaveAlert');
+                if (alertEl) {
+                    document.getElementById('menuSaveAlertText').textContent = res.message || 'All menu changes saved successfully!';
+                    alertEl.classList.remove('d-none');
+                }
+            },
+            error: function () {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                alert('Failed to save menu changes.');
             }
         });
     }
@@ -420,8 +476,38 @@
 
     function updateBadges() {
         $('.card').each(function () {
-            let count = $(this).find('ul.sortable-box li').length;
-            $(this).find('.card-header .badge').text(count);
+            const box = $(this).find('ul.sortable-box');
+            if (box.length) {
+                $(this).find('.card-header .badge').text(box.find('li').length);
+            }
+        });
+    }
+
+    function assignPageMenu(pageId, selectEl) {
+        const targetGroup = selectEl.value;
+        selectEl.disabled = true;
+        $.ajax({
+            url: "{% url 'menu_reorder' %}",
+            method: "POST",
+            data: {
+                'action': 'assign_single',
+                'item_id': pageId,
+                'item_type': 'page',
+                'menu_group': targetGroup,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function (res) {
+                if (res.status === 'success') {
+                    window.location.reload();
+                } else {
+                    alert(res.message || 'Could not update menu location.');
+                    selectEl.disabled = false;
+                }
+            },
+            error: function () {
+                alert('Failed to update menu location.');
+                selectEl.disabled = false;
+            }
         });
     }
 </script>

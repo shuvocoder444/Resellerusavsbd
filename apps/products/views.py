@@ -61,7 +61,11 @@ def product_search_suggestions(request):
     ).select_related('category').order_by('-created_at', '-pk')
 
     if category_slug and category_slug.casefold() != 'all':
-        products = products.filter(category__slug=category_slug)
+        cat_ids = Category.get_descendant_ids_for_slugs([category_slug])
+        if cat_ids:
+            products = products.filter(category_id__in=cat_ids)
+        else:
+            products = products.filter(category__slug=category_slug)
 
     results = []
     for product in products[:8]:
@@ -206,14 +210,22 @@ class PublicProductListView(VuxyVerticalLayoutMixin, ListView):
             cat_ids = [int(c) for c in raw_categories if c.isdigit()]
             cat_slugs = [c for c in raw_categories if not c.isdigit()]
 
-            cat_filter = Q()
+            all_cat_ids = []
             if cat_ids:
-                cat_filter |= Q(category_id__in=cat_ids)
+                all_cat_ids.extend(Category.get_descendant_ids_for_ids(cat_ids))
             if cat_slugs:
-                cat_filter |= Q(category__slug__in=cat_slugs)
+                all_cat_ids.extend(Category.get_descendant_ids_for_slugs(cat_slugs))
 
-            if cat_filter:
-                queryset = queryset.filter(cat_filter)
+            if all_cat_ids:
+                queryset = queryset.filter(category_id__in=set(all_cat_ids))
+            else:
+                cat_filter = Q()
+                if cat_ids:
+                    cat_filter |= Q(category_id__in=cat_ids)
+                if cat_slugs:
+                    cat_filter |= Q(category__slug__in=cat_slugs)
+                if cat_filter:
+                    queryset = queryset.filter(cat_filter)
 
         store_slugs = self.request.GET.getlist('store')
         if store_slugs:
@@ -426,7 +438,8 @@ class CategoryDetailView(VuxyVerticalLayoutMixin, ListView):
 
     def get_queryset(self):
         category = self.category
-        queryset = Product.objects.filter(is_active=True, category=category).select_related('vendor', 'vendor__store', 'category').order_by('-created_at')
+        self.descendant_category_ids = category.get_descendant_ids()
+        queryset = Product.objects.filter(is_active=True, category_id__in=self.descendant_category_ids).select_related('vendor', 'vendor__store', 'category').order_by('-created_at')
 
         search_query = self.request.GET.get('q')
         if search_query:
@@ -498,17 +511,18 @@ class CategoryDetailView(VuxyVerticalLayoutMixin, ListView):
         # ==========================================
         # Filter & UI Data
         # ==========================================
+        desc_ids = getattr(self, 'descendant_category_ids', None) or category.get_descendant_ids()
         context['categories'] = Category.objects.filter(is_active=True)
         context['available_stores'] = (
-            Product.objects.filter(is_active=True, category=category)
+            Product.objects.filter(is_active=True, category_id__in=desc_ids)
             .exclude(vendor__store__isnull=True)
             .exclude(vendor__store__name__isnull=True)
             .values_list('vendor__store__name', 'vendor__store__slug')
             .distinct()
         )
-        context['available_brands'] = Product.objects.filter(is_active=True, category=category).exclude(brand__isnull=True).values_list('brand', flat=True).distinct()
-        context['available_colors'] = ProductVariant.objects.filter(product__is_active=True, product__category=category).exclude(color_name__isnull=True).exclude(color_name__exact='').values_list('color_name', flat=True).distinct()
-        context['available_shipped_from'] = Product.objects.filter(is_active=True, category=category).exclude(shipped_from__isnull=True).exclude(shipped_from__exact='').values_list('shipped_from', flat=True).distinct()
+        context['available_brands'] = Product.objects.filter(is_active=True, category_id__in=desc_ids).exclude(brand__isnull=True).values_list('brand', flat=True).distinct()
+        context['available_colors'] = ProductVariant.objects.filter(product__is_active=True, product__category_id__in=desc_ids).exclude(color_name__isnull=True).exclude(color_name__exact='').values_list('color_name', flat=True).distinct()
+        context['available_shipped_from'] = Product.objects.filter(is_active=True, category_id__in=desc_ids).exclude(shipped_from__isnull=True).exclude(shipped_from__exact='').values_list('shipped_from', flat=True).distinct()
         context['selected_brands'] = self.request.GET.getlist('brand')
         context['selected_colors'] = self.request.GET.getlist('color')
         context['selected_shipped_from'] = self.request.GET.getlist('shipped_from')
@@ -1232,7 +1246,9 @@ class PublicStoreProfileView(VuxyVerticalLayoutMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         from decimal import Decimal
+
         from django.core.paginator import Paginator
+
         from .models import DeliverySettings
 
         context = super().get_context_data(**kwargs)
@@ -1271,7 +1287,11 @@ class PublicStoreProfileView(VuxyVerticalLayoutMixin, TemplateView):
                 Q(title__icontains=search_q) | Q(title_bn__icontains=search_q) | Q(sku__icontains=search_q)
             )
         if selected_categories:
-            products_qs = products_qs.filter(category__slug__in=selected_categories)
+            desc_cat_ids = Category.get_descendant_ids_for_slugs(selected_categories)
+            if desc_cat_ids:
+                products_qs = products_qs.filter(category_id__in=desc_cat_ids)
+            else:
+                products_qs = products_qs.filter(category__slug__in=selected_categories)
         if selected_brands:
             products_qs = products_qs.filter(brand__slug__in=selected_brands)
 
@@ -2614,87 +2634,6 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                 messages.error(request, 'Please enter a valid Profit Margin (%).')
                 return redirect('admin_product_approval')
 
-
-class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
-    """Manage weight-based Shipping Rate Plans under Catalog & Offers."""
-    template_name = 'backend/shipping_rate_list.html'
-
-    def get_context_data(self, **kwargs):
-        from .models import DeliverySettings, ShippingRatePlan
-        context = super().get_context_data(**kwargs)
-        rate = DeliverySettings.get_bdt_per_usd_rate()
-        plans = list(ShippingRatePlan.objects.all())
-        for p in plans:
-            p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
-            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
-        edit_id = self.request.GET.get('edit')
-        edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
-        if edit_plan:
-            edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
-            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
-        context.update({
-            'rate_plans': plans,
-            'edit_plan': edit_plan,
-            'bdt_per_usd_rate': rate,
-            'zones': ShippingRatePlan.Zone.choices,
-        })
-        return context
-
-    def post(self, request, *args, **kwargs):
-        from decimal import Decimal
-
-        from .models import ShippingRatePlan
-
-        action = request.POST.get('action', 'save').strip()
-        if action == 'delete':
-            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
-            if plan:
-                plan.delete()
-                messages.success(request, f"Shipping rate plan '{plan.name}' deleted.")
-            return redirect('shipping_rate_list')
-
-        plan_id = request.POST.get('plan_id', '').strip()
-        name = request.POST.get('name', '').strip()
-        zone = request.POST.get('shipping_zone', ShippingRatePlan.Zone.BD_TO_USA)
-        is_active = request.POST.get('is_active') == 'on'
-
-        if not name:
-            messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
-            return redirect('shipping_rate_list')
-
-        try:
-            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
-            base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
-            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
-        except Exception:
-            messages.error(request, 'Please enter valid numeric values.')
-            return redirect('shipping_rate_list')
-
-        if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
-            zone = ShippingRatePlan.Zone.BD_TO_USA
-
-        if plan_id:
-            plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
-            plan.name = name
-            plan.shipping_zone = zone
-            plan.weight_slab_kg = weight_slab
-            plan.base_charge_usd = base_usd
-            plan.extra_per_kg_usd = extra_usd
-            plan.is_active = is_active
-            plan.save()
-            messages.success(request, f"Shipping rate plan '{name}' updated!")
-        else:
-            ShippingRatePlan.objects.create(
-                name=name,
-                shipping_zone=zone,
-                weight_slab_kg=weight_slab,
-                base_charge_usd=base_usd,
-                extra_per_kg_usd=extra_usd,
-                is_active=is_active,
-            )
-            messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
-        return redirect('shipping_rate_list')
-
         if action == 'approve':
             product.status = Product.StatusChoice.PUBLISHED
             product.is_active = True
@@ -2702,26 +2641,119 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             product.approved_by = request.user
             product.approval_note = note
             product.save()
-            notify_user_email_and_sms(
-                product.vendor,
-                f"Product Approved: {product.title}",
-                f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
-                f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
-            )
+            try:
+                notify_user_email_and_sms(
+                    product.vendor,
+                    f"Product Approved: {product.title}",
+                    f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
+                    f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
+                )
+            except Exception:
+                pass
             messages.success(request, f"'{product.title}' approved and published.")
         elif action == 'reject':
             product.status = Product.StatusChoice.REJECTED
             product.approval_note = note or 'Product did not meet marketplace guidelines.'
             product.save()
-            notify_user_email_and_sms(
-                product.vendor,
-                f"Product Rejected: {product.title}",
-                f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
-                f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
-            )
+            try:
+                notify_user_email_and_sms(
+                    product.vendor,
+                    f"Product Rejected: {product.title}",
+                    f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
+                    f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
+                )
+            except Exception:
+                pass
             messages.warning(request, f"'{product.title}' rejected.")
 
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+        if next_url:
+            return redirect(next_url)
         return redirect('admin_product_approval')
+
+
+class ProductBulkActionView(View):
+    """Bulk Approve, Reject, or Delete products from All Products & Product Approval."""
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            messages.error(request, 'Please sign in first.')
+            return redirect('login')
+
+        is_admin = request.user.is_superuser or getattr(request.user, 'role', None) in [
+            Account.Role.SUPER_ADMIN,
+            Account.Role.ADMIN,
+        ]
+        is_vendor = is_vendor_role(getattr(request.user, 'role', None))
+
+        if not (is_admin or is_vendor):
+            messages.error(request, 'Permission denied.')
+            return redirect('product_list')
+
+        product_ids = request.POST.getlist('product_ids')
+        bulk_action = request.POST.get('bulk_action', '').strip().lower()
+        note = request.POST.get('approval_note', '').strip()
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or 'product_list'
+
+        if not product_ids:
+            messages.warning(request, 'Please select at least one product.')
+            return redirect(next_url)
+
+        qs = Product.objects.filter(pk__in=product_ids).select_related('vendor')
+        if not is_admin:
+            qs = qs.filter(vendor=request.user)
+
+        if bulk_action == 'delete':
+            count = qs.count()
+            qs.delete()
+            messages.success(request, f'{count} product(s) deleted successfully.')
+            return redirect(next_url)
+
+        if not is_admin:
+            messages.error(request, 'Only admins can bulk approve or reject products.')
+            return redirect(next_url)
+
+        if bulk_action == 'approve':
+            products_list = list(qs)
+            for product in products_list:
+                product.status = Product.StatusChoice.PUBLISHED
+                product.is_active = True
+                product.approved_at = timezone.now()
+                product.approved_by = request.user
+                if note:
+                    product.approval_note = note
+                product.save()
+                try:
+                    notify_user_email_and_sms(
+                        product.vendor,
+                        f"Product Approved: {product.title}",
+                        f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin.",
+                        f"DeshDoor: Your product '{product.title}' is approved.",
+                    )
+                except Exception:
+                    pass
+            messages.success(request, f'{len(products_list)} product(s) approved and published.')
+        elif bulk_action == 'reject':
+            products_list = list(qs)
+            reason = note or 'Product did not meet marketplace guidelines.'
+            for product in products_list:
+                product.status = Product.StatusChoice.REJECTED
+                product.approval_note = reason
+                product.save()
+                try:
+                    notify_user_email_and_sms(
+                        product.vendor,
+                        f"Product Rejected: {product.title}",
+                        f"Sorry, your product '{product.title}' was not approved. Reason: {reason}",
+                        f"DeshDoor: Your product '{product.title}' was rejected. Reason: {reason}",
+                    )
+                except Exception:
+                    pass
+            messages.warning(request, f'{len(products_list)} product(s) rejected.')
+        else:
+            messages.error(request, 'Invalid bulk action selected.')
+
+        return redirect(next_url)
 
 
 class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
@@ -2853,87 +2885,6 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                 messages.error(request, 'Please enter a valid Profit Margin (%).')
                 return redirect('admin_product_approval')
 
-
-class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
-    """Manage weight-based Shipping Rate Plans under Catalog & Offers."""
-    template_name = 'backend/shipping_rate_list.html'
-
-    def get_context_data(self, **kwargs):
-        from .models import DeliverySettings, ShippingRatePlan
-        context = super().get_context_data(**kwargs)
-        rate = DeliverySettings.get_bdt_per_usd_rate()
-        plans = list(ShippingRatePlan.objects.all())
-        for p in plans:
-            p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
-            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
-        edit_id = self.request.GET.get('edit')
-        edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
-        if edit_plan:
-            edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
-            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
-        context.update({
-            'rate_plans': plans,
-            'edit_plan': edit_plan,
-            'bdt_per_usd_rate': rate,
-            'zones': ShippingRatePlan.Zone.choices,
-        })
-        return context
-
-    def post(self, request, *args, **kwargs):
-        from decimal import Decimal
-
-        from .models import ShippingRatePlan
-
-        action = request.POST.get('action', 'save').strip()
-        if action == 'delete':
-            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
-            if plan:
-                plan.delete()
-                messages.success(request, f"Shipping rate plan '{plan.name}' deleted.")
-            return redirect('shipping_rate_list')
-
-        plan_id = request.POST.get('plan_id', '').strip()
-        name = request.POST.get('name', '').strip()
-        zone = request.POST.get('shipping_zone', ShippingRatePlan.Zone.BD_TO_USA)
-        is_active = request.POST.get('is_active') == 'on'
-
-        if not name:
-            messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
-            return redirect('shipping_rate_list')
-
-        try:
-            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
-            base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
-            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
-        except Exception:
-            messages.error(request, 'Please enter valid numeric values.')
-            return redirect('shipping_rate_list')
-
-        if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
-            zone = ShippingRatePlan.Zone.BD_TO_USA
-
-        if plan_id:
-            plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
-            plan.name = name
-            plan.shipping_zone = zone
-            plan.weight_slab_kg = weight_slab
-            plan.base_charge_usd = base_usd
-            plan.extra_per_kg_usd = extra_usd
-            plan.is_active = is_active
-            plan.save()
-            messages.success(request, f"Shipping rate plan '{name}' updated!")
-        else:
-            ShippingRatePlan.objects.create(
-                name=name,
-                shipping_zone=zone,
-                weight_slab_kg=weight_slab,
-                base_charge_usd=base_usd,
-                extra_per_kg_usd=extra_usd,
-                is_active=is_active,
-            )
-            messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
-        return redirect('shipping_rate_list')
-
         if action == 'approve':
             product.status = Product.StatusChoice.PUBLISHED
             product.is_active = True
@@ -2941,26 +2892,119 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             product.approved_by = request.user
             product.approval_note = note
             product.save()
-            notify_user_email_and_sms(
-                product.vendor,
-                f"Product Approved: {product.title}",
-                f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
-                f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
-            )
+            try:
+                notify_user_email_and_sms(
+                    product.vendor,
+                    f"Product Approved: {product.title}",
+                    f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
+                    f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
+                )
+            except Exception:
+                pass
             messages.success(request, f"'{product.title}' approved and published.")
         elif action == 'reject':
             product.status = Product.StatusChoice.REJECTED
             product.approval_note = note or 'Product did not meet marketplace guidelines.'
             product.save()
-            notify_user_email_and_sms(
-                product.vendor,
-                f"Product Rejected: {product.title}",
-                f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
-                f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
-            )
+            try:
+                notify_user_email_and_sms(
+                    product.vendor,
+                    f"Product Rejected: {product.title}",
+                    f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
+                    f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
+                )
+            except Exception:
+                pass
             messages.warning(request, f"'{product.title}' rejected.")
 
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+        if next_url:
+            return redirect(next_url)
         return redirect('admin_product_approval')
+
+
+class ProductBulkActionView(View):
+    """Bulk Approve, Reject, or Delete products from All Products & Product Approval."""
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            messages.error(request, 'Please sign in first.')
+            return redirect('login')
+
+        is_admin = request.user.is_superuser or getattr(request.user, 'role', None) in [
+            Account.Role.SUPER_ADMIN,
+            Account.Role.ADMIN,
+        ]
+        is_vendor = is_vendor_role(getattr(request.user, 'role', None))
+
+        if not (is_admin or is_vendor):
+            messages.error(request, 'Permission denied.')
+            return redirect('product_list')
+
+        product_ids = request.POST.getlist('product_ids')
+        bulk_action = request.POST.get('bulk_action', '').strip().lower()
+        note = request.POST.get('approval_note', '').strip()
+        next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or 'product_list'
+
+        if not product_ids:
+            messages.warning(request, 'Please select at least one product.')
+            return redirect(next_url)
+
+        qs = Product.objects.filter(pk__in=product_ids).select_related('vendor')
+        if not is_admin:
+            qs = qs.filter(vendor=request.user)
+
+        if bulk_action == 'delete':
+            count = qs.count()
+            qs.delete()
+            messages.success(request, f'{count} product(s) deleted successfully.')
+            return redirect(next_url)
+
+        if not is_admin:
+            messages.error(request, 'Only admins can bulk approve or reject products.')
+            return redirect(next_url)
+
+        if bulk_action == 'approve':
+            products_list = list(qs)
+            for product in products_list:
+                product.status = Product.StatusChoice.PUBLISHED
+                product.is_active = True
+                product.approved_at = timezone.now()
+                product.approved_by = request.user
+                if note:
+                    product.approval_note = note
+                product.save()
+                try:
+                    notify_user_email_and_sms(
+                        product.vendor,
+                        f"Product Approved: {product.title}",
+                        f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin.",
+                        f"DeshDoor: Your product '{product.title}' is approved.",
+                    )
+                except Exception:
+                    pass
+            messages.success(request, f'{len(products_list)} product(s) approved and published.')
+        elif bulk_action == 'reject':
+            products_list = list(qs)
+            reason = note or 'Product did not meet marketplace guidelines.'
+            for product in products_list:
+                product.status = Product.StatusChoice.REJECTED
+                product.approval_note = reason
+                product.save()
+                try:
+                    notify_user_email_and_sms(
+                        product.vendor,
+                        f"Product Rejected: {product.title}",
+                        f"Sorry, your product '{product.title}' was not approved. Reason: {reason}",
+                        f"DeshDoor: Your product '{product.title}' was rejected. Reason: {reason}",
+                    )
+                except Exception:
+                    pass
+            messages.warning(request, f'{len(products_list)} product(s) rejected.')
+        else:
+            messages.error(request, 'Invalid bulk action selected.')
+
+        return redirect(next_url)
 
 
 class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):

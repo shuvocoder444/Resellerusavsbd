@@ -430,9 +430,9 @@
                 </div>
               </div>
               <div class="text-end" style="min-width: 85px;">
-                <div class="item-price">৳{{ item.total_price }}</div>
-                {% if item.unit_old_price and item.unit_old_price > item.unit_price %}
-                  <div class="text-muted text-decoration-line-through small" style="font-size: 0.72rem;">৳{{ item.unit_old_price|floatformat:0 }}</div>
+                <div class="item-price">${{ item.total_price_usd|floatformat:2 }}</div>
+                {% if item.unit_old_price_usd %}
+                  <div class="text-muted text-decoration-line-through small" style="font-size: 0.72rem;">${{ item.unit_old_price_usd|floatformat:2 }}</div>
                 {% endif %}
                 {% if item.discount_percent > 0 %}
                   <div class="mt-1">
@@ -451,50 +451,28 @@
           <div class="space-y-2 py-2 border-top border-bottom text-sm mb-3">
             <div class="d-flex justify-content-between py-1">
               <span class="text-muted">Subtotal</span>
-              <span class="fw-semibold text-dark">৳ <span id="cartSubtotal">{{ totals.subtotal|default:cart.total_price|default:0 }}</span></span>
+              <span class="fw-semibold text-dark">$<span id="cartSubtotal">{{ totals.subtotal_usd|floatformat:2 }}</span></span>
             </div>
             <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">Delivery Charge</span>
+              <span class="text-muted">Shipping (<span id="checkoutShippingLabel">{{ totals.shipping_label|default:"Standard Shipping" }}</span>)</span>
               <span class="fw-semibold text-dark" id="shippingDisplay">
-                {% if delivery_zone == 'inside' or delivery_zone == 'outside' %}
-                  Steadfast courier
-                {% else %}
-                  ${{ totals.delivery_charge_usd|default:"0.00" }} <small class="text-muted">(৳{{ totals.delivery_charge|default:"60.00" }})</small>
-                {% endif %}
+                ${{ totals.delivery_charge_usd|floatformat:2 }}
               </span>
             </div>
-            {% if delivery_zone == 'usa_domestic' or delivery_zone == 'bd_to_usa' %}
-            <div class="d-flex justify-content-between py-1 small text-muted">
-              <span>USD / BDT Total (1 USD = ৳{{ totals.bdt_per_usd_rate|default:"120.00" }})</span>
-              <span class="fw-bold text-primary">${{ totals.grand_total_usd|default:"0.00" }} USD</span>
-            </div>
-            {% if totals.total_chargeable_weight_kg > 0 %}
-            <div class="d-flex justify-content-between py-1 small text-muted">
-              <span>Shipping Weight (Actual {{ totals.total_actual_weight_kg }} kg · Vol {{ totals.total_volumetric_weight_kg }} kg)</span>
-              <span class="fw-semibold text-dark">{{ totals.total_chargeable_weight_kg }} kg</span>
-            </div>
-            {% endif %}
-            {% if totals.weight_surcharge > 0 %}
-            <div class="d-flex justify-content-between py-1 small text-muted">
-              <span>Extra Weight Surcharge</span>
-              <span class="fw-semibold text-dark">৳ {{ totals.weight_surcharge|floatformat:2 }}</span>
-            </div>
-            {% endif %}
-            {% endif %}
             <div class="d-flex justify-content-between py-1 text-danger" id="checkoutDiscountRow" style="{% if not totals.coupon_valid or not totals.coupon_code %}display: none;{% endif %}">
               <span id="checkoutDiscountLabel">Coupon Discount{% if totals.coupon_valid and totals.coupon_code %} ({{ totals.coupon_code }}){% endif %}</span>
-              <span class="fw-semibold">-৳ <span id="discountDisplay">{{ totals.discount_amount|default:"0.00" }}</span></span>
+              <span class="fw-semibold">-$<span id="discountDisplay">{{ totals.discount_amount_usd|floatformat:2 }}</span></span>
             </div>
             <!-- Total Savings -->
             <div class="d-flex justify-content-between py-1 text-success fw-bold" id="checkoutSavingsRow" style="{% if not totals.total_savings or totals.total_savings <= 0 %}display: none;{% endif %}">
               <span><i class="fa-solid fa-tag me-1"></i>Total Savings</span>
-              <span>৳ <span id="checkoutSavingsVal">{{ totals.total_savings|floatformat:0 }}</span> (<span id="checkoutSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
+              <span>$<span id="checkoutSavingsVal">{{ totals.total_savings_usd|floatformat:2 }}</span> (<span id="checkoutSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
             </div>
           </div>
 
           <div class="d-flex justify-content-between align-items-center mb-4">
             <span class="fs-5 fw-bold text-dark">Total Amount</span>
-            <span class="fs-4 fw-bolder text-success">৳ <span id="grandTotalDisplay">{{ totals.grand_total|default:cart.total_price|default:0 }}</span></span>
+            <span class="fs-4 fw-bolder text-success">$<span id="grandTotalDisplay">{{ totals.grand_total_usd|floatformat:2 }}</span></span>
           </div>
 
           <button type="submit" id="btnPlaceOrder" class="btn-place-order">
@@ -538,20 +516,19 @@
         .then(res => res.json())
         .then(data => {
           if (data.status === 'success') {
+            const checkoutShipLabel = document.getElementById('checkoutShippingLabel');
+            if (checkoutShipLabel && data.shipping_label) checkoutShipLabel.innerText = data.shipping_label;
             if (shippingEl) {
-              if (data.delivery_zone === 'inside' || data.delivery_zone === 'outside') {
-                shippingEl.innerHTML = 'Steadfast courier';
-              } else {
-                shippingEl.innerHTML = `৳ ${parseFloat(data.delivery_charge).toFixed(2)}`;
-              }
+              const shipUsd = data.delivery_charge_usd !== undefined ? parseFloat(data.delivery_charge_usd).toFixed(2) : '0.00';
+              shippingEl.innerHTML = `$${shipUsd}`;
             }
-            if (totalEl) totalEl.innerText = parseFloat(data.grand_total).toFixed(2);
-            if (subtotalEl) subtotalEl.innerText = parseFloat(data.subtotal).toFixed(2);
+            if (totalEl && data.grand_total_usd !== undefined) totalEl.innerText = parseFloat(data.grand_total_usd).toFixed(2);
+            if (subtotalEl && data.subtotal_usd !== undefined) subtotalEl.innerText = parseFloat(data.subtotal_usd).toFixed(2);
 
             const discountRow = document.getElementById('checkoutDiscountRow');
             if (data.coupon_valid && data.coupon_code) {
               if (discountRow) discountRow.style.display = 'flex';
-              if (discountEl) discountEl.innerText = parseFloat(data.discount_amount).toFixed(2);
+              if (discountEl && data.discount_amount_usd !== undefined) discountEl.innerText = parseFloat(data.discount_amount_usd).toFixed(2);
               const couponLabel = document.getElementById('checkoutDiscountLabel');
               if (couponLabel) couponLabel.innerText = `Coupon Discount (${data.coupon_code})`;
             } else {
@@ -562,9 +539,9 @@
             const savingsRow = document.getElementById('checkoutSavingsRow');
             const savingsVal = document.getElementById('checkoutSavingsVal');
             const savingsPct = document.getElementById('checkoutSavingsPct');
-            if (data.total_savings && data.total_savings > 0) {
+            if (data.total_savings_usd && data.total_savings_usd > 0) {
               if (savingsRow) savingsRow.style.display = 'flex';
-              if (savingsVal) savingsVal.innerText = parseFloat(data.total_savings).toFixed(0);
+              if (savingsVal) savingsVal.innerText = parseFloat(data.total_savings_usd).toFixed(2);
               if (savingsPct) savingsPct.innerText = `${data.total_savings_percent}% OFF`;
             } else {
               if (savingsRow) savingsRow.style.display = 'none';

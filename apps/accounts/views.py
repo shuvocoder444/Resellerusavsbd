@@ -661,9 +661,6 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
             'current_status': self.request.GET.get('status', 'ALL'),
             'total_users_count': base_qs.count(),
             'customer_count': base_qs.filter(role__in=[Account.Role.CUSTOMER, 'customer']).count(),
-            'vendor_count': base_qs.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller']).count(),
-            'pending_vendors_count': base_qs.filter(
-                role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller'],
             'vendor_count': vendors_qs.count(),
             'bd_vendor_count': bd_vendor_count,
             'usa_vendor_count': usa_vendor_count,
@@ -719,6 +716,12 @@ class AdminUserEditView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateV
 
     def form_valid(self, form):
         response = super().form_valid(form)
+        store = getattr(self.object, 'store', None)
+        if store and self.object.role in (Account.Role.BD_VENDOR, Account.Role.USA_VENDOR):
+            target_country = 'US' if self.object.role == Account.Role.USA_VENDOR else 'BD'
+            if store.country != target_country:
+                store.country = target_country
+                store.save(update_fields=['country'])
         messages.success(self.request, f"User '{self.object.username}' has been updated successfully.")
         return response
 

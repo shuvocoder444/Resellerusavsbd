@@ -21,6 +21,7 @@ urlpatterns = [
 
     path('', views.ProductListView.as_view(), name='product_list'),
     path('add/', views.ProductCreateView.as_view(), name='product_add'),
+    path('bulk-action/', views.ProductBulkActionView.as_view(), name='product_bulk_action'),
     path('approval-queue/', views.AdminProductApprovalView.as_view(), name='admin_product_approval'),
     path('edit/<int:pk>/', views.ProductUpdateView.as_view(), name='product_edit'),
     path('delete/<int:pk>/', views.ProductDeleteView.as_view(), name='product_delete'),

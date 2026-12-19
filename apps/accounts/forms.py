@@ -570,6 +570,9 @@ class VendorStoreProfileForm(forms.ModelForm):
             self.fields['first_name'].initial = self.user.first_name
             self.fields['last_name'].initial = self.user.last_name
             self.fields['email'].initial = self.user.email
+            is_admin = self.user.is_superuser or getattr(self.user, 'role', None) == 'ADMIN'
+            if not is_admin and self.instance and self.instance.pk and 'country' in self.fields:
+                self.fields['country'].disabled = True
 
     def save(self, commit=True):
         from django.utils import timezone

@@ -24,11 +24,23 @@
   {% endfor %}
 {% endif %}
 
-<div class="mb-3 d-flex gap-2 flex-wrap">
-  <a href="?status=pending_approval" class="btn btn-sm {% if status_filter == 'pending_approval' %}btn-warning{% else %}btn-outline-secondary{% endif %} rounded-pill">Pending Approval ({{ pending_count }})</a>
-  <a href="?status=published" class="btn btn-sm {% if status_filter == 'published' %}btn-success{% else %}btn-outline-secondary{% endif %} rounded-pill">Published</a>
-  <a href="?status=rejected" class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-secondary{% endif %} rounded-pill">Rejected</a>
-  <a href="?status=all" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">All Products</a>
+<div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="?status=pending_approval" class="btn btn-sm {% if status_filter == 'pending_approval' %}btn-warning{% else %}btn-outline-secondary{% endif %} rounded-pill">Pending Approval ({{ pending_count }})</a>
+    <a href="?status=published" class="btn btn-sm {% if status_filter == 'published' %}btn-success{% else %}btn-outline-secondary{% endif %} rounded-pill">Published</a>
+    <a href="?status=rejected" class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-secondary{% endif %} rounded-pill">Rejected</a>
+    <a href="?status=all" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">All Products</a>
+  </div>
+
+  <form id="bulkApprovalForm" method="post" action="{% url 'product_bulk_action' %}" class="d-flex align-items-center gap-2 flex-wrap">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <span id="approvalSelectedCount" class="badge bg-label-secondary px-2 py-1 d-none">0 selected</span>
+    <input type="text" name="approval_note" placeholder="Bulk note / reason" class="form-control form-control-sm" style="width: 170px;">
+    <button type="submit" name="bulk_action" value="approve" class="btn btn-sm btn-success bulk-approval-btn" disabled>Approve Selected</button>
+    <button type="submit" name="bulk_action" value="reject" class="btn btn-sm btn-outline-danger bulk-approval-btn" disabled>Reject Selected</button>
+    <button type="submit" name="bulk_action" value="delete" class="btn btn-sm btn-danger bulk-approval-btn" disabled onclick="return confirm('Delete all selected products permanently?');">Delete Selected</button>
+  </form>
 </div>
 
 <div class="card border-0 shadow-sm">
@@ -36,17 +48,23 @@
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
         <tr>
+          <th style="width: 40px;">
+            <input type="checkbox" id="selectAllApproval" class="form-check-input" title="Select All">
+          </th>
           <th>Product</th>
           <th>Vendor &amp; Category</th>
           <th>Price</th>
           <th>Effective Margin (%)</th>
           <th>Status</th>
-          <th class="text-end">Approve / Reject</th>
+          <th class="text-end" style="min-width: 390px;">Approve / Reject</th>
         </tr>
       </thead>
       <tbody>
         {% for p in products %}
         <tr>
+          <td>
+            <input type="checkbox" name="product_ids" value="{{ p.pk }}" form="bulkApprovalForm" class="form-check-input approval-row-checkbox">
+          </td>
           <td>
             <div class="fw-bold text-dark">{{ p.title }}</div>
             <small class="text-muted">SKU: {{ p.sku|default:"-" }} · HS: {{ p.hs_code|default:"-" }}</small>
@@ -66,21 +84,52 @@
             </span>
           </td>
           <td class="text-end">
-            <form method="post" class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
+            <form method="post" class="d-inline-flex gap-1 align-items-center flex-nowrap justify-content-end">
               {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <input type="hidden" name="product_id" value="{{ p.pk }}">
-              <input type="number" step="0.01" min="0" max="100" name="profit_margin_percent" value="{{ p.profit_margin_percent|default:'' }}" placeholder="Margin %" class="form-control form-control-sm" style="width: 90px;" title="Optional product margin % override">
-              <input type="text" name="approval_note" value="{{ p.approval_note }}" placeholder="Note / Reason" class="form-control form-control-sm" style="width: 140px;">
-              <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
-              <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
+              <input type="number" step="0.01" min="0" max="100" name="profit_margin_percent" value="{{ p.profit_margin_percent|default:'' }}" placeholder="Margin %" class="form-control form-control-sm" style="width: 82px;" title="Optional product margin % override">
+              <input type="text" name="approval_note" value="{{ p.approval_note }}" placeholder="Note / Reason" class="form-control form-control-sm" style="width: 130px;">
+              <button type="submit" name="action" value="approve" class="btn btn-sm btn-success text-nowrap">Approve</button>
+              <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-danger text-nowrap">Reject</button>
             </form>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-center text-muted py-4">No products match this filter.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-4">No products match this filter.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const selectAll = document.getElementById('selectAllApproval');
+  const checkboxes = Array.from(document.querySelectorAll('.approval-row-checkbox'));
+  const bulkBtns = document.querySelectorAll('.bulk-approval-btn');
+  const countBadge = document.getElementById('approvalSelectedCount');
+
+  function updateBulkState() {
+    const checkedCount = checkboxes.filter(cb => cb.checked).length;
+    if (selectAll) {
+      selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+      selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+    }
+    bulkBtns.forEach(btn => btn.disabled = checkedCount === 0);
+    if (countBadge) {
+      countBadge.textContent = checkedCount + ' selected';
+      countBadge.classList.toggle('d-none', checkedCount === 0);
+    }
+  }
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function() {
+      checkboxes.forEach(cb => cb.checked = selectAll.checked);
+      updateBulkState();
+    });
+  }
+  checkboxes.forEach(cb => cb.addEventListener('change', updateBulkState));
+});
+</script>
 {% endblock %}

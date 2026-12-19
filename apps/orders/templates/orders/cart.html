@@ -337,10 +337,10 @@
             <!-- Price Breakdown -->
             <div class="d-flex align-items-baseline gap-2 mt-1 flex-wrap">
               <span class="fw-bold text-dark fs-6">
-                ৳ {{ item.unit_price }}
+                $ {{ item.unit_price_usd|floatformat:2 }}
               </span>
-              {% if item.unit_old_price and item.unit_old_price > item.unit_price %}
-                <span class="text-muted small text-decoration-line-through">৳ {{ item.unit_old_price }}</span>
+              {% if item.unit_old_price_usd %}
+                <span class="text-muted small text-decoration-line-through">$ {{ item.unit_old_price_usd|floatformat:2 }}</span>
               {% endif %}
               {% if item.discount_percent > 0 %}
                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-1.5 py-0.5 rounded fw-bold" style="font-size: 0.72rem;">
@@ -371,9 +371,9 @@
 
           <!-- Line Item Total -->
           <div class="text-end" style="min-width: 90px;">
-            <div class="fw-bold text-dark fs-6">৳ {{ item.total_price }}</div>
+            <div class="fw-bold text-dark fs-6">$ {{ item.total_price_usd|floatformat:2 }}</div>
             {% if item.discount_percent > 0 %}
-              <div class="text-success fw-semibold" style="font-size: 0.72rem;">Save ৳ {{ item.total_discount_amount|floatformat:0 }}</div>
+              <div class="text-success fw-semibold" style="font-size: 0.72rem;">Save $ {{ item.total_discount_amount_usd|floatformat:2 }}</div>
             {% else %}
               <span class="text-muted" style="font-size: 0.72rem;">Total</span>
             {% endif %}
@@ -399,43 +399,25 @@
         <!-- Pricing Breakdown -->
         <div class="summary-row text-muted">
           <span>Items Subtotal</span>
-          <span class="fw-semibold text-dark">৳ <span id="cartSubtotalVal">{{ totals.subtotal|default:cart.total_price|default:0 }}</span></span>
-        </div>
-
-        <div class="py-2">
-          <label class="form-label small fw-semibold text-dark mb-1">Delivery location</label>
-          <select class="form-select form-select-sm mb-2" id="cartDeliveryDistrict" aria-label="Delivery district">
-            <option value="">Select District / State</option>
-          </select>
-          <select class="form-select form-select-sm" id="cartDeliveryThana" aria-label="Delivery area" disabled>
-            <option value="">Select Area / City</option>
-          </select>
-          <div class="small text-muted mt-1">
-            within Bangladesh
-          </div>
-          <input type="hidden" id="deliveryZoneSelect" value="{{ delivery_zone }}">
+          <span class="fw-semibold text-dark">$ <span id="cartSubtotalVal">{{ totals.subtotal_usd|floatformat:2 }}</span></span>
         </div>
 
         <div class="summary-row text-muted">
-          <span>Shipping Fee</span>
+          <span>Shipping (<span id="shippingLabelText">{{ totals.shipping_label|default:"Standard Shipping" }}</span>)</span>
           <span class="fw-semibold text-dark" id="deliveryChargeContainer">
-            {% if delivery_zone == 'inside' or delivery_zone == 'outside' %}
-              Steadfast courier
-            {% else %}
-              ৳ <span id="deliveryChargeDisplay">{{ totals.delivery_charge|default:"60.00" }}</span>
-            {% endif %}
+            $ <span id="deliveryChargeDisplay">{{ totals.delivery_charge_usd|floatformat:2 }}</span>
           </span>
         </div>
 
         <div class="summary-row text-danger" id="discountRow" style="{% if not totals.coupon_valid or not totals.coupon_code %}display: none;{% endif %}">
           <span id="cartDiscountLabel">Coupon Discount{% if totals.coupon_valid and totals.coupon_code %} ({{ totals.coupon_code }}){% endif %}</span>
-          <span class="fw-bold">-৳ <span id="discountDisplay">{{ totals.discount_amount|default:"0.00" }}</span></span>
+          <span class="fw-bold">-$ <span id="discountDisplay">{{ totals.discount_amount_usd|floatformat:2 }}</span></span>
         </div>
 
         <!-- Total Savings -->
         <div class="summary-row text-success fw-bold" id="totalSavingsRow" style="{% if not totals.total_savings or totals.total_savings <= 0 %}display: none;{% endif %}">
           <span><i class="fa-solid fa-tag me-1"></i>Total Savings</span>
-          <span>৳ <span id="totalSavingsVal">{{ totals.total_savings|floatformat:0 }}</span> (<span id="totalSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
+          <span>$ <span id="totalSavingsVal">{{ totals.total_savings_usd|floatformat:2 }}</span> (<span id="totalSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
         </div>
 
         <hr class="my-2">
@@ -443,7 +425,7 @@
         <!-- Grand Total -->
         <div class="d-flex justify-content-between align-items-center mb-3 pt-1">
           <span class="fs-5 fw-bold text-dark">Estimated Total</span>
-          <span class="fs-4 fw-bolder text-success">৳ <span id="grandTotalDisplay">{{ totals.grand_total|default:cart.total_price|default:0 }}</span></span>
+          <span class="fs-4 fw-bolder text-success">$ <span id="grandTotalDisplay">{{ totals.grand_total_usd|floatformat:2 }}</span></span>
         </div>
 
         <!-- Coupon Section -->
@@ -518,30 +500,30 @@
   }
 
   function updateSummaryUI(data) {
-    // Delivery charge display
+    // Shipping label & charge in USD
+    const labelEl = document.getElementById('shippingLabelText');
+    if (labelEl && data.shipping_label) labelEl.innerText = data.shipping_label;
+
     const deliveryContainer = document.getElementById('deliveryChargeContainer');
     if (deliveryContainer) {
-      if (data.delivery_zone === 'inside' || data.delivery_zone === 'outside') {
-        deliveryContainer.innerHTML = 'Steadfast courier';
-      } else {
-        deliveryContainer.innerHTML = `৳ <span id="deliveryChargeDisplay">${parseFloat(data.delivery_charge).toFixed(2)}</span>`;
-      }
+      const shipUsd = data.delivery_charge_usd !== undefined ? parseFloat(data.delivery_charge_usd) : 0;
+      deliveryContainer.innerHTML = `$ <span id="deliveryChargeDisplay">${shipUsd.toFixed(2)}</span>`;
     }
 
     // Grand total
     const totalEl = document.getElementById('grandTotalDisplay');
-    if (totalEl) totalEl.innerText = parseFloat(data.grand_total).toFixed(2);
+    if (totalEl && data.grand_total_usd !== undefined) totalEl.innerText = parseFloat(data.grand_total_usd).toFixed(2);
 
     // Subtotal
     const subtotalEl = document.getElementById('cartSubtotalVal');
-    if (subtotalEl) subtotalEl.innerText = parseFloat(data.subtotal).toFixed(2);
+    if (subtotalEl && data.subtotal_usd !== undefined) subtotalEl.innerText = parseFloat(data.subtotal_usd).toFixed(2);
 
     // Discount
     const discountRow = document.getElementById('discountRow');
     const discountEl = document.getElementById('discountDisplay');
     if (data.coupon_valid && data.coupon_code) {
       if (discountRow) discountRow.style.display = 'flex';
-      if (discountEl) discountEl.innerText = parseFloat(data.discount_amount).toFixed(2);
+      if (discountEl && data.discount_amount_usd !== undefined) discountEl.innerText = parseFloat(data.discount_amount_usd).toFixed(2);
       const couponLabel = document.getElementById('cartDiscountLabel');
       if (couponLabel) couponLabel.innerText = `Coupon Discount (${data.coupon_code})`;
     } else {
@@ -552,9 +534,9 @@
     const savingsRow = document.getElementById('totalSavingsRow');
     const savingsVal = document.getElementById('totalSavingsVal');
     const savingsPct = document.getElementById('totalSavingsPct');
-    if (data.total_savings && data.total_savings > 0) {
+    if (data.total_savings_usd && data.total_savings_usd > 0) {
       if (savingsRow) savingsRow.style.display = 'flex';
-      if (savingsVal) savingsVal.innerText = parseFloat(data.total_savings).toFixed(0);
+      if (savingsVal) savingsVal.innerText = parseFloat(data.total_savings_usd).toFixed(2);
       if (savingsPct) savingsPct.innerText = `${data.total_savings_percent}% OFF`;
     } else {
       if (savingsRow) savingsRow.style.display = 'none';

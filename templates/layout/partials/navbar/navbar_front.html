@@ -675,11 +675,12 @@
   <!-- Top Utility Bar: Left Menu + Right Social Icons -->
   <div class="dd-utility-bar">
     <nav class="dd-utility-menu" aria-label="Top Navigation">
-      <a href="{% url 'deshidoor_live' %}" class="dd-utility-link">DeshDoor Live</a>
-      <a href="{% url 'customer_service' %}" class="dd-utility-link">Customer Service</a>
-      <a href="{% url 'todays_deals' %}" class="dd-utility-link">Today's Deals</a>
       {% for hp in header_pages %}
         <a href="{% url 'page_detail' hp.slug %}" class="dd-utility-link">{{ hp.title }}</a>
+      {% empty %}
+        <a href="{% url 'deshidoor_live' %}" class="dd-utility-link">DeshDoor Live</a>
+        <a href="{% url 'customer_service' %}" class="dd-utility-link">Customer Service</a>
+        <a href="{% url 'todays_deals' %}" class="dd-utility-link">Today's Deals</a>
       {% endfor %}
     </nav>
 

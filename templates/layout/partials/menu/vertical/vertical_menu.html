@@ -20,6 +20,18 @@
   <div class="menu-inner-shadow"></div>
 
   <ul class="menu-inner py-1">
+    {% if request.user.is_authenticated %}
+      {% if request.user.role == 'BD_VENDOR' or request.user.role == 'USA_VENDOR' %}
+        {% if request.user.store %}
+        <li class="menu-item">
+          <a href="{% url 'store_profile' request.user.store.slug %}" class="menu-link" target="_blank">
+            <i class="menu-icon tf-icons ti ti-building-store"></i>
+            <div>Visit My Store</div>
+          </a>
+        </li>
+        {% endif %}
+      {% endif %}
+    {% endif %}
     {% for item in menu_data.menu %}
 
     {% comment %} Menu Header {% endcomment %}

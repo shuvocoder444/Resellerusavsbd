@@ -313,34 +313,42 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
     d_settings = DeliverySettings.objects.first()
     bdt_per_usd = (d_settings.bdt_per_usd_rate if d_settings and d_settings.bdt_per_usd_rate else Decimal('120.00'))
 
-    if items and delivery_zone in ('usa_domestic', 'bd_to_usa'):
-        limit_kg = (d_settings.free_weight_limit_kg if d_settings else None) or Decimal('1.00')
-        if delivery_zone == 'usa_domestic':
-            base_usd = (d_settings.usa_domestic_base_charge_usd if d_settings else Decimal('8.00'))
-            per_kg_usd = (d_settings.usa_domestic_per_kg_usd if d_settings else Decimal('2.50'))
-        else:
-            base_usd = (d_settings.bd_to_usa_base_charge_usd if d_settings else Decimal('15.00'))
-            per_kg_usd = (d_settings.bd_to_usa_per_kg_usd if d_settings else Decimal('12.00'))
+    total_delivery_usd = Decimal('0.00')
+    shipping_plan_labels = []
+    if items:
+        for item in items:
+            prod = item.product
+            if getattr(prod, 'is_free_delivery', False):
+                continue
 
-        # If product(s) have a custom ShippingRatePlan selected, use the plan matching the product
-        custom_plan = next(
-            (
-                item.product.shipping_rate_plan
-                for item in items
-                if getattr(item.product, 'shipping_rate_plan', None) and item.product.shipping_rate_plan.is_active
-            ),
-            None,
-        )
-        if custom_plan:
-            limit_kg = custom_plan.weight_slab_kg
-            base_usd = custom_plan.base_charge_usd
-            per_kg_usd = custom_plan.extra_per_kg_usd
+            vendor_obj = getattr(prod, 'vendor', None)
+            vendor_store = getattr(vendor_obj, 'store', None) if vendor_obj else None
+            is_usa_vendor = (
+                getattr(vendor_obj, 'role', '') == 'USA_VENDOR'
+                or (vendor_store and getattr(vendor_store, 'country', '') == 'US')
+            )
 
-        extra_kg = max(Decimal('0.000'), total_chargeable_weight_kg - limit_kg)
-        surcharge_usd = (extra_kg * per_kg_usd).quantize(Decimal('0.01'))
-        total_delivery_usd = (base_usd + surcharge_usd).quantize(Decimal('0.01'))
-        weight_surcharge = (surcharge_usd * bdt_per_usd).quantize(Decimal('0.01'))
+            plan = getattr(prod, 'shipping_rate_plan', None)
+            if plan and plan.is_active:
+                item_ship_usd = Decimal(str(plan.base_charge_usd or '0.00'))
+                zone_tag = 'USA' if plan.shipping_zone == 'usa_domestic' else 'BD→USA'
+                label = f"{plan.name} ({zone_tag})"
+            else:
+                if is_usa_vendor or delivery_zone == 'usa_domestic':
+                    item_ship_usd = (d_settings.usa_domestic_base_charge_usd if d_settings else Decimal('8.00'))
+                    label = "USA Domestic"
+                else:
+                    item_ship_usd = (d_settings.bd_to_usa_base_charge_usd if d_settings else Decimal('15.00'))
+                    label = "BD→USA"
+
+            total_delivery_usd += item_ship_usd
+            if label not in shipping_plan_labels:
+                shipping_plan_labels.append(label)
+
+        total_delivery_usd = total_delivery_usd.quantize(Decimal('0.01'))
         total_delivery_charge = (total_delivery_usd * bdt_per_usd).quantize(Decimal('0.01'))
+
+    shipping_label = ", ".join(shipping_plan_labels) if shipping_plan_labels else "Standard Shipping"
     # à¦•à§à¦ªà¦¨ à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¹à¦¿à¦¸à¦¾à¦¬
     discount_amount = Decimal('0.00')
     coupon_obj = None
@@ -394,6 +402,8 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
 
     subtotal_usd = (subtotal / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
     delivery_charge_usd = (total_delivery_charge / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
+    discount_amount_usd = (discount_amount / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
+    total_savings_usd = (total_savings / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
     grand_total_usd = (grand_total / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
 
     return {
@@ -402,12 +412,15 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
         'subtotal_usd': subtotal_usd,
         'delivery_charge': total_delivery_charge,
         'delivery_charge_usd': delivery_charge_usd,
+        'shipping_label': shipping_label,
         'weight_surcharge': weight_surcharge,
         'total_actual_weight_kg': total_actual_weight_kg,
         'total_volumetric_weight_kg': total_volumetric_weight_kg,
         'total_chargeable_weight_kg': total_chargeable_weight_kg,
         'carton_summary': carton_summary,
         'bdt_per_usd_rate': bdt_per_usd,
+        'discount_amount_usd': discount_amount_usd,
+        'total_savings_usd': total_savings_usd,
         'grand_total_usd': grand_total_usd,
         'is_free_delivery': total_delivery_charge == 0 and len(items) > 0,
         'free_delivery_messages': free_delivery_messages,
@@ -1369,9 +1382,14 @@ def apply_coupon_view(request):
             'delivery_zone': delivery_zone,
             'message': totals['coupon_message'],
             'discount_amount': float(totals['discount_amount']),
+            'discount_amount_usd': float(totals['discount_amount_usd']),
             'delivery_charge': float(totals['delivery_charge']),
+            'delivery_charge_usd': float(totals['delivery_charge_usd']),
+            'shipping_label': totals['shipping_label'],
             'subtotal': float(totals['subtotal']),
+            'subtotal_usd': float(totals['subtotal_usd']),
             'grand_total': float(totals['grand_total']),
+            'grand_total_usd': float(totals['grand_total_usd']),
             'is_free_delivery': totals['is_free_delivery'],
             'free_delivery_messages': totals['free_delivery_messages'],
             'coupon_code': coupon_code,
@@ -1397,9 +1415,14 @@ def remove_coupon_view(request):
         'message': 'Coupon removed.',
         'delivery_zone': delivery_zone,
         'discount_amount': 0.0,
+        'discount_amount_usd': 0.0,
         'delivery_charge': float(totals['delivery_charge']),
+        'delivery_charge_usd': float(totals['delivery_charge_usd']),
+        'shipping_label': totals['shipping_label'],
         'subtotal': float(totals['subtotal']),
+        'subtotal_usd': float(totals['subtotal_usd']),
         'grand_total': float(totals['grand_total']),
+        'grand_total_usd': float(totals['grand_total_usd']),
         'is_free_delivery': totals['is_free_delivery'],
         'free_delivery_messages': totals['free_delivery_messages'],
     })
@@ -1419,16 +1442,22 @@ def cart_summary_api(request):
         'item_count': cart.items.count(),
         'delivery_zone': delivery_zone,
         'subtotal': float(totals['subtotal']),
+        'subtotal_usd': float(totals['subtotal_usd']),
         'delivery_charge': float(totals['delivery_charge']),
+        'delivery_charge_usd': float(totals['delivery_charge_usd']),
+        'shipping_label': totals['shipping_label'],
         'is_free_delivery': totals['is_free_delivery'],
         'free_delivery_messages': totals['free_delivery_messages'],
         'discount_amount': float(totals['discount_amount']),
+        'discount_amount_usd': float(totals['discount_amount_usd']),
         'total_savings': float(totals['total_savings']),
+        'total_savings_usd': float(totals['total_savings_usd']),
         'total_savings_percent': int(totals['total_savings_percent']),
         'coupon_code': totals['coupon_code'],
         'coupon_valid': totals['coupon_valid'],
         'coupon_message': totals['coupon_message'],
         'grand_total': float(totals['grand_total']),
+        'grand_total_usd': float(totals['grand_total_usd']),
     })
 
 

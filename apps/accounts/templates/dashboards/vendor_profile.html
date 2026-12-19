@@ -106,6 +106,7 @@
               <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">Vendor Country (BD / USA)</label>
                 {{ form.country }}
+                <div class="form-text text-muted"><i class="ti ti-lock me-1"></i>Locked after setup. Contact Admin to change BD/USA.</div>
               </div>
               <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.payout_currency.id_for_label }}">Payout Currency (BDT / USD)</label>
@@ -152,46 +153,116 @@
         </div>
       </div>
 
-      <!-- 2. Mobile Banking / MFS Payout -->
+      <!-- 4. BD & USA KYC Verification & Address (Row 1 Right) -->
       <div class="col-lg-6">
-        <div class="card shadow-sm border-0 h-100">
-          <div class="card-header border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-device-mobile text-primary me-2"></i>2. Mobile Banking (MFS)
-            </h5>
-          </div>
-          <div class="card-body p-4">
-            <div class="alert alert-light border small mb-3">
-              <i class="ti ti-info-circle text-primary me-1"></i>
-              Provide your bKash, Nagad, or Rocket details for fast payouts.
+        <div class="h-100" id="bdKycSection">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-header border-bottom py-3">
+              <h5 class="card-title mb-0 fw-bold">
+                <i class="ti ti-id-badge-2 text-primary me-2"></i>4. Bangladesh (BD) KYC Verification & Address
+              </h5>
             </div>
-
-            <div class="row g-3">
-              <div class="col-12">
-                <label class="form-label fw-semibold" for="{{ form.mobile_banking_provider.id_for_label }}"
-                  >{{ form.mobile_banking_provider.label }}</label
-                >
-                {{ form.mobile_banking_provider }} {% if form.mobile_banking_provider.errors %}
-                <div class="text-danger small mt-1">{{ form.mobile_banking_provider.errors.0 }}</div>
-                {% endif %}
+            <div class="card-body p-4">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">NID Number</label>
+                  {{ form.nid_number }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Trade License Number</label>
+                  {{ form.trade_license_number }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">TIN / BIN Number (Optional)</label>
+                  {{ form.tin_number }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">NID Front Image</label>
+                  {{ form.nid_front_document }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">NID Back Image</label>
+                  {{ form.nid_back_document }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">Trade License File</label>
+                  {{ form.trade_license_document }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">District</label>
+                  {{ form.bd_district }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">City / Thana</label>
+                  {{ form.bd_city }}
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold">Full Address</label>
+                  {{ form.bd_address }}
+                </div>
               </div>
+            </div>
+          </div>
+        </div>
 
-              <div class="col-12">
-                <label class="form-label fw-semibold" for="{{ form.mobile_banking_number.id_for_label }}"
-                  >{{ form.mobile_banking_number.label }}</label
-                >
-                {{ form.mobile_banking_number }} {% if form.mobile_banking_number.errors %}
-                <div class="text-danger small mt-1">{{ form.mobile_banking_number.errors.0 }}</div>
-                {% endif %}
+        <div class="h-100" id="usKycSection">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-header border-bottom py-3">
+              <h5 class="card-title mb-0 fw-bold">
+                <i class="ti ti-flag text-primary me-2"></i>4. USA KYC Verification, Address & USD Payout
+              </h5>
+            </div>
+            <div class="card-body p-4">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">EIN / SSN (Last 4)</label>
+                  {{ form.ein_or_ssn_last4 }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">US Business / LLC Document</label>
+                  {{ form.us_business_license_document }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">US Driver License / Passport</label>
+                  {{ form.us_gov_id_document }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">PayPal / Stripe Payout Email</label>
+                  {{ form.us_payout_email }}
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold">US Street Address</label>
+                  {{ form.us_street_address }}
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label fw-semibold">City</label>
+                  {{ form.us_city }}
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold">State</label>
+                  {{ form.us_state }}
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold">ZIP Code</label>
+                  {{ form.us_zip_code }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">ACH Routing Number</label>
+                  {{ form.ach_routing_number }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold">ACH Account Number</label>
+                  {{ form.ach_account_number }}
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3. Bank Account Details -->
-      <div class="col-12">
-        <div class="card shadow-sm border-0">
+      <!-- 3. Bank Account Details (Row 2 Left) -->
+      <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
           <div class="card-header border-bottom py-3">
             <h5 class="card-title mb-0 fw-bold">
               <i class="ti ti-building-bank text-primary me-2"></i>3. Bank Account Information (Bank Payout)
@@ -222,7 +293,7 @@
                 {% endif %}
               </div>
 
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.bank_account_number.id_for_label }}"
                   >{{ form.bank_account_number.label }}</label
                 >
@@ -231,7 +302,7 @@
                 {% endif %}
               </div>
 
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.bank_branch_name.id_for_label }}"
                   >{{ form.bank_branch_name.label }}</label
                 >
@@ -240,7 +311,7 @@
                 {% endif %}
               </div>
 
-              <div class="col-md-4">
+              <div class="col-12">
                 <label class="form-label fw-semibold" for="{{ form.bank_routing_number.id_for_label }}"
                   >{{ form.bank_routing_number.label }}</label
                 >
@@ -253,105 +324,37 @@
         </div>
       </div>
 
-      <!-- 4. BD & USA KYC Verification & Address -->
-      <div class="col-12" id="bdKycSection">
-        <div class="card shadow-sm border-0">
+      <!-- 2. Mobile Banking / MFS Payout (Row 2 Right) -->
+      <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
           <div class="card-header border-bottom py-3">
             <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-id-badge-2 text-primary me-2"></i>4. Bangladesh (BD) KYC Verification & Address
+              <i class="ti ti-device-mobile text-primary me-2"></i>2. Mobile Banking (MFS)
             </h5>
           </div>
           <div class="card-body p-4">
-            <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">NID Number</label>
-                {{ form.nid_number }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">Trade License Number</label>
-                {{ form.trade_license_number }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">TIN / BIN Number (Optional)</label>
-                {{ form.tin_number }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">NID Front Image</label>
-                {{ form.nid_front_document }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">NID Back Image</label>
-                {{ form.nid_back_document }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">Trade License File</label>
-                {{ form.trade_license_document }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">District</label>
-                {{ form.bd_district }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">City / Thana</label>
-                {{ form.bd_city }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">Full Address</label>
-                {{ form.bd_address }}
-              </div>
+            <div class="alert alert-light border small mb-3">
+              <i class="ti ti-info-circle text-primary me-1"></i>
+              Provide your bKash, Nagad, or Rocket details for fast payouts.
             </div>
-          </div>
-        </div>
-      </div>
 
-      <div class="col-12" id="usKycSection">
-        <div class="card shadow-sm border-0">
-          <div class="card-header border-bottom py-3">
-            <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-flag text-primary me-2"></i>4. USA KYC Verification, Address & USD Payout
-            </h5>
-          </div>
-          <div class="card-body p-4">
             <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">EIN / SSN (Last 4)</label>
-                {{ form.ein_or_ssn_last4 }}
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.mobile_banking_provider.id_for_label }}"
+                  >{{ form.mobile_banking_provider.label }}</label
+                >
+                {{ form.mobile_banking_provider }} {% if form.mobile_banking_provider.errors %}
+                <div class="text-danger small mt-1">{{ form.mobile_banking_provider.errors.0 }}</div>
+                {% endif %}
               </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">US Business / LLC Document</label>
-                {{ form.us_business_license_document }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">US Driver License / Passport</label>
-                {{ form.us_gov_id_document }}
-              </div>
-              <div class="col-md-5">
-                <label class="form-label fw-semibold">US Street Address</label>
-                {{ form.us_street_address }}
-              </div>
-              <div class="col-md-3">
-                <label class="form-label fw-semibold">City</label>
-                {{ form.us_city }}
-              </div>
-              <div class="col-md-2">
-                <label class="form-label fw-semibold">State</label>
-                {{ form.us_state }}
-              </div>
-              <div class="col-md-2">
-                <label class="form-label fw-semibold">ZIP Code</label>
-                {{ form.us_zip_code }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">ACH Routing Number</label>
-                {{ form.ach_routing_number }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">ACH Account Number</label>
-                {{ form.ach_account_number }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold">PayPal / Stripe Payout Email</label>
-                {{ form.us_payout_email }}
+
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.mobile_banking_number.id_for_label }}"
+                  >{{ form.mobile_banking_number.label }}</label
+                >
+                {{ form.mobile_banking_number }} {% if form.mobile_banking_number.errors %}
+                <div class="text-danger small mt-1">{{ form.mobile_banking_number.errors.0 }}</div>
+                {% endif %}
               </div>
             </div>
           </div>

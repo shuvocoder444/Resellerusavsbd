@@ -103,6 +103,30 @@ class Category(models.Model):
     is_active = models.BooleanField(default=True, verbose_name="সক্রিয়")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @classmethod
+    def get_descendant_ids_for_ids(cls, seed_ids, include_self=True):
+        seed_list = [cid for cid in seed_ids if cid]
+        if not seed_list:
+            return []
+        ids = list(seed_list) if include_self else []
+        seen = set(seed_list)
+        queue = list(seed_list)
+        while queue:
+            children = list(cls.objects.filter(parent_id__in=queue, is_active=True).values_list('id', flat=True))
+            next_q = [cid for cid in children if cid not in seen]
+            ids.extend(next_q)
+            seen.update(next_q)
+            queue = next_q
+        return ids
+
+    @classmethod
+    def get_descendant_ids_for_slugs(cls, slugs, include_self=True):
+        seed_ids = list(cls.objects.filter(slug__in=list(slugs), is_active=True).values_list('id', flat=True))
+        return cls.get_descendant_ids_for_ids(seed_ids, include_self=include_self)
+
+    def get_descendant_ids(self, include_self=True):
+        return self.__class__.get_descendant_ids_for_ids([self.pk], include_self=include_self)
+
     def save(self, *args, **kwargs):
         # স্লাগ ও মেটা টাইটেল অটো জেনারেট
         if not self.slug:

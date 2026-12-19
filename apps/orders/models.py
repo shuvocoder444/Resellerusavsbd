@@ -84,6 +84,33 @@ class CartItem(models.Model):
         return self.quantity * self.unit_discount_amount
 
     @property
+    def unit_price_usd(self):
+        from apps.products.models import DeliverySettings
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.unit_price or 0) / rate, 2)
+
+    @property
+    def total_price_usd(self):
+        from apps.products.models import DeliverySettings
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.total_price or 0) / rate, 2)
+
+    @property
+    def unit_old_price_usd(self):
+        old = self.unit_old_price
+        if old and old > self.unit_price:
+            from apps.products.models import DeliverySettings
+            rate = DeliverySettings.get_bdt_per_usd_rate()
+            return round(float(old) / rate, 2)
+        return None
+
+    @property
+    def total_discount_amount_usd(self):
+        from apps.products.models import DeliverySettings
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.total_discount_amount or 0) / rate, 2)
+
+    @property
     def discount_percent(self):
         old = self.unit_old_price
         if old and old > self.unit_price:
@@ -355,6 +382,33 @@ class OrderItem(models.Model):
     @property
     def total_discount_amount(self):
         return self.quantity * self.unit_discount_amount
+
+    @property
+    def unit_price_usd(self):
+        from apps.products.models import DeliverySettings
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.unit_price or 0) / rate, 2)
+
+    @property
+    def total_price_usd(self):
+        from apps.products.models import DeliverySettings
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.total_price or 0) / rate, 2)
+
+    @property
+    def unit_old_price_usd(self):
+        old = self.unit_old_price
+        if old and old > self.unit_price:
+            from apps.products.models import DeliverySettings
+            rate = DeliverySettings.get_bdt_per_usd_rate()
+            return round(float(old) / rate, 2)
+        return None
+
+    @property
+    def total_discount_amount_usd(self):
+        from apps.products.models import DeliverySettings
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.total_discount_amount or 0) / rate, 2)
 
     @property
     def discount_percent(self):

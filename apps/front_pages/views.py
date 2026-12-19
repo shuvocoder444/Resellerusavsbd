@@ -80,8 +80,17 @@ class FrontPagesView(TemplateView):
         category_products_by_id = {
             category.pk: [] for category in category_product_categories
         }
+        # Map each descendant category ID back to its top-level homepage category
+        cat_to_roots = {}
+        all_desc_ids = set()
+        for cat in category_product_categories:
+            desc_ids = cat.get_descendant_ids()
+            for did in desc_ids:
+                cat_to_roots.setdefault(did, []).append(cat.pk)
+                all_desc_ids.add(did)
+
         category_products = Product.objects.filter(
-            category_id__in=category_products_by_id,
+            category_id__in=all_desc_ids,
             is_active=True,
             status=Product.StatusChoice.PUBLISHED,
         ).select_related(
@@ -89,12 +98,13 @@ class FrontPagesView(TemplateView):
         ).annotate(
             db_avg_rating=Avg('reviews__rating'),
             db_review_count=Count('reviews', distinct=True),
-        ).order_by('category_id', '-created_at', '-pk')
+        ).order_by('-created_at', '-pk')
 
         for product in category_products:
-            products_for_category = category_products_by_id[product.category_id]
-            if len(products_for_category) < 4:
-                products_for_category.append(product)
+            for root_cid in cat_to_roots.get(product.category_id, []):
+                products_for_category = category_products_by_id[root_cid]
+                if len(products_for_category) < 4:
+                    products_for_category.append(product)
 
         homepage_category_groups = [
             {
@@ -219,7 +229,43 @@ class MenuSetupView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayo
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
+        for idx, (slug, title) in enumerate([
+            ("deshdoor-live", "DeshDoor Live"),
+            ("customer-service", "Customer Service"),
+            ("todays-deals", "Today's Deals"),
+        ], start=1):
+            Page.objects.get_or_create(
+                slug=slug,
+                defaults={"title": title, "content": f"<h2>{title}</h2>", "menu_group": "header", "order": idx},
+            )
+
+        header_pages = Page.objects.filter(menu_group='header').order_by('order', 'id')
+        footer_1_pages = Page.objects.filter(menu_group='footer_1').order_by('order', 'id')
+        footer_2_pages = Page.objects.filter(menu_group='footer_2').order_by('order', 'id')
+        footer_3_pages = Page.objects.filter(menu_group='footer_3').order_by('order', 'id')
+        footer_4_pages = Page.objects.filter(menu_group='footer_4').order_by('order', 'id')
+        all_categories_pages = Page.objects.filter(menu_group='all_categories').order_by('order', 'id')
+
+        header_categories = Category.objects.filter(menu_group='header').select_related('parent').order_by('order', 'id')
+        footer_1_categories = Category.objects.filter(menu_group='footer_1').select_related('parent').order_by('order', 'id')
+        footer_2_categories = Category.objects.filter(menu_group='footer_2').select_related('parent').order_by('order', 'id')
+        footer_3_categories = Category.objects.filter(menu_group='footer_3').select_related('parent').order_by('order', 'id')
+        footer_4_categories = Category.objects.filter(menu_group='footer_4').select_related('parent').order_by('order', 'id')
+        all_categories_categories = Category.objects.filter(menu_group='all_categories').select_related('parent').order_by('order', 'id')
+
+        unassigned_pages = Page.objects.filter(menu_group__in=['none', '', None]).order_by('title')
+        unassigned_categories = Category.objects.filter(menu_group__in=['none', '', None]).select_related('parent').order_by('name')
+
         context.update({
+            'all_pages': Page.objects.all().order_by('title'),
+            'menu_group_choices': [
+                ('none', 'Unassigned (Hidden)'),
+                ('header', 'Header Menu'),
+                ('footer_1', 'Footer 1 (Get to Know Us)'),
+                ('footer_2', 'Footer 2 (Customer Service)'),
+                ('footer_3', 'Footer 3 (Guidelines & Policies)'),
+                ('footer_4', 'Footer 4 (More Info)'),
+            ],
             # Pages
             'header_pages': Page.objects.filter(menu_group='header').order_by('order'),
             'footer_1_pages': Page.objects.filter(menu_group='footer_1').order_by('order'),
@@ -227,6 +273,12 @@ class MenuSetupView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayo
             'footer_3_pages': Page.objects.filter(menu_group='footer_3').order_by('order'),
             'footer_4_pages': Page.objects.filter(menu_group='footer_4').order_by('order'),
             'all_categories_pages': Page.objects.filter(menu_group='all_categories').order_by('order'),
+            'header_pages': header_pages,
+            'footer_1_pages': footer_1_pages,
+            'footer_2_pages': footer_2_pages,
+            'footer_3_pages': footer_3_pages,
+            'footer_4_pages': footer_4_pages,
+            'all_categories_pages': all_categories_pages,
 
             # Categories (select_related parent যুক্ত করা হয়েছে)
             'header_categories': Category.objects.filter(menu_group='header').select_related('parent').order_by('order'),
@@ -235,10 +287,28 @@ class MenuSetupView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayo
             'footer_3_categories': Category.objects.filter(menu_group='footer_3').select_related('parent').order_by('order'),
             'footer_4_categories': Category.objects.filter(menu_group='footer_4').select_related('parent').order_by('order'),
             'all_categories_categories': Category.objects.filter(menu_group='all_categories').select_related('parent').order_by('order'),
+            # Categories
+            'header_categories': header_categories,
+            'footer_1_categories': footer_1_categories,
+            'footer_2_categories': footer_2_categories,
+            'footer_3_categories': footer_3_categories,
+            'footer_4_categories': footer_4_categories,
+            'all_categories_categories': all_categories_categories,
 
             # Unassigned
             'unassigned_pages': Page.objects.filter(menu_group__in=['none', '', None]).order_by('title'),
             'unassigned_categories': Category.objects.filter(menu_group__in=['none', '', None]).select_related('parent').order_by('name'),
+            'unassigned_pages': unassigned_pages,
+            'unassigned_categories': unassigned_categories,
+
+            # Exact Counts
+            'unassigned_count': unassigned_pages.count() + unassigned_categories.count(),
+            'header_count': header_pages.count() + header_categories.count(),
+            'all_categories_count': all_categories_pages.count() + all_categories_categories.count(),
+            'footer_1_count': footer_1_pages.count() + footer_1_categories.count(),
+            'footer_2_count': footer_2_pages.count() + footer_2_categories.count(),
+            'footer_3_count': footer_3_pages.count() + footer_3_categories.count(),
+            'footer_4_count': footer_4_pages.count() + footer_4_categories.count(),
         })
         return context
 
@@ -264,6 +334,9 @@ def remove_from_menu_view(request):
         item.menu_group = 'none'  # ডেটা ডিলিট হবে না, শুধু মেনু থেকে সরবে
         item.save()
 
+        from django.core.cache import cache
+        cache.delete('global_footer_menu_context_v2')
+
         return JsonResponse({'status': 'success', 'message': 'Removed from menu successfully.'})
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
@@ -276,6 +349,12 @@ class PageCreateView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLay
     form_class = PageForm
     template_name = 'backend/page_form.html'
     success_url = reverse_lazy('page_list')
+
+    def form_valid(self, form):
+        from django.core.cache import cache
+        response = super().form_valid(form)
+        cache.delete('global_footer_menu_context_v2')
+        return response
 
 
 class PageDetailView(VuxyVerticalLayoutMixin, DetailView):
@@ -294,13 +373,21 @@ class PageUpdateView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLay
     slug_field = 'slug'
     slug_url_kwarg = 'slug'
 
+    def form_valid(self, form):
+        from django.core.cache import cache
+        response = super().form_valid(form)
+        cache.delete('global_footer_menu_context_v2')
+        return response
+
 
 
 
 @login_required
 def page_delete_view(request, slug):
+    from django.core.cache import cache
     page = get_object_or_404(Page, slug=slug)
     page.delete()
+    cache.delete('global_footer_menu_context_v2')
     return redirect('page_list')
 
 from django.contrib.auth.decorators import login_required
@@ -312,16 +399,65 @@ from apps.front_pages.models import Page
 def menu_reorder_view(request):
     if request.method == 'POST':
         try:
-            item_ids = json.loads(request.POST.get('item_ids', '[]'))
-            item_types = json.loads(request.POST.get('item_types', '[]'))  # প্রতিটি আইটেমের টাইপ (page নাকি category)
-            target_group = request.POST.get('menu_group', 'header')
+            from django.core.cache import cache
+            action = request.POST.get('action', '').strip()
+            target_group = request.POST.get('menu_group', 'header').strip() or 'none'
 
-            for index, (item_id, item_type) in enumerate(zip(item_ids, item_types)):
+            if action == 'assign_single':
+                item_id = request.POST.get('item_id')
+                item_type = request.POST.get('item_type', 'page')
                 if item_type == 'category':
-                    Category.objects.filter(id=item_id).update(order=index, menu_group=target_group)
-                elif item_type == 'page':
-                    Page.objects.filter(id=item_id).update(order=index, menu_group=target_group)
+                    Category.objects.filter(id=item_id).update(menu_group=target_group)
+                else:
+                    Page.objects.filter(id=item_id).update(menu_group=target_group)
+                cache.delete('global_footer_menu_context_v2')
+                return JsonResponse({'status': 'success', 'message': 'Menu location updated!'})
 
+            if action == 'save_all':
+                all_groups = json.loads(request.POST.get('all_groups_data', '{}'))
+                for grp_name, entries in all_groups.items():
+                    for index, entry in enumerate(entries):
+                        item_id = entry.get('id')
+                        item_type = entry.get('type')
+                        order = entry.get('order', index)
+                        parent_id = entry.get('parent_id')
+                        if item_type == 'category':
+                            Category.objects.filter(id=item_id).update(
+                                order=order,
+                                menu_group=grp_name,
+                                parent_id=parent_id if parent_id else None,
+                            )
+                        elif item_type == 'page':
+                            Page.objects.filter(id=item_id).update(order=order, menu_group=grp_name)
+                cache.delete('global_footer_menu_context_v2')
+                return JsonResponse({'status': 'success', 'message': 'All menu changes saved successfully!'})
+
+            items_data_raw = request.POST.get('items_data', '').strip()
+            if items_data_raw:
+                items_data = json.loads(items_data_raw)
+                for index, entry in enumerate(items_data):
+                    item_id = entry.get('id')
+                    item_type = entry.get('type')
+                    order = entry.get('order', index)
+                    parent_id = entry.get('parent_id')
+                    if item_type == 'category':
+                        Category.objects.filter(id=item_id).update(
+                            order=order,
+                            menu_group=target_group,
+                            parent_id=parent_id if parent_id else None,
+                        )
+                    elif item_type == 'page':
+                        Page.objects.filter(id=item_id).update(order=order, menu_group=target_group)
+            else:
+                item_ids = json.loads(request.POST.get('item_ids', '[]'))
+                item_types = json.loads(request.POST.get('item_types', '[]'))
+                for index, (item_id, item_type) in enumerate(zip(item_ids, item_types)):
+                    if item_type == 'category':
+                        Category.objects.filter(id=item_id).update(order=index, menu_group=target_group)
+                    elif item_type == 'page':
+                        Page.objects.filter(id=item_id).update(order=index, menu_group=target_group)
+
+            cache.delete('global_footer_menu_context_v2')
             return JsonResponse({'status': 'success', 'message': 'Menu updated successfully!'})
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
