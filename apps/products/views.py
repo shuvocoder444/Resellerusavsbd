@@ -269,7 +269,7 @@ class PublicProductListView(VuxyVerticalLayoutMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        context['categories'] = Category.objects.filter(is_active=True)
+        context['categories'] = Category.objects.filter(is_active=True, parent__isnull=True).prefetch_related('subcategories__subcategories').order_by('order', 'name')
 
         # সাইডবারে সিলেক্টেড ক্যাটাগরি চেক রাখার জন্য ID এবং Slug মিলিয়ে তালিকা তৈরি
         raw_categories = self.request.GET.getlist('category')
@@ -512,7 +512,7 @@ class CategoryDetailView(VuxyVerticalLayoutMixin, ListView):
         # Filter & UI Data
         # ==========================================
         desc_ids = getattr(self, 'descendant_category_ids', None) or category.get_descendant_ids()
-        context['categories'] = Category.objects.filter(is_active=True)
+        context['categories'] = Category.objects.filter(is_active=True, parent__isnull=True).prefetch_related('subcategories__subcategories').order_by('order', 'name')
         context['available_stores'] = (
             Product.objects.filter(is_active=True, category_id__in=desc_ids)
             .exclude(vendor__store__isnull=True)

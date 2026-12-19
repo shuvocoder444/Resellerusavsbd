@@ -71,14 +71,14 @@
                   {% if coupon.discount_type == 'percentage' %}
                     {{ coupon.discount_value }}% Off
                     {% if coupon.max_discount_amount %}
-                      <small class="text-muted d-block">(Max ৳{{ coupon.max_discount_amount }})</small>
+                      <small class="text-muted d-block">(Max ${{ coupon.max_discount_amount }})</small>
                     {% endif %}
                   {% else %}
-                    ৳{{ coupon.discount_value }} Fixed Off
+                    ${{ coupon.discount_value }} Fixed Off
                   {% endif %}
                 </div>
               </td>
-              <td>৳{{ coupon.min_purchase_amount }}</td>
+              <td>${{ coupon.min_purchase_amount }}</td>
               <td>
                 <div class="small">
                   {% if coupon.end_date %}

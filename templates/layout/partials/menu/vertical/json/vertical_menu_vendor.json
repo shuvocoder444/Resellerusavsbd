@@ -15,9 +15,7 @@
           "url": "vendor_orders",
           "name": "All Orders & Fulfillment",
           "slug": "vendor-orders"
-        },
-
-
+        }
       ]
     },
     {
@@ -74,9 +72,7 @@
           "name": "My Subscription",
           "icon": "menu-icon tf-icons ti ti-crown",
           "slug": "vendor_subscription"
-        },
-
-
+        }
       ]
     }
   ]

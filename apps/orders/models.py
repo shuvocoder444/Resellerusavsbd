@@ -147,7 +147,7 @@ def default_order_customer_tracking_stages():
 class Coupon(models.Model):
     class DiscountType(models.TextChoices):
         PERCENTAGE = 'percentage', 'Percentage (%)'
-        FIXED = 'fixed', 'Fixed Amount (৳)'
+        FIXED = 'fixed', 'Fixed Amount ($)'
 
     code = models.CharField(max_length=50, unique=True, verbose_name="কুপন কোড")
     seller = models.ForeignKey(
@@ -229,7 +229,7 @@ class Coupon(models.Model):
 
     def __str__(self):
         seller_label = f" ({self.seller.username})" if self.seller else " (Global)"
-        return f"{self.code}{seller_label} - {self.discount_value}{'%' if self.discount_type == 'percentage' else '৳'}"
+        return f"{self.code}{seller_label} - {self.discount_value}{'%' if self.discount_type == 'percentage' else '$'}"
 
 
 class Order(models.Model):

@@ -83,17 +83,17 @@
 
               <!-- Min Purchase Amount -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">Minimum Purchase Amount (৳)</label>
+                <label class="form-label fw-semibold">Minimum Purchase Amount ($)</label>
                 {{ form.min_purchase_amount }}
-                <small class="text-muted">Minimum order amount required to use this coupon (e.g. 500)</small>
+                <small class="text-muted">Minimum order amount in USD ($) required to use this coupon (e.g. 50)</small>
                 {% if form.min_purchase_amount.errors %}<div class="text-danger small mt-1">{{ form.min_purchase_amount.errors.0 }}</div>{% endif %}
               </div>
 
               <!-- Max Discount Amount -->
               <div class="col-md-6">
-                <label class="form-label fw-semibold">Maximum Discount Cap (৳)</label>
+                <label class="form-label fw-semibold">Maximum Discount Cap ($)</label>
                 {{ form.max_discount_amount }}
-                <small class="text-muted">Max discount for percentage coupons (leave blank for unlimited)</small>
+                <small class="text-muted">Max discount in USD ($) for percentage coupons (leave blank for unlimited)</small>
                 {% if form.max_discount_amount.errors %}<div class="text-danger small mt-1">{{ form.max_discount_amount.errors.0 }}</div>{% endif %}
               </div>
 

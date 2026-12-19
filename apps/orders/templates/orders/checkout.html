@@ -253,26 +253,27 @@
               {% if checkout_email_required %}<div class="form-text">An account will be created at checkout; email OTP verification is required to activate it.</div>{% endif %}
             </div>
 
-            <!-- District & Thana Fields -->
+            <!-- District & Thana / USA Address Fields (2x2 Grid: 50% / 50%) -->
+            <input type="hidden" name="shipping_zone_type" value="usa_domestic">
             <div class="col-md-6">
               <label class="form-label small fw-semibold text-dark">Delivery Country</label>
               {{ form.shipping_country }}
             </div>
-            <div class="col-md-6" id="usaZoneWrap">
-              <label class="form-label small fw-semibold text-dark">USA Shipping Zone</label>
-              {{ form.shipping_zone_type }}
+            <div class="col-md-6 usa-address-field">
+              <label class="form-label small fw-semibold text-dark">USA State</label>
+              <select name="us_state" id="id_us_state" class="form-select" data-initial="{{ form.us_state.value|default:'' }}">
+                <option value="">Select USA State</option>
+              </select>
             </div>
 
-            <div class="col-md-4 usa-address-field">
-              <label class="form-label small fw-semibold text-dark">US City</label>
-              {{ form.us_city }}
+            <div class="col-md-6 usa-address-field">
+              <label class="form-label small fw-semibold text-dark">USA City</label>
+              <select name="us_city" id="id_us_city" class="form-select" data-initial="{{ form.us_city.value|default:'' }}">
+                <option value="">Select USA State first</option>
+              </select>
             </div>
-            <div class="col-md-4 usa-address-field">
-              <label class="form-label small fw-semibold text-dark">US State</label>
-              {{ form.us_state }}
-            </div>
-            <div class="col-md-4 usa-address-field">
-              <label class="form-label small fw-semibold text-dark">US ZIP Code</label>
+            <div class="col-md-6 usa-address-field">
+              <label class="form-label small fw-semibold text-dark">USA ZIP Code</label>
               {{ form.us_zip_code }}
             </div>
 
@@ -302,10 +303,134 @@
             <script>
               (function () {
                 const countryEl = document.getElementById('id_shipping_country');
-                const zoneWrap = document.getElementById('usaZoneWrap');
+                const stateEl = document.getElementById('id_us_state');
+                const cityEl = document.getElementById('id_us_city');
+
+                const US_STATES_CITIES = {
+                  "AL": ["Birmingham", "Montgomery", "Mobile", "Huntsville", "Tuscaloosa"],
+                  "AK": ["Anchorage", "Fairbanks", "Juneau"],
+                  "AZ": ["Phoenix", "Tucson", "Mesa", "Chandler", "Scottsdale"],
+                  "AR": ["Little Rock", "Fort Smith", "Fayetteville"],
+                  "CA": ["Los Angeles", "San Diego", "San Jose", "San Francisco", "Fresno", "Sacramento", "Oakland", "Anaheim"],
+                  "CO": ["Denver", "Colorado Springs", "Aurora", "Fort Collins", "Boulder"],
+                  "CT": ["Bridgeport", "New Haven", "Stamford", "Hartford", "Waterbury"],
+                  "DE": ["Wilmington", "Dover", "Newark"],
+                  "DC": ["Washington"],
+                  "FL": ["Jacksonville", "Miami", "Tampa", "Orlando", "St. Petersburg", "Fort Lauderdale", "Tallahassee"],
+                  "GA": ["Atlanta", "Augusta", "Columbus", "Savannah", "Athens"],
+                  "HI": ["Honolulu", "Hilo", "Kailua"],
+                  "ID": ["Boise", "Meridian", "Nampa"],
+                  "IL": ["Chicago", "Aurora", "Naperville", "Joliet", "Rockford", "Springfield"],
+                  "IN": ["Indianapolis", "Fort Wayne", "Evansville", "South Bend"],
+                  "IA": ["Des Moines", "Cedar Rapids", "Davenport"],
+                  "KS": ["Wichita", "Overland Park", "Kansas City", "Topeka"],
+                  "KY": ["Louisville", "Lexington", "Bowling Green"],
+                  "LA": ["New Orleans", "Baton Rouge", "Shreveport", "Lafayette"],
+                  "ME": ["Portland", "Lewiston", "Bangor"],
+                  "MD": ["Baltimore", "Frederick", "Rockville", "Gaithersburg", "Silver Spring"],
+                  "MA": ["Boston", "Worcester", "Springfield", "Cambridge", "Lowell"],
+                  "MI": ["Detroit", "Grand Rapids", "Warren", "Ann Arbor", "Lansing"],
+                  "MN": ["Minneapolis", "Saint Paul", "Rochester", "Duluth"],
+                  "MS": ["Jackson", "Gulfport", "Southaven"],
+                  "MO": ["Kansas City", "Saint Louis", "Springfield", "Columbia"],
+                  "MT": ["Billings", "Missoula", "Bozeman"],
+                  "NE": ["Omaha", "Lincoln", "Bellevue"],
+                  "NV": ["Las Vegas", "Henderson", "Reno", "North Las Vegas"],
+                  "NH": ["Manchester", "Nashua", "Concord"],
+                  "NJ": ["Newark", "Jersey City", "Paterson", "Elizabeth", "Edison", "Trenton"],
+                  "NM": ["Albuquerque", "Las Cruces", "Santa Fe"],
+                  "NY": ["New York", "Buffalo", "Rochester", "Yonkers", "Syracuse", "Albany", "Queens", "Brooklyn"],
+                  "NC": ["Charlotte", "Raleigh", "Greensboro", "Durham", "Winston-Salem"],
+                  "ND": ["Fargo", "Bismarck", "Grand Forks"],
+                  "OH": ["Columbus", "Cleveland", "Cincinnati", "Toledo", "Akron"],
+                  "OK": ["Oklahoma City", "Tulsa", "Norman"],
+                  "OR": ["Portland", "Salem", "Eugene"],
+                  "PA": ["Philadelphia", "Pittsburgh", "Allentown", "Erie", "Harrisburg"],
+                  "RI": ["Providence", "Warwick", "Cranston"],
+                  "SC": ["Charleston", "Columbia", "North Charleston", "Greenville"],
+                  "SD": ["Sioux Falls", "Rapid City"],
+                  "TN": ["Nashville", "Memphis", "Knoxville", "Chattanooga"],
+                  "TX": ["Houston", "San Antonio", "Dallas", "Austin", "Fort Worth", "El Paso", "Plano", "Arlington"],
+                  "UT": ["Salt Lake City", "West Valley City", "Provo"],
+                  "VT": ["Burlington", "South Burlington", "Rutland"],
+                  "VA": ["Virginia Beach", "Norfolk", "Chesapeake", "Richmond", "Arlington", "Alexandria"],
+                  "WA": ["Seattle", "Spokane", "Tacoma", "Vancouver", "Bellevue"],
+                  "WV": ["Charleston", "Huntington", "Morgantown"],
+                  "WI": ["Milwaukee", "Madison", "Green Bay"],
+                  "WY": ["Cheyenne", "Casper", "Laramie"]
+                };
+
+                const STATE_NAMES = {
+                  "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
+                  "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia",
+                  "FL": "Florida", "GA": "Georgia", "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois",
+                  "IN": "Indiana", "IA": "Iowa", "KS": "Kansas", "KY": "Kentucky", "LA": "Louisiana",
+                  "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota",
+                  "MS": "Mississippi", "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada",
+                  "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York",
+                  "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon",
+                  "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota",
+                  "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia",
+                  "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming"
+                };
+
+                if (stateEl) {
+                  const initState = (stateEl.dataset.initial || '').trim();
+                  Object.keys(STATE_NAMES).forEach(code => {
+                    const opt = document.createElement('option');
+                    opt.value = code;
+                    opt.textContent = `${STATE_NAMES[code]} (${code})`;
+                    if (initState && (initState.toUpperCase() === code || initState.toLowerCase() === STATE_NAMES[code].toLowerCase())) {
+                      opt.selected = true;
+                    }
+                    stateEl.appendChild(opt);
+                  });
+
+                  function populateCities(selectedCity) {
+                    if (!cityEl) return;
+                    const st = stateEl.value;
+                    cityEl.innerHTML = '';
+                    if (!st || !US_STATES_CITIES[st]) {
+                      const defOpt = document.createElement('option');
+                      defOpt.value = '';
+                      defOpt.textContent = 'Select USA State first';
+                      cityEl.appendChild(defOpt);
+                      return;
+                    }
+                    const firstOpt = document.createElement('option');
+                    firstOpt.value = '';
+                    firstOpt.textContent = 'Select USA City';
+                    cityEl.appendChild(firstOpt);
+
+                    const cities = US_STATES_CITIES[st];
+                    let matched = false;
+                    cities.forEach(cName => {
+                      const opt = document.createElement('option');
+                      opt.value = cName;
+                      opt.textContent = cName;
+                      if (selectedCity && selectedCity.toLowerCase() === cName.toLowerCase()) {
+                        opt.selected = true;
+                        matched = true;
+                      }
+                      cityEl.appendChild(opt);
+                    });
+                    if (selectedCity && !matched) {
+                      const customOpt = document.createElement('option');
+                      customOpt.value = selectedCity;
+                      customOpt.textContent = selectedCity;
+                      customOpt.selected = true;
+                      cityEl.appendChild(customOpt);
+                    }
+                  }
+
+                  stateEl.addEventListener('change', function () {
+                    populateCities('');
+                  });
+                  populateCities((cityEl && cityEl.dataset.initial) || '');
+                }
+
                 function toggleCountryAddress() {
                   const isUS = !countryEl || countryEl.value === 'US';
-                  if (zoneWrap) zoneWrap.style.display = isUS ? 'block' : 'none';
                   document.querySelectorAll('.usa-address-field').forEach(el => el.style.display = isUS ? 'block' : 'none');
                   document.querySelectorAll('.bd-address-field').forEach(el => el.style.display = isUS ? 'none' : 'block');
                 }

@@ -414,7 +414,7 @@
                     <td class="ps-4">
                       <div class="d-flex align-items-center gap-3">
                         {% if item.display_image_url %}
-                          <img src="{{ item.display_image_url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
+                          <img src="{{ item.display_image_url }}" alt="{% if item.product %}{{ item.product.title }}{% else %}Product{% endif %}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
                         {% elif item.product and item.product.image %}
                           <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 50px; height: 50px; object-fit: cover;">
                         {% else %}
@@ -429,24 +429,34 @@
                                 {{ item.product.title }}
                               </a>
                             {% else %}
-                              {{ item.product.title|default:"Deleted Product" }}
+                              Deleted Product
                             {% endif %}
                           </div>
                           <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
-                            {% if item.variant_sku or item.product.sku %}
-                              <span class="text-muted small">SKU: {{ item.variant_sku|default:item.product.sku }}</span>
+                            {% if item.variant_sku %}
+                              <span class="text-muted small">SKU: {{ item.variant_sku }}</span>
+                            {% elif item.product and item.product.sku %}
+                              <span class="text-muted small">SKU: {{ item.product.sku }}</span>
                             {% endif %}
-                            {% if item.color_name or item.variant.color_name %}
+                            {% if item.color_name or item.variant %}
+                              {% if item.color_name or item.variant.color_name %}
                               <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
-                                {% if item.color_code or item.variant.color_code %}
-                                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color: {{ item.color_code|default:item.variant.color_code }}; border:1px solid #ccc;"></span>
+                                {% if item.color_code %}
+                                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color: {{ item.color_code }}; border:1px solid #ccc;"></span>
+                                {% elif item.variant and item.variant.color_code %}
+                                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color: {{ item.variant.color_code }}; border:1px solid #ccc;"></span>
                                 {% endif %}
-                                Color: <strong>{{ item.color_name|default:item.variant.color_name }}</strong>
+                                Color: <strong>{% if item.color_name %}{{ item.color_name }}{% else %}{{ item.variant.color_name }}{% endif %}</strong>
                               </span>
+                              {% endif %}
                             {% endif %}
-                            {% if item.size_name or item.variant.size %}
+                            {% if item.size_name %}
                               <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">
-                                Size: <strong>{{ item.size_name|default:item.variant.size.name|default:item.variant.size }}</strong>
+                                Size: <strong>{{ item.size_name }}</strong>
+                              </span>
+                            {% elif item.variant and item.variant.size %}
+                              <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">
+                                Size: <strong>{{ item.variant.size.name|default:item.variant.size }}</strong>
                               </span>
                             {% endif %}
                           </div>
