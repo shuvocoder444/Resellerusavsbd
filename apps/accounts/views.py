@@ -561,12 +561,27 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
     template_name = 'dashboards/admin_user_list.html'
     context_object_name = 'users_list'
     paginate_by = 15
+    view_mode = 'all'
+
+    VENDOR_ROLES = [
+        Account.Role.SELLER,
+        Account.Role.BD_VENDOR,
+        Account.Role.USA_VENDOR,
+        'VENDOR',
+        'seller',
+        'vendor',
+    ]
 
     def get_queryset(self):
         # Super Admin is excluded from All Users list
         qs = Account.objects.select_related('store').exclude(
             Q(role=Account.Role.SUPER_ADMIN) | Q(is_superuser=True)
         ).order_by('-date_joined')
+
+        if self.view_mode == 'vendors':
+            qs = qs.filter(role__in=self.VENDOR_ROLES)
+        elif self.view_mode == 'customers':
+            qs = qs.filter(role__in=[Account.Role.CUSTOMER, 'customer'])
 
         q = self.request.GET.get('q', '').strip()
         if q:
@@ -583,12 +598,25 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
         if role and role != 'ALL':
             if role in ['VENDOR', 'SELLER']:
                 qs = qs.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller', 'vendor'])
+                qs = qs.filter(role__in=self.VENDOR_ROLES)
+            elif role == 'BD_VENDOR':
+                qs = qs.filter(Q(role=Account.Role.BD_VENDOR) | Q(store__country='BD'))
+            elif role == 'USA_VENDOR':
+                qs = qs.filter(Q(role=Account.Role.USA_VENDOR) | Q(store__country='US'))
             elif role == 'ADMIN':
                 qs = qs.filter(role=Account.Role.ADMIN)
             elif role == 'CUSTOMER':
                 qs = qs.filter(role=Account.Role.CUSTOMER)
+                qs = qs.filter(role__in=[Account.Role.CUSTOMER, 'customer'])
             else:
                 qs = qs.filter(role=role)
+
+        country = self.request.GET.get('country', '').strip().upper()
+        if country in ('BD', 'US'):
+            if country == 'BD':
+                qs = qs.filter(Q(role=Account.Role.BD_VENDOR) | Q(store__country='BD'))
+            else:
+                qs = qs.filter(Q(role=Account.Role.USA_VENDOR) | Q(store__country='US'))
 
         status = self.request.GET.get('status', '').strip()
         if status == 'active':
@@ -607,16 +635,39 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         base_qs = Account.objects.exclude(Q(role=Account.Role.SUPER_ADMIN) | Q(is_superuser=True))
+        vendors_qs = base_qs.filter(role__in=self.VENDOR_ROLES)
+        bd_vendor_count = vendors_qs.filter(Q(role=Account.Role.BD_VENDOR) | Q(store__country='BD')).count()
+        usa_vendor_count = vendors_qs.filter(Q(role=Account.Role.USA_VENDOR) | Q(store__country='US')).count()
+
+        if self.view_mode == 'vendors':
+            page_heading = 'All Vendors'
+            page_subtitle = 'Manage BD & USA sellers, filter by region, and monitor store KYC status.'
+        elif self.view_mode == 'customers':
+            page_heading = 'All Customers'
+            page_subtitle = 'View, search, and manage registered customer accounts.'
+        else:
+            page_heading = 'All Users Directory'
+            page_subtitle = 'Search, filter, edit roles, manage store approvals, and control user access.'
+
         context.update({
             'title': 'User Management',
+            'title': page_heading,
+            'page_heading': page_heading,
+            'page_subtitle': page_subtitle,
+            'view_mode': self.view_mode,
             'q': self.request.GET.get('q', ''),
             'current_role': self.request.GET.get('role', 'ALL'),
+            'current_country': self.request.GET.get('country', 'ALL').upper(),
             'current_status': self.request.GET.get('status', 'ALL'),
             'total_users_count': base_qs.count(),
             'customer_count': base_qs.filter(role__in=[Account.Role.CUSTOMER, 'customer']).count(),
             'vendor_count': base_qs.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller']).count(),
             'pending_vendors_count': base_qs.filter(
                 role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller'],
+            'vendor_count': vendors_qs.count(),
+            'bd_vendor_count': bd_vendor_count,
+            'usa_vendor_count': usa_vendor_count,
+            'pending_vendors_count': vendors_qs.filter(
                 vendor_status__in=[Account.VendorStatus.PENDING, 'pending', 'PENDING']
             ).count(),
             'admin_count': base_qs.filter(role=Account.Role.ADMIN).count(),

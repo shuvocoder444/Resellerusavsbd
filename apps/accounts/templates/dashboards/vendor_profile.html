@@ -129,6 +129,24 @@
                        class="rounded border {% if not store.banner %}d-none{% endif %}" style="width: 100%; max-height: 68px; object-fit: cover;">
                 </div>
               </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.promo_banner_1.id_for_label }}">Middle Banner 1 (Optional)</label>
+                {{ form.promo_banner_1 }}
+                <div class="mt-2">
+                  <img id="promoBanner1Preview" src="{% if store.promo_banner_1 %}{{ store.promo_banner_1.url }}{% endif %}" alt="Middle Banner 1 Preview"
+                       class="rounded border {% if not store.promo_banner_1 %}d-none{% endif %}" style="width: 100%; max-height: 68px; object-fit: cover;">
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.promo_banner_2.id_for_label }}">Middle Banner 2 (Optional)</label>
+                {{ form.promo_banner_2 }}
+                <div class="mt-2">
+                  <img id="promoBanner2Preview" src="{% if store.promo_banner_2 %}{{ store.promo_banner_2.url }}{% endif %}" alt="Middle Banner 2 Preview"
+                       class="rounded border {% if not store.promo_banner_2 %}d-none{% endif %}" style="width: 100%; max-height: 68px; object-fit: cover;">
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -379,6 +397,8 @@
     }
     bindImagePreview('id_store_logo', 'storeLogoPreview');
     bindImagePreview('id_store_banner', 'storeBannerPreview');
+    bindImagePreview('id_promo_banner_1', 'promoBanner1Preview');
+    bindImagePreview('id_promo_banner_2', 'promoBanner2Preview');
   })();
 </script>
 {% endblock %}

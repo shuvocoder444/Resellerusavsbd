@@ -189,6 +189,76 @@
   }
   .store-add-cart-btn:hover:not(:disabled) { background: #c40f37; color: #fff; }
   .store-add-cart-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+
+  /* Store / Products / Profile Tabs */
+  .store-nav-bar {
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+  }
+  .store-tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 12px 18px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .store-tab-btn:hover { color: #111827; }
+  .store-tab-btn.active {
+    color: #065f46;
+    border-bottom-color: #065f46;
+  }
+  .store-promo-banner-card {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .store-promo-banner-card img {
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    display: block;
+  }
+  .store-cat-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .store-cat-strip::-webkit-scrollbar { display: none; }
+  .store-cat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #111827;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .store-cat-chip:hover, .store-cat-chip.active {
+    border-color: #065f46;
+    background: #ecfdf5;
+    color: #065f46;
+  }
+  .store-cat-chip img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
 </style>
 
 <div class="store-page-wrap">
@@ -257,11 +327,68 @@
     </div>
   </section>
 
-  <!-- Main Content: Sidebar + Product Grid -->
-  <div class="container mt-4">
+  <!-- Store / Products / Profile Navigation Bar -->
+  <div class="store-nav-bar">
+    <div class="container d-flex align-items-center gap-2 overflow-auto">
+      <button type="button" class="store-tab-btn active" data-store-tab="store" onclick="switchStoreTab('store', this)">
+        <i class="fa-solid fa-store me-1"></i>Store
+      </button>
+      <button type="button" class="store-tab-btn" data-store-tab="products" onclick="switchStoreTab('products', this)">
+        <i class="fa-solid fa-boxes-stacked me-1"></i>Products ({{ total_store_products }})
+      </button>
+      <button type="button" class="store-tab-btn" data-store-tab="profile" onclick="switchStoreTab('profile', this)">
+        <i class="fa-solid fa-id-card me-1"></i>Profile
+      </button>
+    </div>
+  </div>
+
+  <!-- Store Overview Extras (Middle 2 Banners + Categories — visible in Store tab) -->
+  <div class="container mt-4" id="storeOverviewSection">
+    {% if store.promo_banner_1 or store.promo_banner_2 %}
+      <div class="row g-3 mb-4">
+        {% if store.promo_banner_1 %}
+          <div class="{% if store.promo_banner_2 %}col-md-6{% else %}col-12{% endif %}">
+            <div class="store-promo-banner-card">
+              <img src="{{ store.promo_banner_1.url }}" alt="{{ store.name }} Promo Banner 1">
+            </div>
+          </div>
+        {% endif %}
+        {% if store.promo_banner_2 %}
+          <div class="{% if store.promo_banner_1 %}col-md-6{% else %}col-12{% endif %}">
+            <div class="store-promo-banner-card">
+              <img src="{{ store.promo_banner_2.url }}" alt="{{ store.name }} Promo Banner 2">
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if store_categories %}
+      <div class="mb-3">
+        <div class="fw-bold text-dark mb-2" style="font-size: 0.92rem;">Store Categories</div>
+        <div class="store-cat-strip">
+          <a href="{% url 'store_profile' slug=store.slug %}" class="store-cat-chip {% if not selected_categories %}active{% endif %}">
+            All ({{ total_store_products }})
+          </a>
+          {% for cat in store_categories %}
+            <a href="{% url 'store_profile' slug=store.slug %}?category={{ cat.slug }}"
+               class="store-cat-chip {% if cat.slug in selected_categories %}active{% endif %}">
+              {% if cat.icon %}
+                <img src="{{ cat.icon.url }}" alt="{{ cat.name }}">
+              {% endif %}
+              <span>{{ cat.name }} ({{ cat.store_product_count }})</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Main Content: Sidebar + Product Grid (Store & Products tabs) -->
+  <div class="container mt-3" id="storeProductsSection">
     <div class="row g-4">
-      <!-- Desktop Left Filter Sidebar -->
-      <aside class="col-lg-3 d-none d-lg-block">
+      <!-- Desktop Left Filter Sidebar (Shown on Products tab only, hidden on Store tab) -->
+      <aside class="col-lg-3 d-none" id="storeFilterSidebar">
         <div class="store-filter-card">
           <form method="get" action="{% url 'store_profile' slug=store.slug %}" id="desktopStoreFilterForm">
             <input type="hidden" name="sort" value="{{ current_sort }}">
@@ -337,11 +464,11 @@
       </aside>
 
       <!-- Right Products Area -->
-      <main class="col-lg-9">
+      <main class="col-12" id="storeProductsMain">
         <!-- Top Sort & Mobile Filter Bar -->
         <div class="bg-white border rounded-3 p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div class="d-flex align-items-center gap-2">
-            <button class="btn btn-sm btn-outline-dark d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileStoreFilterOffcanvas">
+            <button class="btn btn-sm btn-outline-dark d-none" id="storeMobileFilterBtn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileStoreFilterOffcanvas">
               <i class="fa-solid fa-sliders me-1"></i>Filters
             </button>
             <span class="small fw-semibold text-dark">
@@ -366,7 +493,7 @@
         </div>
 
         <!-- Uniform 1:1 Product Grid -->
-        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3" id="storeProductsGrid">
           {% for product in products %}
             <div class="col">
               <div class="store-product-card">
@@ -519,4 +646,94 @@
     </form>
   </div>
 </div>
+
+<!-- Store Profile Tab Section -->
+<div class="container mt-4 d-none" id="storeProfileSection">
+  <div class="bg-white border rounded-3 p-4">
+    <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+      <div class="store-avatar" style="width: 64px; height: 64px; font-size: 24px; border: 2px solid #e2e8f0;">
+        {% if store.logo %}
+          <img src="{{ store.logo.url }}" alt="{{ store.name }} Logo">
+        {% else %}
+          {{ store.name|make_list|first|upper }}
+        {% endif %}
+      </div>
+      <div>
+        <h4 class="fw-bold mb-1 text-dark">{{ store.name }}</h4>
+        <div class="small text-muted">
+          <span class="me-3"><i class="fa-solid fa-globe me-1"></i>{{ store.get_country_display }}</span>
+          {% if store.kyc_status == 'VERIFIED' %}
+            <span class="text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>Verified Seller</span>
+          {% else %}
+            <span>KYC: {{ store.get_kyc_status_display }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-light rounded-3 text-center">
+          <div class="small text-muted">Total Products</div>
+          <div class="h5 fw-bold mb-0 text-dark">{{ total_store_products }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-light rounded-3 text-center">
+          <div class="small text-muted">Followers</div>
+          <div class="h5 fw-bold mb-0 text-dark">{{ follower_count }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-light rounded-3 text-center">
+          <div class="small text-muted">Seller Rating</div>
+          <div class="h5 fw-bold mb-0 text-dark">{% if seller_rating %}★ {{ seller_rating|floatformat:1 }}{% else %}0.0{% endif %}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-light rounded-3 text-center">
+          <div class="small text-muted">On-Time Delivery</div>
+          <div class="h5 fw-bold mb-0 text-dark">{% if on_time_delivery_rate is not None %}{{ on_time_delivery_rate }}%{% else %}0%{% endif %}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchStoreTab(tab, btn) {
+    document.querySelectorAll('.store-tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    const overview = document.getElementById('storeOverviewSection');
+    const products = document.getElementById('storeProductsSection');
+    const profile = document.getElementById('storeProfileSection');
+    const sidebar = document.getElementById('storeFilterSidebar');
+    const mobileFilterBtn = document.getElementById('storeMobileFilterBtn');
+    const mainCol = document.getElementById('storeProductsMain');
+    const grid = document.getElementById('storeProductsGrid');
+
+    if (tab === 'store') {
+      if (overview) overview.classList.remove('d-none');
+      if (products) products.classList.remove('d-none');
+      if (profile) profile.classList.add('d-none');
+      if (sidebar) { sidebar.classList.add('d-none'); sidebar.classList.remove('d-lg-block'); }
+      if (mobileFilterBtn) { mobileFilterBtn.classList.add('d-none'); mobileFilterBtn.classList.remove('d-lg-none'); }
+      if (mainCol) { mainCol.classList.add('col-12'); mainCol.classList.remove('col-lg-9'); }
+      if (grid) { grid.classList.add('row-cols-lg-4', 'row-cols-xl-5'); grid.classList.remove('row-cols-xl-4'); }
+    } else if (tab === 'products') {
+      if (overview) overview.classList.add('d-none');
+      if (products) products.classList.remove('d-none');
+      if (profile) profile.classList.add('d-none');
+      if (sidebar) { sidebar.classList.remove('d-none'); sidebar.classList.add('d-none', 'd-lg-block'); }
+      if (mobileFilterBtn) { mobileFilterBtn.classList.remove('d-none'); mobileFilterBtn.classList.add('d-lg-none'); }
+      if (mainCol) { mainCol.classList.remove('col-12'); mainCol.classList.add('col-lg-9'); }
+      if (grid) { grid.classList.remove('row-cols-lg-4', 'row-cols-xl-5'); grid.classList.add('row-cols-xl-4'); }
+    } else if (tab === 'profile') {
+      if (overview) overview.classList.add('d-none');
+      if (products) products.classList.add('d-none');
+      if (profile) profile.classList.remove('d-none');
+    }
+  }
+</script>
 {% endblock content %}

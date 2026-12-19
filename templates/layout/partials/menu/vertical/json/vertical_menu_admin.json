@@ -28,12 +28,12 @@
           "slug": "admin_user_create"
         },
         {
-          "url": "admin_user_list",
+          "url": "admin_vendor_list",
           "name": "All Vendors",
           "slug": "admin_vendor_list"
         },
         {
-          "url": "admin_user_list",
+          "url": "admin_customer_list",
           "name": "All Customers",
           "slug": "admin_customer_list"
         },
@@ -162,22 +162,7 @@
           "name": "General Settings",
           "slug": "update_site_settings"
         },
-        {
-          "url": "admin_delivery_settings",
-          "name": "Delivery & Weight",
-          "icon": "menu-icon tf-icons ti ti-scale",
-          "slug": "admin_delivery_settings"
-        },
-        {
-          "url": "steadfast_dashboard",
-          "name": "Steadfast API & Balance",
-          "slug": "steadfast_dashboard"
-        },
-        {
-          "url": "steadfast_pickup_request",
-          "name": "Steadfast Pickup Requests",
-          "slug": "steadfast_pickup_request"
-        },
+
         {
           "url": "email_otp_settings",
           "name": "Email & OTP Settings",

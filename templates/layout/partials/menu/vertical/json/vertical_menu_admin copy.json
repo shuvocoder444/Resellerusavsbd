@@ -180,7 +180,24 @@
           "url": "update_site_settings",
           "name": "General Settings",
           "slug": "update_site_settings"
+        },
+                {
+          "url": "admin_delivery_settings",
+          "name": "Delivery & Weight",
+          "icon": "menu-icon tf-icons ti ti-scale",
+          "slug": "admin_delivery_settings"
+        },
+        {
+          "url": "steadfast_dashboard",
+          "name": "Steadfast API & Balance",
+          "slug": "steadfast_dashboard"
+        },
+        {
+          "url": "steadfast_pickup_request",
+          "name": "Steadfast Pickup Requests",
+          "slug": "steadfast_pickup_request"
         }
+
       ]
     },
     {

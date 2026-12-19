@@ -4,7 +4,7 @@
 <style>
   .admin-users-shell {
     background: linear-gradient(180deg, #fffaf7 0%, #fff 40%, #f7f9fc 100%);
-    padding: 18px 0 40px;
+    padding: 15px;
   }
   .stat-pill {
     border: 1px solid #eef1f5;
@@ -141,17 +141,29 @@
       <div>
         <div class="d-flex align-items-center gap-2 mb-1">
           <h3 class="fw-bold text-dark mb-0">All Users Directory</h3>
+          <h3 class="fw-bold text-dark mb-0">{{ page_heading|default:"All Users Directory" }}</h3>
           <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold fs-6">
             {{ total_users_count }}
+            {% if view_mode == 'vendors' %}{{ vendor_count }}{% elif view_mode == 'customers' %}{{ customer_count }}{% else %}{{ total_users_count }}{% endif %}
           </span>
         </div>
         <p class="text-muted mb-0">
           Search, filter, edit roles, manage store approvals, and control user access across the platform.
+          {{ page_subtitle|default:"Search, filter, edit roles, manage store approvals, and control user access across the platform." }}
         </p>
       </div>
       <div class="d-flex gap-2">
         <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary rounded-pill px-4">
           <i class="ti ti-arrow-left me-1"></i> Dashboard
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'admin_vendor_list' %}" class="btn {% if view_mode == 'vendors' %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+          <i class="ti ti-building-store me-1"></i> Vendors ({{ vendor_count }})
+        </a>
+        <a href="{% url 'admin_customer_list' %}" class="btn {% if view_mode == 'customers' %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+          <i class="ti ti-shopping-cart me-1"></i> Customers ({{ customer_count }})
+        </a>
+        <a href="{% url 'admin_user_list' %}" class="btn {% if view_mode == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
+          <i class="ti ti-users me-1"></i> All ({{ total_users_count }})
         </a>
         <a href="{% url 'admin_user_create' %}" class="btn btn-primary rounded-pill px-4 shadow-sm">
           <i class="ti ti-user-plus me-1"></i> Add New User
@@ -160,6 +172,46 @@
     </div>
 
     <!-- Quick Stat Pills -->
+    {% if view_mode == 'vendors' %}
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <a href="{% url 'admin_vendor_list' %}" class="stat-pill {% if current_country == 'ALL' and current_status == 'ALL' %}border-primary bg-primary-subtle{% endif %}">
+          <div>
+            <div class="stat-pill-label">All Vendors</div>
+            <div class="stat-pill-val">{{ vendor_count }}</div>
+          </div>
+          <div class="avatar-user bg-light text-primary"><i class="ti ti-building-store"></i></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a href="{% url 'admin_vendor_list' %}?country=BD" class="stat-pill {% if current_country == 'BD' %}border-success bg-success-subtle{% endif %}">
+          <div>
+            <div class="stat-pill-label text-success">BD Vendors</div>
+            <div class="stat-pill-val text-success">{{ bd_vendor_count }}</div>
+          </div>
+          <div class="avatar-user bg-success-subtle text-success"><i class="ti ti-map-pin"></i></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a href="{% url 'admin_vendor_list' %}?country=US" class="stat-pill {% if current_country == 'US' %}border-info bg-info-subtle{% endif %}">
+          <div>
+            <div class="stat-pill-label text-info">USA Vendors</div>
+            <div class="stat-pill-val text-info">{{ usa_vendor_count }}</div>
+          </div>
+          <div class="avatar-user bg-info-subtle text-info"><i class="ti ti-world"></i></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a href="{% url 'admin_vendor_list' %}?status=pending" class="stat-pill {% if current_status == 'pending' %}border-warning bg-warning-subtle{% endif %}">
+          <div>
+            <div class="stat-pill-label text-warning">Pending Approval</div>
+            <div class="stat-pill-val text-warning">{{ pending_vendors_count }}</div>
+          </div>
+          <div class="avatar-user bg-warning-subtle text-warning"><i class="ti ti-clock-check"></i></div>
+        </a>
+      </div>
+    </div>
+    {% elif view_mode != 'customers' %}
     <div class="row g-3 mb-4">
       <div class="col-6 col-md-3 col-xl">
         <a
@@ -177,6 +229,8 @@
         <a
           href="{% url 'admin_user_list' %}?role=CUSTOMER"
           class="stat-pill {% if current_role == 'CUSTOMER' %}border-primary bg-primary-subtle{% endif %}"
+          href="{% url 'admin_customer_list' %}"
+          class="stat-pill"
         >
           <div>
             <div class="stat-pill-label">Customers</div>
@@ -189,6 +243,8 @@
         <a
           href="{% url 'admin_user_list' %}?role=SELLER"
           class="stat-pill {% if current_role == 'SELLER' and current_status != 'pending' %}border-primary bg-primary-subtle{% endif %}"
+          href="{% url 'admin_vendor_list' %}"
+          class="stat-pill"
         >
           <div>
             <div class="stat-pill-label">Sellers</div>
@@ -222,12 +278,14 @@
         </a>
       </div>
     </div>
+    {% endif %}
 
     <!-- Filter & Search Toolbar -->
     <div class="filter-box mb-4">
       <form method="get" class="row g-3 align-items-center">
         <!-- Search Input -->
         <div class="col-12 col-md-5">
+        <div class="col-12 {% if view_mode == 'customers' %}col-md-7{% else %}col-md-5{% endif %}">
           <div class="input-group">
             <span class="input-group-text bg-light border-end-0 text-muted"><i class="ti ti-search"></i></span>
             <input
@@ -236,10 +294,21 @@
               value="{{ q }}"
               class="form-control border-start-0"
               placeholder="Search by name, username, email, phone, shop..."
+              placeholder="{% if view_mode == 'vendors' %}Search vendor name, phone, email, store...{% elif view_mode == 'customers' %}Search customer name, phone, email...{% else %}Search by name, username, email, phone, shop...{% endif %}"
             />
           </div>
         </div>
 
+        {% if view_mode == 'vendors' %}
+        <!-- Country Filter (BD / USA) -->
+        <div class="col-6 col-md-3">
+          <select name="country" class="form-select">
+            <option value="ALL" {% if current_country == 'ALL' %}selected{% endif %}>All Countries (BD &amp; USA)</option>
+            <option value="BD" {% if current_country == 'BD' %}selected{% endif %}>Bangladesh (BD Vendor)</option>
+            <option value="US" {% if current_country == 'US' %}selected{% endif %}>United States (USA Vendor)</option>
+          </select>
+        </div>
+        {% elif view_mode != 'customers' %}
         <!-- Role Filter -->
         <div class="col-6 col-md-3">
           <select name="role" class="form-select">
@@ -254,16 +323,20 @@
             <option value="ADMIN" {% if current_role == 'ADMIN' %}selected{% endif %}>Admin / Staff</option>
           </select>
         </div>
+        {% endif %}
 
         <!-- Status Filter -->
         <div class="col-6 col-md-2">
+        <div class="col-6 {% if view_mode == 'customers' %}col-md-3{% else %}col-md-2{% endif %}">
           <select name="status" class="form-select">
             <option value="ALL" {% if current_status == 'ALL' %}selected{% endif %}>All Status</option>
             <option value="active" {% if current_status == 'active' %}selected{% endif %}>Active</option>
             <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %}>Inactive</option>
+            {% if view_mode != 'customers' %}
             <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Pending Seller</option>
             <option value="approved" {% if current_status == 'approved' %}selected{% endif %}>Approved Seller</option>
             <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>Rejected Seller</option>
+            {% endif %}
           </select>
         </div>
 
@@ -274,6 +347,8 @@
           </button>
           {% if q or current_role != 'ALL' or current_status != 'ALL' %}
           <a href="{% url 'admin_user_list' %}" class="btn btn-outline-secondary rounded-pill" title="Clear filters">
+          {% if q or current_role != 'ALL' or current_country != 'ALL' or current_status != 'ALL' %}
+          <a href="{% if view_mode == 'vendors' %}{% url 'admin_vendor_list' %}{% elif view_mode == 'customers' %}{% url 'admin_customer_list' %}{% else %}{% url 'admin_user_list' %}{% endif %}" class="btn btn-outline-secondary rounded-pill" title="Clear filters">
             <i class="ti ti-x"></i>
           </a>
           {% endif %}
@@ -282,9 +357,11 @@
     </div>
 
     <!-- Users Table -->
+    <!-- Single-Line Professional Users Table -->
     <div class="table-shell">
       <div class="table-responsive text-nowrap">
         <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover table-sm align-middle mb-0">
           <thead class="table-light">
             <tr>
               <th>User</th>
@@ -294,6 +371,14 @@
               <th>Status</th>
               <th>Joined Date</th>
               <th class="text-end">Actions</th>
+              <th class="py-3 ps-3">User</th>
+              <th class="py-3">Phone</th>
+              <th class="py-3">Email</th>
+              <th class="py-3">Role</th>
+              {% if view_mode != 'customers' %}<th class="py-3">Store &amp; KYC</th>{% endif %}
+              <th class="py-3">Status</th>
+              <th class="py-3">Joined</th>
+              <th class="py-3 pe-3 text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -302,8 +387,13 @@
               <!-- User identity -->
               <td>
                 <div class="d-flex align-items-center gap-3">
+              <!-- User identity (1 line) -->
+              <td class="ps-3 py-2">
+                <div class="d-flex align-items-center gap-2">
                   <div
                     class="avatar-user {% if u.role == 'SUPER_ADMIN' %}bg-dark text-white{% elif u.role == 'ADMIN' %}bg-primary text-white{% elif u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}bg-info text-white{% elif u.role == 'WMS' %}bg-warning-subtle text-warning{% else %}bg-secondary text-white{% endif %}"
+                    class="avatar-user flex-shrink-0 {% if u.role == 'SUPER_ADMIN' %}bg-dark text-white{% elif u.role == 'ADMIN' %}bg-primary text-white{% elif u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}bg-info text-white{% elif u.role == 'WMS' %}bg-warning-subtle text-warning{% else %}bg-secondary text-white{% endif %}"
+                    style="width: 32px; height: 32px; font-size: 0.78rem;"
                   >
                     {{ u.username|slice:":2"|upper }}
                   </div>
@@ -319,6 +409,12 @@
                     </strong>
                     <small class="text-muted">@{{ u.username }}</small>
                   </div>
+                  <strong class="text-dark">
+                    {{ u.get_full_name|default:u.username }}
+                  </strong>
+                  {% if u.id == request.user.id %}
+                    <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem;">You</span>
+                  {% endif %}
                 </div>
               </td>
 
@@ -327,23 +423,37 @@
                 <div><i class="ti ti-phone me-1 text-muted"></i>{{ u.phone_number|default:"-" }}</div>
                 <small class="text-muted"><i class="ti ti-mail me-1"></i>{{ u.email|default:"-" }}</small>
               </td>
+              <!-- Phone (1 line) -->
+              <td class="py-2 text-dark">{{ u.phone_number|default:"-" }}</td>
 
               <!-- Role Badge -->
               <td>
+              <!-- Email (1 line) -->
+              <td class="py-2 text-muted">{{ u.email|default:"-" }}</td>
+
+              <!-- Role Badge (1 line) -->
+              <td class="py-2">
                 {% if u.role == 'SUPER_ADMIN' %}
                 <span class="badge bg-dark rounded-pill px-3 py-1">Super Admin</span>
+                  <span class="badge bg-dark rounded-pill px-2 py-1">Super Admin</span>
                 {% elif u.role == 'ADMIN' %}
                 <span class="badge bg-primary rounded-pill px-3 py-1">Admin</span>
+                  <span class="badge bg-primary rounded-pill px-2 py-1">Admin</span>
                 {% elif u.role == 'BD_VENDOR' %}
                 <span class="badge bg-success rounded-pill px-3 py-1">BD Vendor</span>
+                  <span class="badge bg-success rounded-pill px-2 py-1">BD Vendor</span>
                 {% elif u.role == 'USA_VENDOR' %}
                 <span class="badge bg-info rounded-pill px-3 py-1">USA Vendor</span>
+                  <span class="badge bg-info rounded-pill px-2 py-1">USA Vendor</span>
                 {% elif u.role == 'WMS' %}
                 <span class="badge bg-warning-subtle text-warning rounded-pill px-3 py-1">WMS</span>
+                  <span class="badge bg-warning-subtle text-warning rounded-pill px-2 py-1">WMS</span>
                 {% elif u.role == 'SELLER' or u.role == 'VENDOR' %}
                 <span class="badge bg-secondary rounded-pill px-3 py-1">Seller (legacy)</span>
+                  <span class="badge bg-secondary rounded-pill px-2 py-1">Seller</span>
                 {% else %}
                 <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-1">Customer</span>
+                  <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1">Customer</span>
                 {% endif %}
                 <small class="d-block text-muted mt-2">
                   {% if u.role == 'SUPER_ADMIN' %}Full platform access
@@ -393,23 +503,40 @@
                   <span class="badge bg-success text-white rounded-pill py-0 px-2" style="font-size: 0.7rem">
                     <i class="ti ti-check me-1"></i> Verified
                   </span>
+              <!-- Store & KYC (1 line, hidden on Customers page) -->
+              {% if view_mode != 'customers' %}
+              <td class="py-2">
+                {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}
+                  {% if u.store %}
+                    <span class="fw-semibold text-dark me-1">{{ u.store.name }}</span>
+                    <a href="{% url 'admin_vendor_kyc' %}?country={{ u.store.country }}" class="badge {% if u.store.kyc_status == 'VERIFIED' %}bg-success-subtle text-success{% elif u.store.kyc_status == 'PENDING' %}bg-warning-subtle text-warning{% elif u.store.kyc_status == 'REJECTED' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %} rounded-pill text-decoration-none" style="font-size: 0.7rem;">
+                      {{ u.store.country }} · KYC {{ u.store.kyc_completion_percent }}%
+                    </a>
+                  {% else %}
+                    <span class="text-muted small">No store</span>
                   {% endif %}
                 </div>
                 {% else %}
                 <span class="text-muted small">-</span>
+                  <span class="text-muted">-</span>
                 {% endif %}
               </td>
+              {% endif %}
 
               <!-- Account Status (Active/Inactive) -->
               <td>
+              <!-- Account Status (1 line) -->
+              <td class="py-2">
                 {% if u.is_active %}
                 <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1">
                   <i class="ti ti-check me-1"></i> Active
                 </span>
+                  <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Active</span>
                 {% else %}
                 <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1">
                   <i class="ti ti-x me-1"></i> Inactive
                 </span>
+                  <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">Inactive</span>
                 {% endif %}
               </td>
 
@@ -418,9 +545,13 @@
                 <div class="small">{{ u.date_joined|date:"M d, Y" }}</div>
                 <small class="text-muted">{{ u.date_joined|time:"h:i A" }}</small>
               </td>
+              <!-- Joined Date (1 line) -->
+              <td class="py-2 text-muted small">{{ u.date_joined|date:"M d, Y" }}</td>
 
               <!-- Actions -->
               <td class="text-end">
+              <!-- Actions (1 line) -->
+              <td class="py-2 pe-3 text-end">
                 <div class="d-inline-flex gap-1 align-items-center">
                   <!-- Quick seller approval toggle if seller is pending -->
                   {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %} {% if u.vendor_status == 'PENDING' %}
