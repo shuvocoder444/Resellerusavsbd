@@ -87,145 +87,111 @@
 
   <!-- 2. Orders Filter Tabs & Search Card -->
   <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-    <div class="card-header bg-white border-bottom p-0">
-      <div class="d-flex flex-wrap align-items-center justify-content-between p-3 gap-3">
-        <!-- Status Tabs -->
-        <ul class="nav nav-pills card-header-pills flex-grow-1" style="gap: 6px;">
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'all' or not current_status %}active{% endif %}" href="?status=all{% if search_query %}&q={{ search_query }}{% endif %}">
-              All <span class="badge bg-secondary ms-1">{{ count_all }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'pending' %}active bg-warning text-dark{% endif %}" href="?status=pending{% if search_query %}&q={{ search_query }}{% endif %}">
-              Order Placed <span class="badge bg-dark bg-opacity-10 text-dark ms-1">{{ count_pending }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'confirmed' %}active bg-primary{% endif %}" href="?status=confirmed{% if search_query %}&q={{ search_query }}{% endif %}">
-              Admin Confirmed <span class="badge bg-white bg-opacity-25 ms-1">{{ count_confirmed }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'processing' %}active bg-info text-white{% endif %}" href="?status=processing{% if search_query %}&q={{ search_query }}{% endif %}">
-              Sent to Seller <span class="badge bg-white bg-opacity-25 ms-1">{{ count_processing }}</span>
-            </a>
-          </li>
-          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'packaging' %}active bg-info text-white{% endif %}" href="?status=packaging{% if search_query %}&q={{ search_query }}{% endif %}">Seller Packaging <span class="badge bg-white bg-opacity-25 ms-1">{{ count_packaging }}</span></a></li>
-          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'ready_for_admin' %}active bg-warning text-dark{% endif %}" href="?status=ready_for_admin{% if search_query %}&q={{ search_query }}{% endif %}">Sent to Admin <span class="badge bg-white bg-opacity-25 ms-1">{{ count_ready_for_admin }}</span></a></li>
-          <li class="nav-item"><a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'pickup' %}active bg-primary{% endif %}" href="?status=pickup{% if search_query %}&q={{ search_query }}{% endif %}">Pickup <span class="badge bg-white bg-opacity-25 ms-1">{{ count_pickup }}</span></a></li>
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'shipped' %}active bg-info text-white{% endif %}" href="?status=shipped{% if search_query %}&q={{ search_query }}{% endif %}">
-              Delivery <span class="badge bg-white bg-opacity-25 ms-1">{{ count_shipped }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'delivered' %}active bg-success{% endif %}" href="?status=delivered{% if search_query %}&q={{ search_query }}{% endif %}">
-              Delivered <span class="badge bg-white bg-opacity-25 ms-1">{{ count_delivered }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'cancelled' %}active bg-danger{% endif %}" href="?status=cancelled{% if search_query %}&q={{ search_query }}{% endif %}">
-              Cancelled <span class="badge bg-white bg-opacity-25 ms-1">{{ count_cancelled }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link rounded-pill px-3 py-1 {% if current_status == 'returned' %}active bg-secondary{% endif %}" href="?status=returned{% if search_query %}&q={{ search_query }}{% endif %}">
-              Returned <span class="badge bg-white bg-opacity-25 ms-1">{{ count_returned }}</span>
-            </a>
-          </li>
-        </ul>
+    <div class="card-header bg-white border-bottom p-3">
+      <form method="get" class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <label for="orderStatusFilter" class="form-label mb-0 fw-semibold small text-muted text-uppercase">Filter Status:</label>
+          <select id="orderStatusFilter" name="status" class="form-select form-select-sm" style="min-width: 220px;" onchange="this.form.submit()">
+            <option value="all" {% if current_status == 'all' or not current_status %}selected{% endif %}>All Orders ({{ count_all }})</option>
+            <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Order Placed ({{ count_pending }})</option>
+            <option value="confirmed" {% if current_status == 'confirmed' %}selected{% endif %}>Admin Confirmed ({{ count_confirmed }})</option>
+            <option value="processing" {% if current_status == 'processing' %}selected{% endif %}>Sent to Seller ({{ count_processing }})</option>
+            <option value="packaging" {% if current_status == 'packaging' %}selected{% endif %}>Seller Packaging ({{ count_packaging }})</option>
+            <option value="ready_for_admin" {% if current_status == 'ready_for_admin' %}selected{% endif %}>Sent to Admin ({{ count_ready_for_admin }})</option>
+            <option value="pickup" {% if current_status == 'pickup' %}selected{% endif %}>Pickup ({{ count_pickup }})</option>
+            <option value="shipped" {% if current_status == 'shipped' %}selected{% endif %}>Delivery ({{ count_shipped }})</option>
+            <option value="delivered" {% if current_status == 'delivered' %}selected{% endif %}>Delivered ({{ count_delivered }})</option>
+            <option value="cancelled" {% if current_status == 'cancelled' %}selected{% endif %}>Cancelled ({{ count_cancelled }})</option>
+            <option value="returned" {% if current_status == 'returned' %}selected{% endif %}>Returned ({{ count_returned }})</option>
+          </select>
+        </div>
 
         <!-- Search Bar -->
-        <form method="get" class="d-flex align-items-center gap-2" style="min-width: 280px;">
-          {% if current_status %}
-            <input type="hidden" name="status" value="{{ current_status }}">
-          {% endif %}
-          <div class="input-group">
+        <div class="d-flex align-items-center gap-2" style="min-width: 300px; max-width: 420px; flex: 1;">
+          <div class="input-group input-group-sm">
             <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search Order ID, Phone, Customer, Courier...">
             <button type="submit" class="btn btn-primary"><i class="ti ti-search"></i></button>
           </div>
-          {% if search_query %}
-            <a href="?status={{ current_status|default:'all' }}" class="btn btn-outline-secondary" title="Clear Search"><i class="ti ti-x"></i></a>
+          {% if search_query or current_status and current_status != 'all' %}
+            <a href="?status=all" class="btn btn-sm btn-outline-secondary text-nowrap" title="Reset Filters"><i class="ti ti-x"></i></a>
           {% endif %}
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
 
     <!-- 3. Orders Table -->
     <div class="card-body p-0">
       {% if orders %}
         <div class="table-responsive text-nowrap">
-          <table class="table table-hover align-middle mb-0">
+          <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
             <thead class="table-light">
               <tr>
-                <th class="ps-4">Order ID & Date</th>
+                <th class="ps-4">Order ID &amp; Date</th>
                 <th>Customer Info</th>
-                <th>Items & Store</th>
-                <th>Total (BDT)</th>
+                <th>Items</th>
+                <th>Total</th>
                 <th>Payment</th>
                 <th>Tracking Status</th>
-                <th>Courier & Code</th>
+                <th>Courier &amp; Code</th>
                 <th class="text-end pe-4">Actions</th>
               </tr>
             </thead>
             <tbody>
               {% for order in orders %}
                 <tr>
-                  <!-- Order ID & Date -->
+                  <!-- Order ID & Date (1 line) -->
                   <td class="ps-4">
-                    <a href="{% url 'admin_order_detail' order.pk %}" class="fw-bold text-primary text-decoration-none d-block">
-                      #{{ order.order_id }}
-                    </a>
-                    <span class="text-muted small"><i class="ti ti-calendar me-1"></i>{{ order.created_at|date:"d M, Y h:i A" }}</span>
+                    <div class="d-flex align-items-center gap-2">
+                      <a href="{% url 'admin_order_detail' order.pk %}" class="fw-bold text-primary text-decoration-none">
+                        #{{ order.order_id }}
+                      </a>
+                      <span class="text-muted small">· {{ order.created_at|date:"d M, Y" }}</span>
+                    </div>
                   </td>
 
-                  <!-- Customer Info -->
+                  <!-- Customer Info (1 line) -->
                   <td>
-                    <div class="fw-bold text-dark">{{ order.customer_name }}</div>
-                    {% if order.phone_number %}
-                      <div class="small">
-                        <a href="tel:{{ order.phone_number }}" class="text-muted text-decoration-none me-2">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="fw-bold text-dark">{{ order.customer_name }}</span>
+                      {% if order.phone_number %}
+                        <a href="tel:{{ order.phone_number }}" class="text-muted small text-decoration-none">
                           <i class="ti ti-phone me-1"></i>{{ order.phone_number }}
                         </a>
                         <a href="https://wa.me/88{{ order.phone_number }}" target="_blank" class="text-success text-decoration-none" title="Chat on WhatsApp">
                           <i class="ti ti-brand-whatsapp"></i>
                         </a>
-                      </div>
-                    {% endif %}
-                    {% if order.district %}
-                      <div class="text-muted small"><i class="ti ti-map-pin me-1"></i>{{ order.district }}{% if order.thana %}, {{ order.thana }}{% endif %}</div>
-                    {% endif %}
-                  </td>
-
-                  <!-- Items & Store -->
-                  <td>
-                    <span class="badge bg-light text-dark fw-bold mb-1">{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
-                    <div class="text-muted small text-truncate" style="max-width: 180px;">
-                      {% for item in order.items.all|slice:":2" %}
-                        {{ item.product.title }}{% if not forloop.last %}, {% endif %}
-                      {% endfor %}
+                      {% endif %}
+                      {% if order.district %}
+                        <span class="text-muted small">· {{ order.district }}{% if order.thana %}, {{ order.thana }}{% endif %}</span>
+                      {% endif %}
                     </div>
                   </td>
 
-                  <!-- Total -->
+                  <!-- Items (1 line) -->
                   <td>
-                    <span class="fw-bold text-dark fs-6">৳{{ order.total_amount|floatformat:2 }}</span>
+                    <span class="badge bg-light text-dark fw-bold">{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
+                  </td>
+
+                  <!-- Total (1 line) -->
+                  <td>
+                    <span class="fw-bold text-dark">৳{{ order.total_amount|floatformat:2 }}</span>
                     {% if order.discount_amount > 0 %}
-                      <div class="text-success small">-৳{{ order.discount_amount|floatformat:0 }} coupon</div>
+                      <span class="text-success small ms-1">(-৳{{ order.discount_amount|floatformat:0 }})</span>
                     {% endif %}
                   </td>
 
-                  <!-- Payment Status -->
+                  <!-- Payment Status (1 line) -->
                   <td>
-                    {% if order.payment_status == 'paid' %}
-                      <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1"><i class="ti ti-check me-1"></i>Paid</span>
-                    {% elif order.payment_status == 'refunded' %}
-                      <span class="badge bg-secondary bg-opacity-10 text-secondary fw-bold px-2 py-1"><i class="ti ti-refresh me-1"></i>Refunded</span>
-                    {% else %}
-                      <span class="badge bg-warning bg-opacity-10 text-warning fw-bold px-2 py-1"><i class="ti ti-clock me-1"></i>Unpaid</span>
-                    {% endif %}
-                    <div class="text-muted small text-capitalize">{{ order.payment_method }}</div>
+                    <div class="d-flex align-items-center gap-1">
+                      {% if order.payment_status == 'paid' %}
+                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1"><i class="ti ti-check me-1"></i>Paid</span>
+                      {% elif order.payment_status == 'refunded' %}
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary fw-bold px-2 py-1"><i class="ti ti-refresh me-1"></i>Refunded</span>
+                      {% else %}
+                        <span class="badge bg-warning bg-opacity-10 text-warning fw-bold px-2 py-1"><i class="ti ti-clock me-1"></i>Unpaid</span>
+                      {% endif %}
+                      <span class="text-muted small text-capitalize">· {{ order.payment_method }}</span>
+                    </div>
                   </td>
 
                   <!-- Tracking Status Badge -->
@@ -253,12 +219,12 @@
                     {% endif %}
                   </td>
 
-                  <!-- Courier & Tracking -->
+                  <!-- Courier & Tracking (1 line) -->
                   <td>
                     {% if order.courier_name or order.tracking_number %}
-                      <div class="fw-semibold text-dark small">{{ order.courier_name|default:"Courier" }}</div>
+                      <span class="fw-semibold text-dark small">{{ order.courier_name|default:"Courier" }}</span>
                       {% if order.tracking_number %}
-                        <div class="text-primary font-monospace small"><i class="ti ti-barcode me-1"></i>{{ order.tracking_number }}</div>
+                        <span class="text-primary font-monospace small ms-1"><i class="ti ti-barcode me-1"></i>{{ order.tracking_number }}</span>
                       {% endif %}
                     {% else %}
                       <span class="text-muted small">— Not Assigned —</span>
