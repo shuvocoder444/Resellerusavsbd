@@ -371,6 +371,17 @@ class VendorRegistrationForm(forms.ModelForm):
         required=False,
         widget=forms.HiddenInput(),
     )
+    agree_terms = forms.BooleanField(
+        required=True,
+        error_messages={
+            'required': 'Please agree to the Seller Privacy Policy and Seller Terms & Conditions.'
+        },
+        widget=forms.CheckboxInput(attrs={
+            'class': 'form-check-input',
+            'id': 'id_seller_agree_terms',
+            'required': 'required',
+        }),
+    )
 
     class Meta:
         model = User

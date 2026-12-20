@@ -1550,6 +1550,8 @@ class VendorRegisterView(CreateView):
         return form
 
     def get_context_data(self, **kwargs):
+        from apps.front_pages.views import ensure_seller_pages_exist
+        ensure_seller_pages_exist()
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
         context.update({
             'layout': 'front',

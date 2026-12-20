@@ -68,6 +68,29 @@ class FrontPagesView(TemplateView):
         flash_sale_products = assign_reviews(list(flash_sale_qs))
         just_for_you_products = assign_reviews(just_for_you_list)
         import random
+        from django.urls import reverse
+
+        all_active_categories = list(
+            Category.objects.filter(is_active=True).order_by('order', '-created_at', 'name')
+        )
+        # 1st section: 4 cards of Categories only (4 categories per card = 16 slots)
+        cat_card_titles = [
+            'Shop by Category',
+            'Popular Categories',
+            'Explore Categories',
+            'Featured Categories',
+        ]
+        homepage_category_cards = []
+        if all_active_categories:
+            for idx, card_title in enumerate(cat_card_titles):
+                start = (idx * 4) % len(all_active_categories)
+                card_cats = []
+                for offset in range(min(4, len(all_active_categories))):
+                    card_cats.append(all_active_categories[(start + offset) % len(all_active_categories)])
+                homepage_category_cards.append({
+                    'title': card_title,
+                    'categories': card_cats,
+                })
 
         all_published_products = assign_reviews(list(
             Product.objects.filter(
@@ -81,71 +104,37 @@ class FrontPagesView(TemplateView):
             ).order_by('-created_at', '-pk')
         ))
 
-        def pad_to_four(prod_list):
+        def pick_four_products(offset=0):
             if not all_published_products:
-                return prod_list[:4]
-            result = list(prod_list[:4])
-            used_ids = {p.pk for p in result}
-            if len(result) < 4:
-                pool = [p for p in all_published_products if p.pk not in used_ids]
+                return []
+            pool = list(all_published_products)
+            if len(pool) > 4:
                 random.shuffle(pool)
-                for p in pool:
-                    if len(result) >= 4:
-                        break
-                    result.append(p)
-                    used_ids.add(p.pk)
+            result = []
+            for i in range(min(4, len(pool))):
+                result.append(pool[(offset + i) % len(pool)])
             return result
 
-        category_product_categories = list(
-            Category.objects.filter(
-                is_active=True,
-                products__is_active=True,
-                products__status=Product.StatusChoice.PUBLISHED,
-            )
-            .exclude(slug__in=['jamdani-saree', 'tant-saree'])
-            .annotate(published_product_count=Count('products'))
-            .order_by('-published_product_count', 'order', 'name')[:10]
-        )
-        category_products_by_id = {
-            category.pk: [] for category in category_product_categories
-        }
-        # Map each descendant category ID back to its top-level homepage category
-        cat_to_roots = {}
-        all_desc_ids = set()
-        for cat in category_product_categories:
-            desc_ids = cat.get_descendant_ids()
-            for did in desc_ids:
-                cat_to_roots.setdefault(did, []).append(cat.pk)
-                all_desc_ids.add(did)
-
-        for product in all_published_products:
-            if product.category_id in all_desc_ids:
-                for root_cid in cat_to_roots.get(product.category_id, []):
-                    products_for_category = category_products_by_id[root_cid]
-                    if len(products_for_category) < 4:
-                        products_for_category.append(product)
-
+        # Product bento cards with generic titles (no mismatched category names)
+        curated_titles = [
+            'Top Products',
+            'Featured Products',
+            'Best Sellers',
+            'Trending Now',
+            'New Arrivals',
+            'Customer Favorites',
+            'Popular Picks',
+            'Handpicked Deals',
+        ]
+        shop_url = reverse('public_product_list')
         homepage_category_groups = [
             {
-                'category': category,
-                'products': pad_to_four(category_products_by_id[category.pk]),
+                'title': title,
+                'url': shop_url,
+                'products': pick_four_products(idx * 2),
             }
-            for category in category_product_categories
+            for idx, title in enumerate(curated_titles)
         ]
-
-        # Fill remaining bento slots (up to 10) with other active categories + random products
-        if len(homepage_category_groups) < 10 and all_published_products:
-            used_cat_ids = {g['category'].pk for g in homepage_category_groups}
-            extra_categories = list(
-                Category.objects.filter(is_active=True)
-                .exclude(pk__in=used_cat_ids)
-                .order_by('order', 'name')[: 10 - len(homepage_category_groups)]
-            )
-            for extra_cat in extra_categories:
-                homepage_category_groups.append({
-                    'category': extra_cat,
-                    'products': pad_to_four([]),
-                })
 
         context.update(
             {
@@ -154,6 +143,7 @@ class FrontPagesView(TemplateView):
                 "active_url": self.request.path,
                 "sliders": sliders,
                 "recent_categories": recent_categories,
+                "homepage_category_cards": homepage_category_cards,
                 "flash_sale_products": flash_sale_products,
                 "just_for_you_products": just_for_you_products,
                 "homepage_category_groups": homepage_category_groups,
@@ -626,16 +616,37 @@ def ensure_seller_pages_exist():
     """Ensure BD Seller and USA Seller pages exist in Page table for All Pages & Menu Setup."""
     from django.core.cache import cache
     created_any = False
-    for slug, title in [
-        ('become-bd-seller', 'Become a BD Seller'),
-        ('become-usa-seller', 'Become a USA Seller'),
+    seller_policy_html = (
+        "<h2>1. Information We Collect From Sellers</h2>"
+        "<p>When you register as a seller on DeshDoor, we collect your store details, contact information, KYC verification documents (NID/Trade License for Bangladesh sellers or EIN/SSN &amp; Government ID for USA sellers), and payout account details.</p>"
+        "<h2>2. How We Use Seller Information</h2>"
+        "<p>Your information is used strictly to verify your identity, list and fulfill customer orders, calculate shipping &amp; commissions, and process secure payouts.</p>"
+        "<h2>3. Data Protection &amp; Confidentiality</h2>"
+        "<p>All KYC documents and bank/MFS/ACH payout credentials are stored securely and are never sold or shared with unauthorized third parties.</p>"
+    )
+    seller_terms_html = (
+        "<h2>1. Seller Eligibility &amp; Verification</h2>"
+        "<p>All sellers must provide accurate business, contact, and KYC information. Accounts are subject to admin verification before or after listing products.</p>"
+        "<h2>2. Product Authenticity &amp; Compliance</h2>"
+        "<p>Sellers must only list authentic, legal, and accurately described products with valid pricing, stock, and shipping rate plans. Counterfeit or prohibited items are strictly forbidden.</p>"
+        "<h2>3. Orders, Commissions &amp; Payouts</h2>"
+        "<p>Sellers agree to fulfill confirmed orders promptly. Platform commissions or subscription fees apply according to your active plan, and payouts are settled to your verified payout account.</p>"
+        "<h2>4. Returns &amp; Policy Violations</h2>"
+        "<p>Sellers must cooperate with DeshDoor customer support on valid return/refund claims. Repeated policy violations may result in listing removal or account suspension.</p>"
+    )
+    for slug, title, group, content in [
+        ('become-bd-seller', 'Become a BD Seller', 'footer_4', '<p>Become a BD Seller on DeshDoor.</p>'),
+        ('become-usa-seller', 'Become a USA Seller', 'footer_4', '<p>Become a USA Seller on DeshDoor.</p>'),
+        ('shipping-rates-policies', 'Shipping Rates & Policies', 'footer_2', '<p>Shipping Rates &amp; Policies on DeshDoor.</p>'),
+        ('seller-privacy-policy', 'Seller Privacy Policy', 'none', seller_policy_html),
+        ('seller-terms-conditions', 'Seller Terms & Conditions', 'none', seller_terms_html),
     ]:
         _, created = Page.objects.get_or_create(
             slug=slug,
             defaults={
                 'title': title,
-                'menu_group': 'footer_4',
-                'content': f'<p>{title} on DeshDoor.</p>',
+                'menu_group': group,
+                'content': content,
             },
         )
         if created:
@@ -670,6 +681,29 @@ class BecomeSellerView(TemplateView):
             'layout_path': TemplateHelper.set_layout('layout_front.html', context),
             'title': page_title,
             'seller_country': self.seller_country,
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+
+class ShippingRatesPoliciesView(TemplateView):
+    """Public Shipping Rates & Policies page showing live rate plans and delivery policies."""
+    template_name = 'shipping_rates_policies.html'
+
+    def get_context_data(self, **kwargs):
+        from apps.products.models import DeliverySettings, ShippingRatePlan
+        ensure_seller_pages_exist()
+        context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        bdt_rate = DeliverySettings.get_bdt_per_usd_rate()
+        active_plans = list(ShippingRatePlan.objects.filter(is_active=True).order_by('weight_slab_kg', 'base_charge_usd'))
+        for p in active_plans:
+            p.base_charge_bdt = round(float(p.base_charge_usd) * bdt_rate, 2)
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': 'Shipping Rates & Policies | DeshDoor',
+            'bd_to_usa_plans': [p for p in active_plans if p.shipping_zone == ShippingRatePlan.Zone.BD_TO_USA],
+            'usa_domestic_plans': [p for p in active_plans if p.shipping_zone == ShippingRatePlan.Zone.USA_DOMESTIC],
         })
         TemplateHelper.map_context(context)
         return context

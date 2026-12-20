@@ -1,0 +1,208 @@
+con{% extends 'layout/layout_front.html' %}
+{% load static %}
+
+{% block title %}Shipping Rates &amp; Policies | DeshDoor{% endblock %}
+
+{% block content %}
+<style>
+  .dd-static-hero {
+    background: linear-gradient(135deg, #022c22 0%, #004d38 55%, #006a4e 100%);
+    color: #ffffff;
+    padding: 2.5rem 0 3.75rem;
+  }
+  .dd-static-breadcrumb {
+    font-size: 0.84rem;
+    color: rgba(255, 255, 255, 0.78);
+    margin-bottom: 0.6rem;
+  }
+  .dd-static-breadcrumb a {
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+  }
+  .dd-static-breadcrumb a:hover {
+    text-decoration: underline;
+  }
+  .dd-static-title {
+    font-size: clamp(1.65rem, 2.6vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: #ffffff;
+  }
+  .dd-static-shell {
+    background: #f8fafc;
+    padding-bottom: 3.5rem;
+  }
+  .dd-static-card {
+    max-width: 1000px;
+    margin: 84px auto 0;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 2.25rem 2.5rem;
+    position: relative;
+    z-index: 2;
+  }
+  .dd-policy-section {
+    margin-bottom: 2rem;
+  }
+  .dd-policy-section:last-child {
+    margin-bottom: 0;
+  }
+  .dd-policy-heading {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .dd-policy-text {
+    color: #334155;
+    font-size: 0.96rem;
+    line-height: 1.7;
+  }
+  .dd-rate-table th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #475569;
+    background: #f8fafc;
+  }
+  .dd-rate-table td {
+    font-size: 0.93rem;
+    color: #1e293b;
+    vertical-align: middle;
+  }
+  @media (max-width: 991.98px) {
+    .dd-static-card {
+      margin: 48px auto 0;
+      padding: 1.75rem 1.5rem;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .dd-static-hero {
+      padding: 1.75rem 0 2.25rem;
+    }
+    .dd-static-card {
+      margin: 24px auto 0;
+      padding: 1.35rem 1.15rem;
+      border-radius: 12px;
+    }
+    .dd-policy-text {
+      font-size: 0.92rem;
+    }
+  }
+</style>
+
+<div class="dd-static-hero">
+  <div class="container">
+    <div style="max-width: 1000px; margin: 0 auto;">
+      <div class="dd-static-breadcrumb">
+        <a href="/">Home</a> <span class="mx-1">/</span> <span>Shipping Rates &amp; Policies</span>
+      </div>
+      <h1 class="dd-static-title">Shipping Rates &amp; Policies</h1>
+    </div>
+  </div>
+</div>
+
+<div class="dd-static-shell">
+  <div class="container">
+    <div class="dd-static-card">
+      <div class="dd-policy-section">
+        <p class="dd-policy-text mb-0">
+          DeshDoor partners with verified sellers in both <strong>Bangladesh</strong> and the <strong>United States</strong> to deliver authentic products across all 50 US states. All checkout totals and shipping fees are calculated transparently in <strong>US Dollars (USD)</strong> based on product origin and active shipping rate plans.
+        </p>
+      </div>
+
+      <!-- BD to USA International Rates -->
+      <div class="dd-policy-section">
+        <h2 class="dd-policy-heading">
+          <i class="ti ti-plane-departure text-success"></i> Bangladesh &rarr; USA International Shipping Rates
+        </h2>
+        <p class="dd-policy-text mb-3">
+          Products shipped from Bangladesh sellers use our international air-freight &amp; courier rate plans. Estimated delivery time: <strong>7&ndash;14 business days</strong> after dispatch.
+        </p>
+        <div class="table-responsive">
+          <table class="table table-bordered dd-rate-table mb-0">
+            <thead>
+              <tr>
+                <th>Plan Name</th>
+                <th>Weight Slab</th>
+                <th>Shipping Charge (USD)</th>
+                <th>Equivalent (BDT)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for plan in bd_to_usa_plans %}
+                <tr>
+                  <td class="fw-semibold">{{ plan.name }}</td>
+                  <td>Up to {{ plan.weight_slab_kg }} kg</td>
+                  <td class="fw-bold text-success">${{ plan.base_charge_usd|floatformat:2 }}</td>
+                  <td class="text-muted">&#2547;{{ plan.base_charge_bdt|floatformat:0 }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-3">Calculated automatically at checkout based on product weight and rate plan.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- USA Domestic Rates -->
+      <div class="dd-policy-section">
+        <h2 class="dd-policy-heading">
+          <i class="ti ti-truck-delivery text-primary"></i> USA Domestic Shipping Rates
+        </h2>
+        <p class="dd-policy-text mb-3">
+          Products stocked by USA-based sellers ship domestically within the United States. Estimated delivery time: <strong>2&ndash;5 business days</strong>.
+        </p>
+        <div class="table-responsive">
+          <table class="table table-bordered dd-rate-table mb-0">
+            <thead>
+              <tr>
+                <th>Plan Name</th>
+                <th>Weight Slab</th>
+                <th>Shipping Charge (USD)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for plan in usa_domestic_plans %}
+                <tr>
+                  <td class="fw-semibold">{{ plan.name }}</td>
+                  <td>Up to {{ plan.weight_slab_kg }} kg</td>
+                  <td class="fw-bold text-primary">${{ plan.base_charge_usd|floatformat:2 }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-3">Standard USA domestic rates apply at checkout.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Shipping Policies -->
+      <div class="dd-policy-section">
+        <h2 class="dd-policy-heading">
+          <i class="ti ti-file-description text-dark"></i> Shipping &amp; Delivery Policies
+        </h2>
+        <div class="dd-policy-text">
+          <ul class="mb-0" style="padding-left: 1.25rem;">
+            <li class="mb-2"><strong>Order Processing:</strong> Verified sellers process and pack orders within <strong>1&ndash;2 business days</strong> (excluding weekends and public holidays).</li>
+            <li class="mb-2"><strong>Multi-Item Orders:</strong> When ordering from multiple sellers or warehouses, shipping is calculated cleanly per item/plan at checkout.</li>
+            <li class="mb-2"><strong>Order Tracking:</strong> Once your order ships, you can monitor real-time status and courier updates anytime on our <a href="{% url 'page_track_your_order' %}" class="text-success fw-semibold text-decoration-none">Track Your Order</a> page.</li>
+            <li class="mb-2"><strong>Address Accuracy:</strong> Please double-check your US State, City, ZIP Code, and Street Address before placing an order.</li>
+            <li><strong>Damaged or Missing Packages:</strong> Contact <a href="{% url 'page_customer_service' %}" class="text-success fw-semibold text-decoration-none">Customer Service</a> within 48 hours of delivery with your Order ID and photos for fast resolution.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

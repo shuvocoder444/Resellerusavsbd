@@ -1422,15 +1422,15 @@ class ProductListView(VuxyVerticalLayoutMixin, ListView):
   model = Product
   template_name = 'backend/product_list.html'
   context_object_name = 'products'
-  paginate_by = 10
+  paginate_by = 25
 
   def get_paginate_by(self, queryset):
     """ব্যবহারকারীর পছন্দ অনুযায়ী প্রতি পেজের আইটেম সংখ্যা হ্যান্ডেল করা"""
     try:
-      paginate_by = int(self.request.GET.get('paginate_by', 10))
+      paginate_by = int(self.request.GET.get('paginate_by', 25))
       return min(max(paginate_by, 5), 100)  # সর্বনিম্ন ৫, সর্বোচ্চ ১০০
     except (ValueError, TypeError):
-      return 10
+      return 25
 
   def dispatch(self, request, *args, **kwargs):
     if not request.user.is_authenticated:

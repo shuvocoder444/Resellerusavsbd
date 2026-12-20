@@ -33,17 +33,15 @@
     background: #f8fafc;
     padding-bottom: 3.5rem;
   }
-  .dd-static-card {
-    max-width: 920px;
-    margin: -2rem auto 0;
+.dd-static-card {
+    max-width: 1000px;
+    margin: 84px auto 0;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
     border-radius: 16px;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
     padding: 2.25rem 2.5rem;
     position: relative;
     z-index: 2;
-  }
+}
   .page-content-body {
     color: #334155;
     font-size: 0.98rem;
@@ -101,17 +99,31 @@
   .page-content-body > *:first-child {
     margin-top: 0;
   }
-  @media (max-width: 767.98px) {
+  @media (max-width: 991.98px) {
     .dd-static-card {
-      padding: 1.5rem 1.25rem;
+      margin: 48px auto 0;
+      padding: 1.75rem 1.5rem;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .dd-static-hero {
+      padding: 1.75rem 0 2.25rem;
+    }
+    .dd-static-card {
+      margin: 24px auto 0;
+      padding: 1.35rem 1.15rem;
       border-radius: 12px;
+    }
+    .page-content-body {
+      font-size: 0.94rem;
+      line-height: 1.65;
     }
   }
 </style>
 
 <div class="dd-static-hero">
   <div class="container">
-    <div style="max-width: 920px; margin: 0 auto;">
+    <div style="max-width: 1000px; margin: 0 auto;">
       <div class="dd-static-breadcrumb">
         <a href="/">Home</a> <span class="mx-1">/</span> <span>{{ page.title }}</span>
       </div>

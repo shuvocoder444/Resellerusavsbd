@@ -323,6 +323,21 @@
             <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
             {% endif %}
           </div>
+          <div class="col-12 mt-3">
+            <div class="form-check">
+              {{ form.agree_terms }}
+              <label class="form-check-label small text-dark" for="id_seller_agree_terms">
+                I agree to the
+                <a href="/page/seller-privacy-policy/" target="_blank" class="brand-link">Seller Privacy Policy</a>
+                and
+                <a href="/page/seller-terms-conditions/" target="_blank" class="brand-link">Seller Terms &amp; Conditions</a>
+                <span class="text-danger">*</span>
+              </label>
+            </div>
+            {% if form.agree_terms.errors %}
+              <div class="text-danger small mt-1">{{ form.agree_terms.errors.0 }}</div>
+            {% endif %}
+          </div>
         </div>
 
         <div class="mt-4 text-center">
@@ -537,6 +552,14 @@
       sellerAlertBox.innerText = 'Both passwords must match.';
       sellerAlertBox.style.display = 'block';
       if (p2) p2.focus();
+      return false;
+    }
+
+    const agreeTerms = document.getElementById('id_seller_agree_terms');
+    if (agreeTerms && !agreeTerms.checked) {
+      sellerAlertBox.innerText = 'Please agree to the Seller Privacy Policy and Seller Terms & Conditions.';
+      sellerAlertBox.style.display = 'block';
+      agreeTerms.focus();
       return false;
     }
 

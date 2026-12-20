@@ -28,6 +28,7 @@ urlpatterns = [
     path("become-a-seller/", views.BecomeSellerView.as_view(), name="become_seller"),
     path("become-bd-seller/", views.BecomeSellerView.as_view(seller_country="BD"), name="become_bd_seller"),
     path("become-usa-seller/", views.BecomeSellerView.as_view(seller_country="USA"), name="become_usa_seller"),
+    path("shipping-rates-policies/", views.ShippingRatesPoliciesView.as_view(), name="shipping_rates_policies"),
     path("customer-service/", views.CustomerServiceView.as_view(), name="customer_service"),
     path("dashboard/admin/customer-service/", views.AdminCustomerServiceView.as_view(), name="admin_customer_service"),
 
@@ -121,6 +122,7 @@ urlpatterns = [
     path('page/become-bd-seller/', views.BecomeSellerView.as_view(seller_country='BD'), name='page_become_bd_seller'),
     path('page/become-usa-seller/', views.BecomeSellerView.as_view(seller_country='USA'), name='page_become_usa_seller'),
     path('page/track-your-order/', order_views.PublicOrderTrackingLookupView.as_view(), name='page_track_your_order'),
+    path('page/shipping-rates-policies/', views.ShippingRatesPoliciesView.as_view(), name='page_shipping_rates_policies'),
     path('page/<slug:slug>/', PageDetailView.as_view(), name='page_detail'),
     path('ajax/load-more-products/', load_more_just_for_you, name='load_more_products'),
 ]

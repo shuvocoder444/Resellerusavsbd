@@ -280,8 +280,8 @@
 
           <div class="col-lg-2 col-md-4 col-12 d-flex gap-2">
             <select name="paginate_by" class="form-select form-select-sm" onchange="this.form.submit()">
-              <option value="10" {% if request.GET.paginate_by == '10' or not request.GET.paginate_by %}selected{% endif %}>10 / page</option>
-              <option value="25" {% if request.GET.paginate_by == '25' %}selected{% endif %}>25 / page</option>
+              <option value="25" {% if request.GET.paginate_by == '25' or not request.GET.paginate_by %}selected{% endif %}>25 / page</option>
+              <option value="10" {% if request.GET.paginate_by == '10' %}selected{% endif %}>10 / page</option>
               <option value="50" {% if request.GET.paginate_by == '50' %}selected{% endif %}>50 / page</option>
             </select>
             <button type="submit" class="btn btn-sm btn-dark px-3">Filter</button>
