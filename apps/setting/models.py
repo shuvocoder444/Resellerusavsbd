@@ -169,12 +169,12 @@ class EmailOTPSettings(models.Model):
     email_otp_template = models.TextField(
         blank=True,
         default=(
-            "আপনার DeshDoor verification OTP: [otp]\n\n"
-            "এই কোডটি [expiry] মিনিটের মধ্যে ব্যবহার করুন। "
-            "আপনি account তৈরি না করলে এই email উপেক্ষা করুন।"
+            "Your DeshDoor verification OTP: [otp]\n\n"
+            "Use this code within [expiry] minutes. "
+            "If you did not create an account, please ignore this email."
         ),
         verbose_name="Email OTP Message Template",
-        help_text="ব্যবহারযোগ্য ভেরিয়েবল: [otp] এবং [expiry] (মিনিট)",
+        help_text="Available variables: [otp] and [expiry] (minutes)",
     )
     updated_at = models.DateTimeField(auto_now=True)
 

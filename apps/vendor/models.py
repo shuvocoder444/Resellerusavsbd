@@ -181,10 +181,10 @@ class VendorStoreFollow(models.Model):
 
 class SubscriptionPlan(models.Model):
     BILLING_CYCLE_CHOICES = [
-        ('monthly', 'Monthly / মাসিক'),
-        ('yearly', 'Yearly / বাৎসরিক'),
-        ('lifetime', 'Lifetime / আজীবন'),
-        ('custom', 'Custom Days / কাস্টম দিন'),
+        ('monthly', 'Monthly'),
+        ('yearly', 'Yearly'),
+        ('lifetime', 'Lifetime'),
+        ('custom', 'Custom Days'),
     ]
 
     name = models.CharField(max_length=100, verbose_name="প্ল্যানের নাম")

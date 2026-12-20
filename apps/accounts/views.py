@@ -212,6 +212,13 @@ class RegisterView(CreateView):
     template_name = 'auth/register.html'
     success_url = reverse_lazy('login')
 
+    def get_initial(self):
+        initial = super().get_initial()
+        country = self.request.GET.get('country', '').strip().upper()
+        if country in ('BD', 'US'):
+            initial['country'] = country
+        return initial
+
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if EmailOTPSettings.get_solo().email_otp_enabled:
@@ -1449,6 +1456,13 @@ class CustomerRegisterView(CreateView):
     template_name = 'auth/register_customer.html'
     success_url = reverse_lazy('login')
 
+    def get_initial(self):
+        initial = super().get_initial()
+        country = self.request.GET.get('country', '').strip().upper()
+        if country in ('BD', 'US'):
+            initial['country'] = country
+        return initial
+
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if EmailOTPSettings.get_solo().email_otp_enabled:
@@ -1521,6 +1535,13 @@ class VendorRegisterView(CreateView):
     form_class = VendorRegistrationForm
     template_name = 'auth/register_vendor.html'
     success_url = reverse_lazy('login')
+
+    def get_initial(self):
+        initial = super().get_initial()
+        country = self.request.GET.get('country', '').strip().upper()
+        if country in ('BD', 'US'):
+            initial['country'] = country
+        return initial
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)

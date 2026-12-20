@@ -67,6 +67,35 @@ class FrontPagesView(TemplateView):
 
         flash_sale_products = assign_reviews(list(flash_sale_qs))
         just_for_you_products = assign_reviews(just_for_you_list)
+        import random
+
+        all_published_products = assign_reviews(list(
+            Product.objects.filter(
+                is_active=True,
+                status=Product.StatusChoice.PUBLISHED,
+            ).select_related(
+                'vendor', 'vendor__store', 'category'
+            ).annotate(
+                db_avg_rating=Avg('reviews__rating'),
+                db_review_count=Count('reviews', distinct=True),
+            ).order_by('-created_at', '-pk')
+        ))
+
+        def pad_to_four(prod_list):
+            if not all_published_products:
+                return prod_list[:4]
+            result = list(prod_list[:4])
+            used_ids = {p.pk for p in result}
+            if len(result) < 4:
+                pool = [p for p in all_published_products if p.pk not in used_ids]
+                random.shuffle(pool)
+                for p in pool:
+                    if len(result) >= 4:
+                        break
+                    result.append(p)
+                    used_ids.add(p.pk)
+            return result
+
         category_product_categories = list(
             Category.objects.filter(
                 is_active=True,
@@ -89,30 +118,34 @@ class FrontPagesView(TemplateView):
                 cat_to_roots.setdefault(did, []).append(cat.pk)
                 all_desc_ids.add(did)
 
-        category_products = Product.objects.filter(
-            category_id__in=all_desc_ids,
-            is_active=True,
-            status=Product.StatusChoice.PUBLISHED,
-        ).select_related(
-            'vendor', 'vendor__store', 'category'
-        ).annotate(
-            db_avg_rating=Avg('reviews__rating'),
-            db_review_count=Count('reviews', distinct=True),
-        ).order_by('-created_at', '-pk')
-
-        for product in category_products:
-            for root_cid in cat_to_roots.get(product.category_id, []):
-                products_for_category = category_products_by_id[root_cid]
-                if len(products_for_category) < 4:
-                    products_for_category.append(product)
+        for product in all_published_products:
+            if product.category_id in all_desc_ids:
+                for root_cid in cat_to_roots.get(product.category_id, []):
+                    products_for_category = category_products_by_id[root_cid]
+                    if len(products_for_category) < 4:
+                        products_for_category.append(product)
 
         homepage_category_groups = [
             {
                 'category': category,
-                'products': assign_reviews(category_products_by_id[category.pk]),
+                'products': pad_to_four(category_products_by_id[category.pk]),
             }
             for category in category_product_categories
         ]
+
+        # Fill remaining bento slots (up to 10) with other active categories + random products
+        if len(homepage_category_groups) < 10 and all_published_products:
+            used_cat_ids = {g['category'].pk for g in homepage_category_groups}
+            extra_categories = list(
+                Category.objects.filter(is_active=True)
+                .exclude(pk__in=used_cat_ids)
+                .order_by('order', 'name')[: 10 - len(homepage_category_groups)]
+            )
+            for extra_cat in extra_categories:
+                homepage_category_groups.append({
+                    'category': extra_cat,
+                    'products': pad_to_four([]),
+                })
 
         context.update(
             {
@@ -193,6 +226,7 @@ class PageListView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayou
     template_name = 'backend/page_list.html'
 
     def get_context_data(self, **kwargs):
+        ensure_seller_pages_exist()
         context = super().get_context_data(**kwargs)
         request = self.request
 
@@ -227,6 +261,7 @@ class MenuSetupView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayo
     template_name = 'backend/menu_setup.html'
 
     def get_context_data(self, **kwargs):
+        ensure_seller_pages_exist()
         context = super().get_context_data(**kwargs)
 
         for idx, (slug, title) in enumerate([
@@ -238,6 +273,7 @@ class MenuSetupView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayo
                 slug=slug,
                 defaults={"title": title, "content": f"<h2>{title}</h2>", "menu_group": "header", "order": idx},
             )
+        ensure_seller_pages_exist()
 
         header_pages = Page.objects.filter(menu_group='header').order_by('order', 'id')
         footer_1_pages = Page.objects.filter(menu_group='footer_1').order_by('order', 'id')
@@ -550,6 +586,7 @@ class TodaysDealsView(TemplateView):
 
     def get_context_data(self, **kwargs):
         from django.db.models import F
+
         from apps.products.models import DealCampaign
 
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
@@ -585,16 +622,54 @@ class TodaysDealsView(TemplateView):
         return context
 
 
+def ensure_seller_pages_exist():
+    """Ensure BD Seller and USA Seller pages exist in Page table for All Pages & Menu Setup."""
+    from django.core.cache import cache
+    created_any = False
+    for slug, title in [
+        ('become-bd-seller', 'Become a BD Seller'),
+        ('become-usa-seller', 'Become a USA Seller'),
+    ]:
+        _, created = Page.objects.get_or_create(
+            slug=slug,
+            defaults={
+                'title': title,
+                'menu_group': 'footer_4',
+                'content': f'<p>{title} on DeshDoor.</p>',
+            },
+        )
+        if created:
+            created_any = True
+    if created_any:
+        cache.delete('global_footer_menu_context_v2')
+
+
 class BecomeSellerView(TemplateView):
-    """Public Become a Seller landing page."""
+    """Public Become a Seller landing page (supports All, BD, or USA)."""
     template_name = 'become_seller.html'
+    seller_country = None
+
+    def get_template_names(self):
+        if self.seller_country == 'BD':
+            return ['become_bd_seller.html']
+        if self.seller_country == 'USA':
+            return ['become_usa_seller.html']
+        return [self.template_name]
 
     def get_context_data(self, **kwargs):
+        ensure_seller_pages_exist()
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        if self.seller_country == 'BD':
+            page_title = 'Become a BD Seller | DeshDoor'
+        elif self.seller_country == 'USA':
+            page_title = 'Become a USA Seller | DeshDoor'
+        else:
+            page_title = 'Become a Seller | DeshDoor'
         context.update({
             'layout': 'front',
             'layout_path': TemplateHelper.set_layout('layout_front.html', context),
-            'title': 'Become a Seller | DeshDoor',
+            'title': page_title,
+            'seller_country': self.seller_country,
         })
         TemplateHelper.map_context(context)
         return context
@@ -619,6 +694,7 @@ class CustomerServiceView(TemplateView):
 
     def post(self, request, *args, **kwargs):
         from django.shortcuts import redirect
+
         from apps.front_pages.models import ContactMessage, CustomerServiceSettings
 
         cs_settings = CustomerServiceSettings.get_solo()
@@ -673,6 +749,7 @@ class AdminCustomerServiceView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
 
     def post(self, request, *args, **kwargs):
         from django.shortcuts import get_object_or_404, redirect
+
         from apps.front_pages.models import ContactMessage, CustomerServiceSettings
 
         action = request.POST.get('action', '')

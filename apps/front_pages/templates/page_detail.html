@@ -1,21 +1,132 @@
-<!-- apps/front_pages/templates/front_pages/page_detail.html -->
-
-{% extends 'layout/layout_front.html' %}  <!-- Extend frontend layout -->
-
+{% extends 'layout/layout_front.html' %}
 {% load static %}
 
-{% block title %}{{ page.title }}{% endblock %}
+{% block title %}{{ page.title }} | DeshDoor{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="row">
-        <div class="col-lg-12">
-            <h1 class="mb-4">{{ page.title }}</h1>
-            <hr>
-            <div class="page-content-body mt-4">
-                {{ page.content|safe }}
-            </div>
-        </div>
+<style>
+  .dd-static-hero {
+    background: linear-gradient(135deg, #022c22 0%, #004d38 55%, #006a4e 100%);
+    color: #ffffff;
+    padding: 2.5rem 0 3.75rem;
+  }
+  .dd-static-breadcrumb {
+    font-size: 0.84rem;
+    color: rgba(255, 255, 255, 0.78);
+    margin-bottom: 0.6rem;
+  }
+  .dd-static-breadcrumb a {
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+  }
+  .dd-static-breadcrumb a:hover {
+    text-decoration: underline;
+  }
+  .dd-static-title {
+    font-size: clamp(1.65rem, 2.6vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: #ffffff;
+  }
+  .dd-static-shell {
+    background: #f8fafc;
+    padding-bottom: 3.5rem;
+  }
+  .dd-static-card {
+    max-width: 920px;
+    margin: -2rem auto 0;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    padding: 2.25rem 2.5rem;
+    position: relative;
+    z-index: 2;
+  }
+  .page-content-body {
+    color: #334155;
+    font-size: 0.98rem;
+    line-height: 1.75;
+  }
+  .page-content-body h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 1.5rem 0 0.75rem;
+  }
+  .page-content-body h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 1.65rem 0 0.7rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .page-content-body h3 {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 1.3rem 0 0.5rem;
+  }
+  .page-content-body h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 1.1rem 0 0.4rem;
+  }
+  .page-content-body p {
+    margin-bottom: 0.95rem;
+  }
+  .page-content-body ul,
+  .page-content-body ol {
+    padding-left: 1.35rem;
+    margin-bottom: 1.1rem;
+  }
+  .page-content-body li {
+    margin-bottom: 0.45rem;
+  }
+  .page-content-body strong {
+    color: #0f172a;
+    font-weight: 600;
+  }
+  .page-content-body a {
+    color: #006a4e;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .page-content-body a:hover {
+    text-decoration: underline;
+  }
+  .page-content-body > *:first-child {
+    margin-top: 0;
+  }
+  @media (max-width: 767.98px) {
+    .dd-static-card {
+      padding: 1.5rem 1.25rem;
+      border-radius: 12px;
+    }
+  }
+</style>
+
+<div class="dd-static-hero">
+  <div class="container">
+    <div style="max-width: 920px; margin: 0 auto;">
+      <div class="dd-static-breadcrumb">
+        <a href="/">Home</a> <span class="mx-1">/</span> <span>{{ page.title }}</span>
+      </div>
+      <h1 class="dd-static-title">{{ page.title }}</h1>
     </div>
+  </div>
+</div>
+
+<div class="dd-static-shell">
+  <div class="container">
+    <div class="dd-static-card">
+      <div class="page-content-body">
+        {{ page.content|safe }}
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

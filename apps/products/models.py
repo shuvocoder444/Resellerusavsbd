@@ -1380,16 +1380,16 @@ class ProductReview(models.Model):
 # 7. Deal Campaign Model (Mega Deals, Flash Sale, etc.)
 class DealCampaign(models.Model):
     class CampaignType(models.TextChoices):
-        MEGA_DEALS = 'mega_deals', 'Mega Deals (মেগা ডিলস)'
-        FLASH_SALE = 'flash_sale', 'Flash Sale (ফ্ল্যাশ সেল)'
-        GENERAL = 'general', 'General Campaign (সাধারণ ক্যাম্পেইন)'
+        MEGA_DEALS = 'mega_deals', 'Mega Deals'
+        FLASH_SALE = 'flash_sale', 'Flash Sale'
+        GENERAL = 'general', 'General Campaign'
 
     class ThemeColor(models.TextChoices):
-        PURPLE = 'purple', 'Royal Purple / Mega Deals (রয়্যাল পার্পল)'
-        CRIMSON = 'crimson', 'Crimson Red / Flash Sale (ফায়ার রেড)'
-        EMERALD = 'emerald', 'Emerald Green (সবুজ)'
-        NAVY = 'navy', 'Midnight Navy (নেভি ব্লু)'
-        ORANGE = 'orange', 'Sunset Orange (সানসেট অরেঞ্জ)'
+        PURPLE = 'purple', 'Royal Purple / Mega Deals'
+        CRIMSON = 'crimson', 'Crimson Red / Flash Sale'
+        EMERALD = 'emerald', 'Emerald Green'
+        NAVY = 'navy', 'Midnight Navy'
+        ORANGE = 'orange', 'Sunset Orange'
 
     name = models.CharField(max_length=200, verbose_name="ক্যাম্পেইনের নাম", help_text="যেমন: Mega Deals অথবা Flash Sale")
     slug = models.SlugField(max_length=220, unique=True, blank=True, verbose_name="ইউআরএল স্লাগ")

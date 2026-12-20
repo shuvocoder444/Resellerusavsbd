@@ -1,6 +1,6 @@
 {% extends layout_path %}
 
-{% block title %}Become a Seller | DeshDoor{% endblock %}
+{% block title %}{% if seller_country == 'BD' %}Become a BD Seller | DeshDoor{% elif seller_country == 'USA' %}Become a USA Seller | DeshDoor{% else %}Become a Seller | DeshDoor{% endif %}{% endblock %}
 
 {% block content %}
 <style>
@@ -442,18 +442,46 @@
         <div class="col-lg-6">
           <div class="dd-pill-badge">
             <span class="dd-pill-dot"></span>
-            DeshDoor Seller Center &bull; Bangladesh &amp; USA
+            {% if seller_country == 'BD' %}
+              DeshDoor BD Seller Center &bull; Export Bangladesh &rarr; USA
+            {% elif seller_country == 'USA' %}
+              DeshDoor USA Seller Center &bull; Sell Across the United States
+            {% else %}
+              DeshDoor Seller Center &bull; Bangladesh &amp; USA
+            {% endif %}
           </div>
           <h1 class="dd-hero-h1">
-            Sell Smarter Across <span>Bangladesh &amp; USA</span>
+            {% if seller_country == 'BD' %}
+              Sell From <span>Bangladesh to USA</span>
+            {% elif seller_country == 'USA' %}
+              Grow Your Brand in <span>the USA Market</span>
+            {% else %}
+              Sell Smarter Across <span>Bangladesh &amp; USA</span>
+            {% endif %}
           </h1>
           <p class="dd-hero-desc">
-            Build your brand on a modern marketplace. List products once, automate shipping weights &amp; currency conversion (BDT/USD), and get paid reliably.
+            {% if seller_country == 'BD' %}
+              Reach Bangladeshi-American &amp; US shoppers directly. List products in BDT/USD, use automated BD &rarr; USA shipping weight plans, and receive fast payouts via Bank, bKash, Nagad, or Rocket.
+            {% elif seller_country == 'USA' %}
+              Launch your US storefront on DeshDoor. Manage domestic USA inventory &amp; shipping rates, verify once with US KYC (EIN/SSN), and receive fast USD payouts via ACH, Stripe, or PayPal.
+            {% else %}
+              Build your brand on a modern marketplace. List products once, automate shipping weights &amp; currency conversion (BDT/USD), and get paid reliably.
+            {% endif %}
           </p>
           <div class="d-flex flex-wrap gap-3 mb-4">
-            <a href="{% url 'register_vendor' %}" class="dd-btn-main">
-              <i class="ti ti-user-plus"></i> Seller Register
-            </a>
+            {% if seller_country == 'BD' %}
+              <a href="{% url 'register_vendor' %}?country=BD" class="dd-btn-main">
+                <i class="ti ti-user-plus"></i> Register as BD Seller
+              </a>
+            {% elif seller_country == 'USA' %}
+              <a href="{% url 'register_vendor' %}?country=US" class="dd-btn-main">
+                <i class="ti ti-user-plus"></i> Register as USA Seller
+              </a>
+            {% else %}
+              <a href="{% url 'register_vendor' %}" class="dd-btn-main">
+                <i class="ti ti-user-plus"></i> Seller Register
+              </a>
+            {% endif %}
             <a href="{% url 'login' %}?switch=1" class="dd-btn-ghost">
               <i class="ti ti-login"></i> Seller Sign In
             </a>
@@ -461,7 +489,13 @@
           <div class="d-flex flex-wrap gap-4 small">
             <span><i class="ti ti-check text-warning me-1"></i> No setup cost</span>
             <span><i class="ti ti-check text-warning me-1"></i> Fast 24-48h KYC</span>
-            <span><i class="ti ti-check text-warning me-1"></i> BDT &amp; USD Payouts</span>
+            {% if seller_country == 'BD' %}
+              <span><i class="ti ti-check text-warning me-1"></i> BDT Bank &amp; MFS Payouts</span>
+            {% elif seller_country == 'USA' %}
+              <span><i class="ti ti-check text-warning me-1"></i> USD ACH / Stripe Payouts</span>
+            {% else %}
+              <span><i class="ti ti-check text-warning me-1"></i> BDT &amp; USD Payouts</span>
+            {% endif %}
           </div>
         </div>
 

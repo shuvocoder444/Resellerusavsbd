@@ -1,0 +1,375 @@
+{% extends layout_path %}
+
+{% block title %}Become a BD Seller | DeshDoor{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --dd-green: #006a4e;
+    --dd-green-dark: #003b2b;
+    --dd-green-light: #e6f4ef;
+    --dd-pink: #eb1c4e;
+    --dd-pink-hover: #cf1441;
+    --dd-black: #000000;
+    --dd-body: #111111;
+    --dd-border: #e2e8f0;
+    --dd-bg-soft: #f8fafc;
+  }
+
+  .dd-page { color: var(--dd-body); overflow-x: hidden; background: #ffffff; }
+  .dd-hero-wrap {
+    background: linear-gradient(160deg, #022c22 0%, #004d38 52%, #006a4e 100%);
+    color: #ffffff !important;
+    padding: 4.5rem 0 5.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .dd-hero-wrap::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px; opacity: 0.45; pointer-events: none;
+  }
+  .dd-hero-glow {
+    position: absolute; width: 520px; height: 520px;
+    background: radial-gradient(circle, rgba(235, 28, 78, 0.22) 0%, rgba(235, 28, 78, 0) 70%);
+    top: -160px; right: -100px; pointer-events: none;
+  }
+  .dd-pill-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.42rem 1rem;
+    border-radius: 999px; background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2); font-size: 0.82rem; font-weight: 600;
+    color: #ffffff !important; margin-bottom: 1.4rem; backdrop-filter: blur(8px);
+  }
+  .dd-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25); }
+  .dd-hero-h1 { font-size: clamp(2.15rem, 3.8vw, 3.35rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 1.25rem; color: #ffffff !important; }
+  .dd-hero-h1 span { color: #fde047 !important; }
+  .dd-hero-desc { font-size: 1.08rem; line-height: 1.65; color: #f1f5f9 !important; max-width: 540px; margin-bottom: 2rem; }
+  .dd-btn-main {
+    background: var(--dd-pink); color: #ffffff !important; font-weight: 700; padding: 0.9rem 1.85rem;
+    border-radius: 12px; border: none; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem;
+    transition: all 0.2s ease; box-shadow: 0 12px 24px -8px rgba(235, 28, 78, 0.55);
+  }
+  .dd-btn-main:hover { background: var(--dd-pink-hover); transform: translateY(-2px); color: #ffffff !important; }
+  .dd-btn-ghost {
+    background: rgba(255, 255, 255, 0.12); color: #ffffff !important; font-weight: 600; padding: 0.9rem 1.5rem;
+    border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.25); text-decoration: none;
+    display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease;
+  }
+  .dd-btn-ghost:hover { background: rgba(255, 255, 255, 0.2); color: #ffffff !important; }
+  .dd-mockup {
+    background: rgba(255, 255, 255, 0.97); border-radius: 22px; padding: 1.4rem;
+    box-shadow: 0 32px 70px -15px rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.6); color: var(--dd-black);
+  }
+  .dd-mockup-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.9rem; margin-bottom: 1rem; border-bottom: 1px solid #eef2f6; }
+  .dd-window-dots span { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; background: #cbd5e1; }
+  .dd-window-dots span:first-child { background: #ef4444; }
+  .dd-window-dots span:nth-child(2) { background: #f59e0b; }
+  .dd-window-dots span:nth-child(3) { background: #10b981; }
+  .dd-metric-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem; }
+  .dd-chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 48px; margin-top: 0.6rem; }
+  .dd-chart-bars span { flex: 1; border-radius: 4px 4px 0 0; background: #cbd5e1; }
+  .dd-chart-bars span.active { background: var(--dd-green); }
+  .dd-live-order {
+    display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0.9rem;
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; margin-top: 0.75rem; font-size: 0.85rem;
+  }
+  .dd-trust-strip { background: #ffffff; border-bottom: 1px solid var(--dd-border); padding: 1.75rem 0; }
+  .dd-trust-item { display: flex; align-items: center; gap: 0.9rem; }
+  .dd-trust-icon {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--dd-green-light); color: var(--dd-green);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;
+  }
+  .dd-sec-pad { padding: 4.5rem 0; }
+  .dd-sec-kicker {
+    display: inline-block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--dd-green) !important; margin-bottom: 0.5rem;
+  }
+  .dd-sec-title { font-size: clamp(1.75rem, 2.8vw, 2.35rem); font-weight: 800; letter-spacing: -0.025em; color: var(--dd-black) !important; margin-bottom: 0.8rem; }
+  .dd-bento-card {
+    background: #ffffff; border: 1px solid var(--dd-border); border-radius: 20px; padding: 1.85rem; height: 100%;
+    transition: transform 0.22s ease, box-shadow 0.22s ease; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .dd-bento-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08); }
+  .dd-bento-dark { background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%); color: #ffffff !important; border: none; }
+  .dd-bento-icon {
+    width: 48px; height: 48px; border-radius: 13px; background: var(--dd-green-light); color: var(--dd-green);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1.35rem; margin-bottom: 1.15rem;
+  }
+  .dd-step-item { background: #ffffff; border: 1px solid var(--dd-border); border-radius: 18px; padding: 1.75rem 1.5rem; height: 100%; }
+  .dd-step-badge {
+    display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+    border-radius: 10px; background: var(--dd-green); color: #ffffff; font-weight: 800; font-size: 0.9rem; margin-bottom: 1.1rem;
+  }
+  .dd-faq-acc .accordion-item { border: 1px solid var(--dd-border); border-radius: 14px !important; margin-bottom: 0.8rem; overflow: hidden; background: #ffffff; }
+  .dd-faq-acc .accordion-button { font-weight: 700; color: #000000 !important; padding: 1.15rem 1.35rem; background: #ffffff; box-shadow: none !important; }
+  .dd-faq-acc .accordion-button:not(.collapsed) { color: var(--dd-green) !important; background: #f8fafc; }
+  .dd-cta-box {
+    background: linear-gradient(135deg, #022c22 0%, #005c43 60%, #007a5a 100%);
+    border-radius: 26px; padding: 3.75rem 2rem; color: #ffffff !important; position: relative; overflow: hidden;
+  }
+</style>
+
+<div class="dd-page">
+  <!-- 1. HERO SECTION (BD SELLER) -->
+  <section class="dd-hero-wrap">
+    <div class="dd-hero-glow"></div>
+    <div class="container position-relative">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <div class="dd-pill-badge">
+            <span class="dd-pill-dot"></span>
+            Bangladesh Seller Hub &bull; Export Dhaka &rarr; New York
+          </div>
+          <h1 class="dd-hero-h1">
+            Export Bangladeshi Products to <span>USA Shoppers</span>
+          </h1>
+          <p class="dd-hero-desc">
+            List Jamdani, Nakshi Kantha, handicrafts, apparel, and food products in BDT. DeshDoor converts prices to USD for US buyers, applies BD &rarr; USA shipping plans, and settles payouts to your Bangladeshi Bank, bKash, Nagad, or Rocket.
+          </p>
+          <div class="d-flex flex-wrap gap-3 mb-4">
+            <a href="{% url 'register_vendor' %}?country=BD" class="dd-btn-main">
+              <i class="ti ti-user-plus"></i> Register as BD Seller
+            </a>
+            <a href="{% url 'login' %}?switch=1" class="dd-btn-ghost">
+              <i class="ti ti-login"></i> BD Seller Sign In
+            </a>
+          </div>
+          <div class="d-flex flex-wrap gap-4 small">
+            <span><i class="ti ti-check text-warning me-1"></i> Zero registration fee</span>
+            <span><i class="ti ti-check text-warning me-1"></i> NID &amp; Trade License KYC</span>
+            <span><i class="ti ti-check text-warning me-1"></i> BDT Bank &amp; MFS Payouts</span>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="dd-mockup">
+            <div class="dd-mockup-top">
+              <div class="dd-window-dots"><span></span><span></span><span></span></div>
+              <div class="small fw-bold text-dark">bd-seller.deshdoor.com &mdash; Export Overview</div>
+              <span class="badge rounded-pill" style="background: #e6f4ef; color: #006a4e;">BD Verified Store</span>
+            </div>
+
+            <div class="row g-3 mb-2">
+              <div class="col-6">
+                <div class="dd-metric-box">
+                  <div class="small fw-semibold text-muted">Monthly BD Export Sales</div>
+                  <div class="fs-5 fw-bold text-dark mt-1">&#2547; 3,45,000</div>
+                  <div class="small fw-semibold" style="color: #006a4e;">+28.4% this month</div>
+                  <div class="dd-chart-bars">
+                    <span style="height: 40%;"></span><span style="height: 55%;"></span><span style="height: 62%;"></span><span style="height: 78%;"></span><span class="active" style="height: 95%;"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="dd-metric-box">
+                  <div class="small fw-semibold text-muted">US Buyer Orders</div>
+                  <div class="fs-5 fw-bold text-dark mt-1">128 Orders</div>
+                  <div class="small fw-semibold" style="color: #eb1c4e;">BD &rarr; USA Air Cargo</div>
+                  <div class="dd-chart-bars">
+                    <span style="height: 35%;"></span><span style="height: 58%;"></span><span style="height: 72%;"></span><span style="height: 85%;"></span><span class="active" style="height: 100%; background: #eb1c4e;"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dd-live-order">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success rounded-pill p-2"><i class="ti ti-plane-departure"></i></span>
+                <div>
+                  <div class="fw-bold text-dark">Order #DD-BD9042 &bull; Dhaka &rarr; Queens, NY</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">BD &rarr; USA International Plan Applied</div>
+                </div>
+              </div>
+              <span class="fw-bold text-success">+$72.00</span>
+            </div>
+
+            <div class="dd-live-order">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary-subtle text-primary rounded-pill p-2"><i class="ti ti-building-bank"></i></span>
+                <div>
+                  <div class="fw-bold text-dark">BDT Payout Settled (Bank / bKash)</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">Direct BDT Settlement &bull; Transparent Commission</div>
+                </div>
+              </div>
+              <span class="fw-bold text-dark">&#2547; 62,400</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. TRUST STRIP -->
+  <section class="dd-trust-strip">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-plane-departure"></i></div>
+            <div>
+              <div class="fw-bold text-dark">BD &rarr; USA Export</div>
+              <div class="small text-muted">Direct access to US buyers</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-currency-taka"></i></div>
+            <div>
+              <div class="fw-bold text-dark">Price in BDT (&#2547;)</div>
+              <div class="small text-muted">Auto-shown in USD ($) in US</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-device-mobile"></i></div>
+            <div>
+              <div class="fw-bold text-dark">bKash / Nagad / Bank</div>
+              <div class="small text-muted">Local BDT payouts</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="dd-trust-item">
+            <div class="dd-trust-icon"><i class="ti ti-id-badge-2"></i></div>
+            <div>
+              <div class="fw-bold text-dark">BD KYC Support</div>
+              <div class="small text-muted">NID &amp; Trade License ready</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. BENTO FEATURES -->
+  <section class="dd-sec-pad" style="background: var(--dd-bg-soft);">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="dd-sec-kicker">Built for Bangladeshi Sellers</span>
+        <h2 class="dd-sec-title">Everything You Need to Sell From Bangladesh to USA</h2>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="dd-bento-card">
+            <div>
+              <div class="dd-bento-icon"><i class="ti ti-calculator"></i></div>
+              <h4 class="fw-bold text-dark mb-2">BDT to USD Auto Conversion</h4>
+              <p class="text-muted mb-0">Enter your product cost and profit in Bangladeshi Taka (&#2547;). DeshDoor automatically displays accurate USD ($) pricing to customers in the United States.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="dd-bento-card dd-bento-dark">
+            <div>
+              <div class="dd-bento-icon" style="background: rgba(255,255,255,0.12); color: #34d399;"><i class="ti ti-package-export"></i></div>
+              <h4 class="fw-bold text-white mb-2">BD &rarr; USA International Shipping Plans</h4>
+              <p class="text-light opacity-75 mb-0">Select pre-configured weight-based BD &rarr; USA shipping plans when adding products so international delivery charges are calculated cleanly at checkout.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="dd-bento-card">
+            <div>
+              <div class="dd-bento-icon"><i class="ti ti-wallet"></i></div>
+              <h4 class="fw-bold text-dark mb-2">Flexible Local Payouts (Bank &amp; MFS)</h4>
+              <p class="text-muted mb-0">Receive your earnings in BDT directly into your Bangladeshi bank account (with routing &amp; branch details) or via bKash, Nagad, and Rocket.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="dd-bento-card">
+            <div>
+              <div class="dd-bento-icon"><i class="ti ti-shield-check"></i></div>
+              <h4 class="fw-bold text-dark mb-2">Dedicated BD Seller Verification</h4>
+              <p class="text-muted mb-0">Verify your store once using your National ID (NID), Trade License, and optional TIN/BIN to earn the Verified Seller badge on your public storefront.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. HOW IT WORKS -->
+  <section class="dd-sec-pad bg-white">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="dd-sec-kicker">4 Simple Steps</span>
+        <h2 class="dd-sec-title">Start Selling From Bangladesh</h2>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">01</div>
+            <h5 class="fw-bold text-dark">Create BD Seller Account</h5>
+            <p class="text-muted small mb-0">Register with your Bangladesh phone number, email, and store name.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">02</div>
+            <h5 class="fw-bold text-dark">Submit BD KYC &amp; Payout</h5>
+            <p class="text-muted small mb-0">Upload NID &amp; Trade License and add your Bank or bKash/Nagad payout info.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">03</div>
+            <h5 class="fw-bold text-dark">Upload Products</h5>
+            <p class="text-muted small mb-0">Add products in BDT with BD &rarr; USA shipping plans, sizes, and colors.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="dd-step-item">
+            <div class="dd-step-badge">04</div>
+            <h5 class="fw-bold text-dark">Ship &amp; Get Paid in BDT</h5>
+            <p class="text-muted small mb-0">Fulfill US customer orders and receive fast BDT settlements.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FAQ -->
+  <section class="dd-sec-pad" style="background: var(--dd-bg-soft);">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="dd-sec-kicker">BD Seller FAQ</span>
+        <h2 class="dd-sec-title">Frequently Asked Questions</h2>
+      </div>
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="accordion dd-faq-acc" id="bdFaq">
+            <div class="accordion-item">
+              <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#bdFaq1">What documents do I need as a Bangladesh Seller?</button></h2>
+              <div id="bdFaq1" class="accordion-collapse collapse show" data-bs-parent="#bdFaq">
+                <div class="accordion-body text-muted">You only need your NID (front &amp; back), Trade License (if applicable), and Bangladeshi Bank or MFS (bKash/Nagad/Rocket) details for payouts.</div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#bdFaq2">How do US customers pay for my BDT-priced products?</button></h2>
+              <div id="bdFaq2" class="accordion-collapse collapse" data-bs-parent="#bdFaq">
+                <div class="accordion-body text-muted">DeshDoor automatically converts your BDT price to USD using the platform exchange rate, and settles your earnings in BDT.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. BOTTOM CTA -->
+  <section class="dd-sec-pad bg-white">
+    <div class="container">
+      <div class="dd-cta-box text-center">
+        <h2 class="fw-bold text-white mb-3">Ready to Export From Bangladesh to the USA?</h2>
+        <p class="text-light opacity-75 mb-4 mx-auto" style="max-width: 560px;">Open your BD Seller store on DeshDoor today and reach thousands of shoppers across America.</p>
+        <a href="{% url 'register_vendor' %}?country=BD" class="dd-btn-main">
+          <i class="ti ti-user-plus"></i> Register as BD Seller
+        </a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

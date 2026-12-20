@@ -1,5 +1,6 @@
 from django.urls import path
 
+from apps.orders import views as order_views
 from apps.products import views as product_views
 
 from . import views
@@ -25,6 +26,8 @@ urlpatterns = [
     path("live/", views.DeshiDoorLiveView.as_view(), name="deshidoor_live"),
     path("todays-deals/", views.TodaysDealsView.as_view(), name="todays_deals"),
     path("become-a-seller/", views.BecomeSellerView.as_view(), name="become_seller"),
+    path("become-bd-seller/", views.BecomeSellerView.as_view(seller_country="BD"), name="become_bd_seller"),
+    path("become-usa-seller/", views.BecomeSellerView.as_view(seller_country="USA"), name="become_usa_seller"),
     path("customer-service/", views.CustomerServiceView.as_view(), name="customer_service"),
     path("dashboard/admin/customer-service/", views.AdminCustomerServiceView.as_view(), name="admin_customer_service"),
 
@@ -90,8 +93,7 @@ urlpatterns = [
     ),
     path(
         "track-your-order/",
-        views.PageDetailView.as_view(),
-        {"slug": "track-your-order"},
+        order_views.PublicOrderTrackingLookupView.as_view(),
         name="track-your-order",
     ),
     path(
@@ -116,6 +118,9 @@ urlpatterns = [
     path('page/deshdoor-live/', views.DeshiDoorLiveView.as_view(), name='page_deshidoor_live'),
     path('page/customer-service/', views.CustomerServiceView.as_view(), name='page_customer_service'),
     path('page/todays-deals/', views.TodaysDealsView.as_view(), name='page_todays_deals'),
+    path('page/become-bd-seller/', views.BecomeSellerView.as_view(seller_country='BD'), name='page_become_bd_seller'),
+    path('page/become-usa-seller/', views.BecomeSellerView.as_view(seller_country='USA'), name='page_become_usa_seller'),
+    path('page/track-your-order/', order_views.PublicOrderTrackingLookupView.as_view(), name='page_track_your_order'),
     path('page/<slug:slug>/', PageDetailView.as_view(), name='page_detail'),
     path('ajax/load-more-products/', load_more_just_for_you, name='load_more_products'),
 ]

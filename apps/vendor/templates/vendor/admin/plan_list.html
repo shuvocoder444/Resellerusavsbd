@@ -53,7 +53,7 @@
       <div class="card shadow-sm border-0 border-start border-success border-4">
         <div class="card-body d-flex align-items-center">
           <div class="avatar avatar-lg me-3 bg-label-success rounded p-2">
-            <i class="ti ti-check-circle fs-2 text-success"></i>
+            <i class="ti ti-circle-check fs-2 text-success"></i>
           </div>
           <div>
             <span class="text-muted d-block mb-1">Active Plans</span>
@@ -103,16 +103,14 @@
           {% for plan in plans %}
           <tr>
             <td>
-              <div class="d-flex align-items-center">
-                <div class="avatar me-2 {% if plan.is_featured %}bg-label-warning{% else %}bg-label-primary{% endif %} rounded p-1">
+              <div class="d-flex align-items-center gap-2">
+                <div class="avatar {% if plan.is_featured %}bg-label-warning{% else %}bg-label-primary{% endif %} rounded p-1">
                   <i class="ti {% if plan.is_featured %}ti-flame text-warning{% else %}ti-package text-primary{% endif %} fs-4"></i>
                 </div>
-                <div>
-                  <span class="fw-bold text-dark d-block">{{ plan.name }}</span>
-                  {% if plan.badge_text %}
-                    <span class="badge bg-label-info font-monospace py-0 px-2" style="font-size: 0.72rem;">{{ plan.badge_text }}</span>
-                  {% endif %}
-                </div>
+                <span class="fw-bold text-dark">{{ plan.name }}</span>
+                {% if plan.badge_text %}
+                  <span class="badge bg-label-info font-monospace py-0 px-2" style="font-size: 0.72rem;">{{ plan.badge_text }}</span>
+                {% endif %}
               </div>
             </td>
             <td>
@@ -123,9 +121,9 @@
               {% endif %}
             </td>
             <td>
-              <span class="badge bg-label-secondary mb-1">{{ plan.get_billing_cycle_display }}</span>
-              <div class="text-muted small">
-                {% if plan.duration_days == 0 %}Lifetime{% else %}{{ plan.duration_days }} days{% endif %}
+              <div class="d-inline-flex align-items-center gap-2">
+                <span class="badge bg-label-secondary">{{ plan.get_billing_cycle_display }}</span>
+                <span class="text-muted small">· {% if plan.duration_days == 0 %}Lifetime{% else %}{{ plan.duration_days }} days{% endif %}</span>
               </div>
             </td>
             <td>
