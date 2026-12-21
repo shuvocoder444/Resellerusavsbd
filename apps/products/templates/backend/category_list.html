@@ -26,14 +26,7 @@
     </div>
 
     <!-- অ্যালার্ট মেসেজ -->
-    {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border-0" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        {% endfor %}
-    {% endif %}
+    
 
     <!-- Filter ও সার্চ কার্ড -->
     <div class="card border-0 shadow-sm mb-4">

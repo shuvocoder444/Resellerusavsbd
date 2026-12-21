@@ -258,16 +258,7 @@
   </div>
 
   <!-- Messages -->
-  {% if messages %}
-    <div class="messages mb-4">
-      {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 border-0 shadow-sm" role="alert">
-        {{ message|safe }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
-      {% endfor %}
-    </div>
-  {% endif %}
+  
 
   <!-- Page Heading -->
   <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">

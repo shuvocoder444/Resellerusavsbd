@@ -3,9 +3,7 @@
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
   <h4 class="mb-4">Warehouse Management</h4>
-  {% if messages %}{% for message in messages %}
-    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
-  {% endfor %}{% endif %}
+  
   <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Vendor inbound requests and QC receiving</h5></div>
     <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Reference / Vendor</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead><tbody>
       {% for inbound in inbound_requests %}<tr><td><strong>{{ inbound.reference_no }}</strong><br>{{ inbound.vendor.username }}</td><td>{% for item in inbound.items.all %}<div>{{ item.product.title }} ({{ item.quantity_received }}/{{ item.quantity_expected }})</div>{% endfor %}</td><td>{{ inbound.get_status_display }}</td><td>

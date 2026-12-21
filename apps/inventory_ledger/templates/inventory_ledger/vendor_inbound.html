@@ -3,7 +3,7 @@
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
   <h4 class="mb-4">Send stock to Bangladesh warehouse</h4>
-  {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+  
   <div class="card mb-4"><div class="card-header"><h5 class="mb-0">New inbound request</h5></div><div class="card-body">
     <form method="post" id="inbound-form">{% csrf_token %}<div id="inbound-lines">
       <div class="row g-2 mb-2 inbound-line"><div class="col-md-8"><select name="product" class="form-select" required><option value="">Select your product</option>{% for product in products %}<option value="{{ product.pk }}">{{ product.title }} · {{ product.sku }}</option>{% endfor %}</select></div><div class="col-md-3"><input name="quantity" type="number" min="1" value="1" class="form-control" aria-label="Quantity" required></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove-line" aria-label="Remove item">×</button></div></div>

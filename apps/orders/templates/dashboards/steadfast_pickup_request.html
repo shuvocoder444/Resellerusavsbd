@@ -2,7 +2,7 @@
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
   <div class="d-flex justify-content-between align-items-center mb-4"><div><h4 class="mb-1">Steadfast rider pickup</h4><p class="text-muted mb-0">Send a pickup request to collect ready parcels from your merchant address.</p></div><a href="{% url 'admin_order_list' %}" class="btn btn-outline-secondary">Back to orders</a></div>
-  {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}{{ message.tags|default:'info' }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+  
   {% if not api_configured %}<div class="alert alert-warning">Steadfast API credentials are not configured. Save the API key and secret in the <a href="{% url 'steadfast_dashboard' %}">Steadfast dashboard</a> to enable sending.</div>{% endif %}
   <div class="card mb-4"><div class="card-header"><h5 class="mb-0">New pickup request</h5></div><div class="card-body">
     <form method="post" class="row g-3">{% csrf_token %}

@@ -146,14 +146,7 @@
   <div class="container-xxl flex-grow-1 container-p-y">
 
     <!-- Messages -->
-    {% if messages %}
-      {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
-        {{ message|safe }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
-      {% endfor %}
-    {% endif %}
+    
 
     <!-- 1. ডাইনামিক স্ট্যাটস সেকশন -->
     <div class="row g-3 mb-4">

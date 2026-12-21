@@ -1,7 +1,7 @@
 {% extends layout_path %}
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
-  {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+  
   <div class="d-flex justify-content-between align-items-center mb-3"><h4>BD-to-USA Shipment Manifest · {{ transfer.reference_no }}</h4><button type="button" class="btn btn-primary" onclick="window.print()">Print manifest and carton labels</button></div>
   <div class="card mb-3"><div class="card-body row"><div class="col-md-6"><strong>Origin</strong><br>{{ transfer.source_warehouse.name }}<br>{{ transfer.source_warehouse.address }}</div><div class="col-md-6"><strong>Destination</strong><br>{{ transfer.destination_warehouse.name }}<br>{{ transfer.destination_warehouse.address }}</div><div class="col-md-4 mt-3">Status: {{ transfer.get_status_display }}</div><div class="col-md-4 mt-3">Shipped: {{ transfer.shipped_at|default:'—' }}</div><div class="col-md-4 mt-3">Reference: {{ transfer.reference_no }}</div></div></div>
   <div class="card mb-3"><div class="card-header">Shipment items</div><div class="table-responsive"><table class="table"><thead><tr><th>SKU</th><th>Description</th><th>HS code</th><th>Quantity</th><th>Received</th></tr></thead><tbody>{% for item in transfer.items.all %}<tr><td>{{ item.product.sku }}</td><td>{{ item.product.title }}{% if item.variant %} · {{ item.variant }}{% endif %}</td><td>{{ item.product.hs_code }}</td><td>{{ item.quantity_sent }}</td><td>{{ item.quantity_received }}</td></tr>{% empty %}<tr><td colspan="5">No shipment items have been added.</td></tr>{% endfor %}</tbody></table></div></div>

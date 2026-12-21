@@ -1,9 +1,9 @@
 import json
 import os
 import re
-import requests
 from decimal import Decimal, InvalidOperation
 
+import requests
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -29,9 +29,17 @@ from apps.orders.forms import (
     CheckoutForm,
     CouponForm,
 )
-from apps.orders.models import (Cart, CartItem, Coupon, Order, OrderItem,
-                                OrderTrackingEvent, OrderTrackingSettings, SteadfastConfig,
-                                SteadfastPickupRequest)
+from apps.orders.models import (
+    Cart,
+    CartItem,
+    Coupon,
+    Order,
+    OrderItem,
+    OrderTrackingEvent,
+    OrderTrackingSettings,
+    SteadfastConfig,
+    SteadfastPickupRequest,
+)
 from apps.orders.tracking import create_tracking_event
 from apps.products.models import Category, DeliverySettings, Product, ProductVariant
 from apps.setting.utils import clean_bangladeshi_phone, send_custom_sms
@@ -140,13 +148,13 @@ def get_order_tracking_context(order):
     )
     if order.shipping_country == 'US':
         if 'BD' in vendor_countries and 'US' in vendor_countries:
-            fulfillment_route = 'BD & USA vendors â†’ warehouse/QC â†’ international cargo â†’ USA warehouse â†’ USA courier â†’ customer'
+            fulfillment_route = 'BD & USA Sellers -> BD Steadfast -> BD Warehouse -> USA Warehouse -> USA Courier -> Customer'
         elif 'BD' in vendor_countries:
-            fulfillment_route = 'BD vendor â†’ BD warehouse/QC â†’ BD-to-USA cargo â†’ USA warehouse â†’ USA courier â†’ customer'
+            fulfillment_route = 'BD Seller -> BD Steadfast -> BD Admin Warehouse -> USA Warehouse -> USA Courier -> Customer'
         else:
-            fulfillment_route = 'USA vendor / USA warehouse â†’ USA courier â†’ customer'
+            fulfillment_route = 'USA Seller -> USA Admin Warehouse -> USA Courier -> Customer'
     else:
-        fulfillment_route = 'Vendor â†’ local warehouse / courier â†’ customer'
+        fulfillment_route = 'Seller -> Admin Warehouse -> Local Courier -> Customer'
     return {
         'tracking_steps': tracking_steps,
         'current_stage': current_stage,
@@ -166,37 +174,41 @@ def get_order_tracking_context(order):
 
 def get_order_tracking_timeline(order):
     """Build the full customer journey and annotate progress from the order/event log."""
-    status_steps = [
-        ('pending', 'Order Placed', 'Order received'),
-        ('processing', 'Processing', 'Sent to seller'),
-        ('packaging', 'Seller Packaging', 'Seller prepares products'),
-        ('ready_for_admin', 'Sent to Admin', 'Seller completed fulfillment'),
-        ('confirmed', 'Admin Confirmed', 'Order verified by admin'),
-        ('pickup', 'Pickup', 'Ready for Steadfast rider pickup'),
-    ]
     stage = OrderTrackingEvent.Stage
     vendor_countries = set(order.items.filter(product__vendor__store__isnull=False).values_list(
         'product__vendor__store__country', flat=True
     ))
     is_bd_to_usa = order.shipping_country == 'US' and 'BD' in vendor_countries
-    event_codes = ([
-        stage.STEADFAST_PICKUP_REQUESTED,
-        stage.STEADFAST_PICKED_UP,
-        stage.BD_WAREHOUSE_RECEIVED,
-        stage.QC_COMPLETED,
-        stage.INTERNATIONAL_MANIFESTED,
-        stage.INTERNATIONAL_DISPATCHED,
-        stage.INTERNATIONAL_IN_TRANSIT,
-        stage.CUSTOMS_CLEARANCE,
-        stage.ARRIVED_USA,
-        stage.USA_WAREHOUSE_RECEIVED,
-        stage.USA_COURIER_PICKUP,
-        stage.OUT_FOR_DELIVERY,
-    ] if is_bd_to_usa else [
-        stage.USA_VENDOR_PACKED,
-        stage.USA_COURIER_PICKUP,
-        stage.OUT_FOR_DELIVERY,
-    ])
+
+    if is_bd_to_usa:
+        status_steps = [
+            ('pending', 'Order Placed', 'Order received'),
+            ('confirmed', 'Admin Confirmed', 'Order verified by admin'),
+            ('processing', 'Sent to BD Seller', 'Assigned to Bangladesh seller'),
+            ('packaging', 'Seller Packaging', 'BD seller prepares products'),
+        ]
+        event_codes = [
+            stage.STEADFAST_PICKUP_REQUESTED,
+            stage.BD_WAREHOUSE_RECEIVED,
+            stage.INTERNATIONAL_DISPATCHED,
+            stage.USA_WAREHOUSE_RECEIVED,
+            stage.USA_COURIER_PICKUP,
+            stage.OUT_FOR_DELIVERY,
+        ]
+    else:
+        status_steps = [
+            ('pending', 'Order Placed', 'Order received'),
+            ('confirmed', 'Admin Confirmed', 'Order verified by admin'),
+            ('processing', 'Sent to USA Seller', 'Assigned to USA seller'),
+            ('packaging', 'Seller Packaging', 'USA seller prepares products'),
+            ('ready_for_admin', 'Sent to USA Warehouse', 'Dispatched to USA admin warehouse'),
+        ]
+        event_codes = [
+            stage.USA_WAREHOUSE_RECEIVED,
+            stage.USA_COURIER_PICKUP,
+            stage.OUT_FOR_DELIVERY,
+        ]
+
     event_labels = dict(stage.choices)
     steps = [
         {'key': code, 'label': label, 'sub': sub, 'kind': 'status', 'code': code}
@@ -208,7 +220,7 @@ def get_order_tracking_timeline(order):
     )
     steps.append({'key': 'delivered', 'label': 'Delivered', 'sub': 'Package received', 'kind': 'status', 'code': 'delivered'})
 
-    status_order = [code for code, _, _ in status_steps] + ['shipped', 'delivered']
+    status_order = ['pending', 'confirmed', 'processing', 'packaging', 'ready_for_admin', 'pickup', 'shipped', 'delivered']
     current_index = status_order.index(order.status) if order.status in status_order else -1
     events = list(order.tracking_events.all())
     latest_events = {event.stage: event for event in events}
@@ -240,19 +252,21 @@ def get_customer_visible_tracking_steps(order, tracking_settings=None):
     tracking_settings = tracking_settings or OrderTrackingSettings.get_solo()
     visible_steps = []
     for step in get_order_tracking_timeline(order):
-        if step['kind'] == 'status' and step['code'] in tracking_settings.visible_order_statuses:
-            visible_steps.append(step)
-        elif step['kind'] == 'event' and step['code'] in tracking_settings.visible_event_stages:
+        if step['kind'] == 'status' and step['code'] in tracking_settings.visible_order_statuses or step['kind'] == 'event' and step['code'] in tracking_settings.visible_event_stages:
             visible_steps.append(step)
     return visible_steps
 
 
-def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
+def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_override=None):
     """
     à§¨ à¦¸à§à¦¤à¦°à§‡à¦° à¦«à§à¦°à¦¿ à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ (à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ-à¦²à§‡à¦­à§‡à¦² à¦à¦¬à¦‚ à¦¸à§‡à¦²à¦¾à¦°-à¦²à§‡à¦­à§‡à¦²)
     à¦à¦¬à¦‚ à¦•à§à¦ªà¦¨ à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¹à¦¿à¦¸à¦¾à¦¬ à¦•à¦°à¦¾à¦° à¦•à§‡à¦¨à§à¦¦à§à¦°à§€à§Ÿ à¦«à¦¾à¦‚à¦¶à¦¨à¥¤
     """
-    items = list(cart.items.select_related('product', 'product__vendor', 'product__vendor__store', 'variant').all())
+    items = (
+        list(items_override)
+        if items_override is not None
+        else list(cart.items.select_related('product', 'product__vendor', 'product__vendor__store', 'variant').all())
+    )
     subtotal = sum(item.total_price for item in items)
 
     # à¦¸à§‡à¦²à¦¾à¦° à¦…à¦¨à§à¦¯à¦¾à§Ÿà§€ à¦†à¦‡à¦Ÿà§‡à¦® à¦—à§à¦°à§à¦ª à¦•à¦°à¦¾
@@ -281,7 +295,6 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None):
         total_delivery_charge = Decimal('0.00')
 
     # à¦¶à¦¿à¦ªà¦¿à¦‚ à¦“à¦œà¦¨ à¦“ à¦•à¦¾à¦°à§à¦Ÿà¦¨à§‡à¦° à¦®à¦¾à¦ª à¦¹à¦¿à¦¸à¦¾à¦¬ (Actual Weight vs Volumetric Weight)
-    from apps.products.models import DeliverySettings
     total_actual_weight_kg = Decimal('0.000')
     total_volumetric_weight_kg = Decimal('0.000')
     carton_parts = []
@@ -817,85 +830,154 @@ def checkout_view(request):
                     delivery_zone = 'usa_domestic'
             else:
                 delivery_zone = delivery_zone_for_district(form.cleaned_data.get('district'))
-            totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
+            all_cart_items = list(
+                cart.items.select_related('product', 'product__vendor', 'product__vendor__store', 'variant', 'variant__size').all()
+            )
+            combined_totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code, items_override=all_cart_items)
 
-            # à¦…à¦°à§à¦¡à¦¾à¦° à¦¤à§ˆà¦°à¦¿ (USA / BD à¦ à¦¿à¦•à¦¾à¦¨à¦¾ à¦“ à¦“à¦œà¦¨à¦¸à¦¹)
-            with transaction.atomic():
-                order = Order.objects.create(
-                    user=user,
-                    shipping_country=shipping_country,
-                    shipping_zone_type=delivery_zone,
-                    us_state=form.cleaned_data.get('us_state', '').strip(),
-                    us_city=form.cleaned_data.get('us_city', '').strip(),
-                    us_zip_code=form.cleaned_data.get('us_zip_code', '').strip(),
-                    district=form.cleaned_data.get('district'),
-                    thana=form.cleaned_data.get('thana'),
-                    shipping_address=form.cleaned_data.get('shipping_address'),
-                    phone_number=clean_11 or raw_phone,
-                    email=form.cleaned_data.get('email') or (user.email if user else None),
-                    subtotal=totals['subtotal'],
-                    delivery_charge=totals['delivery_charge'],
-                    weight_surcharge=totals['weight_surcharge'],
-                    total_actual_weight_kg=totals['total_actual_weight_kg'],
-                    total_volumetric_weight_kg=totals['total_volumetric_weight_kg'],
-                    total_chargeable_weight_kg=totals['total_chargeable_weight_kg'],
-                    carton_summary=totals['carton_summary'],
-                    currency_code='USD' if shipping_country == 'US' else 'BDT',
-                    exchange_rate_bdt=totals['bdt_per_usd_rate'],
-                    total_amount_usd=totals['grand_total_usd'],
-                    discount_amount=totals['discount_amount'],
-                    coupon=totals['coupon'],
-                    coupon_code=totals['coupon_code'] or '',
-                    total_amount=totals['grand_total'],
+            origin_groups = {}
+            for item in all_cart_items:
+                vendor_obj = getattr(item.product, 'vendor', None)
+                vendor_store = getattr(vendor_obj, 'store', None) if vendor_obj else None
+                is_usa_vendor = (
+                    getattr(vendor_obj, 'role', '') == 'USA_VENDOR'
+                    or (vendor_store and getattr(vendor_store, 'country', '') == 'US')
                 )
+                origin_key = 'US' if is_usa_vendor else 'BD'
+                origin_groups.setdefault(origin_key, []).append(item)
 
-                for item in cart.items.select_related('product', 'variant', 'variant__size').all():
-                    OrderItem.objects.create(
-                        order=order,
-                        product=item.product,
-                        variant=item.variant,
-                        color_name=item.color_name or (item.variant.color_name if item.variant else ''),
-                        color_code=item.color_code or (item.variant.color_code if item.variant else ''),
-                        size_name=item.size_name or (item.variant.size.name if (item.variant and item.variant.size) else ''),
-                        variant_sku=item.variant.variant_sku if item.variant else (item.product.sku or ''),
-                        quantity=item.quantity,
-                        price=item.unit_price,
-                        offer_badge_text=item.offer_badge_text,
-                        offer_original_price=item.offer_original_price,
+            group_keys = list(origin_groups.keys())
+            is_split_order = len(group_keys) > 1
+            total_combined_discount = combined_totals['discount_amount'] or Decimal('0.00')
+            combined_subtotal = combined_totals['subtotal'] or Decimal('0.00')
+            used_coupon = combined_totals['coupon']
+            used_coupon_code = combined_totals['coupon_code'] or ''
+            remaining_discount = total_combined_discount
+
+            created_orders = []
+            with transaction.atomic():
+                for idx, origin_key in enumerate(group_keys):
+                    grp_items = origin_groups[origin_key]
+                    if shipping_country == 'US':
+                        grp_zone = 'usa_domestic' if origin_key == 'US' else 'bd_to_usa'
+                    else:
+                        grp_zone = delivery_zone
+
+                    grp_totals = calculate_cart_totals(
+                        cart,
+                        delivery_zone=grp_zone,
+                        coupon_code=None,
+                        items_override=grp_items,
                     )
 
-                # à¦¸à§à¦¬à§Ÿà¦‚à¦•à§à¦°à¦¿à§Ÿà¦­à¦¾à¦¬à§‡ à¦ªà§à¦°à¦¤à¦¿à¦Ÿà¦¿ à¦¸à§‡à¦²à¦¾à¦°à§‡à¦° à¦…à¦°à§à¦¡à¦¾à¦° à¦•à¦®à¦¿à¦¶à¦¨ à¦¹à¦¿à¦¸à¦¾à¦¬ à¦•à¦°à§‡ à¦¸à¦‚à¦°à¦•à§à¦·à¦£
-                try:
-                    from apps.vendor.utils import process_order_commissions
-                    process_order_commissions(order)
-                except Exception as comm_err:
-                    import logging
-                    logging.getLogger(__name__).error(f"Commission calculation error for order {order.id}: {comm_err}")
+                    grp_discount = Decimal('0.00')
+                    if total_combined_discount > 0 and used_coupon:
+                        if used_coupon.seller_id:
+                            if any(it.product.vendor_id == used_coupon.seller_id for it in grp_items):
+                                grp_discount = total_combined_discount
+                        elif idx == len(group_keys) - 1:
+                            grp_discount = remaining_discount
+                        elif combined_subtotal > 0:
+                            grp_discount = (
+                                (total_combined_discount * grp_totals['subtotal']) / combined_subtotal
+                            ).quantize(Decimal('0.01'))
+                            remaining_discount -= grp_discount
 
-                if totals['coupon']:
-                    totals['coupon'].used_count += 1
-                    totals['coupon'].save(update_fields=['used_count'])
+                    grp_grand_total = max(
+                        Decimal('0.00'),
+                        grp_totals['subtotal'] + grp_totals['delivery_charge'] - grp_discount,
+                    )
+                    bdt_rate = grp_totals['bdt_per_usd_rate'] or Decimal('120.00')
+                    grp_grand_total_usd = (
+                        (grp_grand_total / bdt_rate).quantize(Decimal('0.01'))
+                        if bdt_rate > 0
+                        else Decimal('0.00')
+                    )
+
+                    order = Order.objects.create(
+                        user=user,
+                        shipping_country=shipping_country,
+                        shipping_zone_type=grp_zone,
+                        us_state=form.cleaned_data.get('us_state', '').strip(),
+                        us_city=form.cleaned_data.get('us_city', '').strip(),
+                        us_zip_code=form.cleaned_data.get('us_zip_code', '').strip(),
+                        district=form.cleaned_data.get('district'),
+                        thana=form.cleaned_data.get('thana'),
+                        shipping_address=form.cleaned_data.get('shipping_address'),
+                        phone_number=clean_11 or raw_phone,
+                        email=form.cleaned_data.get('email') or (user.email if user else None),
+                        subtotal=grp_totals['subtotal'],
+                        delivery_charge=grp_totals['delivery_charge'],
+                        weight_surcharge=grp_totals['weight_surcharge'],
+                        total_actual_weight_kg=grp_totals['total_actual_weight_kg'],
+                        total_volumetric_weight_kg=grp_totals['total_volumetric_weight_kg'],
+                        total_chargeable_weight_kg=grp_totals['total_chargeable_weight_kg'],
+                        carton_summary=grp_totals['carton_summary'],
+                        currency_code='USD' if shipping_country == 'US' else 'BDT',
+                        exchange_rate_bdt=bdt_rate,
+                        total_amount_usd=grp_grand_total_usd,
+                        discount_amount=grp_discount,
+                        coupon=used_coupon if grp_discount > 0 or not is_split_order else None,
+                        coupon_code=used_coupon_code if grp_discount > 0 or not is_split_order else '',
+                        total_amount=grp_grand_total,
+                    )
+
+                    for item in grp_items:
+                        OrderItem.objects.create(
+                            order=order,
+                            product=item.product,
+                            variant=item.variant,
+                            color_name=item.color_name or (item.variant.color_name if item.variant else ''),
+                            color_code=item.color_code or (item.variant.color_code if item.variant else ''),
+                            size_name=item.size_name or (item.variant.size.name if (item.variant and item.variant.size) else ''),
+                            variant_sku=item.variant.variant_sku if item.variant else (item.product.sku or ''),
+                            quantity=item.quantity,
+                            price=item.unit_price,
+                            offer_badge_text=item.offer_badge_text,
+                            offer_original_price=item.offer_original_price,
+                        )
+
+                    try:
+                        from apps.vendor.utils import process_order_commissions
+                        process_order_commissions(order)
+                    except Exception as comm_err:
+                        import logging
+                        logging.getLogger(__name__).error(f"Commission calculation error for order {order.id}: {comm_err}")
+
+                    created_orders.append(order)
+
+                if used_coupon:
+                    used_coupon.used_count += 1
+                    used_coupon.save(update_fields=['used_count'])
                     request.session.pop('applied_coupon_code', None)
 
                 cart.items.all().delete()
 
-            create_tracking_event(
-                order=order,
-                stage=OrderTrackingEvent.Stage.ORDER_STATUS,
-                title='Order placed',
-                message=f'We received your order {order.order_id} and will update you as it moves through fulfillment.',
-                actor=user,
-                request=request,
-            )
+            for ord_obj in created_orders:
+                create_tracking_event(
+                    order=ord_obj,
+                    stage=OrderTrackingEvent.Stage.ORDER_STATUS,
+                    title='Order placed',
+                    message=f'We received your order {ord_obj.order_id} and will update you as it moves through fulfillment.',
+                    actor=user,
+                    request=request,
+                )
 
-            # à¦•à¦¨à¦«à¦¾à¦°à§à¦®à§‡à¦¶à¦¨ à¦à¦¸à¦à¦®à¦à¦¸ à¦ªà¦¾à¦ à¦¾à¦¨à§‹
+            order = created_orders[0]
             try:
                 customer_name = user.get_full_name() if user else full_name
                 send_custom_sms(clean_11, 'order', {'name': customer_name or clean_11, 'phone': clean_11, 'order_id': order.id})
             except Exception:
                 pass
 
-            messages.success(request, f"Order #{order.id} placed successfully!")
+            if is_split_order:
+                order_ids_str = ', '.join(f"#{o.order_id}" for o in created_orders)
+                messages.success(
+                    request,
+                    f"Your cart was split into {len(created_orders)} separate shipments ({order_ids_str}) for faster BD & USA tracking!",
+                )
+            else:
+                messages.success(request, f"Order #{order.id} placed successfully!")
             if pending_email_user:
                 request.session['pending_email_verification_user_id'] = pending_email_user.pk
                 request.session['checkout_email_verification_user_id'] = pending_email_user.pk
@@ -1516,7 +1598,7 @@ class CouponCreateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, Temp
             if not is_admin_user(request.user):
                 coupon.seller = request.user
             coupon.save()
-            messages.success(request, f"à¦•à§à¦ªà¦¨ '{coupon.code}' à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦¤à§ˆà¦°à¦¿ à¦¹à§Ÿà§‡à¦›à§‡!")
+            messages.success(request, f"Coupon '{coupon.code}' created successfully!")
             return redirect('coupon_list')
 
         context = self.get_context_data(form=form)
@@ -1550,7 +1632,7 @@ class CouponUpdateView(SellerOrAdminRequiredMixin, VuxyVerticalLayoutMixin, Temp
             if not is_admin_user(request.user):
                 coupon.seller = request.user
             coupon.save()
-            messages.success(request, f"à¦•à§à¦ªà¦¨ '{coupon.code}' à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à§Ÿà§‡à¦›à§‡!")
+            messages.success(request, f"Coupon '{coupon.code}' updated successfully!")
             return redirect('coupon_list')
 
         context = self.get_context_data(form=form, **kwargs)
@@ -1565,7 +1647,7 @@ class CouponDeleteView(SellerOrAdminRequiredMixin, View):
             coupon = get_object_or_404(Coupon, pk=pk, seller=request.user)
         code = coupon.code
         coupon.delete()
-        messages.success(request, f"à¦•à§à¦ªà¦¨ '{code}' à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦®à§à¦›à§‡ à¦«à§‡à¦²à¦¾ à¦¹à§Ÿà§‡à¦›à§‡!")
+        messages.success(request, f"Coupon '{code}' deleted successfully!")
         return redirect('coupon_list')
 
 
@@ -1577,8 +1659,8 @@ class CouponToggleActiveView(SellerOrAdminRequiredMixin, View):
             coupon = get_object_or_404(Coupon, pk=pk, seller=request.user)
         coupon.is_active = not coupon.is_active
         coupon.save(update_fields=['is_active'])
-        status_text = "à¦¸à¦•à§à¦°à¦¿à§Ÿ" if coupon.is_active else "à¦¨à¦¿à¦·à§à¦•à§à¦°à¦¿à§Ÿ"
-        messages.success(request, f"à¦•à§à¦ªà¦¨ '{coupon.code}' à¦à¦–à¦¨ {status_text}à¥¤")
+        status_text = "active" if coupon.is_active else "inactive"
+        messages.success(request, f"Coupon '{coupon.code}' is now {status_text}.")
         return redirect('coupon_list')
 
 
@@ -1925,6 +2007,7 @@ class SteadfastBalanceView(LoginRequiredMixin, View):
 class SteadfastOrderStatusSyncView(LoginRequiredMixin, View):
     def post(self, request, pk):
         from urllib.parse import quote
+
         from apps.accounts.rbac import has_role_permission
         if not has_role_permission(request.user, 'orders.manage'):
             raise PermissionDenied
@@ -2486,8 +2569,6 @@ class OrderStatusUpdateView(LoginRequiredMixin, View):
             except Exception:
                 pass
 
-        messages.success(request, f"à¦…à¦°à§à¦¡à¦¾à¦° #{order.order_id} à¦à¦° à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à§Ÿà§‡ '{order.get_status_display()}' à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤")
-
         is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
         if is_ajax:
             return JsonResponse({
@@ -2542,7 +2623,7 @@ class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
     template_name = 'dashboards/admin_delivery_settings.html'
 
     def get_context_data(self, **kwargs):
-        from apps.products.models import DeliverySettings, ShippingRatePlan
+        from apps.products.models import ShippingRatePlan
         context = super().get_context_data(**kwargs)
         d_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
         context.update({
@@ -2553,7 +2634,7 @@ class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
         return context
 
     def post(self, request, *args, **kwargs):
-        from apps.products.models import DeliverySettings, ShippingRatePlan
+        from apps.products.models import ShippingRatePlan
 
         action = request.POST.get('action', 'save_global')
         if action == 'create_plan':

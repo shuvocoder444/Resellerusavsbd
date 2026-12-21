@@ -151,20 +151,7 @@
 
                   <!-- Customer Info (1 line) -->
                   <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="fw-bold text-dark">{{ order.customer_name }}</span>
-                      {% if order.phone_number %}
-                        <a href="tel:{{ order.phone_number }}" class="text-muted small text-decoration-none">
-                          <i class="ti ti-phone me-1"></i>{{ order.phone_number }}
-                        </a>
-                        <a href="https://wa.me/88{{ order.phone_number }}" target="_blank" class="text-success text-decoration-none" title="Chat on WhatsApp">
-                          <i class="ti ti-brand-whatsapp"></i>
-                        </a>
-                      {% endif %}
-                      {% if order.district %}
-                        <span class="text-muted small">· {{ order.district }}{% if order.thana %}, {{ order.thana }}{% endif %}</span>
-                      {% endif %}
-                    </div>
+                    <span class="fw-bold text-dark">{{ order.customer_name }}</span>
                   </td>
 
                   <!-- Items (1 line) -->

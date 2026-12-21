@@ -97,13 +97,7 @@
       </h3>
       <p class="text-muted small mb-4">Verify your phone number first for secure registration.</p>
 
-      {% if messages %}
-        {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} p-2 small text-start mb-3 rounded-3" role="alert">
-            {{ message }}
-          </div>
-        {% endfor %}
-      {% endif %}
+      
 
       <form method="POST" class="auth-form text-start">
         {% csrf_token %}
