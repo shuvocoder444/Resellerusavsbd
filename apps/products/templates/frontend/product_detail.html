@@ -574,6 +574,23 @@
     border: 1.5px solid #fff;
   }
 
+  /* Variant thumbnail with size label below */
+  .variant-pill-wrap {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    max-width: 72px;
+  }
+  .variant-pill-size {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.2;
+    text-align: center;
+    word-break: break-word;
+  }
+
   /* Quantity */
   .quantity-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
   .quantity-control { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
@@ -2029,6 +2046,13 @@
               <span>|</span>
               <span class="text-muted">Barcode: <strong>{{ product.barcode }}</strong></span>
             {% endif %}
+            <span class="tax-indicator">
+              {% if product.charge_tax %}
+                <i class="fa-solid fa-receipt text-success me-1"></i> Tax Included
+              {% else %}
+                <i class="fa-solid fa-circle-minus text-muted me-1"></i> Tax Free
+              {% endif %}
+            </span>
           </div>
 
           <!-- Campaign / Offer Promotional Banner (Image 2 Style) - Stays Always When Uploaded -->
@@ -2056,13 +2080,6 @@
               Save $ <span id="discountValue">{{ product.discount_amount_usd|floatformat:2 }}</span> (<span id="discountPercent">{{ product.discount_percent }}</span>% OFF)
             </span>
 
-            <span class="tax-indicator">
-              {% if product.charge_tax %}
-                <i class="fa-solid fa-receipt text-success me-1"></i> Tax Included
-              {% else %}
-                <i class="fa-solid fa-circle-minus text-muted me-1"></i> Tax Free
-              {% endif %}
-            </span>
           </div>
 
           <!-- Promotional Banner below Pricing Card (only if different from top banner) -->
@@ -2079,32 +2096,6 @@
           <!-- Dynamic Product Variants -->
           {% if product.variants.exists %}
             <div class="var-block">
-              <div class="var-label">
-                {% if product.color_family %}
-                  Color Family: <strong id="selectedVariantText">
-                    {% with first_var=product.variants.first %}
-                      {% if first_var.color_name %}{{ first_var.color_name }}{% else %}{{ product.color_family }}{% endif %}
-                    {% endwith %}
-                  </strong>
-                {% else %}
-                  {% with first_var=product.variants.first %}
-                    {% if first_var.color_name or first_var.size %}
-
-                        {% if first_var.color_name and first_var.size %}
-                          {{ first_var.color_name }} - {{ first_var.size }}
-                        {% elif first_var.color_name %}
-                          {{ first_var.color_name }}
-                        {% else %}
-                          {{ first_var.size }}
-                        {% endif %}
-                      </strong>
-                    {% else %}
-                      <span id="selectedVariantText" class="d-none"></span>
-                    {% endif %}
-                  {% endwith %}
-                {% endif %}
-              </div>
-
               <div class="pill-group" id="variantPillGroup">
                 {% for variant in product.variants.all %}
                   {% if variant.get_image_url %}
@@ -2160,7 +2151,6 @@
 
             <!-- Dynamic Size Selector (Populated from the selected Color Variant) -->
             <div class="var-block mt-3" id="sizeSelectorBlock" style="display: none;">
-
               <div class="pill-group" id="sizePillGroup">
                 <!-- Size pills inserted via JS -->
               </div>
@@ -2196,6 +2186,11 @@
                     <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
                       Ships to United States (All 50 States)
                     </div>
+                    {% if product.shipping_rate_plan %}
+                      <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
+                        Shipping Weight: <strong>{{ product.shipping_rate_plan.name }}</strong>
+                      </div>
+                    {% endif %}
                   </div>
                 </div>
               </div>
@@ -2684,24 +2679,26 @@
         <div class="daraz-var-thumbs-wrap" id="mobileVariantThumbsWrap">
           {% if product.variants.exists %}
             {% for variant in product.variants.all %}
-              <div class="daraz-var-thumb-card {% if forloop.first %}active{% endif %}"
-                   data-variant-id="{{ variant.pk }}"
-                   data-price="{{ variant.price }}"
-                   data-old-price="{{ variant.old_price|default:'' }}"
-                   data-stock="{{ variant.stock|default_if_none:'' }}"
-                   data-sku="{{ variant.variant_sku|default:product.sku }}"
-                   data-image="{{ variant.get_image_url }}"
-                   data-color-name="{{ variant.color_name|default:'' }}"
-                   data-sizes="{% for s in variant.get_sizes_list %}{{ s.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
-                   data-label="{% if variant.color_name %}{{ variant.color_name }}{% elif variant.size %}{{ variant.size }}{% else %}Variant #{{ forloop.counter }}{% endif %}"
-                   onclick="onVariantClick(this)">
-                {% if variant.get_image_url %}
-                  <img src="{{ variant.get_image_url }}" alt="{{ variant }}">
-                {% elif product.image %}
-                  <img src="{{ product.image.url }}" alt="{{ variant }}">
-                {% else %}
-                  <span class="daraz-var-text-thumb">{{ variant.color_name|default:variant.size|default:forloop.counter }}</span>
-                {% endif %}
+              <div class="variant-pill-wrap">
+                <div class="daraz-var-thumb-card {% if forloop.first %}active{% endif %}"
+                     data-variant-id="{{ variant.pk }}"
+                     data-price="{{ variant.price }}"
+                     data-old-price="{{ variant.old_price|default:'' }}"
+                     data-stock="{{ variant.stock|default_if_none:'' }}"
+                     data-sku="{{ variant.variant_sku|default:product.sku }}"
+                     data-image="{{ variant.get_image_url }}"
+                     data-color-name="{{ variant.color_name|default:'' }}"
+                     data-sizes="{% for s in variant.get_sizes_list %}{{ s.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                     data-label="{% if variant.color_name %}{{ variant.color_name }}{% elif variant.size %}{{ variant.size }}{% else %}Variant #{{ forloop.counter }}{% endif %}"
+                     onclick="onVariantClick(this)">
+                  {% if variant.get_image_url %}
+                    <img src="{{ variant.get_image_url }}" alt="{{ variant }}">
+                  {% elif product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ variant }}">
+                  {% else %}
+                    <span class="daraz-var-text-thumb">{{ variant.color_name|default:variant.size|default:forloop.counter }}</span>
+                  {% endif %}
+                </div>
               </div>
             {% endfor %}
           {% else %}

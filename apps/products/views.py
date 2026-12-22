@@ -1754,6 +1754,9 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
         return context
 
     def form_valid(self, form):
+        if not form.cleaned_data.get('shipping_rate_plan'):
+            form.add_error('shipping_rate_plan', 'Please select a Shipping Rate Plan.')
+            return self.form_invalid(form)
         with transaction.atomic():
             self.object = form.save(commit=False)
             user = self.request.user
@@ -1844,7 +1847,10 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
             v_img = self.request.FILES.get(f"variant_image_{i}")
 
             # একাধিক সাইজ (Multiple sizes) অথবা একক সাইজ সাপোর্ট
-            row_size_ids = self.request.POST.getlist(f"variant_sizes_{i}[]")
+            row_size_ids = [
+                x.strip() for x in self.request.POST.getlist(f"variant_sizes_{i}[]")
+                if x and x.strip().isdigit()
+            ]
             primary_size = None
             if row_size_ids:
                 try:
@@ -1960,6 +1966,9 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
         return context
 
     def form_valid(self, form):
+        if not form.cleaned_data.get('shipping_rate_plan'):
+            form.add_error('shipping_rate_plan', 'Please select a Shipping Rate Plan.')
+            return self.form_invalid(form)
         with transaction.atomic():
             self.object = form.save(commit=False)
             user = self.request.user
@@ -2053,7 +2062,10 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
             v_img = self.request.FILES.get(f"variant_image_{i}")
 
             # একাধিক সাইজ (Multiple sizes) অথবা একক সাইজ সাপোর্ট
-            row_size_ids = self.request.POST.getlist(f"variant_sizes_{i}[]")
+            row_size_ids = [
+                x.strip() for x in self.request.POST.getlist(f"variant_sizes_{i}[]")
+                if x and x.strip().isdigit()
+            ]
             primary_size = None
             if row_size_ids:
                 try:

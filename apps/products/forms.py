@@ -389,11 +389,9 @@ class ProductForm(forms.ModelForm):
         is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['SUPER_ADMIN', 'ADMIN', 'admin'])
         if 'shipping_rate_plan' in self.fields:
             from .models import ShippingRatePlan
-            is_legacy_edit = bool(self.instance and self.instance.pk and not self.instance.shipping_rate_plan_id)
-            self.fields['shipping_rate_plan'].required = not is_legacy_edit
-            if is_legacy_edit:
-                self.fields['shipping_rate_plan'].widget.attrs.pop('required', None)
-            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan" if is_legacy_edit else "Select Shipping Rate Plan *"
+            self.fields['shipping_rate_plan'].required = True
+            self.fields['shipping_rate_plan'].widget.attrs['required'] = 'required'
+            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
             active_qs = ShippingRatePlan.objects.filter(is_active=True)
             if not is_admin and user:
                 user_role = getattr(user, 'role', '')
