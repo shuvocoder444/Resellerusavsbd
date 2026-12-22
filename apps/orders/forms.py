@@ -19,7 +19,6 @@ def get_district_choices():
 class CheckoutForm(forms.Form):
     COUNTRY_CHOICES = [
         ('US', 'United States (USA)'),
-        ('BD', 'Bangladesh (BD)'),
     ]
     USA_ZONE_CHOICES = [
         ('usa_domestic', 'USA Domestic (USA Warehouse)'),

@@ -230,7 +230,7 @@
           <div class="col-lg-3 col-md-6">
             <div class="input-group input-group-sm">
               <button type="submit" class="input-group-text bg-light border-end-0 border" style="cursor: pointer;" title="Search">
-                <i class="fa-solid fa-magnifying-glass text-muted"></i>
+                <i class="fa-solid fa-magnifying-glass "></i>
               </button>
               <input type="search" name="search" id="productSearchInput" value="{{ request.GET.search }}" class="form-control border-start-0" placeholder="Search by name, SKU, brand...">
             </div>
@@ -308,14 +308,14 @@
     <!-- ৩. প্রোডাক্ট ডেটা টেবিল -->
     <div class="table-shell">
       <div class="table-responsive text-nowrap">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle text-nowrap mb-0">
           <thead class="table-light">
             <tr>
               <th style="width: 40px;">
                 <input type="checkbox" id="selectAllProducts" class="form-check-input" title="Select All">
               </th>
               <th style="width: 300px;">Product</th>
-              <th>Category / Brand</th>
+              <th>Category</th>
               <th>Price</th>
               <th>Stock</th>
               <th>Status</th>
@@ -335,7 +335,7 @@
                   {% if product.image %}
                     <img src="{{ product.image.url }}" alt="{{ product.title }}" class="table-thumb">
                   {% else %}
-                    <div class="table-thumb d-flex align-items-center justify-content-center text-muted">
+                    <div class="table-thumb d-flex align-items-center justify-content-center ">
                       <i class="fa-solid fa-image"></i>
                     </div>
                   {% endif %}
@@ -344,7 +344,7 @@
                       {{ product.title }}
                     </div>
                     <div class="d-flex align-items-center gap-1.5 flex-wrap mt-1">
-                      <small class="text-muted font-monospace" style="font-size: 0.75rem;">SKU: {{ product.sku|default:'N/A' }}</small>
+
                       {% if product.variants.exists %}
                         <span class="badge bg-light text-secondary border rounded-pill px-1.5 py-0.5" style="font-size: 0.68rem;">
                           {{ product.variants.count }} variants
@@ -373,14 +373,13 @@
               <!-- Category & Brand -->
               <td>
                 <div class="fw-semibold text-dark">{{ product.category.name|default:"Uncategorized" }}</div>
-                <small class="text-muted">{{ product.brand|default:"No Brand" }}</small>
               </td>
 
               <!-- Price & Discount -->
               <td>
                 <div class="fw-bold text-dark">৳ {{ product.price }}</div>
                 {% if product.old_price and product.old_price > product.price %}
-                  <small class="text-muted text-decoration-line-through">৳ {{ product.old_price }}</small>
+                  <small class=" text-decoration-line-through">৳ {{ product.old_price }}</small>
                 {% endif %}
               </td>
 
@@ -415,13 +414,13 @@
 
               <!-- Verification (BSTI & DeshDoor Direct Actions) -->
               <td>
-                <div class="d-flex flex-column gap-2" style="min-width: 165px;">
+                <div class="d-flex flex-row flex-wrap gap-2 align-items-center" style="min-width: 165px;">
                   <!-- DeshDoor Verification -->
                   <div class="d-flex align-items-center justify-content-between gap-1">
-                    <span class="text-muted fw-semibold" style="font-size: 0.72rem;">DeshDoor:</span>
+
                     {% if request.user.is_superuser or request.user.role == 'SUPER_ADMIN' or request.user.role == 'ADMIN' or request.user.role == 'admin' %}
                       <button type="button"
-                              class="btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn {% if product.is_paimart_verified %}btn-success text-white{% else %}btn-outline-secondary text-muted{% endif %}"
+                              class="btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn {% if product.is_paimart_verified %}btn-success text-white{% else %}btn-outline-secondary {% endif %}"
                               data-url="{% url 'toggle_product_verification' product.pk %}"
                               data-type="paimart"
                               data-product-id="{{ product.pk }}"
@@ -436,7 +435,7 @@
                           <i class="fa-solid fa-shield-check me-0.5"></i> Verified
                         </span>
                       {% else %}
-                        <span class="badge bg-light text-muted border rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
+                        <span class="badge bg-light  border rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
                           Standard
                         </span>
                       {% endif %}
@@ -445,7 +444,7 @@
 
                   <!-- BSTI Verification -->
                   <div class="d-flex align-items-center justify-content-between gap-1">
-                    <span class="text-muted fw-semibold" style="font-size: 0.72rem;">BSTI:</span>
+
                     <div class="d-flex align-items-center gap-1">
                       {% if product.bsti_document %}
                         <a href="{{ product.bsti_document.url }}" target="_blank" class="btn btn-xs btn-light border py-0 px-1.5 rounded text-primary" title="View Uploaded BSTI Document" style="font-size: 0.72rem;">
@@ -454,7 +453,7 @@
                       {% endif %}
                       {% if request.user.is_superuser or request.user.role == 'SUPER_ADMIN' or request.user.role == 'ADMIN' or request.user.role == 'admin' %}
                         <button type="button"
-                                class="btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn {% if product.is_bsti_verified %}btn-info text-white{% elif product.bsti_document %}btn-warning text-dark{% else %}btn-outline-secondary text-muted{% endif %}"
+                                class="btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn {% if product.is_bsti_verified %}btn-info text-white{% elif product.bsti_document %}btn-warning text-dark{% else %}btn-outline-secondary {% endif %}"
                                 data-url="{% url 'toggle_product_verification' product.pk %}"
                                 data-type="bsti"
                                 data-product-id="{{ product.pk }}"
@@ -481,7 +480,7 @@
                             <i class="fa-solid fa-clock me-0.5"></i> Pending
                           </span>
                         {% else %}
-                          <span class="badge bg-light text-muted border rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
+                          <span class="badge bg-light  border rounded-pill py-0.5 px-2" style="font-size: 0.7rem;">
                             None
                           </span>
                         {% endif %}
@@ -527,7 +526,7 @@
             {% empty %}
             <tr>
               <td colspan="7" class="text-center py-5">
-                <div class="text-muted">
+                <div class="">
                   <i class="fa-solid fa-box-open fs-1 mb-2 d-block opacity-50"></i>
                   <h6 class="fw-semibold mb-1">No products found</h6>
                   <p class="small mb-3">Try clearing search filters or add a new product.</p>
@@ -543,7 +542,7 @@
       <!-- ৪. পেজিনেশন সেকশন -->
       {% if is_paginated %}
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 px-4 py-3 border-top bg-light-subtle">
-        <div class="text-muted small">
+        <div class=" small">
           Showing <strong>{{ page_obj.start_index }}</strong> to <strong>{{ page_obj.end_index }}</strong> of <strong>{{ paginator.count }}</strong> products
         </div>
 
@@ -602,7 +601,7 @@
       <div class="modal-body py-4">
         <p class="mb-1 text-dark">Are you sure you want to permanently delete this product?</p>
         <strong id="modalProductTitle" class="text-dark d-block mb-2"></strong>
-        <span class="text-muted small">This action cannot be undone. All variants and reviews linked to this product will be removed.</span>
+        <span class=" small">This action cannot be undone. All variants and reviews linked to this product will be removed.</span>
       </div>
       <div class="modal-footer border-top">
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
@@ -708,7 +707,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 paimartBadge.classList.remove('d-none');
               }
             } else {
-              btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-outline-secondary text-muted';
+              btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-outline-secondary ';
               btn.innerHTML = '<i class="fa-solid fa-shield me-1"></i><span class="btn-text">Unverified</span>';
               if (paimartBadge && !data.has_paimart_verification) {
                 paimartBadge.classList.add('d-none');
@@ -734,7 +733,7 @@ document.addEventListener('DOMContentLoaded', function () {
                   bstiBadge.classList.remove('d-none');
                 }
               } else {
-                btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-outline-secondary text-muted';
+                btn.className = 'btn btn-xs py-0.5 px-2 rounded-pill fw-semibold toggle-verify-btn btn-outline-secondary ';
                 btn.innerHTML = '<i class="fa-solid fa-certificate me-1"></i><span class="btn-text">Unverified</span>';
                 if (bstiBadge) {
                   bstiBadge.classList.add('d-none');

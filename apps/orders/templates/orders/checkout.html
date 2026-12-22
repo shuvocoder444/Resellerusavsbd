@@ -195,7 +195,7 @@
     <div class="step-node"><span class="step-circle">3</span> Completed</div>
   </div>
 
-  
+
 
   <form method="post" id="checkoutOrderForm" class="checkout-form">
     {% csrf_token %}
@@ -451,24 +451,7 @@
           </div>
         </div>
 
-        <div class="card checkout-card p-4 mb-4">
-          <h5 class="section-title">
-            <i class="fa-solid fa-truck-fast text-success"></i> Delivery Option & Charge
-          </h5>
-          <div class="border rounded-3 p-3 bg-light">
-            <div class="small text-muted">Delivery location</div>
-            <div class="fw-semibold text-dark" id="checkoutDeliveryLocation">
-              {{ delivery_location.division }}, {{ delivery_location.district }}, {{ delivery_location.thana }}
-            </div>
-            <div class="small text-muted mt-1">
-              {% if delivery_zone == 'inside' or delivery_zone == 'outside' %}
-                Bangladesh delivery is arranged through the Steadfast pickup workflow.
-              {% else %}
-                International delivery is calculated using the selected shipping zone and parcel weight.
-              {% endif %}
-            </div>
-          </div>
-        </div>
+
 
         {% comment %} <div class="card checkout-card p-4 mb-4">
           <h5 class="section-title">

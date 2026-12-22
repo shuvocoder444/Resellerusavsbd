@@ -12,7 +12,16 @@ def slugify_tag(value):
 
 
 def get_public_tag_entries():
-    tags_by_slug = {tag.slug: tag.name for tag in Tag.objects.filter(products__is_active=True, products__status=Product.StatusChoice.PUBLISHED).distinct()}
+    tags_by_slug = {}
+    for tag in Tag.objects.all():
+        if tag.slug:
+            tags_by_slug[tag.slug] = {
+                'name': tag.name,
+                'slug': tag.slug,
+                'meta_title': tag.meta_title or tag.name,
+                'meta_description': tag.meta_description or '',
+            }
+
     product_tags = Product.objects.filter(
         is_active=True,
         status=Product.StatusChoice.PUBLISHED,
@@ -21,10 +30,12 @@ def get_public_tag_entries():
     for product_tag_list in product_tags.iterator():
         for tag in split_tags(product_tag_list):
             tag_slug = slugify_tag(tag)
-            if tag_slug:
-                tags_by_slug.setdefault(tag_slug, tag)
+            if tag_slug and tag_slug not in tags_by_slug:
+                tags_by_slug[tag_slug] = {
+                    'name': tag,
+                    'slug': tag_slug,
+                    'meta_title': tag,
+                    'meta_description': '',
+                }
 
-    return [
-        {'name': name, 'slug': tag_slug}
-        for tag_slug, name in sorted(tags_by_slug.items(), key=lambda item: item[1].casefold())
-    ]
+    return sorted(tags_by_slug.values(), key=lambda entry: (entry['name'] or '').casefold())

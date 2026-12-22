@@ -2,10 +2,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
 <style>
-  .admin-users-shell {
-    background: linear-gradient(180deg, #fffaf7 0%, #fff 40%, #f7f9fc 100%);
-    padding: 15px;
-  }
+
   .stat-pill {
     border: 1px solid #eef1f5;
     border-radius: 16px;
@@ -100,7 +97,7 @@
 
 <div class="admin-users-shell">
   <div class="container-xxl flex-grow-1 container-p-y">
-    
+
 
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
       <div>
@@ -252,15 +249,15 @@
 
     <div class="table-shell">
       <div class="table-responsive text-nowrap">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle text-nowrap mb-0">
           <thead class="table-light">
             <tr>
               <th class="py-3 ps-3">User</th>
               <th class="py-3">Contact</th>
               <th class="py-3">Role</th>
-              {% if view_mode != 'customers' %}<th class="py-3">Store &amp; KYC</th>{% endif %}
+              <th class="py-3">KYC</th>
               <th class="py-3">Status</th>
-              <th class="py-3">Joined</th>
+              <th class="py-3 text-center">Details</th>
               <th class="py-3 pe-3 text-end">Actions</th>
             </tr>
           </thead>
@@ -273,15 +270,13 @@
                     {{ u.username|slice:":2"|upper }}
                   </div>
                   <div>
-                    <strong class="text-dark d-block">{{ u.get_full_name|default:u.username }}</strong>
-                    <small class="text-muted">@{{ u.username }}</small>
+                    <strong class="text-dark">@{{ u.username }}</strong>
                     {% if u.id == request.user.id %}<span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem;">You</span>{% endif %}
                   </div>
                 </div>
               </td>
               <td class="py-2">
-                <div><i class="ti ti-phone me-1 text-muted"></i>{{ u.phone_number|default:"-" }}</div>
-                <small class="text-muted"><i class="ti ti-mail me-1"></i>{{ u.email|default:"-" }}</small>
+                <span><i class="ti ti-phone me-1 text-muted"></i>{{ u.phone_number|default:"-" }}</span>
               </td>
               <td class="py-2">
                 {% if u.role == 'SUPER_ADMIN' %}
@@ -299,44 +294,21 @@
                 {% else %}
                 <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1">Customer</span>
                 {% endif %}
-                <small class="d-block text-muted mt-1">
-                  {% if u.role == 'SUPER_ADMIN' %}Full platform access
-                  {% elif u.role == 'ADMIN' %}Users, catalog, orders, vendors and WMS
-                  {% elif u.role == 'BD_VENDOR' %}Own products/orders; WMS blocked by default
-                  {% elif u.role == 'USA_VENDOR' %}Own products/orders; WMS blocked by default
-                  {% elif u.role == 'WMS' %}Warehouse inventory and transfers
-                  {% elif u.role == 'SELLER' or u.role == 'VENDOR' %}Own products and orders
-                  {% else %}Own profile, addresses and orders{% endif %}
-                </small>
+
               </td>
-              {% if view_mode != 'customers' %}
               <td class="py-2">
                 {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}
                   {% if u.store %}
-                    <span class="fw-semibold text-dark me-1">{{ u.store.name }}</span>
                     <a href="{% url 'admin_vendor_kyc' %}?country={{ u.store.country }}" class="badge {% if u.store.kyc_status == 'VERIFIED' %}bg-success-subtle text-success{% elif u.store.kyc_status == 'PENDING' %}bg-warning-subtle text-warning{% elif u.store.kyc_status == 'REJECTED' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %} rounded-pill text-decoration-none" style="font-size: 0.7rem;">
-                      {{ u.store.country }} · KYC {{ u.store.kyc_completion_percent }}%
+                      KYC {{ u.store.kyc_completion_percent }}%
                     </a>
                   {% else %}
-                    <span class="text-muted small">No store</span>
+                    <span class="text-muted small">No KYC</span>
                   {% endif %}
-                  <div class="d-flex flex-wrap gap-1 mt-1">
-                    {% if u.vendor_status == 'PENDING' %}
-                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill py-0 px-2" style="font-size: 0.72rem;"><span class="pulse-dot"></span> Pending</span>
-                    {% elif u.vendor_status == 'APPROVED' %}
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0 px-2" style="font-size: 0.72rem;">Approved</span>
-                    {% elif u.vendor_status == 'REJECTED' %}
-                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill py-0 px-2" style="font-size: 0.72rem;">Rejected</span>
-                    {% endif %}
-                    {% if u.is_paimart_verified %}
-                    <span class="badge bg-success text-white rounded-pill py-0 px-2" style="font-size: 0.7rem;"><i class="ti ti-check me-1"></i>Verified</span>
-                    {% endif %}
-                  </div>
                 {% else %}
                 <span class="text-muted small">-</span>
                 {% endif %}
               </td>
-              {% endif %}
               <td class="py-2">
                 {% if u.is_active %}
                 <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Active</span>
@@ -344,7 +316,21 @@
                 <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">Inactive</span>
                 {% endif %}
               </td>
-              <td class="py-2 text-muted small">{{ u.date_joined|date:"M d, Y" }}</td>
+              <td class="py-2 text-center">
+                <button type="button" class="btn btn-action-icon btn-soft-secondary" title="View Details"
+                  data-bs-toggle="modal" data-bs-target="#userDetailsModal"
+                  data-username="{{ u.username }}"
+                  data-fullname="{{ u.get_full_name|default:'' }}"
+                  data-email="{{ u.email|default:'' }}"
+                  data-phone="{{ u.phone_number|default:'' }}"
+                  data-role="{{ u.get_role_display|default:u.role }}"
+                  data-status="{% if u.is_active %}Active{% else %}Inactive{% endif %}"
+                  data-joined="{{ u.date_joined|date:'M d, Y' }}"
+                  data-store="{% if u.store %}{{ u.store.name }}{% else %}-{% endif %}"
+                  data-kyc="{% if u.store %}{{ u.store.kyc_status }} {{ u.store.kyc_completion_percent }}%{% else %}-{% endif %}">
+                  <i class="ti ti-eye"></i>
+                </button>
+              </td>
               <td class="py-2 pe-3 text-end">
                 <div class="d-inline-flex gap-1 align-items-center">
                   {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}
@@ -416,7 +402,7 @@
             </tr>
             {% empty %}
             <tr>
-              <td colspan="{% if view_mode != 'customers' %}7{% else %}6{% endif %}" class="text-center py-5">
+              <td colspan="7" class="text-center py-5">
                 <div class="text-muted">
                   <i class="ti ti-users-off fs-1 d-block mb-2 text-secondary"></i>
                   <h6 class="fw-bold mb-1">No users matched your criteria</h6>
@@ -459,4 +445,48 @@
     </div>
   </div>
 </div>
+
+<div class="modal fade" id="userDetailsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+      <div class="modal-header border-bottom bg-light p-4">
+        <h5 class="modal-title fw-bold mb-0"><i class="ti ti-user me-2"></i>User Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <dl class="row mb-0 small">
+          <dt class="col-sm-4 text-muted">Username</dt><dd class="col-sm-8 fw-semibold" id="ud-username"></dd>
+          <dt class="col-sm-4 text-muted">Full Name</dt><dd class="col-sm-8" id="ud-fullname"></dd>
+          <dt class="col-sm-4 text-muted">Email</dt><dd class="col-sm-8" id="ud-email"></dd>
+          <dt class="col-sm-4 text-muted">Phone</dt><dd class="col-sm-8" id="ud-phone"></dd>
+          <dt class="col-sm-4 text-muted">Role</dt><dd class="col-sm-8" id="ud-role"></dd>
+          <dt class="col-sm-4 text-muted">Status</dt><dd class="col-sm-8" id="ud-status"></dd>
+          <dt class="col-sm-4 text-muted">Joined</dt><dd class="col-sm-8" id="ud-joined"></dd>
+          <dt class="col-sm-4 text-muted">Store</dt><dd class="col-sm-8" id="ud-store"></dd>
+          <dt class="col-sm-4 text-muted">KYC</dt><dd class="col-sm-8" id="ud-kyc"></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var modal = document.getElementById('userDetailsModal');
+  if (!modal) return;
+  modal.addEventListener('show.bs.modal', function (e) {
+    var btn = e.relatedTarget;
+    if (!btn) return;
+    var set = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = val || '-'; };
+    set('ud-username', btn.getAttribute('data-username'));
+    set('ud-fullname', btn.getAttribute('data-fullname'));
+    set('ud-email', btn.getAttribute('data-email'));
+    set('ud-phone', btn.getAttribute('data-phone'));
+    set('ud-role', btn.getAttribute('data-role'));
+    set('ud-status', btn.getAttribute('data-status'));
+    set('ud-joined', btn.getAttribute('data-joined'));
+    set('ud-store', btn.getAttribute('data-store'));
+    set('ud-kyc', btn.getAttribute('data-kyc'));
+  });
+});
+</script>
 {% endblock %}

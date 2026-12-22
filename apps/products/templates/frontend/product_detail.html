@@ -1679,7 +1679,7 @@
       font-weight: 500 !important;
     }
     .current-price {
-      font-size: 30px !important;
+      font-size: 25px !important;
       font-weight: 500 !important;
     }
     .product-mobile-view {
@@ -1886,7 +1886,7 @@
     </nav>
 
     <!-- Messages -->
-    
+
 
     <!-- ================= Product Core Card ================= -->
     <div class="product-main-card">
@@ -2089,7 +2089,7 @@
                 {% else %}
                   {% with first_var=product.variants.first %}
                     {% if first_var.color_name or first_var.size %}
-                      Select Option: <strong id="selectedVariantText">
+
                         {% if first_var.color_name and first_var.size %}
                           {{ first_var.color_name }} - {{ first_var.size }}
                         {% elif first_var.color_name %}
@@ -2160,9 +2160,7 @@
 
             <!-- Dynamic Size Selector (Populated from the selected Color Variant) -->
             <div class="var-block mt-3" id="sizeSelectorBlock" style="display: none;">
-              <div class="var-label">
-                Size: <strong id="selectedSizeText">None</strong>
-              </div>
+
               <div class="pill-group" id="sizePillGroup">
                 <!-- Size pills inserted via JS -->
               </div>

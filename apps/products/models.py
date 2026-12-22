@@ -408,18 +408,33 @@ class ShippingRatePlan(models.Model):
 class Tag(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True, blank=True)
+    meta_title = models.CharField(max_length=255, blank=True, null=True, verbose_name="Meta Title")
+    meta_description = models.TextField(blank=True, null=True, verbose_name="Meta Description")
 
     class Meta:
         ordering = ['name']
 
     def save(self, *args, **kwargs):
-        base = slugify(self.name, allow_unicode=True) or 'tag'
-        slug = base
-        suffix = 1
-        while Tag.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-            slug = f'{base}-{suffix}'
-            suffix += 1
-        self.slug = slug
+        if not self.slug:
+            base = slugify(self.name, allow_unicode=True) or 'tag'
+            slug = base
+            suffix = 1
+            while Tag.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base}-{suffix}'
+                suffix += 1
+            self.slug = slug
+        else:
+            base = slugify(self.slug, allow_unicode=True) or slugify(self.slug) or 'tag'
+            slug = base
+            suffix = 1
+            while Tag.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base}-{suffix}'
+                suffix += 1
+            self.slug = slug
+
+        if not self.meta_title:
+            self.meta_title = self.name or ""
+
         super().save(*args, **kwargs)
 
     def __str__(self):

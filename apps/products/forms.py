@@ -8,8 +8,13 @@ from .models import Category, Tag
 class TagForm(forms.ModelForm):
     class Meta:
         model = Tag
-        fields = ['name']
-        widgets = {'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Tag name'})}
+        fields = ['name', 'slug', 'meta_title', 'meta_description']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Tag name'}),
+            'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Slug (auto-generated if blank)'}),
+            'meta_title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Meta title'}),
+            'meta_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Meta description'}),
+        }
 
 
 class CategoryForm(forms.ModelForm):
@@ -159,7 +164,7 @@ class BrandForm(forms.ModelForm):
         model = Brand
         fields = ['name', 'logo']
         widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'à¦¬à§à¦°à§à¦¯à¦¾à¦¨à§à¦¡à§‡à¦° à¦¨à¦¾à¦®'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Brand name'}),
             'logo': forms.ClearableFileInput(attrs={'class': 'form-control'}),
         }
 
@@ -216,34 +221,6 @@ class ProductForm(forms.ModelForm):
             'placeholder': 'Custom slug (leave empty to auto-generate)',
         }),
     )
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if 'product_in_transit' in self.fields:
-            self.fields['product_in_transit'].required = False
-            self.fields['product_in_transit'].label = 'In Transit Stock'
-        for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
-            if optional_ship_field in self.fields:
-                self.fields[optional_ship_field].required = False
-        is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['ADMIN', 'admin'])
-        if 'shipping_rate_plan' in self.fields:
-            from .models import ShippingRatePlan
-            self.fields['shipping_rate_plan'].required = True
-            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
-            active_qs = ShippingRatePlan.objects.filter(is_active=True)
-            if not is_admin and user:
-                user_role = getattr(user, 'role', '')
-                store = getattr(user, 'store', None)
-                store_country = getattr(store, 'country', '') if store else ''
-                if user_role == 'USA_VENDOR' or store_country == 'US':
-                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.USA_DOMESTIC)
-                elif user_role in ('BD_VENDOR', 'SELLER', 'VENDOR', 'seller', 'vendor') or store_country == 'BD':
-                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.BD_TO_USA)
-            if self.instance and self.instance.pk and self.instance.shipping_rate_plan_id:
-                active_qs = active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id)
-            self.fields['shipping_rate_plan'].queryset = active_qs.distinct()
-        if self.instance and self.instance.pk:
-            self.initial['tag_entries'] = self.instance.tag_entries.all()
 
     @staticmethod
     def _category_label(category):
@@ -409,11 +386,14 @@ class ProductForm(forms.ModelForm):
         for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
             if optional_ship_field in self.fields:
                 self.fields[optional_ship_field].required = False
-        is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['ADMIN', 'admin'])
+        is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['SUPER_ADMIN', 'ADMIN', 'admin'])
         if 'shipping_rate_plan' in self.fields:
             from .models import ShippingRatePlan
-            self.fields['shipping_rate_plan'].required = True
-            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
+            is_legacy_edit = bool(self.instance and self.instance.pk and not self.instance.shipping_rate_plan_id)
+            self.fields['shipping_rate_plan'].required = not is_legacy_edit
+            if is_legacy_edit:
+                self.fields['shipping_rate_plan'].widget.attrs.pop('required', None)
+            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan" if is_legacy_edit else "Select Shipping Rate Plan *"
             active_qs = ShippingRatePlan.objects.filter(is_active=True)
             if not is_admin and user:
                 user_role = getattr(user, 'role', '')
@@ -429,7 +409,6 @@ class ProductForm(forms.ModelForm):
         if self.instance and self.instance.pk:
             self.initial['tag_entries'] = self.instance.tag_entries.all()
         self.user = user
-        is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['ADMIN', 'admin'])
 
         #
         if not is_admin:
@@ -462,6 +441,9 @@ class ProductForm(forms.ModelForm):
                     vendor_qs = User.objects.exclude(user_type__in=['customer', 'CUSTOMER'])
                 else:
                     vendor_qs = User.objects.all()
+
+            if self.instance and self.instance.pk and self.instance.vendor_id:
+                vendor_qs = (vendor_qs | User.objects.filter(pk=self.instance.vendor_id)).distinct()
 
             self.fields['vendor'].queryset = vendor_qs
 

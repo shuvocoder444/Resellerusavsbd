@@ -40,7 +40,8 @@ def tag_suggestions(request):
     if len(query) < 1:
         return JsonResponse({'tags': []})
     tags = [
-        tag for tag in get_public_tag_entries()
+        {'name': tag['name'], 'slug': tag['slug']}
+        for tag in get_public_tag_entries()
         if query in tag['name'].casefold()
     ][:10]
     return JsonResponse({'tags': tags})
@@ -1620,8 +1621,7 @@ class ProductListView(VuxyVerticalLayoutMixin, ListView):
 #                 price=float(price_val),
 #                 old_price=float(old_price_val) if old_price_val else None,
 #                 stock=int(stock_val) if stock_val else 1,
-#                 variant_sku=skus[i].strip() if i < len(skus) and skus[i].strip() else None,
-#                 variant_image=variant_img
+# #                 variant_image=variant_img
 #             )
 
 
@@ -1802,7 +1802,6 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
         prices = self.request.POST.getlist("variant_price[]")
         old_prices = self.request.POST.getlist("variant_old_price[]")
         stocks = self.request.POST.getlist("variant_stock[]")
-        skus = self.request.POST.getlist("variant_sku[]")
         v_weights = self.request.POST.getlist("variant_actual_weight[]")
         v_lengths = self.request.POST.getlist("variant_carton_length[]")
         v_widths = self.request.POST.getlist("variant_carton_width[]")
@@ -1889,7 +1888,6 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
                 price=price_num,
                 old_price=old_price_num,
                 stock=stock_num,
-                variant_sku=skus[i].strip() if i < len(skus) and skus[i].strip() else None,
                 actual_weight=_opt_dec(v_weights, i),
                 carton_length=_opt_dec(v_lengths, i),
                 carton_width=_opt_dec(v_widths, i),
@@ -2011,7 +2009,6 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
         prices = self.request.POST.getlist("variant_price[]")
         old_prices = self.request.POST.getlist("variant_old_price[]")
         stocks = self.request.POST.getlist("variant_stock[]")
-        skus = self.request.POST.getlist("variant_sku[]")
         v_weights = self.request.POST.getlist("variant_actual_weight[]")
         v_lengths = self.request.POST.getlist("variant_carton_length[]")
         v_widths = self.request.POST.getlist("variant_carton_width[]")
@@ -2099,7 +2096,6 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
                 'price': price_num,
                 'old_price': old_price_num,
                 'stock': stock_num,
-                'variant_sku': skus[i].strip() if i < len(skus) and skus[i].strip() else None,
                 'actual_weight': _opt_dec(v_weights, i),
                 'carton_length': _opt_dec(v_lengths, i),
                 'carton_width': _opt_dec(v_widths, i),
