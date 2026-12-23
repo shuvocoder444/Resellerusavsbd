@@ -695,7 +695,7 @@ class ShippingRatesPoliciesView(TemplateView):
         ensure_seller_pages_exist()
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
         bdt_rate = DeliverySettings.get_bdt_per_usd_rate()
-        active_plans = list(ShippingRatePlan.objects.filter(is_active=True).order_by('weight_slab_kg', 'base_charge_usd'))
+        active_plans = list(ShippingRatePlan.objects.filter(is_active=True).order_by('weight_from_kg', 'weight_to_kg', 'base_charge_usd'))
         for p in active_plans:
             p.base_charge_bdt = round(float(p.base_charge_usd) * bdt_rate, 2)
         context.update({

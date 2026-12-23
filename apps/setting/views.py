@@ -5,15 +5,15 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.shortcuts import redirect  # 🎯 এখানে redirect যোগ করা হয়েছে
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import ListView, TemplateView, UpdateView
 
 from apps.accounts.views import AdminRoleRequiredMixin, VuxyVerticalLayoutMixin
 
 from .emailing import send_configured_email
-from .forms import AttendanceSettingForm, EmailOTPSettingsForm, SiteSettingForm
-from .models import AttendenceSetting, EmailOTPSettings, SiteSetting, SMSLog
+from .forms import AttendanceSettingForm, EmailOTPSettingsForm, SiteSettingForm, StripeSettingsForm
+from .models import AttendenceSetting, EmailOTPSettings, SiteSetting, SMSLog, StripeSettings
 
 
 # ==========================================
@@ -194,7 +194,7 @@ class SendDirectSMSView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVertical
 
 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import UpdateView
 
@@ -239,3 +239,58 @@ class AttendanceSettingView(
     def form_invalid(self, form):
         messages.error(self.request, "There are errors in the form. Please check your entries.")
         return super().form_invalid(form)
+
+
+# ==========================================
+# ৫. Stripe পেমেন্ট সেটিংস (Admin control)
+# ==========================================
+class StripeSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'stripe_settings.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        stripe_obj = StripeSettings.get_solo()
+        context['form'] = kwargs.get('form') or StripeSettingsForm(instance=stripe_obj)
+        context['stripe_settings'] = stripe_obj
+        context['has_secret_key'] = stripe_obj.has_secret_key
+        context['has_webhook_secret'] = stripe_obj.has_webhook_secret
+        context['webhook_url'] = self.request.build_absolute_uri(reverse('stripe_webhook'))
+        context['active_menu'] = 'stripe_settings'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        stripe_obj = StripeSettings.get_solo()
+        form = StripeSettingsForm(request.POST, instance=stripe_obj)
+
+        if not form.is_valid():
+            messages.error(request, "Please check the Stripe settings form.")
+            return self.render_to_response(self.get_context_data(form=form))
+
+        form.save()
+
+        if 'test_connection' in request.POST:
+            ok, message = self._test_connection(stripe_obj)
+            (messages.success if ok else messages.error)(request, message)
+        else:
+            messages.success(request, "Stripe settings saved.")
+        return redirect('stripe_settings')
+
+    def _test_connection(self, stripe_obj):
+        """Call the Stripe API with the saved key to prove it works."""
+        import stripe
+
+        secret_key = stripe_obj.get_secret_key()
+        if not secret_key:
+            return False, "No secret key saved yet."
+        try:
+            stripe.api_key = secret_key
+            balance = stripe.Balance.retrieve()
+        except Exception as exc:  # noqa: BLE001
+            return False, f"Stripe rejected the key: {exc}"
+
+        livemode = bool(balance['livemode'])
+        key_mode = 'live' if livemode else 'test'
+        suffix = "" if key_mode == stripe_obj.mode else (
+            f" Warning: the dropdown says {stripe_obj.mode.upper()} but the key is {key_mode.upper()}."
+        )
+        return True, f"Stripe keys work. Key mode: {key_mode.upper()}.{suffix}"

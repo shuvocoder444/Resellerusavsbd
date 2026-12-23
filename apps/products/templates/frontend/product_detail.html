@@ -2186,13 +2186,13 @@
                     <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
                       Ships to United States (All 50 States)
                     </div>
-                    {% if product.weight_lbs and product.weight_lbs > 0 %}
+                    {% if product.shipping_rate_plan %}
+                      <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
+                        Weight: <strong>{{ product.shipping_rate_plan.weight_from_lbs|floatformat:"-3" }} lbs &ndash; {{ product.shipping_rate_plan.weight_to_lbs|floatformat:"-3" }} lbs</strong>
+                      </div>
+                    {% elif product.weight_lbs and product.weight_lbs > 0 %}
                       <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
                         Weight: <strong>{{ product.weight_lbs|floatformat:"-3" }} lbs</strong>
-                      </div>
-                    {% elif product.shipping_rate_plan %}
-                      <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
-                        Shipping Plan: <strong>{{ product.shipping_rate_plan.name }}</strong>
                       </div>
                     {% endif %}
                   </div>

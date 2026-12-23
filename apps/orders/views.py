@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from decimal import Decimal, InvalidOperation
@@ -442,7 +443,7 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
             if not is_usa_vendor:
                 if plan and plan.is_active and plan.shipping_zone == 'bd_to_usa':
                     item_bd_usd = Decimal(str(plan.base_charge_usd or '0.00'))
-                    label = f"{plan.name} (BD→USA)"
+                    label = "BD→USA"
                 else:
                     item_bd_usd = (d_settings.bd_to_usa_base_charge_usd if d_settings else Decimal('15.00'))
                     label = "BD→USA"
@@ -941,6 +942,9 @@ def checkout_view(request):
                     delivery_zone = 'usa_domestic'
             else:
                 delivery_zone = delivery_zone_for_district(form.cleaned_data.get('district'))
+            # Card payment only (Stripe). Order is saved first, then Stripe collects the card.
+            payment_method = 'stripe'
+
             all_cart_items = list(
                 cart.items.select_related('product', 'product__vendor', 'product__vendor__store', 'variant', 'variant__size').all()
             )
@@ -1033,6 +1037,7 @@ def checkout_view(request):
                         coupon=used_coupon if grp_discount > 0 or not is_split_order else None,
                         coupon_code=used_coupon_code if grp_discount > 0 or not is_split_order else '',
                         total_amount=grp_grand_total,
+                        payment_method=payment_method,
                     )
 
                     for item in grp_items:
@@ -1075,6 +1080,20 @@ def checkout_view(request):
                     actor=user,
                     request=request,
                 )
+
+            if payment_method == 'stripe':
+                try:
+                    from apps.orders.stripe_payments import create_checkout_session
+
+                    stripe_pay_url = create_checkout_session(request, created_orders)
+                    return redirect(stripe_pay_url)
+                except Exception as stripe_exc:  # noqa: BLE001
+                    logging.getLogger(__name__).error('Stripe session error: %s', stripe_exc)
+                    messages.error(
+                        request,
+                        'Stripe payment could not start. Your order is saved as unpaid. Please try again.',
+                    )
+                    return redirect('customer_orders')
 
             order = created_orders[0]
             try:
@@ -1141,6 +1160,15 @@ def checkout_view(request):
     context['delivery_zone'] = delivery_zone
     context['applied_coupon_code'] = coupon_code if totals['coupon_valid'] else None
     context['checkout_email_required'] = require_checkout_email_otp
+
+    from apps.orders.stripe_payments import stripe_is_configured
+
+    from apps.orders.stripe_payments import get_stripe_config
+
+    stripe_config = get_stripe_config()
+    context['stripe_enabled'] = stripe_is_configured()
+    context['stripe_publishable_key'] = stripe_config['publishable_key']
+    context['stripe_mode'] = stripe_config['mode']
     return render(request, 'orders/checkout.html', context)
 
 
@@ -2775,21 +2803,24 @@ class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
             name = request.POST.get('plan_name', '').strip()
             zone = request.POST.get('shipping_zone', 'bd_to_usa')
             try:
-                slab = Decimal(request.POST.get('weight_slab_kg', '1').strip())
+                weight_from = Decimal(request.POST.get('weight_from_kg', '0').strip())
+                weight_to = Decimal(request.POST.get('weight_to_kg', '1').strip())
                 base = Decimal(request.POST.get('base_charge_usd', '15').strip())
-                extra = Decimal(request.POST.get('extra_per_kg_usd', '10').strip())
             except Exception:
                 messages.error(request, 'Please enter valid numbers.')
                 return redirect('admin_delivery_settings')
             if not name:
                 messages.error(request, 'Please enter a rate plan name (e.g. 10kg Bulk Rate).')
                 return redirect('admin_delivery_settings')
+            if weight_to <= weight_from or weight_to <= 0:
+                messages.error(request, 'Ending weight must be more than starting weight.')
+                return redirect('admin_delivery_settings')
             ShippingRatePlan.objects.create(
                 name=name,
                 shipping_zone=zone if zone in ('bd_to_usa', 'usa_domestic') else 'bd_to_usa',
-                weight_slab_kg=slab,
+                weight_from_kg=weight_from,
+                weight_to_kg=weight_to,
                 base_charge_usd=base,
-                extra_per_kg_usd=extra,
             )
             messages.success(request, f"Shipping rate plan '{name}' created! Now available in product upload.")
             return redirect('admin_delivery_settings')

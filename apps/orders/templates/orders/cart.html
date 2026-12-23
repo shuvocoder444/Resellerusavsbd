@@ -325,6 +325,13 @@
               {% endif %}
             </div>
 
+            <!-- Shipping Weight Range (lbs only) -->
+            {% if item.product.shipping_rate_plan %}
+              <div class="text-muted small mt-1">
+                Weight: <strong>{{ item.product.shipping_rate_plan.weight_from_lbs|floatformat:"-3" }} lbs &ndash; {{ item.product.shipping_rate_plan.weight_to_lbs|floatformat:"-3" }} lbs</strong>
+              </div>
+            {% endif %}
+
             <!-- Price Breakdown -->
             <div class="d-flex align-items-baseline gap-2 mt-1 flex-wrap">
               <span class="fw-bold text-dark fs-6">

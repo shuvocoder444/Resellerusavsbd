@@ -295,6 +295,9 @@ class Order(models.Model):
     # পেমেন্ট তথ্য
     payment_method = models.CharField(max_length=50, default='cash_on_delivery', verbose_name="পেমেন্ট মেথড")
     payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID, verbose_name="পেমেন্ট স্ট্যাটাস")
+    stripe_checkout_session_id = models.CharField(max_length=255, blank=True, default='', verbose_name="Stripe Checkout Session")
+    stripe_payment_intent_id = models.CharField(max_length=255, blank=True, default='', verbose_name="Stripe Payment Intent")
+    paid_at = models.DateTimeField(blank=True, null=True, verbose_name="পেমেন্টের সময়")
 
     # ট্র্যাকিং ও কুরিয়ার তথ্য
     courier_name = models.CharField(max_length=100, blank=True, null=True, verbose_name="কুরিয়ার সার্ভিস")

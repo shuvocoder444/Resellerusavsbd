@@ -130,7 +130,7 @@ con{% extends 'layout/layout_front.html' %}
             <thead>
               <tr>
                 <th>Plan Name</th>
-                <th>Weight Slab</th>
+                <th>Weight Range</th>
                 <th>Shipping Charge (USD)</th>
                 <th>Equivalent (BDT)</th>
               </tr>
@@ -139,7 +139,7 @@ con{% extends 'layout/layout_front.html' %}
               {% for plan in bd_to_usa_plans %}
                 <tr>
                   <td class="fw-semibold">{{ plan.name }}</td>
-                  <td>Up to {{ plan.weight_slab_kg }} kg</td>
+                  <td>{{ plan.weight_from_kg|floatformat:"-3" }} &ndash; {{ plan.weight_to_kg|floatformat:"-3" }} kg<br><span class="text-muted small">{{ plan.weight_from_lbs|floatformat:"-3" }} &ndash; {{ plan.weight_to_lbs|floatformat:"-3" }} lbs</span></td>
                   <td class="fw-bold text-success">${{ plan.base_charge_usd|floatformat:2 }}</td>
                   <td class="text-muted">&#2547;{{ plan.base_charge_bdt|floatformat:0 }}</td>
                 </tr>
@@ -166,7 +166,7 @@ con{% extends 'layout/layout_front.html' %}
             <thead>
               <tr>
                 <th>Plan Name</th>
-                <th>Weight Slab</th>
+                <th>Weight Range</th>
                 <th>Shipping Charge (USD)</th>
               </tr>
             </thead>
@@ -174,7 +174,7 @@ con{% extends 'layout/layout_front.html' %}
               {% for plan in usa_domestic_plans %}
                 <tr>
                   <td class="fw-semibold">{{ plan.name }}</td>
-                  <td>Up to {{ plan.weight_slab_kg }} kg</td>
+                  <td>{{ plan.weight_from_kg|floatformat:"-3" }} &ndash; {{ plan.weight_to_kg|floatformat:"-3" }} kg<br><span class="text-muted small">{{ plan.weight_from_lbs|floatformat:"-3" }} &ndash; {{ plan.weight_to_lbs|floatformat:"-3" }} lbs</span></td>
                   <td class="fw-bold text-primary">${{ plan.base_charge_usd|floatformat:2 }}</td>
                 </tr>
               {% empty %}

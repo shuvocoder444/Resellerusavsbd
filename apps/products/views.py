@@ -2854,12 +2854,10 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
         plans = list(ShippingRatePlan.objects.all())
         for p in plans:
             p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
-            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
         edit_id = self.request.GET.get('edit')
         edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
         if edit_plan:
             edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
-            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
         user_role = str(getattr(self.request.user, 'role', '') or '').upper()
         is_usa_vendor = user_role == 'USA_VENDOR'
         is_bd_vendor = user_role in ('BD_VENDOR', 'SELLER', 'VENDOR')
@@ -2895,21 +2893,30 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
             return redirect('shipping_rate_list')
 
-        try:
-            raw_kg = request.POST.get('weight_slab_kg', '').strip()
-            raw_lbs = request.POST.get('weight_slab_lbs', '').strip()
+        def _parse_weight(kg_key, lbs_key, default):
+            raw_kg = request.POST.get(kg_key, '').strip()
+            raw_lbs = request.POST.get(lbs_key, '').strip()
             if raw_kg:
-                weight_slab = Decimal(raw_kg).quantize(Decimal('0.001'))
-            elif raw_lbs:
-                weight_slab = (Decimal(raw_lbs) * Decimal('0.453592')).quantize(Decimal('0.001'))
-            else:
-                weight_slab = Decimal('5')
-            if weight_slab <= 0:
-                weight_slab = Decimal('5')
+                return Decimal(raw_kg).quantize(Decimal('0.001'))
+            if raw_lbs:
+                return (Decimal(raw_lbs) * Decimal('0.453592')).quantize(Decimal('0.001'))
+            return Decimal(default)
+
+        try:
+            weight_from = _parse_weight('weight_from_kg', 'weight_from_lbs', '0')
+            weight_to = _parse_weight('weight_to_kg', 'weight_to_lbs', '1')
             base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
-            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
         except Exception:
             messages.error(request, 'Please enter valid numeric values.')
+            return redirect('shipping_rate_list')
+
+        if weight_from < 0:
+            weight_from = Decimal('0')
+        if weight_to <= 0:
+            messages.error(request, 'Ending weight must be more than 0.')
+            return redirect('shipping_rate_list')
+        if weight_to <= weight_from:
+            messages.error(request, 'Ending weight must be more than starting weight.')
             return redirect('shipping_rate_list')
 
         if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
@@ -2919,9 +2926,9 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
             plan.name = name
             plan.shipping_zone = zone
-            plan.weight_slab_kg = weight_slab
+            plan.weight_from_kg = weight_from
+            plan.weight_to_kg = weight_to
             plan.base_charge_usd = base_usd
-            plan.extra_per_kg_usd = extra_usd
             plan.is_active = is_active
             plan.save()
             messages.success(request, f"Shipping rate plan '{name}' updated!")
@@ -2929,9 +2936,9 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             ShippingRatePlan.objects.create(
                 name=name,
                 shipping_zone=zone,
-                weight_slab_kg=weight_slab,
+                weight_from_kg=weight_from,
+                weight_to_kg=weight_to,
                 base_charge_usd=base_usd,
-                extra_per_kg_usd=extra_usd,
                 is_active=is_active,
             )
             messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
@@ -3105,99 +3112,3 @@ class ProductBulkActionView(View):
         else:
             messages.error(request, 'Invalid bulk action selected.')
 
-        return redirect(next_url)
-
-
-class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
-    """Manage weight-based Shipping Rate Plans under Catalog & Offers."""
-    template_name = 'backend/shipping_rate_list.html'
-
-    def get_context_data(self, **kwargs):
-        from .models import DeliverySettings, ShippingRatePlan
-        context = super().get_context_data(**kwargs)
-        rate = DeliverySettings.get_bdt_per_usd_rate()
-        plans = list(ShippingRatePlan.objects.all())
-        for p in plans:
-            p.base_charge_bdt = round(float(p.base_charge_usd) * rate, 2)
-            p.extra_per_kg_bdt = round(float(p.extra_per_kg_usd) * rate, 2)
-        edit_id = self.request.GET.get('edit')
-        edit_plan = ShippingRatePlan.objects.filter(pk=edit_id).first() if edit_id else None
-        if edit_plan:
-            edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
-            edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
-        user_role = str(getattr(self.request.user, 'role', '') or '').upper()
-        is_usa_vendor = user_role == 'USA_VENDOR'
-        is_bd_vendor = user_role in ('BD_VENDOR', 'SELLER', 'VENDOR')
-        context.update({
-            'rate_plans': plans,
-            'edit_plan': edit_plan,
-            'bdt_per_usd_rate': rate,
-            'zones': ShippingRatePlan.Zone.choices,
-            'show_kg_field': not is_usa_vendor,
-            'show_lbs_field': not is_bd_vendor,
-        })
-        return context
-
-    def post(self, request, *args, **kwargs):
-        from decimal import Decimal
-
-        from .models import ShippingRatePlan
-
-        action = request.POST.get('action', 'save').strip()
-        if action == 'delete':
-            plan = ShippingRatePlan.objects.filter(pk=request.POST.get('plan_id')).first()
-            if plan:
-                plan.delete()
-                messages.success(request, f"Shipping rate plan '{plan.name}' deleted.")
-            return redirect('shipping_rate_list')
-
-        plan_id = request.POST.get('plan_id', '').strip()
-        name = request.POST.get('name', '').strip()
-        zone = request.POST.get('shipping_zone', ShippingRatePlan.Zone.BD_TO_USA)
-        is_active = request.POST.get('is_active') == 'on'
-
-        if not name:
-            messages.error(request, 'Please enter a plan name (e.g. 0 to 5kg = 100 Tk).')
-            return redirect('shipping_rate_list')
-
-        try:
-            raw_kg = request.POST.get('weight_slab_kg', '').strip()
-            raw_lbs = request.POST.get('weight_slab_lbs', '').strip()
-            if raw_kg:
-                weight_slab = Decimal(raw_kg).quantize(Decimal('0.001'))
-            elif raw_lbs:
-                weight_slab = (Decimal(raw_lbs) * Decimal('0.453592')).quantize(Decimal('0.001'))
-            else:
-                weight_slab = Decimal('5')
-            if weight_slab <= 0:
-                weight_slab = Decimal('5')
-            base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
-            extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
-        except Exception:
-            messages.error(request, 'Please enter valid numeric values.')
-            return redirect('shipping_rate_list')
-
-        if zone not in (ShippingRatePlan.Zone.BD_TO_USA, ShippingRatePlan.Zone.USA_DOMESTIC):
-            zone = ShippingRatePlan.Zone.BD_TO_USA
-
-        if plan_id:
-            plan = get_object_or_404(ShippingRatePlan, pk=plan_id)
-            plan.name = name
-            plan.shipping_zone = zone
-            plan.weight_slab_kg = weight_slab
-            plan.base_charge_usd = base_usd
-            plan.extra_per_kg_usd = extra_usd
-            plan.is_active = is_active
-            plan.save()
-            messages.success(request, f"Shipping rate plan '{name}' updated!")
-        else:
-            ShippingRatePlan.objects.create(
-                name=name,
-                shipping_zone=zone,
-                weight_slab_kg=weight_slab,
-                base_charge_usd=base_usd,
-                extra_per_kg_usd=extra_usd,
-                is_active=is_active,
-            )
-            messages.success(request, f"Shipping rate plan '{name}' created! Now available in Add Product.")
-        return redirect('shipping_rate_list')

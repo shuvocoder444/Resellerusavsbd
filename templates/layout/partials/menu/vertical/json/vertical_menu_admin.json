@@ -100,17 +100,8 @@
           "url": "coupon_list",
           "name": "Coupons",
           "slug": "coupon_list"
-        },
-        {
-          "url": "shipping_rate_list",
-          "name": "Shipping Rate Plans",
-          "slug": "shipping_rate_list"
-        },
-        {
-          "url": "usa_zone_rates",
-          "name": "USA Zone Rates",
-          "slug": "usa_zone_rates"
         }
+
       ]
     },
     {
@@ -164,9 +155,24 @@
           "slug": "email_otp_settings"
         },
         {
+          "url": "stripe_settings",
+          "name": "Stripe Payment Settings",
+          "slug": "stripe_settings"
+        },
+        {
           "url": "admin_unit_converter",
           "name": "Currency & Weight Converter",
           "slug": "admin_unit_converter"
+        },
+       {
+          "url": "shipping_rate_list",
+          "name": "Shipping Rate Plans",
+          "slug": "shipping_rate_list"
+        },
+        {
+          "url": "usa_zone_rates",
+          "name": "USA Zone Rates",
+          "slug": "usa_zone_rates"
         }
       ]
     },

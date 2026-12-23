@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import stripe_payments, views
 
 urlpatterns = [
     # Cart & Checkout
@@ -10,6 +10,9 @@ urlpatterns = [
     path('cart/update/<int:item_id>/', views.update_cart_quantity, name='update_cart_quantity'),
     path('cart/drawer/', views.cart_drawer_api, name='cart_drawer_api'),
     path('checkout/', views.checkout_view, name='checkout'),
+    path('stripe/success/', stripe_payments.stripe_success, name='stripe_success'),
+    path('stripe/cancel/', stripe_payments.stripe_cancel, name='stripe_cancel'),
+    path('stripe/webhook/', stripe_payments.stripe_webhook, name='stripe_webhook'),
 
     # Coupon AJAX & Cart Summary APIs
     path('api/coupon/apply/', views.apply_coupon_view, name='apply_coupon'),

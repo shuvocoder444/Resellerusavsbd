@@ -23,20 +23,20 @@
       <form method="post" action="{% url 'shipping_rate_list' %}">
         {% csrf_token %}
         <input type="hidden" name="action" value="save">
-        <input type="hidden" name="extra_per_kg_usd" value="0.00">
         {% if edit_plan %}
           <input type="hidden" name="plan_id" value="{{ edit_plan.pk }}">
         {% endif %}
 
         <div class="row g-3 align-items-end">
-          <div class="col-md-3">
+          <!-- Line 1: Name, Zone, Active -->
+          <div class="col-md-4">
             <label class="form-label fw-semibold">Plan Name *</label>
             <input type="text" class="form-control" name="name" id="planNameInput" required
                    value="{% if edit_plan %}{{ edit_plan.name }}{% endif %}"
                    placeholder="e.g. 0 to 5kg = 100 Tk">
           </div>
 
-          <div class="col-md-3">
+          <div class="col-md-4">
             <label class="form-label fw-semibold">Shipping Zone</label>
             <select class="form-select" name="shipping_zone">
               {% for val, label in zones %}
@@ -45,46 +45,69 @@
             </select>
           </div>
 
-          <div class="col-md-3">
-            <label class="form-label fw-semibold">Total Charge (৳ BDT)</label>
-            <input type="number" step="0.01" min="0" class="form-control" id="baseChargeBdtInput"
-                   value="{% if edit_plan %}{{ edit_plan.base_charge_bdt }}{% endif %}"
-                   placeholder="e.g. 100">
-          </div>
-
-          <div class="col-md-3">
-            <label class="form-label fw-semibold">Total Charge ($ USD) *</label>
-            <input type="number" step="0.01" min="0" class="form-control" id="baseChargeUsdInput" name="base_charge_usd" required
-                   value="{% if edit_plan %}{{ edit_plan.base_charge_usd }}{% else %}0.80{% endif %}">
-          </div>
-
-          <div class="col-md-3" id="weightKgWrap" {% if not show_kg_field %}style="display:none;"{% endif %}>
-            <label class="form-label fw-semibold">Weight (kg)</label>
-            <div class="input-group">
-              <input type="number" step="0.001" min="0.001" class="form-control" id="planWeightKg" name="weight_slab_kg"
-                     value="{% if edit_plan %}{{ edit_plan.weight_slab_kg }}{% else %}5.00{% endif %}">
-              <span class="input-group-text">kg</span>
-            </div>
-          </div>
-
-          <div class="col-md-3" id="weightLbsWrap" {% if not show_lbs_field %}style="display:none;"{% endif %}>
-            <label class="form-label fw-semibold">Weight (lbs)</label>
-            <div class="input-group">
-              <input type="number" step="0.001" min="0.001" class="form-control" id="planWeightLbs" name="weight_slab_lbs"
-                     value="">
-              <span class="input-group-text">lbs</span>
-            </div>
-          </div>
-
-          <div class="col-md-6 d-flex align-items-center pt-2">
-            <div class="form-check">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold d-block">Status</label>
+            <div class="form-check form-switch mt-2">
               <input class="form-check-input" type="checkbox" name="is_active" id="planIsActive"
                      {% if not edit_plan or edit_plan.is_active %}checked{% endif %}>
               <label class="form-check-label fw-semibold" for="planIsActive">Active (Show in Add Product Dropdown)</label>
             </div>
           </div>
 
-          <div class="col-md-6 d-flex align-items-center justify-content-end gap-2 pt-2">
+          <!-- Line 2: From kg, From lbs, To kg -->
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">From Weight (kg)</label>
+            <div class="input-group">
+              <input type="number" step="0.001" min="0" class="form-control" id="planFromKg" name="weight_from_kg"
+                     value="{% if edit_plan %}{{ edit_plan.weight_from_kg }}{% else %}0{% endif %}">
+              <span class="input-group-text">kg</span>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">From Weight (lbs)</label>
+            <div class="input-group">
+              <input type="number" step="0.001" min="0" class="form-control" id="planFromLbs" name="weight_from_lbs" value="">
+              <span class="input-group-text">lbs</span>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">To Weight (kg)</label>
+            <div class="input-group">
+              <input type="number" step="0.001" min="0.001" class="form-control" id="planToKg" name="weight_to_kg"
+                     value="{% if edit_plan %}{{ edit_plan.weight_to_kg }}{% else %}0.5{% endif %}">
+              <span class="input-group-text">kg</span>
+            </div>
+          </div>
+
+          <!-- Line 3: To lbs, BDT, USD -->
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">To Weight (lbs)</label>
+            <div class="input-group">
+              <input type="number" step="0.001" min="0.001" class="form-control" id="planToLbs" name="weight_to_lbs" value="">
+              <span class="input-group-text">lbs</span>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Total Charge (৳ BDT)</label>
+            <input type="number" step="0.01" min="0" class="form-control" id="baseChargeBdtInput"
+                   value="{% if edit_plan %}{{ edit_plan.base_charge_bdt }}{% endif %}"
+                   placeholder="e.g. 100">
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Total Charge ($ USD) *</label>
+            <input type="number" step="0.01" min="0" class="form-control" id="baseChargeUsdInput" name="base_charge_usd" required
+                   value="{% if edit_plan %}{{ edit_plan.base_charge_usd }}{% else %}0.80{% endif %}">
+          </div>
+
+          <div class="col-12">
+            <div class="form-text">kg ar lbs nijei sync hoy (1 kg = 2.20462 lbs).</div>
+          </div>
+
+          <div class="col-12 d-flex align-items-center justify-content-end gap-2 pt-2">
             {% if edit_plan %}
               <a href="{% url 'shipping_rate_list' %}" class="btn btn-outline-secondary">Cancel</a>
             {% endif %}
@@ -120,9 +143,9 @@
             <tr>
               <td class="fw-semibold">{{ plan.name }}</td>
               <td>
-                {% if show_kg_field %}<span class="fw-semibold">{{ plan.weight_slab_kg|floatformat:"-3" }} kg</span>{% endif %}
-                {% if show_kg_field and show_lbs_field %}<span class="text-muted mx-1">&rarr;</span>{% endif %}
-                {% if show_lbs_field %}<span class="fw-semibold">{{ plan.weight_slab_lbs|floatformat:"-3" }} lbs</span>{% endif %}
+                {% if show_kg_field %}<span class="fw-semibold">{{ plan.weight_from_kg|floatformat:"-3" }} &ndash; {{ plan.weight_to_kg|floatformat:"-3" }} kg</span>{% endif %}
+                {% if show_kg_field and show_lbs_field %}<br>{% endif %}
+                {% if show_lbs_field %}<span class="fw-semibold">{{ plan.weight_from_lbs|floatformat:"-3" }} &ndash; {{ plan.weight_to_lbs|floatformat:"-3" }} lbs</span>{% endif %}
               </td>
               <td>{{ plan.get_shipping_zone_display }}</td>
               <td class="fw-bold text-primary">${{ plan.base_charge_usd }}</td>
@@ -178,18 +201,19 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Live kg <-> lbs sync for the Weight fields
-  const kgInput = document.getElementById('planWeightKg');
-  const lbsInput = document.getElementById('planWeightLbs');
+  // Live kg <-> lbs sync for both weight fields (From / To)
   const KG_TO_LB = 2.20462;
   const LB_TO_KG = 0.453592;
-  if (kgInput && lbsInput) {
-    const fmtWeight = function (v) {
-      var s = v.toFixed(3).replace(/\.?0+$/, '');
-      return s === '' ? '0' : s;
-    };
+  const fmtWeight = function (v) {
+    var s = v.toFixed(3).replace(/\.?0+$/, '');
+    return s === '' ? '0' : s;
+  };
+  const syncWeightPair = function (kgId, lbsId) {
+    const kgInput = document.getElementById(kgId);
+    const lbsInput = document.getElementById(lbsId);
+    if (!kgInput || !lbsInput) return;
     const kgVal = parseFloat(kgInput.value);
-    lbsInput.value = fmtWeight(!isNaN(kgVal) && kgVal > 0 ? kgVal * KG_TO_LB : 5 * KG_TO_LB);
+    lbsInput.value = fmtWeight(!isNaN(kgVal) ? kgVal * KG_TO_LB : 0);
     kgInput.addEventListener('input', function() {
       const val = parseFloat(this.value);
       if (!isNaN(val)) lbsInput.value = fmtWeight(val * KG_TO_LB);
@@ -198,7 +222,9 @@ document.addEventListener('DOMContentLoaded', function() {
       const val = parseFloat(this.value);
       if (!isNaN(val)) kgInput.value = fmtWeight(val * LB_TO_KG);
     });
-  }
+  };
+  syncWeightPair('planFromKg', 'planFromLbs');
+  syncWeightPair('planToKg', 'planToLbs');
 });
 </script>
 {% endblock %}

@@ -1,7 +1,7 @@
 from django import forms
 from django.conf import settings
 
-from .models import AttendenceSetting, EmailOTPSettings, SiteSetting
+from .models import AttendenceSetting, EmailOTPSettings, SiteSetting, StripeSettings
 
 
 class AttendanceSettingForm(forms.ModelForm):
@@ -209,3 +209,56 @@ class EmailOTPSettingsForm(forms.ModelForm):
         if commit:
             instance.save()
         return instance
+
+
+class StripeSettingsForm(forms.ModelForm):
+    secret_key = forms.CharField(
+        required=False,
+        strip=True,
+        widget=forms.PasswordInput(
+            attrs={
+                'class': 'form-control',
+                'autocomplete': 'new-password',
+                'placeholder': 'sk_test_... (test) or sk_live_... (live)',
+            }
+        ),
+        label="Secret key",
+        help_text="Leave blank to keep the saved secret key.",
+    )
+    webhook_secret = forms.CharField(
+        required=False,
+        strip=True,
+        widget=forms.PasswordInput(
+            attrs={
+                'class': 'form-control',
+                'autocomplete': 'new-password',
+                'placeholder': 'whsec_...',
+            }
+        ),
+        label="Webhook signing secret",
+        help_text="From Stripe Dashboard → Developers → Webhooks. Leave blank to keep the saved secret.",
+    )
+
+    class Meta:
+        model = StripeSettings
+        fields = ['is_enabled', 'mode', 'publishable_key', 'currency']
+        widgets = {
+            'is_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'mode': forms.Select(attrs={'class': 'form-select'}),
+            'publishable_key': forms.TextInput(
+                attrs={'class': 'form-control', 'placeholder': 'pk_test_... or pk_live_...'}
+            ),
+            'currency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'usd'}),
+        }
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        secret_key = (self.cleaned_data.get('secret_key') or '').strip()
+        webhook_secret = (self.cleaned_data.get('webhook_secret') or '').strip()
+        if secret_key:
+            obj.set_secret_key(secret_key)
+        if webhook_secret:
+            obj.set_webhook_secret(webhook_secret)
+        if commit:
+            obj.save()
+        return obj

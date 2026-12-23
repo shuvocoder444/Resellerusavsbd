@@ -12,3 +12,4 @@ typing_extensions==4.12.2
 whitenoise==6.7.0
 qrcode[pil]>=7.4
 python-barcode>=0.15
+stripe>=17.2.0

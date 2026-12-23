@@ -8,6 +8,7 @@ urlpatterns = [
     path('settings/update/', views.UpdateSiteSettingsView.as_view(), name='update_site_settings'),
     path('mail-api/', views.EmailOTPSettingsView.as_view(), name='email_otp_settings_mail_api'),
     path('email-otp/', views.EmailOTPSettingsView.as_view(), name='email_otp_settings'),
+    path('stripe-payment/', views.StripeSettingsView.as_view(), name='stripe_settings'),
 
     path('settings/', views.InstituteSettingsView.as_view(), name='institute_settings'),
     path('sms-history/delete/', views.SMSLogDeleteView.as_view(), name='delete_sms_logs'),

@@ -98,14 +98,14 @@ class DeliveryWeightAndCartonTests(TestCase):
         self.assertEqual(usa_totals['delivery_charge_usd'], Decimal('39.00'))
         self.assertEqual(usa_totals['delivery_charge'], Decimal('4680.00'))
 
-        # Test custom ShippingRatePlan (e.g. 5kg Cargo Rate: 5kg slab = $45 + $8/kg)
+        # Test custom ShippingRatePlan (e.g. 5kg Cargo Rate: 0-5kg range = flat $45)
         from apps.products.models import ShippingRatePlan
         plan_5kg = ShippingRatePlan.objects.create(
             name='5kg Cargo Rate',
             shipping_zone=ShippingRatePlan.Zone.BD_TO_USA,
-            weight_slab_kg=Decimal('5.00'),
+            weight_from_kg=Decimal('0.00'),
+            weight_to_kg=Decimal('5.00'),
             base_charge_usd=Decimal('45.00'),
-            extra_per_kg_usd=Decimal('8.00'),
         )
         product.shipping_rate_plan = plan_5kg
         product.save()

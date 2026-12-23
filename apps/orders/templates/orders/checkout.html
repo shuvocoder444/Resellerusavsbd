@@ -120,7 +120,7 @@
 
   .summary-item {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
     padding: 10px 0;
     border-bottom: 1px dashed var(--line);
@@ -146,7 +146,36 @@
     text-overflow: ellipsis;
   }
   .item-variant { font-size: 0.75rem; color: var(--muted); }
+  .item-store,
+  .item-weight {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.5;
+  }
+  .item-weight strong { color: var(--dark); font-weight: 600; }
+  .item-side {
+    min-width: 86px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
   .item-price { font-size: 0.88rem; font-weight: 700; color: var(--dark); }
+  .item-qty {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .item-qty .checkout-qty-btn {
+    padding: 0 5px;
+    line-height: 1.3;
+    font-size: 0.7rem;
+    border-radius: 5px;
+  }
+  .item-qty span { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
 
   .btn-place-order {
     background: var(--brand-accent);
@@ -179,6 +208,131 @@
     color: var(--muted);
     text-align: center;
   }
+
+  /* ---- Order Summary ---- */
+  .summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .summary-count {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .summary-edit {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--brand-primary);
+    text-decoration: none;
+  }
+  .summary-edit:hover { color: var(--brand-primary-hover); }
+
+  .cart-items-scroll { padding-right: 4px; }
+  .cart-items-scroll::-webkit-scrollbar { width: 6px; }
+  .cart-items-scroll::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 6px;
+  }
+
+  .summary-lines {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+  .summary-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 0.85rem;
+  }
+  .summary-line + .summary-line { border-top: 1px dashed #e8edf4; }
+  .summary-label { color: var(--muted); display: inline-flex; align-items: center; gap: 7px; }
+  .summary-label i { width: 14px; font-size: 0.78rem; color: #94a3b8; }
+  .summary-value { font-weight: 600; color: var(--dark); white-space: nowrap; }
+  .summary-line.is-off .summary-label,
+  .summary-line.is-off .summary-value { color: #16a34a; }
+
+  .summary-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    margin-bottom: 16px;
+  }
+  .summary-total-label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+  .summary-total-sub { display: block; font-size: 0.7rem; color: #94a3b8; }
+  .summary-total-value {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #4ade80;
+    line-height: 1;
+  }
+
+  .pay-box {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+  .pay-box-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 10px;
+  }
+  .pay-box-title i { color: var(--brand-primary); }
+  .pay-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .pay-option + .pay-option { margin-top: 8px; }
+  .pay-option:hover { border-color: #cbd5e1; }
+  .pay-option.active {
+    border-color: var(--brand-primary);
+    background: var(--brand-soft);
+  }
+  .pay-option.disabled { opacity: 0.55; cursor: not-allowed; }
+  .pay-option input[type="radio"] {
+    margin-top: 3px;
+    accent-color: var(--brand-primary);
+    flex-shrink: 0;
+  }
+  .pay-option-body { display: flex; flex-direction: column; }
+  .pay-option-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--dark);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pay-option-note { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
 
   @media (max-width: 767px) {
     .selection-grid { grid-template-columns: 1fr; }
@@ -485,9 +639,12 @@
 
       <div class="col-lg-5 col-xl-4">
         <div class="card summary-card p-4 position-sticky" style="top: 90px;">
-          <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-            <h5 class="fw-bold mb-0 text-dark">Order Summary</h5>
-            <a href="{% url 'cart' %}" class="small text-decoration-none text-muted">
+          <div class="summary-head">
+            <div>
+              <h5 class="fw-bold mb-0 text-dark">Order Summary</h5>
+              <span class="summary-count">{{ cart.items.count }} item{{ cart.items.count|pluralize }} in this order</span>
+            </div>
+            <a href="{% url 'cart' %}" class="summary-edit">
               <i class="fa-solid fa-pen-to-square me-1"></i>Edit Cart
             </a>
           </div>
@@ -507,30 +664,19 @@
               </div>
               <div class="item-info">
                 <div class="item-title" title="{{ item.product.title }}">{{ item.product.title }}</div>
-                <div class="item-variant">
-                  <span class="text-muted"><i class="fa-solid fa-store me-1"></i>{{ item.product.vendor.store.name|default:item.product.vendor.username|default:"Seller" }}</span>
-                  {% if item.offer_badge_text %}
-                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-2 rounded-2 mt-1">
-                      <i class="fa-solid fa-tag me-1"></i>Offer: {{ item.offer_badge_text }}
-                    </span>
-                  {% endif %}
+                <div class="item-store" title="{{ item.product.vendor.store.name|default:item.product.vendor.username|default:"Seller" }}">
+                  <i class="fa-solid fa-store me-1"></i>{{ item.product.vendor.store.name|default:item.product.vendor.username|default:"Seller" }}
                 </div>
-                <div class="item-variant mt-1">
-                  {% if item.variant %}
-                    <span>{{ item.variant.color_name|default:'' }} {{ item.variant.size|default:'' }}</span> |
-                  {% endif %}
-                  <span class="d-inline-flex align-items-center gap-1">
-                    <button type="button" class="btn btn-sm btn-outline-secondary checkout-qty-btn"
-                      data-url="{% url 'update_cart_quantity' item.pk %}" data-action="decrease"
-                      aria-label="Decrease quantity" {% if item.quantity <= 1 %}disabled{% endif %}>−</button>
-                    <span>Qty: {{ item.quantity }}</span>
-                    <button type="button" class="btn btn-sm btn-outline-secondary checkout-qty-btn"
-                      data-url="{% url 'update_cart_quantity' item.pk %}" data-action="increase"
-                      aria-label="Increase quantity" {% if not item.product.is_in_stock or item.product.stock_qty is not None and item.quantity >= item.product.stock_qty %}disabled{% endif %}>+</button>
-                  </span>
-                </div>
+                {% if item.product.shipping_rate_plan %}
+                  <div class="item-weight">
+                    Weight: <strong>{{ item.product.shipping_rate_plan.weight_from_lbs|floatformat:"-3" }} lbs &ndash; {{ item.product.shipping_rate_plan.weight_to_lbs|floatformat:"-3" }} lbs</strong>
+                  </div>
+                {% endif %}
+                {% if item.offer_badge_text %}
+                  <div class="item-weight"><i class="fa-solid fa-tag me-1"></i>Offer: {{ item.offer_badge_text }}</div>
+                {% endif %}
               </div>
-              <div class="text-end" style="min-width: 85px;">
+              <div class="item-side">
                 <div class="item-price">${{ item.total_price_usd|floatformat:2 }}</div>
                 {% if item.unit_old_price_usd %}
                   <div class="text-muted text-decoration-line-through small" style="font-size: 0.72rem;">${{ item.unit_old_price_usd|floatformat:2 }}</div>
@@ -542,6 +688,15 @@
                     </span>
                   </div>
                 {% endif %}
+                <div class="item-qty">
+                  <button type="button" class="btn btn-sm btn-outline-secondary checkout-qty-btn"
+                    data-url="{% url 'update_cart_quantity' item.pk %}" data-action="decrease"
+                    aria-label="Decrease quantity" {% if item.quantity <= 1 %}disabled{% endif %}>−</button>
+                  <span>Qty {{ item.quantity }}</span>
+                  <button type="button" class="btn btn-sm btn-outline-secondary checkout-qty-btn"
+                    data-url="{% url 'update_cart_quantity' item.pk %}" data-action="increase"
+                    aria-label="Increase quantity" {% if not item.product.is_in_stock or item.product.stock_qty is not None and item.quantity >= item.product.stock_qty %}disabled{% endif %}>+</button>
+                </div>
               </div>
             </div>
             {% empty %}
@@ -549,48 +704,70 @@
             {% endfor %}
           </div>
 
-          <div class="space-y-2 py-2 border-top border-bottom text-sm mb-3">
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">Total Weight</span>
-              <span class="fw-semibold text-dark"><span id="checkoutWeightLbs">{{ totals.total_weight_lbs|floatformat:2 }}</span> lbs</span>
+          <div class="summary-lines">
+            <div class="summary-line">
+              <span class="summary-label"><i class="fa-solid fa-weight-hanging"></i>Total Weight</span>
+              <span class="summary-value"><span id="checkoutWeightLbs">{{ totals.total_weight_lbs|floatformat:2 }}</span> lbs</span>
             </div>
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">Subtotal</span>
-              <span class="fw-semibold text-dark">$<span id="cartSubtotal">{{ totals.subtotal_usd|floatformat:2 }}</span></span>
+            <div class="summary-line">
+              <span class="summary-label"><i class="fa-solid fa-bag-shopping"></i>Subtotal</span>
+              <span class="summary-value">$<span id="cartSubtotal">{{ totals.subtotal_usd|floatformat:2 }}</span></span>
             </div>
-            <div class="d-flex justify-content-between py-1" id="bdToUsaShippingRow" style="{% if not totals.bd_to_usa_shipping_usd or totals.bd_to_usa_shipping_usd <= 0 %}display: none;{% endif %}">
-              <span class="text-muted">BD &rarr; USA Shipping</span>
-              <span class="fw-semibold text-dark">$<span id="bdToUsaShipping">{{ totals.bd_to_usa_shipping_usd|floatformat:2 }}</span></span>
+            <div class="summary-line" id="bdToUsaShippingRow" style="{% if not totals.bd_to_usa_shipping_usd or totals.bd_to_usa_shipping_usd <= 0 %}display: none;{% endif %}">
+              <span class="summary-label"><i class="fa-solid fa-plane-departure"></i>BD &rarr; USA Shipping</span>
+              <span class="summary-value">$<span id="bdToUsaShipping">{{ totals.bd_to_usa_shipping_usd|floatformat:2 }}</span></span>
             </div>
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">USA Delivery (<span id="usaZoneLabel">{{ totals.usa_zone_label|default:"Select USA State" }}</span>)</span>
-              <span class="fw-semibold text-dark">$<span id="usaZoneShipping">{{ totals.usa_zone_shipping_usd|floatformat:2 }}</span></span>
+            <div class="summary-line">
+              <span class="summary-label"><i class="fa-solid fa-truck-fast"></i>USA Delivery (<span id="usaZoneLabel">{{ totals.usa_zone_label|default:"Select USA State" }}</span>)</span>
+              <span class="summary-value">$<span id="usaZoneShipping">{{ totals.usa_zone_shipping_usd|floatformat:2 }}</span></span>
             </div>
-            <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">Total Shipping</span>
-              <span class="fw-semibold text-dark" id="shippingDisplay">
-                ${{ totals.delivery_charge_usd|floatformat:2 }}
+            <div class="summary-line">
+              <span class="summary-label"><i class="fa-solid fa-coins"></i>Total Shipping</span>
+              <span class="summary-value" id="shippingDisplay">${{ totals.delivery_charge_usd|floatformat:2 }}</span>
+            </div>
+            <div class="summary-line is-off" id="checkoutDiscountRow" style="{% if not totals.coupon_valid or not totals.coupon_code %}display: none;{% endif %}">
+              <span class="summary-label"><i class="fa-solid fa-ticket"></i><span id="checkoutDiscountLabel">Coupon Discount{% if totals.coupon_valid and totals.coupon_code %} ({{ totals.coupon_code }}){% endif %}</span></span>
+              <span class="summary-value">-$<span id="discountDisplay">{{ totals.discount_amount_usd|floatformat:2 }}</span></span>
+            </div>
+            <div class="summary-line is-off" id="checkoutSavingsRow" style="{% if not totals.total_savings or totals.total_savings <= 0 %}display: none;{% endif %}">
+              <span class="summary-label"><i class="fa-solid fa-tag"></i>Total Savings</span>
+              <span class="summary-value">$<span id="checkoutSavingsVal">{{ totals.total_savings_usd|floatformat:2 }}</span> (<span id="checkoutSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
+            </div>
+          </div>
+
+          <div class="summary-total">
+            <div>
+              <span class="summary-total-label">Total Amount</span>
+              <span class="summary-total-sub">Shipping included</span>
+            </div>
+            <span class="summary-total-value">$<span id="grandTotalDisplay">{{ totals.grand_total_usd|floatformat:2 }}</span></span>
+          </div>
+
+          <div class="pay-box">
+            <div class="pay-box-title"><i class="fa-solid fa-credit-card"></i> Payment Method</div>
+
+            <div class="pay-option active" data-pay="stripe">
+              <input type="radio" name="payment_method" value="stripe" checked {% if not stripe_enabled %}disabled{% endif %}>
+              <span class="pay-option-body">
+                <span class="pay-option-name"><i class="fa-solid fa-credit-card text-primary"></i>Payment</span>
+                <span class="pay-option-note">
+                  {% if stripe_enabled %}
+                    Visa, Mastercard, Amex — you pay on the secure payment page
+                    {% if stripe_mode == 'test' %}<span class="badge bg-warning-subtle text-warning ms-1">Test mode</span>{% endif %}
+                  {% else %}
+                    Payment is not set up yet. Please contact support.
+                  {% endif %}
+                </span>
               </span>
             </div>
-            <div class="d-flex justify-content-between py-1 text-danger" id="checkoutDiscountRow" style="{% if not totals.coupon_valid or not totals.coupon_code %}display: none;{% endif %}">
-              <span id="checkoutDiscountLabel">Coupon Discount{% if totals.coupon_valid and totals.coupon_code %} ({{ totals.coupon_code }}){% endif %}</span>
-              <span class="fw-semibold">-$<span id="discountDisplay">{{ totals.discount_amount_usd|floatformat:2 }}</span></span>
-            </div>
-            <!-- Total Savings -->
-            <div class="d-flex justify-content-between py-1 text-success fw-bold" id="checkoutSavingsRow" style="{% if not totals.total_savings or totals.total_savings <= 0 %}display: none;{% endif %}">
-              <span><i class="fa-solid fa-tag me-1"></i>Total Savings</span>
-              <span>$<span id="checkoutSavingsVal">{{ totals.total_savings_usd|floatformat:2 }}</span> (<span id="checkoutSavingsPct">{{ totals.total_savings_percent }}% OFF</span>)</span>
-            </div>
           </div>
 
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <span class="fs-5 fw-bold text-dark">Total Amount</span>
-            <span class="fs-4 fw-bolder text-success">$<span id="grandTotalDisplay">{{ totals.grand_total_usd|floatformat:2 }}</span></span>
-          </div>
-
-          <button type="submit" id="btnPlaceOrder" class="btn-place-order">
-            <i class="fa-solid fa-lock"></i> Confirm & Place Order
+          <button type="submit" id="btnPlaceOrder" class="btn-place-order" {% if not stripe_enabled %}disabled style="opacity:.6;cursor:not-allowed;"{% endif %}>
+            <i class="fa-solid fa-lock"></i> <span id="placeOrderText">Confirm Payment</span>
           </button>
+          {% if not stripe_enabled %}
+            <p class="text-danger small mt-2 mb-0">Payment is not available now. Please try again later.</p>
+          {% endif %}
 
           <div class="trust-strip mt-3">
             <div><i class="fa-solid fa-shield-halved text-success d-block mb-1"></i>100% Secure</div>
@@ -828,6 +1005,39 @@ document.addEventListener('DOMContentLoaded', function() {
       });
     });
 
+  })();
+</script>
+
+<script>
+  // Payment method selector in the Order Summary card
+  (function() {
+    const options = document.querySelectorAll('.pay-option');
+    const placeOrderText = document.getElementById('placeOrderText');
+
+    function syncButton(radio) {
+      if (!placeOrderText || !radio) return;
+      placeOrderText.textContent = 'Confirm Payment';
+    }
+
+    options.forEach(option => {
+      const radio = option.querySelector('input[name="payment_method"]');
+      if (!radio) return;
+
+      option.addEventListener('click', function() {
+        if (radio.disabled) return;
+      });
+
+      radio.addEventListener('change', function() {
+        options.forEach(o => o.classList.remove('active'));
+        option.classList.add('active');
+        syncButton(radio);
+      });
+
+      if (radio.checked) option.classList.add('active');
+    });
+
+    const checked = document.querySelector('input[name="payment_method"]:checked');
+    syncButton(checked);
   })();
 </script>
 {% endblock %}

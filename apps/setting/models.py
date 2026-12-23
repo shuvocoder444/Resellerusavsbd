@@ -202,3 +202,76 @@ class EmailOTPSettings(models.Model):
 
     def __str__(self):
         return "Email OTP Settings"
+
+
+class StripeSettings(models.Model):
+    """Stripe payment gateway settings, controlled from the admin dashboard."""
+
+    class Mode(models.TextChoices):
+        TEST = "test", "Test (Sandbox)"
+        LIVE = "live", "Live"
+
+    is_enabled = models.BooleanField(default=True, verbose_name="Enable card payments")
+    mode = models.CharField(
+        max_length=10,
+        choices=Mode.choices,
+        default=Mode.TEST,
+        verbose_name="Mode",
+        help_text="Use Test (Sandbox) while testing. Switch to Live only when real payments are ready.",
+    )
+    publishable_key = models.CharField(
+        max_length=255, blank=True, default="", verbose_name="Publishable key (pk_...)"
+    )
+    secret_key_encrypted = models.TextField(blank=True, editable=False)
+    webhook_secret_encrypted = models.TextField(blank=True, editable=False)
+    currency = models.CharField(max_length=3, default="usd", verbose_name="Currency")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Stripe Settings"
+        verbose_name_plural = "Stripe Settings"
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    def set_secret_key(self, value):
+        if value:
+            from apps.setting.secrets import encrypt_secret
+
+            self.secret_key_encrypted = encrypt_secret(value)
+
+    def get_secret_key(self):
+        if not self.secret_key_encrypted:
+            return ""
+        from apps.setting.secrets import decrypt_secret
+
+        return decrypt_secret(self.secret_key_encrypted)
+
+    def set_webhook_secret(self, value):
+        if value:
+            from apps.setting.secrets import encrypt_secret
+
+            self.webhook_secret_encrypted = encrypt_secret(value)
+
+    def get_webhook_secret(self):
+        if not self.webhook_secret_encrypted:
+            return ""
+        from apps.setting.secrets import decrypt_secret
+
+        return decrypt_secret(self.webhook_secret_encrypted)
+
+    @property
+    def has_secret_key(self):
+        return bool(self.secret_key_encrypted)
+
+    @property
+    def has_webhook_secret(self):
+        return bool(self.webhook_secret_encrypted)
+
+    @property
+    def is_configured(self):
+        return bool(self.is_enabled and self.publishable_key and self.secret_key_encrypted)
+
+    def __str__(self):
+        return "Stripe Settings"

@@ -253,6 +253,13 @@ STATICFILES_DIRS = [
 # Default URL on which Django application runs for specific environment
 BASE_URL = os.environ.get("BASE_URL", default="http://127.0.0.1:8000")
 
+# Stripe payment gateway
+# ------------------------------------------------------------------------------
+STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY", default="")
+STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", default="")
+STRIPE_CURRENCY = os.environ.get("STRIPE_CURRENCY", default="usd")
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field

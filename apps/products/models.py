@@ -190,8 +190,8 @@ class Category(models.Model):
                 if unit in ('lb', 'lbs'):
                     return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
                 return val.quantize(Decimal('0.001'))
-            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
-                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+            if plan.weight_to_kg and plan.weight_to_kg > 0:
+                return Decimal(str(plan.weight_to_kg)).quantize(Decimal('0.001'))
         return Decimal('0.000')
 
     @property
@@ -410,9 +410,13 @@ class ShippingRatePlan(models.Model):
         default=Zone.BD_TO_USA,
         db_index=True,
     )
-    weight_slab_kg = models.DecimalField(
+    weight_from_kg = models.DecimalField(
+        max_digits=8, decimal_places=3, default=Decimal('0.000'),
+        verbose_name="শুরুর ওজন (kg)",
+    )
+    weight_to_kg = models.DecimalField(
         max_digits=8, decimal_places=3, default=Decimal('1.000'),
-        verbose_name="বেস ওজন সীমা (kg)",
+        verbose_name="শেষ ওজন (kg)",
     )
     base_charge_usd = models.DecimalField(
         max_digits=8, decimal_places=2, default=Decimal('15.00'),
@@ -426,7 +430,7 @@ class ShippingRatePlan(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['shipping_zone', 'weight_slab_kg', 'name']
+        ordering = ['shipping_zone', 'weight_from_kg', 'weight_to_kg', 'name']
         verbose_name = "Shipping Rate Plan"
         verbose_name_plural = "Shipping Rate Plans"
 
@@ -436,11 +440,16 @@ class ShippingRatePlan(models.Model):
         return f"{self.name} — ${self.base_charge_usd} (৳{bdt_val:.0f})"
 
     @property
-    def weight_slab_lbs(self):
-        """Slab weight converted from kg to pounds (1 kg = 2.20462 lbs)."""
-        if not self.weight_slab_kg:
+    def weight_from_lbs(self):
+        """Range start weight converted from kg to pounds (1 kg = 2.20462 lbs)."""
+        return (Decimal(str(self.weight_from_kg or 0)) * Decimal('2.20462')).quantize(Decimal('0.001'))
+
+    @property
+    def weight_to_lbs(self):
+        """Range end weight converted from kg to pounds (1 kg = 2.20462 lbs)."""
+        if not self.weight_to_kg:
             return Decimal('0.000')
-        return (Decimal(str(self.weight_slab_kg)) * Decimal('2.20462')).quantize(Decimal('0.001'))
+        return (Decimal(str(self.weight_to_kg)) * Decimal('2.20462')).quantize(Decimal('0.001'))
 
 
 class Tag(models.Model):
@@ -860,8 +869,8 @@ class Product(models.Model):
                 if unit in ('lb', 'lbs'):
                     return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
                 return val.quantize(Decimal('0.001'))
-            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
-                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+            if plan.weight_to_kg and plan.weight_to_kg > 0:
+                return Decimal(str(plan.weight_to_kg)).quantize(Decimal('0.001'))
         return Decimal('0.000')
 
     @property
@@ -1312,8 +1321,8 @@ class ProductVariant(models.Model):
                 if unit in ('lb', 'lbs'):
                     return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
                 return val.quantize(Decimal('0.001'))
-            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
-                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+            if plan.weight_to_kg and plan.weight_to_kg > 0:
+                return Decimal(str(plan.weight_to_kg)).quantize(Decimal('0.001'))
         return Decimal('0.000')
 
     @property
@@ -1644,8 +1653,8 @@ class DealCampaign(models.Model):
                 if unit in ('lb', 'lbs'):
                     return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
                 return val.quantize(Decimal('0.001'))
-            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
-                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+            if plan.weight_to_kg and plan.weight_to_kg > 0:
+                return Decimal(str(plan.weight_to_kg)).quantize(Decimal('0.001'))
         return Decimal('0.000')
 
     @property
