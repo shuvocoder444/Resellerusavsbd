@@ -551,11 +551,23 @@
 
           <div class="space-y-2 py-2 border-top border-bottom text-sm mb-3">
             <div class="d-flex justify-content-between py-1">
+              <span class="text-muted">Total Weight</span>
+              <span class="fw-semibold text-dark"><span id="checkoutWeightLbs">{{ totals.total_weight_lbs|floatformat:2 }}</span> lbs</span>
+            </div>
+            <div class="d-flex justify-content-between py-1">
               <span class="text-muted">Subtotal</span>
               <span class="fw-semibold text-dark">$<span id="cartSubtotal">{{ totals.subtotal_usd|floatformat:2 }}</span></span>
             </div>
+            <div class="d-flex justify-content-between py-1" id="bdToUsaShippingRow" style="{% if not totals.bd_to_usa_shipping_usd or totals.bd_to_usa_shipping_usd <= 0 %}display: none;{% endif %}">
+              <span class="text-muted">BD &rarr; USA Shipping</span>
+              <span class="fw-semibold text-dark">$<span id="bdToUsaShipping">{{ totals.bd_to_usa_shipping_usd|floatformat:2 }}</span></span>
+            </div>
             <div class="d-flex justify-content-between py-1">
-              <span class="text-muted">Shipping (<span id="checkoutShippingLabel">{{ totals.shipping_label|default:"Standard Shipping" }}</span>)</span>
+              <span class="text-muted">USA Delivery (<span id="usaZoneLabel">{{ totals.usa_zone_label|default:"Select USA State" }}</span>)</span>
+              <span class="fw-semibold text-dark">$<span id="usaZoneShipping">{{ totals.usa_zone_shipping_usd|floatformat:2 }}</span></span>
+            </div>
+            <div class="d-flex justify-content-between py-1">
+              <span class="text-muted">Total Shipping</span>
               <span class="fw-semibold text-dark" id="shippingDisplay">
                 ${{ totals.delivery_charge_usd|floatformat:2 }}
               </span>
@@ -590,6 +602,52 @@
     </div>
   </form>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const usStateEl = document.getElementById('id_us_state');
+  const quoteUrl = "{% url 'shipping_quote_api' %}";
+
+  function refreshUsaShippingQuote() {
+    if (!usStateEl) return;
+    const st = (usStateEl.value || '').trim();
+    fetch(quoteUrl + '?us_state=' + encodeURIComponent(st), {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (!data || !data.success) return;
+      const wEl = document.getElementById('checkoutWeightLbs');
+      const subEl = document.getElementById('cartSubtotal');
+      const bdRow = document.getElementById('bdToUsaShippingRow');
+      const bdEl = document.getElementById('bdToUsaShipping');
+      const zLabelEl = document.getElementById('usaZoneLabel');
+      const zEl = document.getElementById('usaZoneShipping');
+      const shipEl = document.getElementById('shippingDisplay');
+      const discEl = document.getElementById('discountDisplay');
+      const grandEl = document.getElementById('grandTotalDisplay');
+
+      if (wEl) wEl.textContent = data.total_weight_lbs;
+      if (subEl) subEl.textContent = data.subtotal_usd;
+      if (bdEl) bdEl.textContent = data.bd_to_usa_shipping_usd;
+      if (bdRow) bdRow.style.display = parseFloat(data.bd_to_usa_shipping_usd) > 0 ? 'flex' : 'none';
+      if (zLabelEl) zLabelEl.textContent = data.usa_zone_label || 'Select USA State';
+      if (zEl) zEl.textContent = data.usa_zone_shipping_usd;
+      if (shipEl) shipEl.textContent = '$' + data.delivery_charge_usd;
+      if (discEl) discEl.textContent = data.discount_amount_usd;
+      if (grandEl) grandEl.textContent = data.grand_total_usd;
+    })
+    .catch(() => {});
+  }
+
+  if (usStateEl) {
+    usStateEl.addEventListener('change', refreshUsaShippingQuote);
+    if (usStateEl.value) {
+      refreshUsaShippingQuote();
+    }
+  }
+});
+</script>
 
 <script>
   (function() {

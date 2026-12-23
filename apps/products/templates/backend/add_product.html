@@ -722,9 +722,15 @@
                 <small class="text-muted">Color & Image side by side
               </div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" id="addVariantRowBtn">
-              <i class="ti ti-plus me-1"></i> Add Variant
-            </button>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="hasVariantsToggle" name="has_variants" value="1" {% if form.instance.pk and existing_variants %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="hasVariantsToggle">This product has variants</label>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" id="addVariantRowBtn">
+                <i class="ti ti-plus me-1"></i> Add Variant
+              </button>
+            </div>
           </div>
           <div class="card-body" id="variantContainer">
             {% if form.instance.pk and existing_variants %}
@@ -804,7 +810,7 @@
                     </div>
                     <div class="col-6 col-md-2">
                       <label class="form-label small fw-semibold mb-1">Price (৳) <span class="text-danger">*</span></label>
-                      <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm variant-price-input" value="{{ variant.price }}" placeholder="0.00" required>
+                      <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm variant-price-input" value="{{ variant.price }}" placeholder="0.00">
                     </div>
                     <div class="col-6 col-md-2">
                       <label class="form-label small fw-semibold mb-1">Price ($)</label>
@@ -898,7 +904,7 @@
                   </div>
                   <div class="col-6 col-md-2">
                     <label class="form-label small fw-semibold mb-1">Price (৳) <span class="text-danger">*</span></label>
-                    <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm variant-price-input" placeholder="0.00" required>
+                    <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm variant-price-input" placeholder="0.00">
                   </div>
                   <div class="col-6 col-md-2">
                     <label class="form-label small fw-semibold mb-1">Price ($)</label>
@@ -938,7 +944,7 @@
             <!-- Row 1: 4 Fields -->
             <div class="row g-3 mb-3">
               <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold" for="{{ form.price.id_for_label }}">Selling Price (৳) <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold" for="{{ form.price.id_for_label }}">Selling Price (৳) <span class="text-muted small">(variants thakle optional)</span></label>
                 <div class="input-group">
                   <span class="input-group-text">৳</span>
                   {{ form.price }}
@@ -2228,6 +2234,26 @@
       updateSizeLabel();
     }
 
+    // Show/hide Product Variants section based on toggle "This product has variants".
+    const hasVariantsToggle = document.getElementById('hasVariantsToggle');
+    const variantContainerEl = document.getElementById('variantContainer');
+    const addVariantRowBtnEl = document.getElementById('addVariantRowBtn');
+    function setVariantsEnabled(enabled) {
+      if (variantContainerEl) {
+        variantContainerEl.classList.toggle('d-none', !enabled);
+        variantContainerEl.querySelectorAll('input, select, textarea, button').forEach(el => {
+          el.disabled = !enabled;
+        });
+      }
+      if (addVariantRowBtnEl) addVariantRowBtnEl.classList.toggle('d-none', !enabled);
+    }
+    if (hasVariantsToggle) {
+      hasVariantsToggle.addEventListener('change', function () {
+        setVariantsEnabled(this.checked);
+      });
+      setVariantsEnabled(hasVariantsToggle.checked);
+    }
+
     let newGalleryBlobs = [];
     const galleryInput = document.getElementById('galleryImagesInput');
     const newPreviewWrap = document.getElementById('newGalleryPreviewWrap');
@@ -2383,7 +2409,7 @@
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label small fw-semibold mb-1">Price (৳) <span class="text-danger">*</span></label>
-                <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm variant-price-input" placeholder="0.00" required>
+                <input type="number" step="0.01" name="variant_price[]" class="form-control form-control-sm variant-price-input" placeholder="0.00">
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label small fw-semibold mb-1">Price ($)</label>
@@ -2419,7 +2445,7 @@
             row.querySelectorAll('input').forEach(input => {
               if (input.type === 'checkbox') {
                 input.checked = false;
-              } else if (input.type !== 'hidden') {
+              } else if (input.type !== 'hidden' || input.name === 'variant_id[]' || input.name === 'variant_color_code[]') {
                 input.value = '';
               }
             });

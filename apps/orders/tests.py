@@ -11,9 +11,8 @@ from apps.setting.models import EmailOTPSettings
 
 
 @override_settings(SECRET_KEY='checkout-email-otp-tests-secret')
-class CheckoutEmailOTPTests(TestCase):
-    @patch('apps.accounts.email_verification.send_configured_email')
-    def test_guest_checkout_creates_inactive_account_until_email_is_verified(self, send_email):
+class CheckoutLoginRequiredTests(TestCase):
+    def test_guest_checkout_redirects_to_login_and_logged_in_customer_can_checkout(self):
         vendor = Account.objects.create_user(
             username='checkout_otp_vendor',
             password='StrongPass123!',
@@ -22,51 +21,31 @@ class CheckoutEmailOTPTests(TestCase):
         product = Product.objects.create(
             vendor=vendor,
             title='Checkout OTP product',
-            description='Product for the checkout email verification test.',
+            description='Product for the checkout login requirement test.',
             price=Decimal('100.00'),
             image='products/test.jpg',
         )
-        email_settings = EmailOTPSettings.get_solo()
-        email_settings.email_otp_enabled = False
-        email_settings.set_smtp_password('test-smtp-password')
-        email_settings.save()
-
-        self.client.get(reverse('checkout'))
-        session = self.client.session
-        session.save()
-        cart = Cart.objects.get(session_key=session.session_key)
+        customer = Account.objects.create_user(
+            username='checkout_customer',
+            password='StrongPass123!',
+            role=Account.Role.CUSTOMER,
+        )
+        cart = Cart.objects.create(user=customer)
         CartItem.objects.create(cart=cart, product=product)
+
+        # Guest cannot open checkout; redirected to login with next=checkout.
+        response = self.client.get(reverse('checkout'))
+        self.assertRedirects(
+            response,
+            f"{reverse('login')}?next={reverse('checkout')}",
+            fetch_redirect_response=False,
+        )
+
+        # Logged-in customer can open checkout and see the form.
+        self.client.force_login(customer)
         checkout_response = self.client.get(reverse('checkout'))
+        self.assertEqual(checkout_response.status_code, 200)
         self.assertContains(checkout_response, 'name="email"')
-        self.assertContains(checkout_response, 'An account will be created at checkout')
-        self.assertTrue(checkout_response.context['form'].fields['email'].required)
-        self.assertNotContains(checkout_response, 'Phone Verification')
-
-        with patch('apps.accounts.email_verification.secrets.randbelow', return_value=234567):
-            response = self.client.post(reverse('checkout'), {
-                'full_name': 'Checkout Customer',
-                'email': 'checkout@example.com',
-                'phone_number': '01712345678',
-                'district': 'Dhaka',
-                'thana': 'Dhanmondi',
-                'shipping_address': 'House 1, Road 1',
-            })
-
-        self.assertRedirects(response, reverse('verify_email'))
-        user = Account.objects.get(email='checkout@example.com')
-        self.assertFalse(user.is_active)
-        self.assertEqual(Order.objects.get().user, user)
-        verification = EmailVerificationOTP.objects.get(user=user)
-        self.assertTrue(verification.otp_hash)
-        send_email.assert_called_once()
-
-        verify_response = self.client.post(reverse('verify_email'), {
-            'email': user.email,
-            'otp': '234567',
-        })
-        self.assertRedirects(verify_response, reverse('login'))
-        user.refresh_from_db()
-        self.assertTrue(user.is_active)
 
 
 class DeliveryWeightAndCartonTests(TestCase):

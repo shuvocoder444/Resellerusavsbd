@@ -386,6 +386,9 @@ class ProductForm(forms.ModelForm):
         for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
             if optional_ship_field in self.fields:
                 self.fields[optional_ship_field].required = False
+        if 'price' in self.fields:
+            # Optional when the product has variants: the view fills it from the cheapest variant price.
+            self.fields['price'].required = False
         is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['SUPER_ADMIN', 'ADMIN', 'admin'])
         if 'shipping_rate_plan' in self.fields:
             from .models import ShippingRatePlan

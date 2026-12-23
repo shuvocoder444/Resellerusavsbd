@@ -257,7 +257,95 @@ def get_customer_visible_tracking_steps(order, tracking_settings=None):
     return visible_steps
 
 
-def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_override=None):
+DEFAULT_USA_ZONE_RATES = {
+    'A': {
+        'label': 'Zone A (Nearby)',
+        'states': 'NY, NJ, CT, PA, MA, RI, VT, NH, ME, DE, MD, VA',
+        'under_1lb': '5.50',
+        'up_to_3lb': '8.00',
+        'over_3lb': '11.00',
+        'eta': '1-3 days',
+    },
+    'B': {
+        'label': 'Zone B (Mid)',
+        'states': 'NC, SC, GA, FL, OH, MI, IL, TX, TN, MN, CO',
+        'under_1lb': '6.50',
+        'up_to_3lb': '10.50',
+        'over_3lb': '16.00',
+        'eta': '2-4 days',
+    },
+    'C': {
+        'label': 'Zone C (Far / Other States)',
+        'states': 'CA, WA, OR, NV, AZ, AK, HI, PR',
+        'under_1lb': '7.50',
+        'up_to_3lb': '13.50',
+        'over_3lb': '22.00',
+        'eta': '4-6 days',
+    },
+}
+
+
+def _usa_zone_rates_file():
+    import os
+    from django.conf import settings
+    os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
+    return os.path.join(settings.MEDIA_ROOT, 'usa_zone_rates.json')
+
+
+def get_usa_zone_rates():
+    import copy, json, os
+    rates = copy.deepcopy(DEFAULT_USA_ZONE_RATES)
+    path = _usa_zone_rates_file()
+    if os.path.exists(path):
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                saved = json.load(f)
+            for k in ('A', 'B', 'C'):
+                if isinstance(saved.get(k), dict):
+                    rates[k].update(saved[k])
+        except Exception:
+            pass
+    return rates
+
+
+def save_usa_zone_rates(rates):
+    import json
+    path = _usa_zone_rates_file()
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(rates, f, indent=2)
+
+
+def calculate_usa_zone_shipping_usd(us_state, total_lbs):
+    """Return (zone_code, zone_label, eta, charge_usd) from NY Warehouse to customer's US State."""
+    st = (us_state or '').strip().upper()
+    if not st:
+        return ('', 'Select USA State', '', Decimal('0.00'))
+
+    rates = get_usa_zone_rates()
+    zone_a_states = {x.strip().upper() for x in rates['A']['states'].split(',') if x.strip()}
+    zone_b_states = {x.strip().upper() for x in rates['B']['states'].split(',') if x.strip()}
+
+    if st in zone_a_states:
+        zone_code = 'A'
+    elif st in zone_b_states:
+        zone_code = 'B'
+    else:
+        zone_code = 'C'
+
+    cfg = rates[zone_code]
+    lbs = Decimal(str(total_lbs or '0'))
+    if lbs < Decimal('1.00'):
+        rate = Decimal(str(cfg['under_1lb']))
+    elif lbs <= Decimal('3.00'):
+        rate = Decimal(str(cfg['up_to_3lb']))
+    else:
+        rate = Decimal(str(cfg['over_3lb']))
+
+    eta = cfg.get('eta', '')
+    return (zone_code, f"{cfg['label']} · {eta}", eta, rate.quantize(Decimal('0.01')))
+
+
+def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_override=None, us_state=''):
     """
     à§¨ à¦¸à§à¦¤à¦°à§‡à¦° à¦«à§à¦°à¦¿ à¦¡à§‡à¦²à¦¿à¦­à¦¾à¦°à¦¿ (à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ-à¦²à§‡à¦­à§‡à¦² à¦à¦¬à¦‚ à¦¸à§‡à¦²à¦¾à¦°-à¦²à§‡à¦­à§‡à¦²)
     à¦à¦¬à¦‚ à¦•à§à¦ªà¦¨ à¦¡à¦¿à¦¸à¦•à¦¾à¦‰à¦¨à§à¦Ÿ à¦¹à¦¿à¦¸à¦¾à¦¬ à¦•à¦°à¦¾à¦° à¦•à§‡à¦¨à§à¦¦à§à¦°à§€à§Ÿ à¦«à¦¾à¦‚à¦¶à¦¨à¥¤
@@ -314,25 +402,34 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
             carton_parts.append(f"{prod.carton_length}x{prod.carton_width}x{prod.carton_height} {prod.dimension_unit} (x{item.quantity})")
         else:
             unit_vol = Decimal('0.000')
+        if unit_actual <= 0 and hasattr(prod, 'effective_weight_kg'):
+            unit_actual = prod.effective_weight_kg
         total_actual_weight_kg += (unit_actual * qty)
         total_volumetric_weight_kg += (unit_vol * qty)
 
     total_actual_weight_kg = total_actual_weight_kg.quantize(Decimal('0.001'))
     total_volumetric_weight_kg = total_volumetric_weight_kg.quantize(Decimal('0.001'))
     total_chargeable_weight_kg = max(total_actual_weight_kg, total_volumetric_weight_kg)
+    total_weight_lbs = (total_chargeable_weight_kg * Decimal('2.20462')).quantize(Decimal('0.01'))
     carton_summary = ", ".join(carton_parts[:6])[:255]
 
     weight_surcharge = Decimal('0.00')
     d_settings = DeliverySettings.objects.first()
     bdt_per_usd = (d_settings.bdt_per_usd_rate if d_settings and d_settings.bdt_per_usd_rate else Decimal('120.00'))
 
+    bd_to_usa_shipping_usd = Decimal('0.00')
+    usa_zone_shipping_usd = Decimal('0.00')
+    usa_zone_label = 'Select USA State'
     total_delivery_usd = Decimal('0.00')
     shipping_plan_labels = []
+    has_chargeable_item = False
+
     if items:
         for item in items:
             prod = item.product
             if getattr(prod, 'is_free_delivery', False):
                 continue
+            has_chargeable_item = True
 
             vendor_obj = getattr(prod, 'vendor', None)
             vendor_store = getattr(vendor_obj, 'store', None) if vendor_obj else None
@@ -342,23 +439,28 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
             )
 
             plan = getattr(prod, 'shipping_rate_plan', None)
-            if plan and plan.is_active:
-                item_ship_usd = Decimal(str(plan.base_charge_usd or '0.00'))
-                zone_tag = 'USA' if plan.shipping_zone == 'usa_domestic' else 'BD→USA'
-                label = f"{plan.name} ({zone_tag})"
-            else:
-                if is_usa_vendor or delivery_zone == 'usa_domestic':
-                    item_ship_usd = (d_settings.usa_domestic_base_charge_usd if d_settings else Decimal('8.00'))
-                    label = "USA Domestic"
+            if not is_usa_vendor:
+                if plan and plan.is_active and plan.shipping_zone == 'bd_to_usa':
+                    item_bd_usd = Decimal(str(plan.base_charge_usd or '0.00'))
+                    label = f"{plan.name} (BD→USA)"
                 else:
-                    item_ship_usd = (d_settings.bd_to_usa_base_charge_usd if d_settings else Decimal('15.00'))
+                    item_bd_usd = (d_settings.bd_to_usa_base_charge_usd if d_settings else Decimal('15.00'))
                     label = "BD→USA"
+                bd_to_usa_shipping_usd += item_bd_usd
+                if label not in shipping_plan_labels:
+                    shipping_plan_labels.append(label)
+            else:
+                if "USA Domestic" not in shipping_plan_labels:
+                    shipping_plan_labels.append("USA Domestic")
 
-            total_delivery_usd += item_ship_usd
-            if label not in shipping_plan_labels:
-                shipping_plan_labels.append(label)
+        bd_to_usa_shipping_usd = bd_to_usa_shipping_usd.quantize(Decimal('0.01'))
+        if has_chargeable_item and (us_state or '').strip():
+            _, usa_zone_label, _, usa_zone_shipping_usd = calculate_usa_zone_shipping_usd(us_state, total_weight_lbs)
+        elif has_chargeable_item and not (us_state or '').strip():
+            # Fallback when no US state selected yet (e.g. cart page)
+            usa_zone_shipping_usd = Decimal('0.00')
 
-        total_delivery_usd = total_delivery_usd.quantize(Decimal('0.01'))
+        total_delivery_usd = (bd_to_usa_shipping_usd + usa_zone_shipping_usd).quantize(Decimal('0.01'))
         total_delivery_charge = (total_delivery_usd * bdt_per_usd).quantize(Decimal('0.01'))
 
     shipping_label = ", ".join(shipping_plan_labels) if shipping_plan_labels else "Standard Shipping"
@@ -430,6 +532,10 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
         'total_actual_weight_kg': total_actual_weight_kg,
         'total_volumetric_weight_kg': total_volumetric_weight_kg,
         'total_chargeable_weight_kg': total_chargeable_weight_kg,
+        'total_weight_lbs': total_weight_lbs,
+        'bd_to_usa_shipping_usd': bd_to_usa_shipping_usd,
+        'usa_zone_shipping_usd': usa_zone_shipping_usd,
+        'usa_zone_label': usa_zone_label,
         'carton_summary': carton_summary,
         'bdt_per_usd_rate': bdt_per_usd,
         'discount_amount_usd': discount_amount_usd,
@@ -734,6 +840,11 @@ def update_cart_quantity(request, item_id):
 def checkout_view(request):
     from apps.accounts.models import EmailVerificationOTP
 
+    # Login is required to open the checkout page. Guests can still add to cart.
+    if not request.user.is_authenticated:
+        messages.info(request, "Please login to continue to checkout.")
+        return redirect(f"{reverse('login')}?next={reverse('checkout')}")
+
     cart = get_or_create_cart(request)
     if not cart.items.exists():
         messages.error(request, "Your cart is empty.")
@@ -833,7 +944,8 @@ def checkout_view(request):
             all_cart_items = list(
                 cart.items.select_related('product', 'product__vendor', 'product__vendor__store', 'variant', 'variant__size').all()
             )
-            combined_totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code, items_override=all_cart_items)
+            us_state_val = form.cleaned_data.get('us_state', '').strip()
+            combined_totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code, items_override=all_cart_items, us_state=us_state_val)
 
             origin_groups = {}
             for item in all_cart_items:
@@ -868,6 +980,7 @@ def checkout_view(request):
                         delivery_zone=grp_zone,
                         coupon_code=None,
                         items_override=grp_items,
+                        us_state=us_state_val,
                     )
 
                     grp_discount = Decimal('0.00')
@@ -1507,6 +1620,27 @@ def remove_coupon_view(request):
         'grand_total_usd': float(totals['grand_total_usd']),
         'is_free_delivery': totals['is_free_delivery'],
         'free_delivery_messages': totals['free_delivery_messages'],
+    })
+
+
+def shipping_quote_api(request):
+    """AJAX quote returning BD->USA + USA Zone (A/B/C) shipping + weight in lbs."""
+    cart = get_or_create_cart(request)
+    us_state = request.GET.get('us_state', '').strip().upper()
+    delivery_zone = 'usa_domestic'
+    coupon_code = request.session.get('applied_coupon_code')
+    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code, us_state=us_state)
+    return JsonResponse({
+        'success': True,
+        'us_state': us_state,
+        'total_weight_lbs': f"{totals['total_weight_lbs']:.2f}",
+        'subtotal_usd': f"{totals['subtotal_usd']:.2f}",
+        'bd_to_usa_shipping_usd': f"{totals['bd_to_usa_shipping_usd']:.2f}",
+        'usa_zone_shipping_usd': f"{totals['usa_zone_shipping_usd']:.2f}",
+        'usa_zone_label': totals['usa_zone_label'],
+        'delivery_charge_usd': f"{totals['delivery_charge_usd']:.2f}",
+        'discount_amount_usd': f"{totals['discount_amount_usd']:.2f}",
+        'grand_total_usd': f"{totals['grand_total_usd']:.2f}",
     })
 
 
@@ -2689,3 +2823,80 @@ class AdminDeliverySettingsView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
         d_settings.save()
         messages.success(request, 'Delivery & weight/carton settings saved successfully.')
         return redirect('admin_delivery_settings')
+
+
+
+class AdminUSAZoneRatesView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Admin view to inspect and edit USA Zone A/B/C shipping rates."""
+    template_name = 'dashboards/usa_zone_rates.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        rates = get_usa_zone_rates()
+        context.update({
+            'title': 'USA Zone Shipping Rates',
+            'active_menu': 'usa_zone_rates',
+            'zones_list': [
+                {'code': 'A', **rates['A']},
+                {'code': 'B', **rates['B']},
+                {'code': 'C', **rates['C']},
+            ],
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        import copy
+        if request.POST.get('action') == 'reset':
+            save_usa_zone_rates(copy.deepcopy(DEFAULT_USA_ZONE_RATES))
+            messages.success(request, 'USA Zone shipping rates reset to defaults.')
+            return redirect('usa_zone_rates')
+
+        rates = get_usa_zone_rates()
+        for code in ('A', 'B', 'C'):
+            rates[code]['states'] = request.POST.get(f'states_{code}', rates[code]['states']).strip().upper()
+            rates[code]['eta'] = request.POST.get(f'eta_{code}', rates[code]['eta']).strip()
+            for field in ('under_1lb', 'up_to_3lb', 'over_3lb'):
+                raw = request.POST.get(f'{field}_{code}', '').strip()
+                try:
+                    val = Decimal(raw)
+                    if val < 0:
+                        raise ValueError()
+                    rates[code][field] = f'{val:.2f}'
+                except Exception:
+                    messages.error(request, f'Invalid dollar amount for Zone {code} ({field}).')
+                    return redirect('usa_zone_rates')
+
+        save_usa_zone_rates(rates)
+        messages.success(request, 'USA Zone shipping rates updated successfully!')
+        return redirect('usa_zone_rates')
+
+
+class AdminUnitConverterView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    """Admin Dashboard tool: USD <-> BDT and kg <-> lbs converter."""
+
+    template_name = 'dashboards/admin_unit_converter.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        d_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
+        context.update({
+            'title': 'Currency & Weight Converter',
+            'active_menu': 'admin_unit_converter',
+            'bdt_per_usd_rate': d_settings.bdt_per_usd_rate,
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        d_settings, _ = DeliverySettings.objects.get_or_create(pk=1)
+        raw = request.POST.get('bdt_per_usd_rate', '').strip()
+        try:
+            rate = Decimal(raw)
+            if rate <= 0:
+                raise ValueError()
+        except Exception:
+            messages.error(request, 'Please enter a valid USD rate greater than 0.')
+            return redirect('admin_unit_converter')
+        d_settings.bdt_per_usd_rate = rate
+        d_settings.save()
+        messages.success(request, f'USD rate updated to 1 USD = {rate} BDT.')
+        return redirect('admin_unit_converter')

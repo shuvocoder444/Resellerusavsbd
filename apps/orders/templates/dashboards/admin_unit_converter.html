@@ -1,0 +1,191 @@
+{% extends layout_path %}
+{% block title %}Currency & Weight Converter | Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-arrows-exchange text-primary me-2"></i>Currency &amp; Weight Converter
+      </h4>
+      <p class="text-muted mb-0 small">
+        Convert USD &harr; BDT and kg &harr; lbs. The USD rate here is also used by the store for all price calculations.
+      </p>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent">
+          <h5 class="mb-0 fw-bold"><i class="ti ti-currency-dollar text-success me-2"></i>USD &harr; BDT Converter</h5>
+        </div>
+        <div class="card-body">
+          <form method="post" class="mb-4">
+            {% csrf_token %}
+            <label class="form-label fw-semibold">Store USD Rate (1 USD = ? BDT)</label>
+            <div class="input-group">
+              <span class="input-group-text">1 USD =</span>
+              <input type="number" step="0.01" min="0.01" name="bdt_per_usd_rate" id="bdtRateInput"
+                     value="{{ bdt_per_usd_rate }}" class="form-control" required>
+              <span class="input-group-text">BDT</span>
+              <button type="submit" class="btn btn-primary">Save Rate</button>
+            </div>
+            <small class="text-muted">Changing this rate updates the exchange rate for the whole store.</small>
+          </form>
+
+          <hr>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">US Dollar ($) &rarr; BDT (&#2547;)</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number" step="0.01" min="0" id="usdInput" value="1" class="form-control" placeholder="Enter USD">
+              <span class="input-group-text">BDT</span>
+              <input type="text" id="bdtResult" class="form-control bg-light fw-bold" readonly value="">
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label fw-semibold">BDT (&#2547;) &rarr; US Dollar ($)</label>
+            <div class="input-group">
+              <span class="input-group-text">&#2547;</span>
+              <input type="number" step="0.01" min="0" id="bdtInput" value="120" class="form-control" placeholder="Enter BDT">
+              <span class="input-group-text">$</span>
+              <input type="text" id="usdResult" class="form-control bg-light fw-bold" readonly value="">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-transparent">
+          <h5 class="mb-0 fw-bold"><i class="ti ti-scale-outline text-primary me-2"></i>kg &harr; lbs Converter</h5>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info py-2 small mb-4">
+            Conversion: <strong>1 kg = 2.20462 lbs</strong> (1 lb = 0.453592 kg)
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Kilogram (kg) &rarr; Pound (lbs)</label>
+            <div class="input-group">
+              <input type="number" step="0.001" min="0" id="kgInput" value="1" class="form-control" placeholder="Enter kg">
+              <span class="input-group-text">kg</span>
+              <span class="input-group-text">&rarr;</span>
+              <input type="text" id="lbsResult" class="form-control bg-light fw-bold" readonly value="">
+              <span class="input-group-text">lbs</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label fw-semibold">Pound (lbs) &rarr; Kilogram (kg)</label>
+            <div class="input-group">
+              <input type="number" step="0.001" min="0" id="lbsInput" value="1" class="form-control" placeholder="Enter lbs">
+              <span class="input-group-text">lbs</span>
+              <span class="input-group-text">&rarr;</span>
+              <input type="text" id="kgResult" class="form-control bg-light fw-bold" readonly value="">
+              <span class="input-group-text">kg</span>
+            </div>
+          </div>
+
+          <div class="mt-3 small text-muted">
+            Gram (g) &harr; lbs: <span id="gramNote"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KG_TO_LB = 2.20462;
+  var LB_TO_KG = 0.453592;
+
+  var rateInput = document.getElementById('bdtRateInput');
+  var usdInput = document.getElementById('usdInput');
+  var bdtInput = document.getElementById('bdtInput');
+  var bdtResult = document.getElementById('bdtResult');
+  var usdResult = document.getElementById('usdResult');
+  var kgInput = document.getElementById('kgInput');
+  var lbsInput = document.getElementById('lbsInput');
+  var lbsResult = document.getElementById('lbsResult');
+  var kgResult = document.getElementById('kgResult');
+  var gramNote = document.getElementById('gramNote');
+
+  function num(el) {
+    var v = parseFloat(el.value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+  function rate() {
+    var r = parseFloat(rateInput.value);
+    return isNaN(r) || r <= 0 ? 120 : r;
+  }
+
+  function calcUsdToBdt() {
+    if (document.activeElement !== bdtInput) {
+      var usd = num(usdInput);
+      bdtResult.value = (usd * rate()).toFixed(2);
+      bdtInput.value = (usd * rate()).toFixed(2);
+    } else {
+      bdtResult.value = (num(usdInput) * rate()).toFixed(2);
+    }
+  }
+  function calcBdtToUsd() {
+    if (document.activeElement !== usdInput) {
+      var bdt = num(bdtInput);
+      usdResult.value = (bdt / rate()).toFixed(2);
+      usdInput.value = (bdt / rate()).toFixed(2);
+    } else {
+      usdResult.value = (num(bdtInput) / rate()).toFixed(2);
+    }
+  }
+  function calcKgToLbs() {
+    if (document.activeElement !== lbsInput) {
+      var kg = num(kgInput);
+      lbsResult.value = (kg * KG_TO_LB).toFixed(2);
+      lbsInput.value = (kg * KG_TO_LB).toFixed(2);
+    } else {
+      lbsResult.value = (num(kgInput) * KG_TO_LB).toFixed(2);
+    }
+  }
+  function calcLbsToKg() {
+    if (document.activeElement !== kgInput) {
+      var lb = num(lbsInput);
+      kgResult.value = (lb * LB_TO_KG).toFixed(3);
+      kgInput.value = (lb * LB_TO_KG).toFixed(3);
+    } else {
+      kgResult.value = (num(lbsInput) * LB_TO_KG).toFixed(3);
+    }
+  }
+  function calcGramNote() {
+    var g = num(kgInput) * 1000;
+    gramNote.textContent = g.toFixed(0) + ' g = ' + (g * 0.00220462).toFixed(2) + ' lbs';
+  }
+
+  usdInput.addEventListener('input', function () { calcUsdToBdt(); calcBdtToUsd(); });
+  bdtInput.addEventListener('input', function () { calcBdtToUsd(); calcUsdToBdt(); });
+  rateInput.addEventListener('input', function () { calcUsdToBdt(); calcBdtToUsd(); });
+  kgInput.addEventListener('input', function () { calcKgToLbs(); calcLbsToKg(); calcGramNote(); });
+  lbsInput.addEventListener('input', function () { calcLbsToKg(); calcKgToLbs(); });
+
+  calcUsdToBdt();
+  calcBdtToUsd();
+  calcKgToLbs();
+  calcLbsToKg();
+  calcGramNote();
+})();
+</script>
+{% endblock %}

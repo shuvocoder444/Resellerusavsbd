@@ -15,6 +15,7 @@ urlpatterns = [
     path('api/coupon/apply/', views.apply_coupon_view, name='apply_coupon'),
     path('api/coupon/remove/', views.remove_coupon_view, name='remove_coupon'),
     path('api/cart/summary/', views.cart_summary_api, name='cart_summary_api'),
+    path('api/shipping-quote/', views.shipping_quote_api, name='shipping_quote_api'),
 
     # Location APIs
     path('api/thanas/', views.get_thanas, name='get_thanas'),
@@ -40,6 +41,8 @@ urlpatterns = [
     path('dashboard/coupons/<int:pk>/toggle/', views.CouponToggleActiveView.as_view(), name='coupon_toggle_active'),
     path('dashboard/delivery-settings/', views.SellerDeliverySettingsView.as_view(), name='seller_delivery_settings'),
     path('dashboard/admin/delivery-settings/', views.AdminDeliverySettingsView.as_view(), name='admin_delivery_settings'),
+    path('dashboard/admin/usa-zone-rates/', views.AdminUSAZoneRatesView.as_view(), name='usa_zone_rates'),
+    path('dashboard/admin/unit-converter/', views.AdminUnitConverterView.as_view(), name='admin_unit_converter'),
 
     # Admin Order Management & Tracking
     path('dashboard/admin/orders/', views.AdminOrderListView.as_view(), name='admin_order_list'),

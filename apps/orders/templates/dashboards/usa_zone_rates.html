@@ -1,0 +1,95 @@
+{% extends layout_path %}
+{% block title %}USA Zone Shipping Rates | Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-map-pin text-primary me-2"></i>USA Zone Shipping Rates (NY Warehouse &rarr; Customer State)
+      </h4>
+      <p class="text-muted mb-0 small">
+        Configure Zone A, B, and C US States and weight-based USD ($) shipping rates in pounds (lbs). Applied live at checkout when customer selects a USA State.
+      </p>
+    </div>
+    <form method="post" onsubmit="return confirm('Reset all USA Zone rates to default?');">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reset">
+      <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill">
+        <i class="ti ti-refresh me-1"></i> Reset Defaults
+      </button>
+    </form>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <form method="post">
+        {% csrf_token %}
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-4">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 170px;">Shipping Zone</th>
+                <th>US States (Comma Separated)</th>
+                <th style="width: 130px;">Under 1 lb ($)</th>
+                <th style="width: 130px;">1 &ndash; 3 lbs ($)</th>
+                <th style="width: 130px;">Over 3 lbs ($)</th>
+                <th style="width: 140px;">Est. Delivery</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for z in zones_list %}
+              <tr>
+                <td class="fw-bold text-dark">{{ z.label }}</td>
+                <td>
+                  <textarea name="states_{{ z.code }}" rows="2" class="form-control form-control-sm" required>{{ z.states }}</textarea>
+                  {% if z.code == 'C' %}
+                    <small class="text-muted">Any US state not in Zone A or B automatically uses Zone C.</small>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="number" step="0.01" min="0" name="under_1lb_{{ z.code }}" value="{{ z.under_1lb }}" class="form-control" required>
+                  </div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="number" step="0.01" min="0" name="up_to_3lb_{{ z.code }}" value="{{ z.up_to_3lb }}" class="form-control" required>
+                  </div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="number" step="0.01" min="0" name="over_3lb_{{ z.code }}" value="{{ z.over_3lb }}" class="form-control" required>
+                  </div>
+                </td>
+                <td>
+                  <input type="text" name="eta_{{ z.code }}" value="{{ z.eta }}" class="form-control form-control-sm" placeholder="e.g. 1-3 days" required>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-flex justify-content-end">
+          <button type="submit" class="btn btn-primary rounded-pill px-4">
+            <i class="ti ti-check me-1"></i> Save USA Zone Rates
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

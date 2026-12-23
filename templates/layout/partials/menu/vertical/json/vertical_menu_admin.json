@@ -105,6 +105,11 @@
           "url": "shipping_rate_list",
           "name": "Shipping Rate Plans",
           "slug": "shipping_rate_list"
+        },
+        {
+          "url": "usa_zone_rates",
+          "name": "USA Zone Rates",
+          "slug": "usa_zone_rates"
         }
       ]
     },
@@ -157,6 +162,11 @@
           "url": "email_otp_settings",
           "name": "Email & OTP Settings",
           "slug": "email_otp_settings"
+        },
+        {
+          "url": "admin_unit_converter",
+          "name": "Currency & Weight Converter",
+          "slug": "admin_unit_converter"
         }
       ]
     },

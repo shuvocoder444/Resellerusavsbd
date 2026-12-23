@@ -2186,9 +2186,13 @@
                     <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
                       Ships to United States (All 50 States)
                     </div>
-                    {% if product.shipping_rate_plan %}
+                    {% if product.weight_lbs and product.weight_lbs > 0 %}
                       <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
-                        Shipping Weight: <strong>{{ product.shipping_rate_plan.name }}</strong>
+                        Weight: <strong>{{ product.weight_lbs|floatformat:"-3" }} lbs</strong>
+                      </div>
+                    {% elif product.shipping_rate_plan %}
+                      <div class="delivery-location-source small text-muted" style="font-size: 0.74rem;">
+                        Shipping Plan: <strong>{{ product.shipping_rate_plan.name }}</strong>
                       </div>
                     {% endif %}
                   </div>

@@ -172,6 +172,37 @@ class Category(models.Model):
         return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
+    def effective_weight_kg(self):
+        """Return actual weight in kg, or parse weight from selected ShippingRatePlan."""
+        w_kg = self.actual_weight_kg
+        if w_kg and w_kg > 0:
+            return w_kg
+        plan = getattr(self, 'shipping_rate_plan', None)
+        if plan:
+            import re
+            name_str = (plan.name or '').lower()
+            matches = re.findall(r'(\d+(?:\.\d+)?)\s*(kg|g|lb|lbs)', name_str)
+            if matches:
+                val_str, unit = matches[-1]
+                val = Decimal(val_str)
+                if unit == 'g':
+                    return (val * Decimal('0.001')).quantize(Decimal('0.001'))
+                if unit in ('lb', 'lbs'):
+                    return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
+                return val.quantize(Decimal('0.001'))
+            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
+                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+        return Decimal('0.000')
+
+    @property
+    def weight_lbs(self):
+        """Convert product weight from kg to pounds (1 kg = 2.20462 lbs)."""
+        kg = self.effective_weight_kg
+        if not kg or kg <= 0:
+            return Decimal('0.00')
+        return (kg * Decimal('2.20462')).quantize(Decimal('0.001'))
+
+    @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
@@ -380,7 +411,7 @@ class ShippingRatePlan(models.Model):
         db_index=True,
     )
     weight_slab_kg = models.DecimalField(
-        max_digits=8, decimal_places=2, default=Decimal('1.00'),
+        max_digits=8, decimal_places=3, default=Decimal('1.000'),
         verbose_name="বেস ওজন সীমা (kg)",
     )
     base_charge_usd = models.DecimalField(
@@ -403,6 +434,13 @@ class ShippingRatePlan(models.Model):
         rate = DeliverySettings.get_bdt_per_usd_rate()
         bdt_val = round(float(self.base_charge_usd or 0) * rate, 0)
         return f"{self.name} — ${self.base_charge_usd} (৳{bdt_val:.0f})"
+
+    @property
+    def weight_slab_lbs(self):
+        """Slab weight converted from kg to pounds (1 kg = 2.20462 lbs)."""
+        if not self.weight_slab_kg:
+            return Decimal('0.000')
+        return (Decimal(str(self.weight_slab_kg)) * Decimal('2.20462')).quantize(Decimal('0.001'))
 
 
 class Tag(models.Model):
@@ -802,6 +840,37 @@ class Product(models.Model):
         }
         unit = getattr(self, 'weight_unit', None) or (self.product.weight_unit if self.product_id else 'kg')
         return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
+
+    @property
+    def effective_weight_kg(self):
+        """Return actual weight in kg, or parse weight from selected ShippingRatePlan."""
+        w_kg = self.actual_weight_kg
+        if w_kg and w_kg > 0:
+            return w_kg
+        plan = getattr(self, 'shipping_rate_plan', None)
+        if plan:
+            import re
+            name_str = (plan.name or '').lower()
+            matches = re.findall(r'(\d+(?:\.\d+)?)\s*(kg|g|lb|lbs)', name_str)
+            if matches:
+                val_str, unit = matches[-1]
+                val = Decimal(val_str)
+                if unit == 'g':
+                    return (val * Decimal('0.001')).quantize(Decimal('0.001'))
+                if unit in ('lb', 'lbs'):
+                    return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
+                return val.quantize(Decimal('0.001'))
+            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
+                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+        return Decimal('0.000')
+
+    @property
+    def weight_lbs(self):
+        """Convert product weight from kg to pounds (1 kg = 2.20462 lbs)."""
+        kg = self.effective_weight_kg
+        if not kg or kg <= 0:
+            return Decimal('0.00')
+        return (kg * Decimal('2.20462')).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):
@@ -1225,6 +1294,37 @@ class ProductVariant(models.Model):
         return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
 
     @property
+    def effective_weight_kg(self):
+        """Return actual weight in kg, or parse weight from selected ShippingRatePlan."""
+        w_kg = self.actual_weight_kg
+        if w_kg and w_kg > 0:
+            return w_kg
+        plan = getattr(self, 'shipping_rate_plan', None)
+        if plan:
+            import re
+            name_str = (plan.name or '').lower()
+            matches = re.findall(r'(\d+(?:\.\d+)?)\s*(kg|g|lb|lbs)', name_str)
+            if matches:
+                val_str, unit = matches[-1]
+                val = Decimal(val_str)
+                if unit == 'g':
+                    return (val * Decimal('0.001')).quantize(Decimal('0.001'))
+                if unit in ('lb', 'lbs'):
+                    return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
+                return val.quantize(Decimal('0.001'))
+            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
+                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+        return Decimal('0.000')
+
+    @property
+    def weight_lbs(self):
+        """Convert product weight from kg to pounds (1 kg = 2.20462 lbs)."""
+        kg = self.effective_weight_kg
+        if not kg or kg <= 0:
+            return Decimal('0.00')
+        return (kg * Decimal('2.20462')).quantize(Decimal('0.001'))
+
+    @property
     def volumetric_weight_kg(self):
         if not (self.carton_length and self.carton_width and self.carton_height):
             return Decimal('0.000')
@@ -1524,6 +1624,37 @@ class DealCampaign(models.Model):
         }
         unit = getattr(self, 'weight_unit', None) or (self.product.weight_unit if self.product_id else 'kg')
         return (self.actual_weight * factors.get(unit, Decimal(1))).quantize(Decimal('0.001'))
+
+    @property
+    def effective_weight_kg(self):
+        """Return actual weight in kg, or parse weight from selected ShippingRatePlan."""
+        w_kg = self.actual_weight_kg
+        if w_kg and w_kg > 0:
+            return w_kg
+        plan = getattr(self, 'shipping_rate_plan', None)
+        if plan:
+            import re
+            name_str = (plan.name or '').lower()
+            matches = re.findall(r'(\d+(?:\.\d+)?)\s*(kg|g|lb|lbs)', name_str)
+            if matches:
+                val_str, unit = matches[-1]
+                val = Decimal(val_str)
+                if unit == 'g':
+                    return (val * Decimal('0.001')).quantize(Decimal('0.001'))
+                if unit in ('lb', 'lbs'):
+                    return (val * Decimal('0.453592')).quantize(Decimal('0.001'))
+                return val.quantize(Decimal('0.001'))
+            if plan.weight_slab_kg and plan.weight_slab_kg > 0:
+                return Decimal(str(plan.weight_slab_kg)).quantize(Decimal('0.001'))
+        return Decimal('0.000')
+
+    @property
+    def weight_lbs(self):
+        """Convert product weight from kg to pounds (1 kg = 2.20462 lbs)."""
+        kg = self.effective_weight_kg
+        if not kg or kg <= 0:
+            return Decimal('0.00')
+        return (kg * Decimal('2.20462')).quantize(Decimal('0.001'))
 
     @property
     def volumetric_weight_kg(self):

@@ -1,4 +1,5 @@
 import base64
+from decimal import Decimal
 from io import BytesIO
 
 from django.contrib import messages
@@ -1208,9 +1209,10 @@ class ProductDetailView(VuxyVerticalLayoutMixin, TemplateView):
             seller_ontime_pct = 0
             seller_response_pct = 0
 
-        context['seller_positive_pct'] = seller_positive_pct
-        context['seller_ontime_pct'] = seller_ontime_pct
-        context['seller_response_pct'] = seller_response_pct
+        # Default seller stats to 100% when there is no data yet
+        context['seller_positive_pct'] = seller_positive_pct or 100
+        context['seller_ontime_pct'] = seller_ontime_pct or 100
+        context['seller_response_pct'] = seller_response_pct or 100
         context['is_wishlisted'] = (
             self.request.user.is_authenticated
             and Wishlist.objects.filter(user=self.request.user, product=product).exists()
@@ -1369,8 +1371,8 @@ class PublicStoreProfileView(VuxyVerticalLayoutMixin, TemplateView):
             'seller_review_count': rating_summary['total'],
             'on_time_delivery_count': len(delivered_orders),
             'on_time_delivery_rate': (
-                round(on_time_count * 100 / len(delivered_orders))
-                if delivered_orders else None
+                (round(on_time_count * 100 / len(delivered_orders))
+                 if delivered_orders else None) or 100
             ),
         })
         context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
@@ -1691,6 +1693,59 @@ def toggle_product_verification(request, pk):
         return redirect('product_list')
 
 
+def validate_variant_rows(request):
+    """When the product has variants enabled, every variant row must be complete."""
+    if request.POST.get('has_variants') != '1':
+        return None
+
+    prices = request.POST.getlist('variant_price[]')
+    colors = request.POST.getlist('variant_color_name[]')
+    legacy_sizes = request.POST.getlist('variant_size[]')
+    gallery_vals = request.POST.getlist('variant_gallery_image[]')
+    variant_ids = request.POST.getlist('variant_id[]')
+    row_count = max(len(prices), len(colors), len(legacy_sizes), len(variant_ids), 1)
+
+    def row_has_data(i):
+        if i < len(prices) and (prices[i] or '').strip():
+            return True
+        if i < len(colors) and (colors[i] or '').strip():
+            return True
+        if i < len(legacy_sizes) and (legacy_sizes[i] or '').strip():
+            return True
+        if i < len(gallery_vals) and (gallery_vals[i] or '').strip():
+            return True
+        return any(
+            (x or '').strip().isdigit()
+            for x in request.POST.getlist(f'variant_sizes_{i}[]')
+        )
+
+    # If no variant row has any data, treat it as a single product (no variants).
+    active_rows = [i for i in range(row_count) if row_has_data(i)]
+    if not active_rows:
+        return None
+
+    for i in active_rows:
+        raw_price = prices[i] if i < len(prices) else ''
+        price_val = (raw_price or '').strip()
+        if not price_val:
+            return f'Variant #{i + 1}: Price is required.'
+        try:
+            if float(price_val) <= 0:
+                return f'Variant #{i + 1}: Price must be greater than 0.'
+        except ValueError:
+            return f'Variant #{i + 1}: Price is not valid.'
+
+        color_val = (colors[i] or '').strip() if i < len(colors) else ''
+        size_ids = [
+            x.strip() for x in request.POST.getlist(f'variant_sizes_{i}[]')
+            if x and x.strip().isdigit()
+        ]
+        legacy_size = (legacy_sizes[i] or '').strip() if i < len(legacy_sizes) else ''
+        if not color_val and not size_ids and not legacy_size:
+            return f'Variant #{i + 1}: Please select a Color or at least one Size.'
+    return None
+
+
 class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
     model = Product
     form_class = ProductForm
@@ -1757,8 +1812,18 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
         if not form.cleaned_data.get('shipping_rate_plan'):
             form.add_error('shipping_rate_plan', 'Please select a Shipping Rate Plan.')
             return self.form_invalid(form)
+        variant_error = validate_variant_rows(self.request)
+        if variant_error:
+            form.add_error(None, variant_error)
+            return self.form_invalid(form)
+        if self.request.POST.get('has_variants') != '1' and not form.cleaned_data.get('price'):
+            form.add_error('price', 'Please enter the Selling Price.')
+            return self.form_invalid(form)
         with transaction.atomic():
             self.object = form.save(commit=False)
+            if not self.object.price:
+                # Variant products take their base price from the cheapest variant.
+                self.object.price = Decimal('0.00')
             user = self.request.user
             is_admin = has_role_permission(user, 'catalog.manage')
 
@@ -1792,8 +1857,9 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
             for f in gallery_files:
                 created_gallery_objs.append(ProductImage.objects.create(product=self.object, image=f))
 
-            # ডায়নামিক ভ্যারিয়েন্ট সেভ
-            self._save_variants(created_gallery_objs=created_gallery_objs)
+            # ডায়নামিক ভ্যারিয়েন্ট সেভ (শুধু variants চালু থাকলে)
+            if self.request.POST.get('has_variants') == '1':
+                self._save_variants(created_gallery_objs=created_gallery_objs)
 
         messages.success(self.request, "Product created successfully!")
         return redirect(self.success_url)
@@ -1969,8 +2035,18 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
         if not form.cleaned_data.get('shipping_rate_plan'):
             form.add_error('shipping_rate_plan', 'Please select a Shipping Rate Plan.')
             return self.form_invalid(form)
+        variant_error = validate_variant_rows(self.request)
+        if variant_error:
+            form.add_error(None, variant_error)
+            return self.form_invalid(form)
+        if self.request.POST.get('has_variants') != '1' and not form.cleaned_data.get('price'):
+            form.add_error('price', 'Please enter the Selling Price.')
+            return self.form_invalid(form)
         with transaction.atomic():
             self.object = form.save(commit=False)
+            if not self.object.price:
+                # Variant products take their base price from the cheapest variant.
+                self.object.price = Decimal('0.00')
             user = self.request.user
             is_admin = has_role_permission(user, 'catalog.manage')
 
@@ -2005,7 +2081,10 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
                 new_created_gallery.append(ProductImage.objects.create(product=self.object, image=f))
 
             # ৩. ভ্যারিয়েন্ট আপডেট ও নতুন তৈরি হ্যান্ডলিং (পূর্বের ছবি রক্ষা করে)
-            self._update_variants(newly_created_gallery=new_created_gallery)
+            if self.request.POST.get('has_variants') == '1':
+                self._update_variants(newly_created_gallery=new_created_gallery)
+            else:
+                self.object.variants.all().delete()
 
         messages.success(self.request, "Product updated successfully!")
         return redirect(self.success_url)
@@ -2781,11 +2860,16 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
         if edit_plan:
             edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
             edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
+        user_role = str(getattr(self.request.user, 'role', '') or '').upper()
+        is_usa_vendor = user_role == 'USA_VENDOR'
+        is_bd_vendor = user_role in ('BD_VENDOR', 'SELLER', 'VENDOR')
         context.update({
             'rate_plans': plans,
             'edit_plan': edit_plan,
             'bdt_per_usd_rate': rate,
             'zones': ShippingRatePlan.Zone.choices,
+            'show_kg_field': not is_usa_vendor,
+            'show_lbs_field': not is_bd_vendor,
         })
         return context
 
@@ -2812,7 +2896,16 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             return redirect('shipping_rate_list')
 
         try:
-            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
+            raw_kg = request.POST.get('weight_slab_kg', '').strip()
+            raw_lbs = request.POST.get('weight_slab_lbs', '').strip()
+            if raw_kg:
+                weight_slab = Decimal(raw_kg).quantize(Decimal('0.001'))
+            elif raw_lbs:
+                weight_slab = (Decimal(raw_lbs) * Decimal('0.453592')).quantize(Decimal('0.001'))
+            else:
+                weight_slab = Decimal('5')
+            if weight_slab <= 0:
+                weight_slab = Decimal('5')
             base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
             extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
         except Exception:
@@ -3032,11 +3125,16 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
         if edit_plan:
             edit_plan.base_charge_bdt = round(float(edit_plan.base_charge_usd) * rate, 2)
             edit_plan.extra_per_kg_bdt = round(float(edit_plan.extra_per_kg_usd) * rate, 2)
+        user_role = str(getattr(self.request.user, 'role', '') or '').upper()
+        is_usa_vendor = user_role == 'USA_VENDOR'
+        is_bd_vendor = user_role in ('BD_VENDOR', 'SELLER', 'VENDOR')
         context.update({
             'rate_plans': plans,
             'edit_plan': edit_plan,
             'bdt_per_usd_rate': rate,
             'zones': ShippingRatePlan.Zone.choices,
+            'show_kg_field': not is_usa_vendor,
+            'show_lbs_field': not is_bd_vendor,
         })
         return context
 
@@ -3063,7 +3161,16 @@ class ShippingRatePlanListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
             return redirect('shipping_rate_list')
 
         try:
-            weight_slab = Decimal(request.POST.get('weight_slab_kg', '5').strip() or '5')
+            raw_kg = request.POST.get('weight_slab_kg', '').strip()
+            raw_lbs = request.POST.get('weight_slab_lbs', '').strip()
+            if raw_kg:
+                weight_slab = Decimal(raw_kg).quantize(Decimal('0.001'))
+            elif raw_lbs:
+                weight_slab = (Decimal(raw_lbs) * Decimal('0.453592')).quantize(Decimal('0.001'))
+            else:
+                weight_slab = Decimal('5')
+            if weight_slab <= 0:
+                weight_slab = Decimal('5')
             base_usd = Decimal(request.POST.get('base_charge_usd', '0').strip() or '0')
             extra_usd = Decimal(request.POST.get('extra_per_kg_usd', '0').strip() or '0')
         except Exception:
