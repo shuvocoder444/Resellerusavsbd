@@ -330,15 +330,12 @@
   <!-- Store / Products / Profile Navigation Bar -->
   <div class="store-nav-bar">
     <div class="container d-flex align-items-center gap-2 overflow-auto">
-      <button type="button" class="store-tab-btn active" data-store-tab="store" onclick="switchStoreTab('store', this)">
-        <i class="fa-solid fa-store me-1"></i>Store
-      </button>
-      <button type="button" class="store-tab-btn" data-store-tab="products" onclick="switchStoreTab('products', this)">
-        <i class="fa-solid fa-boxes-stacked me-1"></i>Products ({{ total_store_products }})
-      </button>
-      <button type="button" class="store-tab-btn" data-store-tab="profile" onclick="switchStoreTab('profile', this)">
-        <i class="fa-solid fa-id-card me-1"></i>Profile
-      </button>
+      <button type="button" class="store-tab-btn {% if active_tab != 'products' and active_tab != 'profile' %}active{% endif %}" data-store-tab="store" onclick="switchStoreTab('store', this)">
+        <i class="fa-solid fa-store me-1"></i>Store</button>
+      <button type="button" class="store-tab-btn {% if active_tab == 'products' %}active{% endif %}" data-store-tab="products" onclick="switchStoreTab('products', this)">
+        <i class="fa-solid fa-boxes-stacked me-1"></i>Products ({{ total_store_products }})</button>
+      <button type="button" class="store-tab-btn {% if active_tab == 'profile' %}active{% endif %}" data-store-tab="profile" onclick="switchStoreTab('profile', this)">
+        <i class="fa-solid fa-id-card me-1"></i>Profile</button>
     </div>
   </div>
 
@@ -388,10 +385,11 @@
   <div class="container mt-3" id="storeProductsSection">
     <div class="row g-4">
       <!-- Desktop Left Filter Sidebar (Shown on Products tab only, hidden on Store tab) -->
-      <aside class="col-lg-3 d-none" id="storeFilterSidebar">
+      <aside class="col-lg-3 {% if active_tab == 'products' %}d-lg-block{% else %}d-none{% endif %}" id="storeFilterSidebar">
         <div class="store-filter-card">
           <form method="get" action="{% url 'store_profile' slug=store.slug %}" id="desktopStoreFilterForm">
             <input type="hidden" name="sort" value="{{ current_sort }}">
+            <input type="hidden" name="tab" value="{{ active_tab }}">
 
             <!-- Search In Store -->
             <div class="filter-section">
@@ -411,7 +409,7 @@
                     <span>
                       <input type="checkbox" name="category" value="{{ cat.slug }}" class="form-check-input me-2"
                              {% if cat.slug in selected_categories %}checked{% endif %}
-                             onchange="this.form.submit()">
+>
                       {{ cat.name }}
                     </span>
                     <small class="text-muted">({{ cat.store_product_count }})</small>
@@ -432,7 +430,7 @@
                     <span>
                       <input type="checkbox" name="brand" value="{{ brand.slug }}" class="form-check-input me-2"
                              {% if brand.slug in selected_brands %}checked{% endif %}
-                             onchange="this.form.submit()">
+>
                       {{ brand.name }}
                     </span>
                     <small class="text-muted">({{ brand.store_product_count }})</small>
@@ -464,7 +462,7 @@
       </aside>
 
       <!-- Right Products Area -->
-      <main class="col-12" id="storeProductsMain">
+      <main class="{% if active_tab == 'products' %}col-lg-9{% else %}col-12{% endif %}" id="storeProductsMain">
         <!-- Top Sort & Mobile Filter Bar -->
         <div class="bg-white border rounded-3 p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div class="d-flex align-items-center gap-2">
@@ -482,9 +480,10 @@
             {% for b in selected_brands %}<input type="hidden" name="brand" value="{{ b }}">{% endfor %}
             {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
             {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+            <input type="hidden" name="tab" value="{{ active_tab }}">
 
             <label class="small text-muted text-nowrap mb-0">Sort By:</label>
-            <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()" style="width: auto;">
+            <select name="sort" class="form-select form-select-sm" style="width: auto;">
               <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Newest</option>
               <option value="price_low" {% if current_sort == 'price_low' %}selected{% endif %}>Price: Low &rarr; High</option>
               <option value="price_high" {% if current_sort == 'price_high' %}selected{% endif %}>Price: High &rarr; Low</option>
@@ -493,7 +492,7 @@
         </div>
 
         <!-- Uniform 1:1 Product Grid -->
-        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3" id="storeProductsGrid">
+        <div class="row row-cols-2 row-cols-md-3 {% if active_tab == 'products' %}row-cols-lg-4 row-cols-xl-4{% else %}row-cols-lg-4 row-cols-xl-5{% endif %} g-3" id="storeProductsGrid">
           {% for product in products %}
             <div class="col">
               <div class="store-product-card">
@@ -591,9 +590,10 @@
     <h5 class="offcanvas-title fw-bold" id="mobileStoreFilterLabel">Filter Store Products</h5>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
   </div>
-  <div class="offcanvas-body">
+      <div class="offcanvas-body">
     <form method="get" action="{% url 'store_profile' slug=store.slug %}">
       <input type="hidden" name="sort" value="{{ current_sort }}">
+      <input type="hidden" name="tab" value="{{ active_tab }}">
       <div class="filter-section">
         <div class="filter-heading">Search In Store</div>
         <input type="text" name="q" class="form-control form-control-sm" value="{{ search_q }}" placeholder="Search products...">
@@ -700,6 +700,7 @@
 </div>
 </div>
 
+<script src="{% static 'vendor/libs/jquery/jquery.js' %}"></script>
 <script>
   function switchStoreTab(tab, btn) {
     document.querySelectorAll('.store-tab-btn').forEach(b => b.classList.remove('active'));
@@ -735,5 +736,139 @@
       if (profile) profile.classList.remove('d-none');
     }
   }
+
+  // Activate the tab determined server-side on initial load.
+  document.addEventListener('DOMContentLoaded', function() {
+    const initialTab = '{{ active_tab }}' || 'store';
+    const btn = document.querySelector('.store-tab-btn[data-store-tab="' + initialTab + '"]');
+    if (initialTab !== 'store') {
+      switchStoreTab(initialTab, btn);
+    }
+  });
+
+  // Live (AJAX) filtering for the desktop Products tab — no full page reload.
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof jQuery === 'undefined') return;
+    var $ = jQuery;
+    var storeUrl = '{% url "store_profile" slug=store.slug %}';
+    var debounceTimer = null;
+
+    function collectParams(page) {
+      var params = new URLSearchParams();
+      var form = document.getElementById('desktopStoreFilterForm');
+      if (form) {
+        // category (multi)
+        form.querySelectorAll('input[name="category"]:checked').forEach(function(cb) {
+          if (cb.value) params.append('category', cb.value);
+        });
+        // brand (multi)
+        form.querySelectorAll('input[name="brand"]:checked').forEach(function(cb) {
+          if (cb.value) params.append('brand', cb.value);
+        });
+        // q
+        var qEl = form.querySelector('input[name="q"]');
+        if (qEl && qEl.value.trim()) params.set('q', qEl.value.trim());
+        // price
+        var minEl = form.querySelector('input[name="min_price"]');
+        var maxEl = form.querySelector('input[name="max_price"]');
+        if (minEl && minEl.value.trim()) params.set('min_price', minEl.value.trim());
+        if (maxEl && maxEl.value.trim()) params.set('max_price', maxEl.value.trim());
+      }
+      var sortSel = document.querySelector('#storeProductsSection select[name="sort"]');
+      if (sortSel) params.set('sort', sortSel.value);
+      var qInput = document.querySelector('#desktopStoreFilterForm input[name="q"]');
+      if (qInput && qInput.value) params.set('q', qInput.value);
+      if (page) params.set('page', page);
+      params.set('tab', 'products');
+      return params.toString();
+    }
+
+    function showLoading() {
+      var grid = document.getElementById('storeProductsGrid');
+      if (grid) grid.style.opacity = '0.4';
+    }
+    function hideLoading() {
+      var grid = document.getElementById('storeProductsGrid');
+      if (grid) grid.style.opacity = '1';
+    }
+
+    function loadFiltered(page) {
+      showLoading();
+      var qs = collectParams(page);
+      $.get(storeUrl + (qs ? '?' + qs : ''), function(html) {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
+        var newSection = doc.getElementById('storeProductsSection');
+        var curSection = document.getElementById('storeProductsSection');
+        if (newSection && curSection) {
+          curSection.innerHTML = newSection.innerHTML;
+          // update URL without reload
+          var newUrl = storeUrl + (qs ? '?' + qs : '');
+          window.history.replaceState({}, '', newUrl);
+          // Re-apply layout classes for Products tab
+          // (server always resets to d-none / col-12 / row-cols-lg-5 on replace)
+          var qsArr = newUrl.split('?');
+          if (qsArr[1]) {
+            var qsParams = new URLSearchParams(qsArr[1]);
+            if (qsParams.get('tab') === 'products') {
+              var sidebar = document.getElementById('storeFilterSidebar');
+              var mainCol = document.getElementById('storeProductsMain');
+              var grid = document.getElementById('storeProductsGrid');
+              if (sidebar) { sidebar.classList.remove('d-none'); sidebar.classList.add('d-lg-block'); }
+              if (mainCol) { mainCol.classList.add('col-lg-9'); mainCol.classList.remove('col-12'); }
+              if (grid) { grid.classList.add('row-cols-lg-4', 'row-cols-xl-4'); grid.classList.remove('row-cols-xl-5', 'row-cols-lg-5'); }
+            }
+          }
+        }
+        hideLoading();
+        bindEvents();
+      }).fail(function() {
+        hideLoading();
+      });
+    }
+
+    function bindEvents() {
+      // checkboxes (category, brand) -> live filter
+      $('#storeProductsSection').off('change.liveFilter').on('change.liveFilter', 'input[type="checkbox"][name="category"], input[type="checkbox"][name="brand"]', function() {
+        loadFiltered(1);
+      });
+      // sort select
+      $('#storeProductsSection').off('change.liveSort').on('change.liveSort', 'select[name="sort"]', function() {
+        loadFiltered(1);
+      });
+      // any form submit (search, price apply) -> live filter
+      $('#storeProductsSection form').off('submit.liveForm').on('submit.liveForm', function(e) {
+        e.preventDefault();
+        loadFiltered(1);
+      });
+      // search button / enter (debounced typing optional)
+      $('#storeProductsSection').off('keyup.liveSearch').on('keyup.liveSearch', 'input[name="q"]', function(e) {
+        if (e.key === 'Enter') return;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function() { loadFiltered(1); }, 500);
+      });
+      // search button / enter
+      $('#storeProductsSection').off('keydown.liveSearch').on('keydown.liveSearch', 'input[name="q"]', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadFiltered(1);
+        }
+      });
+      // pagination links
+      $('#storeProductsSection').off('click.livePage').on('click.livePage', '.pagination a.page-link', function(e) {
+        e.preventDefault();
+        var href = $(this).attr('href') || '';
+        var m = href.match(/[?&]page=(\d+)/);
+        var page = m ? m[1] : 1;
+        loadFiltered(page);
+      });
+      // category overview chips -> live filter instead of navigation
+      $('#storeOverviewSection').off('click.liveChip').on('click.liveChip', '.store-cat-chip', function(e) {
+        // let chips navigate normally (they are plain links); no change
+      });
+    }
+
+    bindEvents();
+  });
 </script>
 {% endblock content %}

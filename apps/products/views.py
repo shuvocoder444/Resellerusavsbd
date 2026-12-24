@@ -74,6 +74,7 @@ def product_search_suggestions(request):
         results.append({
             'title': product.title,
             'price': str(product.price),
+            'price_usd': f'{product.price_usd:.2f}',
             'image': product.image.url if product.image else '',
             'url': product.get_absolute_url(),
         })
@@ -1344,6 +1345,17 @@ class PublicStoreProfileView(VuxyVerticalLayoutMixin, TemplateView):
         query_params = req.copy()
         query_params.pop('page', None)
 
+        # Determine which store tab should be active after a page reload.
+        requested_tab = req.get('tab', '').strip().lower()
+        if requested_tab not in ('store', 'products', 'profile'):
+            requested_tab = ''
+        if requested_tab:
+            active_tab = requested_tab
+        elif any([search_q, selected_categories, selected_brands, min_price_raw, max_price_raw]) or sort_by != 'newest' or req.get('page', '1') != '1':
+            active_tab = 'products'
+        else:
+            active_tab = 'store'
+
         context.update({
             'store': store,
             'products': page_obj.object_list,
@@ -1360,6 +1372,7 @@ class PublicStoreProfileView(VuxyVerticalLayoutMixin, TemplateView):
             'max_price': max_price_raw,
             'current_sort': sort_by,
             'query_string': query_params.urlencode(),
+            'active_tab': active_tab,
             'categories': Category.objects.filter(is_active=True),
             'layout': 'front',
             'follower_count': store.follows.count(),
@@ -3111,4 +3124,6 @@ class ProductBulkActionView(View):
             messages.warning(request, f'{len(products_list)} product(s) rejected.')
         else:
             messages.error(request, 'Invalid bulk action selected.')
+
+        return redirect(next_url)
 

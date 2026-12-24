@@ -89,9 +89,13 @@ class UpdateSiteSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVer
     def form_valid(self, form):
         try:
             with transaction.atomic():
-                site_setting = form.save(commit=False)
-                site_setting.save()
-                form.save_m2m()
+                            site_setting = form.save(commit=False)
+            site_setting.save()
+            form.save_m2m()
+
+            # Clear cached global settings so the new logo/changes show immediately
+            from django.core.cache import cache
+            cache.delete('site_global_settings_cache')
 
             messages.success(self.request, "Site settings updated successfully!")
             return redirect(self.success_url)

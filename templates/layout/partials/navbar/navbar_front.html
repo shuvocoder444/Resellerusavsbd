@@ -184,7 +184,7 @@
   .dd-search-message { padding: 13px 15px; color: #64748b; font-size: 13px; }
 
   .dd-search-wrapper:focus-within {
-    box-shadow: 0 0 0 3px #a81c67;
+    box-shadow: 0 0 0 3px #fd9002;
   }
 
   .dd-search-select {
@@ -217,7 +217,7 @@
   }
 
   .dd-search-btn {
-    background-color: #9e1963;
+    background-color: #049200;
     border: none;
     width: 46px;
     flex-shrink: 0;
@@ -230,7 +230,7 @@
   }
 
   .dd-search-btn:hover {
-    background-color: #831351;
+    background-color: #037a00;
   }
 
   /* ---------- Right actions ---------- */
@@ -270,11 +270,11 @@
   .dd-login-button {
     min-height: 40px;
     border-radius: 5px;
-    background: #9e1963;
+    background: #049200;
   }
 
   .dd-login-button:hover {
-    background: #831351;
+    background: #037a00;
   }
 
   /* ---------- Cart ---------- */
@@ -714,11 +714,15 @@
 
     <!-- 2. DeshDoor Brand Logo -->
     <a href="/" class="dd-nav-box dd-brand-logo" aria-label="DeshDoor home">
-      <span class="dd-brand-text">DeshDoor</span>
-      <svg class="dd-brand-smile" viewBox="0 0 100 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M8 4C30 16 65 16 88 5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-        <path d="M83 2.5L91 4.5L86.5 11.5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      {% if global_settings.logo %}
+        <img src="{{ global_settings.logo.url }}" alt="DeshDoor" style="max-height: 32px; width: auto; object-fit: contain;">
+      {% else %}
+        <span class="dd-brand-text">DeshDoor</span>
+        <svg class="dd-brand-smile" viewBox="0 0 100 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M8 4C30 16 65 16 88 5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M83 2.5L91 4.5L86.5 11.5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      {% endif %}
     </a>
 
     <!-- 3. Search Bar -->
@@ -833,7 +837,9 @@
 <div class="dd-mega-menu" id="dashdoorAllMenu" role="dialog" aria-modal="true" aria-label="All Categories" hidden>
   <div class="dd-mega-shell">
     <div class="dd-mega-header d-lg-none">
-      <span class="fw-bold">All Categories</span>
+      <button type="button" class="dd-mega-back" id="ddMegaBack" aria-label="Back" style="display:none;background:transparent;border:none;color:#ffffff;font-size:20px;line-height:1;cursor:pointer;margin-right:8px;">&#8592;</button>
+      <span class="fw-bold" id="ddMegaMobileTitle" style="cursor:pointer;">All Categories</span>
+      <span id="ddMegaMainMenu" style="display:none;margin-left:10px;font-size:12px;text-decoration:underline;cursor:pointer;color:#cfe8dc;">Main Menu</span>
       <button type="button" class="dd-mega-close" id="ddMegaClose" aria-label="Close categories">&times;</button>
     </div>
     <div class="dd-mega-body">
@@ -844,11 +850,11 @@
             <a href="{{ cat.get_absolute_url }}" class="dd-mega-cat-link">
               <span class="dd-mega-cat-thumb">
                 {% if cat.cover_image %}
-                  <img src="{{ cat.cover_image.url }}" alt="{{ cat.name }}" loading="lazy">
+                  <img src="{{ cat.cover_image.url }}" alt="{{ cat.name }}" loading="eager">
                 {% elif cat.icon %}
-                  <img src="{{ cat.icon.url }}" alt="{{ cat.name }}" loading="lazy">
+                  <img src="{{ cat.icon.url }}" alt="{{ cat.name }}" loading="eager">
                 {% elif cat.banner %}
-                  <img src="{{ cat.banner.url }}" alt="{{ cat.name }}" loading="lazy">
+                  <img src="{{ cat.banner.url }}" alt="{{ cat.name }}" loading="eager">
                 {% else %}
                   <i class="ti ti-category"></i>
                 {% endif %}
@@ -891,11 +897,11 @@
                                 <a href="{{ subsub.get_absolute_url }}" class="dd-mega-card">
                                   <span class="dd-mega-card-img">
                                     {% if subsub.cover_image %}
-                                      <img src="{{ subsub.cover_image.url }}" alt="{{ subsub.name }}" loading="lazy">
+                                      <img src="{{ subsub.cover_image.url }}" alt="{{ subsub.name }}" loading="eager">
                                     {% elif subsub.icon %}
-                                      <img src="{{ subsub.icon.url }}" alt="{{ subsub.name }}" loading="lazy">
+                                      <img src="{{ subsub.icon.url }}" alt="{{ subsub.name }}" loading="eager">
                                     {% elif subsub.banner %}
-                                      <img src="{{ subsub.banner.url }}" alt="{{ subsub.name }}" loading="lazy">
+                                      <img src="{{ subsub.banner.url }}" alt="{{ subsub.name }}" loading="eager">
                                     {% else %}
                                       <i class="ti ti-tag"></i>
                                     {% endif %}
@@ -910,11 +916,11 @@
                             <a href="{{ sub.get_absolute_url }}" class="dd-mega-card">
                               <span class="dd-mega-card-img">
                                 {% if sub.cover_image %}
-                                  <img src="{{ sub.cover_image.url }}" alt="{{ sub.name }}" loading="lazy">
+                                  <img src="{{ sub.cover_image.url }}" alt="{{ sub.name }}" loading="eager">
                                 {% elif sub.icon %}
-                                  <img src="{{ sub.icon.url }}" alt="{{ sub.name }}" loading="lazy">
+                                  <img src="{{ sub.icon.url }}" alt="{{ sub.name }}" loading="eager">
                                 {% elif sub.banner %}
-                                  <img src="{{ sub.banner.url }}" alt="{{ sub.name }}" loading="lazy">
+                                  <img src="{{ sub.banner.url }}" alt="{{ sub.name }}" loading="eager">
                                 {% else %}
                                   <i class="ti ti-apps"></i>
                                 {% endif %}
@@ -933,11 +939,11 @@
                     <a href="{{ cat.get_absolute_url }}" class="dd-mega-card">
                       <span class="dd-mega-card-img">
                         {% if cat.cover_image %}
-                          <img src="{{ cat.cover_image.url }}" alt="{{ cat.name }}" loading="lazy">
+                          <img src="{{ cat.cover_image.url }}" alt="{{ cat.name }}" loading="eager">
                         {% elif cat.icon %}
-                          <img src="{{ cat.icon.url }}" alt="{{ cat.name }}" loading="lazy">
+                          <img src="{{ cat.icon.url }}" alt="{{ cat.name }}" loading="eager">
                         {% elif cat.banner %}
-                          <img src="{{ cat.banner.url }}" alt="{{ cat.name }}" loading="lazy">
+                          <img src="{{ cat.banner.url }}" alt="{{ cat.name }}" loading="eager">
                         {% else %}
                           <i class="ti ti-category"></i>
                         {% endif %}
@@ -1100,7 +1106,7 @@
     margin-bottom: 10px;
   }
   .dd-mega-sub-title:hover {
-    color: #eb1c4e;
+    color: #049200;
   }
   .dd-mega-grid {
     display: grid;
@@ -1153,19 +1159,20 @@
 
   @media (max-width: 991.98px) {
     .dd-mega-menu {
-      top: 0;
       left: 0;
       width: min(94vw, 480px);
-      height: 100vh;
+      height: calc(100vh - 85px);
       border-radius: 0;
+      z-index: 1060;
     }
     .dd-mega-shell,
     .dd-mega-body {
       max-height: 100vh;
       height: 100%;
     }
+
     .dd-mega-sidebar {
-      width: 145px;
+      width: 345px;
     }
     .dd-mega-panels {
       padding: 14px;
@@ -1174,6 +1181,32 @@
       grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
       gap: 8px;
     }
+    /* Mobile drill-down: hide panels initially, show on drill-open */
+    .dd-mega-panels {
+      display: none;
+    }
+    .dd-mega-body.drill-open .dd-mega-panels {
+      display: block;
+    }
+    .dd-mega-body.drill-open .dd-mega-sidebar {
+      display: none;
+    }
+  }
+
+  /* Mobile drill-down: when drill-open class added to body, sidebar hides and panels show full-width */
+  .dd-mega-body.drill-open .dd-mega-sidebar {
+    display: none;
+  }
+  .dd-mega-body.drill-open .dd-mega-panels {
+    display: block;
+    width: 100%;
+  }
+  /* In drill mode, header back+title visible, panels shown */
+  .dd-mega-header.drill-mode {
+    justify-content: space-between;
+  }
+  .dd-mega-close.drill-mode {
+    display: none;
   }
 </style>
 
@@ -1197,17 +1230,62 @@
       });
     }
 
+    const bodyEl = menu.querySelector('.dd-mega-body');
+    const mobileTitle = document.getElementById('ddMegaMobileTitle');
+    const backBtn = document.getElementById('ddMegaBack');
+    const mainMenuLink = document.getElementById('ddMegaMainMenu');
+    const headerEl = menu.querySelector('.dd-mega-header');
+
+    function isMobileView() { return window.innerWidth < 992; }
+
+    function showDrill(catKey) {
+      activateCategory(catKey);
+      bodyEl.classList.add('drill-open');
+      headerEl.classList.add('drill-mode');
+      backBtn.style.display = 'inline-block';
+      if (mainMenuLink) mainMenuLink.style.display = 'inline-block';
+      const item = Array.from(catItems).find((i) => i.getAttribute('data-mega-cat') === catKey);
+      const name = item?.querySelector('.dd-mega-cat-name')?.textContent?.trim() || 'Category';
+      if (mobileTitle) mobileTitle.textContent = name;
+    }
+
+    function hideDrill() {
+      bodyEl.classList.remove('drill-open');
+      headerEl.classList.remove('drill-mode');
+      backBtn.style.display = 'none';
+      if (mainMenuLink) mainMenuLink.style.display = 'none';
+      if (mobileTitle) mobileTitle.textContent = 'All Categories';
+    }
+
     catItems.forEach((item) => {
       const key = item.getAttribute('data-mega-cat');
-      item.addEventListener('mouseenter', () => activateCategory(key));
+      item.addEventListener('mouseenter', () => { if (!isMobileView()) activateCategory(key); });
       const link = item.querySelector('.dd-mega-cat-link');
       link?.addEventListener('click', (e) => {
-        if (!item.classList.contains('is-active')) {
+        if (isMobileView()) {
+          e.preventDefault();
+          showDrill(key);
+        } else if (!item.classList.contains('is-active')) {
           e.preventDefault();
           activateCategory(key);
         }
       });
     });
+
+    backBtn?.addEventListener('click', hideDrill);
+    mobileTitle?.addEventListener('click', () => { if (bodyEl.classList.contains('drill-open')) hideDrill(); });
+    mainMenuLink?.addEventListener('click', hideDrill);
+
+    // reset drill state when menu closes
+    const origClose = closeMegaMenu;
+    closeMegaMenu = function() { hideDrill(); origClose(); };
+
+    // also reset on open for mobile (start at category list)
+    const origOpen = openMegaMenu;
+    openMegaMenu = function() {
+      origOpen();
+      if (isMobileView()) hideDrill();
+    };
 
     function openMegaMenu() {
       const header = document.querySelector('.dashdoor-header');
@@ -1250,7 +1328,7 @@
     <div class="dd-search-message">Loading cart...</div>
   </div>
   <div class="dd-cart-drawer-footer">
-    <div class="dd-cart-drawer-total"><span>Subtotal</span><span id="ddCartDrawerSubtotal">৳0.00</span></div>
+    <div class="dd-cart-drawer-total"><span>Subtotal</span><span id="ddCartDrawerSubtotal">$0.00</span></div>
     <div class="dd-cart-drawer-actions">
       <a href="{% url 'cart' %}">View Cart</a>
       <a href="{% url 'checkout' %}">Checkout</a>
@@ -1318,7 +1396,7 @@
         title.textContent = product.title;
         const price = document.createElement('span');
         price.className = 'dd-search-suggestion-price';
-        price.textContent = `৳${Number(product.price).toLocaleString('en-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        price.textContent = `$${Number(product.price_usd || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         details.append(title, price);
         link.appendChild(details);
         suggestions.appendChild(link);
@@ -1410,7 +1488,7 @@
     }
 
     function formatMoney(value) {
-      return `৳${Number(value).toLocaleString('en-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return `$${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
     function renderCart(data) {
@@ -1448,13 +1526,13 @@
 
           const price = document.createElement('span');
           price.className = 'dd-cart-drawer-item-price';
-          price.textContent = formatMoney(Number(item.unit_price) * item.quantity);
+          price.textContent = formatMoney(item.total_price_usd);
           row.append(info, price);
           cartItems.appendChild(row);
         });
       }
 
-      cartSubtotal.textContent = formatMoney(data.subtotal || 0);
+      cartSubtotal.textContent = formatMoney(data.subtotal_usd || 0);
     }
 
     async function refreshCartDrawer() {
@@ -1535,7 +1613,7 @@
           flyer.src = sourceImg.src;
         } else {
           flyer = document.createElement('div');
-          flyer.style.background = '#eb1c4e';
+          flyer.style.background = '#049200';
         }
         flyer.className = 'dd-cart-fly-item';
         const size = 48;

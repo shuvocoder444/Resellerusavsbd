@@ -1,9 +1,9 @@
 {% extends layout_path %} {% block title %}{{ title|default:"Seller Registration" }}{% endblock %} {% block content %}
 <style>
   :root {
-    --primary-color: #ff2751;
+    --primary-color: #049200;
     --primary-hover: #e01f45;
-    --primary-light: rgba(255, 39, 81, 0.08);
+    --primary-light: rgba(4, 146, 0, 0.08);
   }
 
   .auth-shell {
@@ -62,7 +62,7 @@
 
   .auth-form .form-control:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.25rem rgba(255, 39, 81, 0.15);
+    box-shadow: 0 0 0 0.25rem rgba(4, 146, 0, 0.15);
   }
 
   .password-group {
@@ -103,7 +103,7 @@
   .btn-seller-submit:hover {
     background-color: var(--primary-hover);
     color: #ffffff;
-    box-shadow: 0 8px 20px rgba(255, 39, 81, 0.3);
+    box-shadow: 0 8px 20px rgba(4, 146, 0, 0.3);
     transform: translateY(-1px);
   }
 
@@ -169,7 +169,7 @@
 
   .otp-input-field:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 4px rgba(255, 39, 81, 0.15);
+    box-shadow: 0 0 0 4px rgba(4, 146, 0, 0.15);
   }
 </style>
 
@@ -177,12 +177,27 @@
   <div class="card auth-card">
     <div class="card-body">
       <!-- Django Messages Notification -->
-      
+
 
       <div class="text-center mb-4">
-
-        <h3 class="mb-2 fw-bold text-dark">BECOME A SELLER</h3>
-        <p class="text-muted mb-0">Join our marketplace as a seller and grow your business.</p>
+        <h3 class="mb-2 fw-bold text-dark">
+          {% if locked_country == 'BD' %}
+            BECOME A BD SELLER
+          {% elif locked_country == 'US' %}
+            BECOME A USA SELLER
+          {% else %}
+            BECOME A SELLER
+          {% endif %}
+        </h3>
+        <p class="text-muted mb-0">
+          {% if locked_country == 'BD' %}
+            Register your Bangladesh Seller account (BDT) to export products to the USA.
+          {% elif locked_country == 'US' %}
+            Register your USA Seller account (USD) to sell across the United States.
+          {% else %}
+            Join our marketplace as a seller and grow your business.
+          {% endif %}
+        </p>
       </div>
 
       <div id="sellerAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none"></div>
@@ -206,12 +221,25 @@
         />
         <input type="hidden" name="username" id="hiddenSellerUsername" value="{{ form.username.value|default:'' }}" />
 
-        <!-- Country Selection: Bangladesh vs USA -->
+        <!-- Country Selection: Fixed when coming from BD or USA Become Seller -->
         <div class="mb-3">
-          <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">
+          <label class="form-label fw-semibold" for="id_vendor_country">
             {{ form.country.label }} <span class="text-danger">*</span>
           </label>
-          {{ form.country }}
+          {% if locked_country == 'BD' or locked_country == 'US' %}
+            <input type="hidden" name="country" id="id_vendor_country" value="{{ locked_country }}">
+            <div class="input-group w-100">
+              <input
+                type="text"
+                class="form-control bg-light fw-semibold"
+                value="{% if locked_country == 'US' %}United States (USA Vendor - USD){% else %}Bangladesh (BD Vendor - BDT){% endif %}"
+                readonly
+              >
+              <span class="input-group-text bg-light text-success"><i class="ti ti-lock"></i></span>
+            </div>
+          {% else %}
+            {{ form.country }}
+          {% endif %}
           {% if form.country.errors %}
           <div class="text-danger small mt-1">{{ form.country.errors.0 }}</div>
           {% endif %}

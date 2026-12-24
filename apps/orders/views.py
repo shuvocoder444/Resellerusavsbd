@@ -584,6 +584,8 @@ def cart_drawer_api(request):
             'url': item.product.get_absolute_url(),
             'quantity': item.quantity,
             'unit_price': str(item.unit_price),
+            'unit_price_usd': f'{item.unit_price_usd:.2f}',
+            'total_price_usd': f'{item.total_price_usd:.2f}',
         }
         for item in items
     ]
@@ -592,6 +594,7 @@ def cart_drawer_api(request):
         'cart_count': sum(item['quantity'] for item in item_data),
         'items': item_data,
         'subtotal': str(sum((item.total_price for item in items), Decimal('0.00'))),
+        'subtotal_usd': f'{sum(item.total_price_usd for item in items):.2f}',
     })
 
 

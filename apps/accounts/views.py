@@ -1553,10 +1553,22 @@ class VendorRegisterView(CreateView):
         from apps.front_pages.views import ensure_seller_pages_exist
         ensure_seller_pages_exist()
         context = TemplateLayout.init(self, super().get_context_data(**kwargs))
+        locked_country = (
+            self.request.GET.get('country')
+            or self.request.POST.get('country')
+            or ''
+        ).strip().upper()
+        if locked_country not in ('BD', 'US'):
+            locked_country = ''
+        title = (
+            'BD Seller Registration' if locked_country == 'BD'
+            else ('USA Seller Registration' if locked_country == 'US' else 'Seller Registration')
+        )
         context.update({
             'layout': 'front',
             'layout_path': TemplateHelper.set_layout('layout_front.html', context),
-            'title': 'Seller Registration',
+            'title': title,
+            'locked_country': locked_country,
             'email_verification_required': EmailOTPSettings.get_solo().email_otp_enabled,
         })
         TemplateHelper.map_context(context)
