@@ -3,7 +3,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    # ক্রিয়েট এবং আপডেট দুটিই এই একটা সিঙ্গেল ইউআরএল দিয়েই হবে (ক্লাস-বেজড ভিউয়ের জন্য .as_view() যুক্ত করা হয়েছে)
+    # ক্রিয়েট এবং আপডেট দুটিই এই একটা সিঙ্কুল ইউআরএল দিয়েই হবে (ক্লাস-বেজড ভিউয়ের জন্য .as_view() যুক্ত করা হয়েছে)
     path('settings/attendance/', views.AttendanceSettingView.as_view(), name='attendance_settings'),
     path('settings/update/', views.UpdateSiteSettingsView.as_view(), name='update_site_settings'),
     path('mail-api/', views.EmailOTPSettingsView.as_view(), name='email_otp_settings_mail_api'),
@@ -15,4 +15,8 @@ urlpatterns = [
     path('sms-history/', views.SMSHistoryListView.as_view(), name='sms_history'),
 
     path('send-direct-sms/', views.SendDirectSMSView.as_view(), name='send_direct_sms'),
+
+    # Email Templates URLs
+    path('email-templates/', views.DynamicEmailTemplateListView.as_view(), name='email_templates'),
+    path('email-template/<str:template_key>/', views.DynamicEmailTemplateCreateView.as_view(), name='email_template_edit'),
 ]

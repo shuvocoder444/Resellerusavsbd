@@ -43,6 +43,7 @@ from apps.orders.models import (
 )
 from apps.orders.tracking import create_tracking_event
 from apps.products.models import Category, DeliverySettings, Product, ProductVariant
+from apps.setting.emailing import send_dynamic_email
 from apps.setting.utils import clean_bangladeshi_phone, send_custom_sms
 from web_project.template_helpers.theme import TemplateHelper
 
@@ -1101,6 +1102,16 @@ def checkout_view(request):
             order = created_orders[0]
             try:
                 customer_name = user.get_full_name() if user else full_name
+                send_dynamic_email(
+                    'order_placed',
+                    user.email if user else '',
+                    {
+                        'name': customer_name or '',
+                        'order_id': order.id,
+                        'status': 'Order placed',
+                        'tracking_url': request.build_absolute_uri(reverse('customer_order_detail', args=[order.id])) if request else '',
+                    },
+                )
                 send_custom_sms(clean_11, 'order', {'name': customer_name or clean_11, 'phone': clean_11, 'order_id': order.id})
             except Exception:
                 pass

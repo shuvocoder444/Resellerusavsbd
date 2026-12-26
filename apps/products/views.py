@@ -2747,6 +2747,8 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                     f"Product Approved: {product.title}",
                     f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
                     f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
+                    template_key='product_approved',
+                    context_dict={'name': product.vendor.username, 'product_title': product.title, 'store_name': getattr(product.vendor, 'store', None) and getattr(product.vendor.store, 'name', '') or product.vendor.username},
                 )
             except Exception:
                 pass
@@ -2761,6 +2763,8 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                     f"Product Rejected: {product.title}",
                     f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
                     f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
+                    template_key='product_rejected',
+                    context_dict={'name': product.vendor.username, 'product_title': product.title, 'reason': product.approval_note},
                 )
             except Exception:
                 pass
@@ -2829,6 +2833,8 @@ class ProductBulkActionView(View):
                         f"Product Approved: {product.title}",
                         f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin.",
                         f"DeshDoor: Your product '{product.title}' is approved.",
+                        template_key='product_approved',
+                        context_dict={'name': product.vendor.username, 'product_title': product.title, 'store_name': getattr(product.vendor, 'store', None) and getattr(product.vendor.store, 'name', '') or product.vendor.username},
                     )
                 except Exception:
                     pass
@@ -2846,6 +2852,8 @@ class ProductBulkActionView(View):
                         f"Product Rejected: {product.title}",
                         f"Sorry, your product '{product.title}' was not approved. Reason: {reason}",
                         f"DeshDoor: Your product '{product.title}' was rejected. Reason: {reason}",
+                        template_key='product_rejected',
+                        context_dict={'name': product.vendor.username, 'product_title': product.title, 'reason': reason},
                     )
                 except Exception:
                     pass
@@ -3019,6 +3027,8 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                     f"Product Approved: {product.title}",
                     f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin. Platform margin: {product.effective_profit_margin_percent}%.",
                     f"DeshDoor: Your product '{product.title}' is approved (margin {product.effective_profit_margin_percent}%).",
+                    template_key='product_approved',
+                    context_dict={'name': product.vendor.username, 'product_title': product.title, 'store_name': getattr(product.vendor, 'store', None) and getattr(product.vendor.store, 'name', '') or product.vendor.username},
                 )
             except Exception:
                 pass
@@ -3033,6 +3043,8 @@ class AdminProductApprovalView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, 
                     f"Product Rejected: {product.title}",
                     f"Sorry, your product '{product.title}' was not approved. Reason: {product.approval_note}",
                     f"DeshDoor: Your product '{product.title}' was rejected. Reason: {product.approval_note}",
+                    template_key='product_rejected',
+                    context_dict={'name': product.vendor.username, 'product_title': product.title, 'reason': product.approval_note},
                 )
             except Exception:
                 pass
@@ -3101,6 +3113,8 @@ class ProductBulkActionView(View):
                         f"Product Approved: {product.title}",
                         f"Congratulations! Your product '{product.title}' has been approved and published by DeshDoor Admin.",
                         f"DeshDoor: Your product '{product.title}' is approved.",
+                        template_key='product_approved',
+                        context_dict={'name': product.vendor.username, 'product_title': product.title, 'store_name': getattr(product.vendor, 'store', None) and getattr(product.vendor.store, 'name', '') or product.vendor.username},
                     )
                 except Exception:
                     pass
@@ -3118,6 +3132,8 @@ class ProductBulkActionView(View):
                         f"Product Rejected: {product.title}",
                         f"Sorry, your product '{product.title}' was not approved. Reason: {reason}",
                         f"DeshDoor: Your product '{product.title}' was rejected. Reason: {reason}",
+                        template_key='product_rejected',
+                        context_dict={'name': product.vendor.username, 'product_title': product.title, 'reason': reason},
                     )
                 except Exception:
                     pass

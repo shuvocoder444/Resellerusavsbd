@@ -11,9 +11,9 @@ from django.views.generic import ListView, TemplateView, UpdateView
 
 from apps.accounts.views import AdminRoleRequiredMixin, VuxyVerticalLayoutMixin
 
-from .emailing import send_configured_email
-from .forms import AttendanceSettingForm, EmailOTPSettingsForm, SiteSettingForm, StripeSettingsForm
-from .models import AttendenceSetting, EmailOTPSettings, SiteSetting, SMSLog, StripeSettings
+from .emailing import send_configured_email, send_dynamic_email
+from .forms import AttendanceSettingForm, DynamicEmailTemplateForm, EmailOTPSettingsForm, SiteSettingForm, StripeSettingsForm
+from .models import AttendenceSetting, DynamicEmailTemplate, EmailOTPSettings, SiteSetting, SMSLog, StripeSettings
 
 
 # ==========================================
@@ -298,3 +298,83 @@ class StripeSettingsView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVertica
             f" Warning: the dropdown says {stripe_obj.mode.upper()} but the key is {key_mode.upper()}."
         )
         return True, f"Stripe keys work. Key mode: {key_mode.upper()}.{suffix}"
+
+
+# ==========================================
+# Email Templates Views (Dynamic Email Templates)
+# ==========================================
+class DynamicEmailTemplateListView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
+    model = DynamicEmailTemplate
+    template_name = 'email_templates.html'
+    context_object_name = 'templates'
+    paginate_by = 20
+
+    def get_queryset(self):
+        DynamicEmailTemplate.get_or_create_default()
+        return DynamicEmailTemplate.objects.all().order_by('template_key')
+
+
+class DynamicEmailTemplateCreateView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, UpdateView):
+    model = DynamicEmailTemplate
+    form_class = DynamicEmailTemplateForm
+    template_name = 'email_template_form.html'
+    success_url = reverse_lazy('email_templates')
+
+    def get_object(self, queryset=None):
+        template_key = self.kwargs.get('template_key')
+        if template_key:
+            obj, created = DynamicEmailTemplate.objects.get_or_create(template_key=template_key)
+            return obj
+        return super().get_object(queryset)
+
+    def form_valid(self, form):
+        try:
+            with transaction.atomic():
+                template = form.save(commit=False)
+                template.save()
+            messages.success(self.request, f"Email template '{form.cleaned_data.get('name')}' saved successfully!")
+            if self.request.POST.get('action') == 'test_email':
+                recipient = (form.cleaned_data.get('test_recipient') or '').strip()
+                if not recipient:
+                    messages.error(self.request, "Enter a recipient email to send a test email.")
+                    return redirect('email_template_edit', template_key=template.template_key)
+                context = self._sample_context(template)
+                try:
+                    send_dynamic_email(
+                        template.template_key,
+                        recipient,
+                        context,
+                        fallback_subject=template.subject,
+                        fallback_body=template.body,
+                    )
+                    messages.success(self.request, f"Test email sent to {recipient}.")
+                except Exception as exc:  # noqa: BLE001
+                    messages.error(self.request, f"Test email failed: {exc}")
+                return redirect('email_template_edit', template_key=template.template_key)
+            return redirect(self.success_url)
+        except Exception as e:
+            messages.error(self.request, f"Could not save template: {e!s}")
+            return super().form_invalid(form)
+
+    def _sample_context(self, template):
+        import re
+        placeholders = re.findall(r'\[([a-zA-Z0-9_]+)\]', template.body or '')
+        samples = {
+            'name': 'John Doe',
+            'otp': '123456',
+            'expiry': '10',
+            'order_id': 'ORD-1001',
+            'status': 'Processing',
+            'tracking_url': 'https://deshdoor.com/track/ORD-1001',
+            'product_title': 'Sample Product',
+            'reason': 'Sample reason',
+            'store_name': 'Sample Store',
+            'reset_link': 'https://deshdoor.com/reset/abc',
+            'est_delivery': '3-5 days',
+            'item_list': 'Sample Product x1',
+        }
+        return {key: samples.get(key, 'Sample') for key in placeholders}
+
+    def form_invalid(self, form):
+        messages.error(self.request, "There are errors in the form. Please check your entries.")
+        return super().form_invalid(form)

@@ -275,3 +275,122 @@ class StripeSettings(models.Model):
 
     def __str__(self):
         return "Stripe Settings"
+
+
+class DynamicEmailTemplate(models.Model):
+    """Dynamic email templates editable from the Admin Dashboard."""
+
+    TEMPLATE_KEY_CHOICES = [
+        ("email_otp", "Registration / Checkout Email OTP Verification"),
+        ("order_placed", "Order Confirmation Email (Customer)"),
+        ("order_tracking_update", "Order Status & Tracking Update Email (Customer)"),
+        ("vendor_welcome", "Seller Registration / Onboarding Email"),
+        ("vendor_approved", "Seller Account / KYC Approved Email"),
+        ("vendor_rejected", "Seller Account / KYC Rejected Email"),
+        ("product_approved", "Product Approved & Published Email (Seller)"),
+        ("product_rejected", "Product Rejected Email (Seller)"),
+        ("password_reset", "Password Reset / Recovery Email"),
+    ]
+
+    template_key = models.CharField(
+        max_length=30,
+        unique=True,
+        choices=TEMPLATE_KEY_CHOICES,
+        verbose_name="Template Key",
+    )
+    name = models.CharField(max_length=200, verbose_name="Human-Readable Title")
+    subject = models.CharField(max_length=300, verbose_name="Subject")
+    body = models.TextField(verbose_name="Body (HTML-capable)")
+    is_active = models.BooleanField(default=True, verbose_name="Active")
+    available_variables = models.TextField(
+        help_text="Placeholders: [name], [otp], [expiry], [order_id], [status], [tracking_url], [product_title], [reason], [store_name]",
+        verbose_name="Available Variables",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Dynamic Email Template"
+        verbose_name_plural = "Dynamic Email Templates"
+        ordering = ["template_key"]
+
+    def __str__(self):
+        return f"{self.get_template_key_display()}: {self.name}"
+
+    @classmethod
+    def get_or_create_default(cls):
+        """Get or create all default English templates so they always exist in the database."""
+        defaults = [
+            {
+                "template_key": "email_otp",
+                "name": "Email OTP Verification",
+                "subject": "DeshDoor email verification code",
+                "body": "Your DeshDoor verification OTP: [otp]\n\nUse this code within [expiry] minutes. If you did not create an account, please ignore this email.",
+                "available_variables": "[otp], [expiry] (minutes), [name]",
+            },
+            {
+                "template_key": "order_placed",
+                "name": "Order Confirmation Email",
+                "subject": "Order Confirmation #[order_id]",
+                "body": "Dear [name],\n\nYour order #[order_id] has been successfully confirmed. Thank you for shopping with DeshDoor!\n\nEstimated delivery: [est_delivery]\n\nItems: [item_list]\n\nIf you have any questions, please reply to this email.",
+                "available_variables": "[name], [order_id], [status], [tracking_url], [item_list], [est_delivery]",
+            },
+            {
+                "template_key": "order_tracking_update",
+                "name": "Order Status & Tracking Update",
+                "subject": "Order #[order_id] Status Update",
+                "body": "Dear [name],\n\nYour order #[order_id] status has been updated to [status].\n\nTrack your order: [tracking_url]\n\nIf you have any questions, please reply to this email.",
+                "available_variables": "[name], [order_id], [status], [tracking_url]",
+            },
+            {
+                "template_key": "vendor_welcome",
+                "name": "Seller Registration / Onboarding",
+                "subject": "Welcome to DeshDoor Seller",
+                "body": "Dear [name],\n\nWelcome to DeshDoor! Your seller account has been created.\n\nStore Name: [store_name]\n\nStart uploading your first products today.",
+                "available_variables": "[name], [store_name]",
+            },
+            {
+                "template_key": "vendor_approved",
+                "name": "Seller Account / KYC Approved",
+                "subject": "Seller Account Approved",
+                "body": "Dear [name],\n\nCongratulations! Your DeshDoor seller account has been approved.\n\nYou can now start receiving orders and selling on our platform.",
+                "available_variables": "[name], [store_name], [reason]",
+            },
+            {
+                "template_key": "vendor_rejected",
+                "name": "Seller Account / KYC Rejected",
+                "subject": "Seller Account Rejected",
+                "body": "Dear [name],\n\nWe regret to inform you that your DeshDoor seller application was not approved.\n\nReason: [reason]\n\nYou may reapply after improving your store standards.",
+                "available_variables": "[name], [reason]",
+            },
+            {
+                "template_key": "product_approved",
+                "name": "Product Approved & Published",
+                "subject": "Product Approved",
+                "body": "Dear [name],\n\nYour product '[product_title]' has been approved and published on DeshDoor.\n\nStart receiving orders!",
+                "available_variables": "[name], [product_title], [store_name]",
+            },
+            {
+                "template_key": "product_rejected",
+                "name": "Product Rejected",
+                "subject": "Product Rejected",
+                "body": "Dear [name],\n\nYour product '[product_title]' has been rejected.\n\nReason: [reason]\n\nPlease revise and resubmit.",
+                "available_variables": "[name], [product_title], [reason]",
+            },
+            {
+                "template_key": "password_reset",
+                "name": "Password Reset / Recovery",
+                "subject": "Password Reset Request",
+                "body": "Dear [name],\n\nWe received a request to reset your password.\n\nClick the link below to reset your password: [reset_link]\n\nThis link will expire in [expiry] minutes.\n\nIf you did not request this, please ignore this email.",
+                "available_variables": "[name], [expiry], [reset_link]",
+            },
+        ]
+        for default_data in defaults:
+            obj, created = cls.objects.get_or_create(
+                template_key=default_data["template_key"]
+            )
+            # Only set fields if not already set (preserve manual admin changes)
+            for field in ["name", "subject", "body", "is_active", "available_variables"]:
+                if not getattr(obj, field, None):
+                    setattr(obj, field, default_data[field])
+            obj.save(update_fields=["name", "subject", "body", "is_active", "available_variables"])
+        return cls.objects.filter(template_key__in=[d["template_key"] for d in defaults])

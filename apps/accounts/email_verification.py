@@ -5,7 +5,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from apps.setting.emailing import send_configured_email
+from apps.setting.emailing import send_configured_email, send_dynamic_email
 from apps.setting.models import EmailOTPSettings
 
 from .models import EmailVerificationOTP
@@ -30,29 +30,25 @@ def send_registration_email_otp(user, enforce_cooldown=False, force=False):
 
     otp = f"{secrets.randbelow(1_000_000):06d}"
     expiry = email_settings.otp_expiry_minutes
-    subject = (email_settings.email_otp_subject or "").strip() or "DeshDoor email verification code"
-    raw_template = (email_settings.email_otp_template or "").strip()
-    if not raw_template:
-        raw_template = (
+
+    # Use dynamic email template if available, otherwise use OTP settings template
+    template_key = "email_otp"
+    context_dict = {
+        'name': user.get_full_name() or user.username,
+        'otp': otp,
+        'expiry': expiry,
+    }
+
+    send_dynamic_email(
+        template_key,
+        user.email,
+        context_dict,
+        fallback_subject=(email_settings.email_otp_subject or "DeshDoor email verification code"),
+        fallback_body=(
             "আপনার DeshDoor verification OTP: [otp]\n\n"
             "এই কোডটি [expiry] মিনিটের মধ্যে ব্যবহার করুন। "
             "আপনি account তৈরি না করলে এই email উপেক্ষা করুন।"
-        )
-    body = (
-        raw_template
-        .replace("[otp]", otp)
-        .replace("{otp}", otp)
-        .replace("[expiry]", str(expiry))
-        .replace("{expiry}", str(expiry))
-    )
-    if otp not in body:
-        body = f"{body}\n\nOTP: {otp}"
-
-    send_configured_email(
-        email_settings,
-        subject,
-        body,
-        user.email,
+        ),
     )
 
     verification.otp_hash = make_password(otp)

@@ -2,7 +2,7 @@ import logging
 
 from django.utils import timezone
 
-from apps.setting.emailing import send_configured_email
+from apps.setting.emailing import send_configured_email, send_dynamic_email
 from apps.setting.models import EmailOTPSettings
 
 logger = logging.getLogger(__name__)
@@ -57,11 +57,17 @@ def create_tracking_event(
         body_lines.extend(['', f'View order: {order_url}'])
     body = '\n'.join(body_lines)
     try:
-        send_configured_email(
-            email_settings,
-            f"Order {order.order_id}: {title}",
-            body,
+        send_dynamic_email(
+            'order_tracking_update',
             recipient,
+            {
+                'name': order.user.get_full_name() if order.user_id else '',
+                'order_id': order.order_id,
+                'status': title,
+                'tracking_url': order_url or '',
+            },
+            fallback_subject=f"Order {order.order_id}: {title}",
+            fallback_body=body,
         )
         event.email_sent_at = timezone.now()
         event.notification_error = ''

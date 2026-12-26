@@ -1,7 +1,7 @@
 from django import forms
 from django.conf import settings
 
-from .models import AttendenceSetting, EmailOTPSettings, SiteSetting, StripeSettings
+from .models import AttendenceSetting, DynamicEmailTemplate, EmailOTPSettings, SiteSetting, StripeSettings
 
 
 class AttendanceSettingForm(forms.ModelForm):
@@ -54,74 +54,10 @@ class AttendanceSettingForm(forms.ModelForm):
         }
 
 
-
-from django import forms
-
-from apps.setting.models import SiteSetting
-
-
 class SiteSettingForm(forms.ModelForm):
     class Meta:
         model = SiteSetting
         fields = '__all__'
-
-        widgets = {
-            # --- Institution Information ---
-            'institution_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Organization / Site Name'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email Address'}),
-            'post_office': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Post Office'}),
-            'location_address': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Full Address'}),
-            'upozila': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Upazila / Area'}),
-            'district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'District'}),
-            'eiin': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'EIIN / Registration Number'}),
-            'school_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Code (Optional)'}),
-            'established_at': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Established Year'}),
-            'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Phone Number'}),
-            'map_link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'Google Maps Link'}),
-
-            # --- New Fields ---
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Description'}),
-            'copyright_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Copyright Text'}),
-
-            # --- Weekend Checkboxes ---
-            'friday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'saturday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'sunday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'monday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'tuesday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'wednesday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'thursday': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-
-            # --- Media Elements ---
-# --- Media Elements ---
-            'banner': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'left_banner': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'left_banner_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com/left-offer'}),
-            'right_banner': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'right_banner_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com/right-offer'}),
-            'logo': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'favicon': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-
-            # --- Payment & App Images ---
-            'payment_image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'android_app_image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'apple_app_image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-
-            # --- Social Media ---
-            'facebook_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://facebook.com/'}),
-            'twitter_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://twitter.com/'}),
-            'linkedin_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://linkedin.com/'}),
-            'instagram_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://instagram.com/'}),
-            'youtube_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://youtube.com/'}),
-
-            # --- Custom Button ---
-            'button_text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Button Text'}),
-            'button_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com'}),
-
-            # --- PDF Banners ---
-            'student_admission_pdf_banner': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'invoice_pdf_banner': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-        }
 
 
 class EmailOTPSettingsForm(forms.ModelForm):
@@ -245,9 +181,7 @@ class StripeSettingsForm(forms.ModelForm):
         widgets = {
             'is_enabled': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'mode': forms.Select(attrs={'class': 'form-select'}),
-            'publishable_key': forms.TextInput(
-                attrs={'class': 'form-control', 'placeholder': 'pk_test_... or pk_live_...'}
-            ),
+            'publishable_key': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'pk_test_... or pk_live_...'}),
             'currency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'usd'}),
         }
 
@@ -262,3 +196,40 @@ class StripeSettingsForm(forms.ModelForm):
         if commit:
             obj.save()
         return obj
+
+
+class DynamicEmailTemplateForm(forms.ModelForm):
+    test_recipient = forms.EmailField(
+        required=False,
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'you@example.com'}),
+        label='Test Email Recipient',
+        help_text='Enter an email address and click Send Test Email.',
+    )
+
+    class Meta:
+        model = DynamicEmailTemplate
+        fields = ['template_key', 'name', 'subject', 'body', 'is_active', 'available_variables']
+        widgets = {
+            'template_key': forms.Select(attrs={'class': 'form-control'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Order Confirmation'}),
+            'subject': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Subject with [name] placeholder'}),
+            'body': forms.Textarea(attrs={'class': 'form-control', 'rows': 8, 'placeholder': 'HTML body with [name], [otp], [order_id] placeholders'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'available_variables': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '[name], [otp], [expiry], [order_id], [status], [tracking_url], [product_title], [reason], [store_name]'}),
+        }
+        labels = {
+            'template_key': 'Template Type',
+            'name': 'Human-Readable Title',
+            'subject': 'Subject',
+            'body': 'Email Body (HTML)',
+            'is_active': 'Active',
+            'available_variables': 'Placeholders List',
+        }
+        help_texts = {
+            'template_key': 'Select the type of email template',
+            'name': 'A human-readable title for this template',
+            'subject': 'Use [name], [otp], [order_id] etc. as placeholders',
+            'body': 'Use [name], [otp], [order_id] etc. as placeholders. HTML is supported.',
+            'is_active': 'Uncheck to disable this template without deleting it',
+            'available_variables': 'List available placeholders that can be used in the subject/body',
+        }

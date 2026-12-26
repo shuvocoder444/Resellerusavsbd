@@ -549,6 +549,8 @@ class VendorApprovalView(AdminRoleRequiredMixin, TemplateView):
                 'DeshDoor Seller Account Approved',
                 f"Congratulations {vendor.username}! Your DeshDoor seller account has been approved. You can now upload products.",
                 f"DeshDoor: Congratulations! Your seller account ({vendor.username}) is approved.",
+                template_key='vendor_approved',
+                context_dict={'name': vendor.username, 'store_name': getattr(vendor, 'store', None) and getattr(vendor.store, 'name', '') or vendor.username},
             )
         else:
             notify_user_email_and_sms(
@@ -556,6 +558,8 @@ class VendorApprovalView(AdminRoleRequiredMixin, TemplateView):
                 'DeshDoor Seller Application Update',
                 f"Sorry {vendor.username}, your DeshDoor seller application was not approved.",
                 f"DeshDoor: Your seller application ({vendor.username}) was rejected.",
+                template_key='vendor_rejected',
+                context_dict={'name': vendor.username, 'reason': 'Application not approved'},
             )
         messages.success(request, message)
 
@@ -1754,6 +1758,8 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
                 f"DeshDoor KYC Verified: {store.name}",
                 f"Congratulations! Your store '{store.name}' ({store.country}) KYC verification has been approved.",
                 f"DeshDoor: Your store '{store.name}' KYC verification is complete.",
+                template_key='vendor_approved',
+                context_dict={'name': store.owner.username, 'store_name': store.name, 'reason': 'KYC verified'},
             )
             messages.success(request, f"'{store.name}' ({store.country}) KYC verification approved.")
         elif action == 'reject':
@@ -1766,6 +1772,8 @@ class AdminVendorKYCListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
                 f"DeshDoor KYC Rejected: {store.name}",
                 f"Sorry, your store '{store.name}' KYC verification was rejected. Reason: {store.kyc_rejection_reason}",
                 f"DeshDoor: Your store '{store.name}' KYC was rejected. Reason: {store.kyc_rejection_reason}",
+                template_key='vendor_rejected',
+                context_dict={'name': store.owner.username, 'reason': store.kyc_rejection_reason},
             )
             messages.warning(request, f"'{store.name}' ({store.country}) KYC rejected.")
 

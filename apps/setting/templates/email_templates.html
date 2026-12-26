@@ -1,0 +1,202 @@
+{% extends layout_path %}
+
+{% block title %}Email Templates | DeshDoor{% endblock %}
+
+{% block content %}
+<style>
+  .et-kpi {
+    border: 1px solid #eef1f5;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+  }
+  .et-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+  .et-table-card {
+    border: 1px solid #eef1f5;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+  }
+  .et-key-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+</style>
+
+<div class="container-xxl flex-grow-1 container-p-y">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-mail-cog text-primary me-2"></i>Email Templates Center
+      </h4>
+      <p class="text-muted mb-0 small">Customize subject, message body, and active status for every automated DeshDoor email.</p>
+    </div>
+    <a href="{% url 'email_otp_settings' %}" class="btn btn-outline-primary rounded-pill btn-sm px-3">
+      <i class="ti ti-server-cog me-1"></i> SMTP &amp; OTP Settings
+    </a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- KPI Summary -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-4">
+      <div class="et-kpi p-3 d-flex align-items-center gap-3">
+        <div class="et-icon-box bg-label-primary text-primary"><i class="ti ti-mail"></i></div>
+        <div>
+          <div class="small text-muted fw-semibold">Total Templates</div>
+          <div class="h4 fw-bold mb-0" id="etTotalCount">{{ templates|length }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="et-kpi p-3 d-flex align-items-center gap-3">
+        <div class="et-icon-box bg-label-success text-success"><i class="ti ti-circle-check"></i></div>
+        <div>
+          <div class="small text-muted fw-semibold">Active</div>
+          <div class="h4 fw-bold mb-0 text-success" id="etActiveCount">0</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="et-kpi p-3 d-flex align-items-center gap-3">
+        <div class="et-icon-box bg-label-secondary text-secondary"><i class="ti ti-ban"></i></div>
+        <div>
+          <div class="small text-muted fw-semibold">Disabled</div>
+          <div class="h4 fw-bold mb-0 text-secondary" id="etDisabledCount">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="card et-table-card border-0">
+    <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="input-group input-group-sm" style="max-width: 320px;">
+        <span class="input-group-text bg-light border-end-0"><i class="ti ti-search text-muted"></i></span>
+        <input type="text" id="etSearchInput" class="form-control border-start-0" placeholder="Search template or subject...">
+      </div>
+      <div class="d-flex gap-2">
+        <select id="etStatusFilter" class="form-select form-select-sm" style="width: 150px;">
+          <option value="all">All Statuses</option>
+          <option value="active">Active Only</option>
+          <option value="disabled">Disabled Only</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive text-nowrap">
+      <table class="table table-hover align-middle mb-0" id="etTable">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Template</th>
+            <th>Key</th>
+            <th>Subject</th>
+            <th>Status</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tpl in templates %}
+          <tr class="et-row" data-active="{% if tpl.is_active %}active{% else %}disabled{% endif %}" data-search="{{ tpl.get_template_key_display|lower }} {{ tpl.name|lower }} {{ tpl.subject|lower }} {{ tpl.template_key|lower }}">
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <div class="et-icon-box {% if tpl.is_active %}bg-label-success text-success{% else %}bg-label-secondary text-secondary{% endif %}" style="width: 36px; height: 36px; font-size: 1rem;">
+                  {% if 'otp' in tpl.template_key %}
+                    <i class="ti ti-shield-lock"></i>
+                  {% elif 'order' in tpl.template_key %}
+                    <i class="ti ti-truck-delivery"></i>
+                  {% elif 'vendor' in tpl.template_key %}
+                    <i class="ti ti-building-store"></i>
+                  {% elif 'product' in tpl.template_key %}
+                    <i class="ti ti-package"></i>
+                  {% else %}
+                    <i class="ti ti-key"></i>
+                  {% endif %}
+                </div>
+                <div>
+                  <div class="fw-bold text-dark">{{ tpl.get_template_key_display }}</div>
+                  <small class="text-muted">{{ tpl.name }}</small>
+                </div>
+              </div>
+            </td>
+            <td><span class="et-key-pill">{{ tpl.template_key }}</span></td>
+            <td class="small text-dark">{{ tpl.subject|truncatechars:55 }}</td>
+            <td>
+              {% if tpl.is_active %}
+                <span class="badge bg-label-success rounded-pill px-3"><i class="ti ti-check me-1"></i>Active</span>
+              {% else %}
+                <span class="badge bg-label-secondary rounded-pill px-3">Disabled</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              <div class="d-inline-flex gap-1">
+                <a href="{% url 'email_template_edit' tpl.template_key %}" class="btn btn-sm btn-primary rounded-pill px-3">
+                  <i class="ti ti-edit me-1"></i>Edit
+                </a>
+                <a href="{% url 'email_template_edit' tpl.template_key %}#test-send" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                  <i class="ti ti-send me-1"></i>Test
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-5">No email templates found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const rows = Array.from(document.querySelectorAll('.et-row'));
+  const activeCount = rows.filter(r => r.dataset.active === 'active').length;
+  const disabledCount = rows.length - activeCount;
+  const activeEl = document.getElementById('etActiveCount');
+  const disabledEl = document.getElementById('etDisabledCount');
+  if (activeEl) activeEl.textContent = activeCount;
+  if (disabledEl) disabledEl.textContent = disabledCount;
+
+  const searchInput = document.getElementById('etSearchInput');
+  const statusFilter = document.getElementById('etStatusFilter');
+
+  function applyFilter() {
+    const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    const st = statusFilter ? statusFilter.value : 'all';
+    rows.forEach(row => {
+      const matchSearch = !q || (row.dataset.search || '').includes(q);
+      const matchStatus = st === 'all' || row.dataset.active === st;
+      row.style.display = (matchSearch && matchStatus) ? '' : 'none';
+    });
+  }
+
+  if (searchInput) searchInput.addEventListener('input', applyFilter);
+  if (statusFilter) statusFilter.addEventListener('change', applyFilter);
+});
+</script>
+{% endblock %}

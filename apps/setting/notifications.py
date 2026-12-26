@@ -3,14 +3,14 @@ import smtplib
 
 from django.core.exceptions import ImproperlyConfigured
 
-from apps.setting.emailing import send_configured_email
+from apps.setting.emailing import send_configured_email, send_dynamic_email
 from apps.setting.models import AttendenceSetting, EmailOTPSettings
 from apps.setting.utils import send_sms
 
 logger = logging.getLogger(__name__)
 
 
-def notify_user_email_and_sms(user, subject, email_body, sms_message):
+def notify_user_email_and_sms(user, subject, email_body, sms_message, template_key=None, context_dict=None):
     """Send automated Email & SMS notifications safely without breaking caller workflows."""
     email_sent = False
     sms_sent = False
@@ -19,7 +19,10 @@ def notify_user_email_and_sms(user, subject, email_body, sms_message):
         email_settings = EmailOTPSettings.get_solo()
         if email_settings.smtp_host and email_settings.smtp_username and email_settings.smtp_password_encrypted:
             try:
-                send_configured_email(email_settings, subject, email_body, user.email)
+                if template_key:
+                    send_dynamic_email(template_key, user.email, context_dict or {}, fallback_subject=subject, fallback_body=email_body)
+                else:
+                    send_configured_email(email_settings, subject, email_body, user.email)
                 email_sent = True
             except (OSError, smtplib.SMTPException, ImproperlyConfigured, ValueError) as exc:
                 logger.warning("Automated email failed for user %s: %s", getattr(user, 'pk', None), exc)

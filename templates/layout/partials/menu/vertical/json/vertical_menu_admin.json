@@ -155,6 +155,11 @@
           "slug": "email_otp_settings"
         },
         {
+          "url": "email_templates",
+          "name": "Email Templates",
+          "slug": "email_templates"
+        },
+        {
           "url": "stripe_settings",
           "name": "Stripe Payment Settings",
           "slug": "stripe_settings"
