@@ -251,6 +251,34 @@
         </div>
       </div>
 
+      <!-- Payout Gateway Preference -->
+      <div class="col-12">
+        <div class="card shadow-sm border-0 border-start border-success border-4">
+          <div class="card-header border-bottom py-3">
+            <h5 class="card-title mb-0 fw-bold">
+              <i class="ti ti-wallet me-2" style="color:#049200;"></i>Preferred Payout Gateway
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3 align-items-end">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.preferred_payout_method.id_for_label }}">Preferred Payout Method</label>
+                {{ form.preferred_payout_method }}
+                {% if form.preferred_payout_method.errors %}
+                <div class="text-danger small mt-1">{{ form.preferred_payout_method.errors.0 }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <div class="alert alert-light border small mb-0">
+                  <i class="ti ti-info-circle text-primary me-1"></i>
+                  BD sellers can use Bank Transfer or Mobile Banking (bKash / Nagad / Rocket). USA sellers can use ACH Bank Transfer or PayPal / Stripe. Fill the matching payout details below.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 3. Bank Account Details (Row 2 Left) -->
       <div class="col-lg-6">
         <div class="card shadow-sm border-0 h-100">

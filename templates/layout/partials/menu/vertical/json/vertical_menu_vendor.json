@@ -72,6 +72,12 @@
           "name": "My Subscription",
           "icon": "menu-icon tf-icons ti ti-crown",
           "slug": "vendor_subscription"
+        },
+        {
+          "url": "vendor_earnings",
+          "name": "Earnings & Withdrawals",
+          "icon": "menu-icon tf-icons ti ti-wallet",
+          "slug": "vendor_earnings"
         }
       ]
     }

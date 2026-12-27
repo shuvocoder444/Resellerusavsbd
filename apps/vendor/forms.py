@@ -1,12 +1,14 @@
 from django import forms
+
 from apps.accounts.models import Account
 from apps.products.models import Category
+
 from .models import (
-    SubscriptionPlan,
-    SellerSubscription,
-    CommissionSetting,
     CategoryCommission,
-    SellerCommissionOverride
+    CommissionSetting,
+    SellerCommissionOverride,
+    SellerSubscription,
+    SubscriptionPlan,
 )
 
 
@@ -15,7 +17,7 @@ class SubscriptionPlanForm(forms.ModelForm):
         model = SubscriptionPlan
         fields = [
             'name', 'badge_text', 'price', 'billing_cycle', 'duration_days',
-            'product_limit', 'commission_rate', 'description', 'features',
+            'product_limit', 'description', 'features',
             'is_featured', 'is_active', 'order'
         ]
         widgets = {
@@ -60,10 +62,10 @@ class SellerSubscriptionAssignForm(forms.ModelForm):
 class GlobalCommissionSettingForm(forms.ModelForm):
     class Meta:
         model = CommissionSetting
-        fields = ['default_type', 'default_rate']
+        fields = ['min_withdrawal_usd', 'min_withdrawal_bdt']
         widgets = {
-            'default_type': forms.Select(attrs={'class': 'form-select'}),
-            'default_rate': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'min_withdrawal_usd': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'min_withdrawal_bdt': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
 
 

@@ -1,0 +1,260 @@
+{% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}Cash &amp; Accounts / Overview{% endblock %}
+
+{% block content %}
+<style>
+  @media print {
+    .no-print, .layout-menu, .layout-navbar, .footer, .layout-overlay { display: none !important; }
+    .layout-page { margin-left: 0 !important; padding-left: 0 !important; }
+    .content-wrapper { padding: 0 !important; }
+    body { background: #fff !important; }
+    .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+    .print-header { display: block !important; }
+  }
+  .print-header { display: none; }
+  .cash-panel-in { background: #f0faf0; border: 1px solid #c9e8c9; border-radius: .75rem; }
+  .cash-panel-out { background: #fff5f5; border: 1px solid #f5cccc; border-radius: .75rem; }
+  .kpi-icon { width: 44px; height: 44px; border-radius: .65rem; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; }
+</style>
+
+<div class="container-xxl flex-grow-1 container-p-y">
+
+  <div class="print-header mb-3">
+    <h4 class="fw-bold mb-1">DeshDoor — Cash &amp; Accounts Statement</h4>
+    <small class="text-muted">Generated on {{ today|date:"d M Y" }}</small>
+  </div>
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-cash me-2" style="color:#049200;"></i>Cash &amp; Accounts / Overview
+      </h4>
+      <p class="text-muted mb-0">Live cash position in USD ($). Order collections, subscriptions, deposits, payouts, expenses and owner drawings in one place.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap no-print">
+      <button type="button" class="btn btn-outline-secondary rounded-pill" onclick="window.print()">
+        <i class="ti ti-printer me-1"></i> Print Statement
+      </button>
+      <a href="{% url 'accounting_history' %}" class="btn btn-outline-primary rounded-pill">
+        <i class="ti ti-list-details me-1"></i> All Payment History
+      </a>
+      <a href="{% url 'accounting_deposits' %}" class="btn btn-success rounded-pill" style="background:#049200;border-color:#049200;">
+        <i class="ti ti-plus me-1"></i> Deposits
+      </a>
+      <a href="{% url 'accounting_withdrawals' %}" class="btn btn-danger rounded-pill">
+        <i class="ti ti-minus me-1"></i> Withdrawals
+      </a>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 no-print" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Top 3 KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div>
+            <span class="text-muted d-block mb-1 small">Current In-Hand Cash</span>
+            <h3 class="mb-1 fw-bold" style="color:{% if in_hand_cash >= 0 %}#049200{% else %}#dc3545{% endif %};">
+              ${{ in_hand_cash|floatformat:2 }}
+            </h3>
+            <small class="text-muted d-block">Total Inflow − Total Outflow</small>
+            <small class="text-muted">${{ total_inflow|floatformat:2 }} − ${{ total_outflow|floatformat:2 }}</small>
+          </div>
+          <div class="kpi-icon" style="background:#e8f5e8;color:#049200;">
+            <i class="ti ti-wallet"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div>
+            <span class="text-muted d-block mb-1 small">Today's Inflow (Cash In)</span>
+            <h3 class="mb-1 fw-bold" style="color:#049200;">${{ today_inflow|floatformat:2 }}</h3>
+            <small class="text-muted d-block">{{ today|date:"d M Y" }}</small>
+            <small class="text-muted d-block">Orders ${{ today_order_collections|floatformat:2 }} · Subscriptions ${{ today_subscriptions|floatformat:2 }} · Deposits ${{ today_deposits|floatformat:2 }}</small>
+          </div>
+          <div class="kpi-icon" style="background:#e8f5e8;color:#049200;">
+            <i class="ti ti-arrow-down-left"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div>
+            <span class="text-muted d-block mb-1 small">Today's Outflow (Cash Out)</span>
+            <h3 class="mb-1 fw-bold text-danger">${{ today_outflow|floatformat:2 }}</h3>
+            <small class="text-muted d-block">{{ today|date:"d M Y" }}</small>
+            <small class="text-muted d-block">Payouts ${{ today_seller_payouts|floatformat:2 }} · Courier ${{ today_courier|floatformat:2 }} · Ops ${{ today_operating|floatformat:2 }} · Drawings ${{ today_owner|floatformat:2 }}</small>
+          </div>
+          <div class="kpi-icon" style="background:#fdeaea;color:#dc3545;">
+            <i class="ti ti-arrow-up-right"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Cash Balance Breakdown -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-transparent border-bottom py-3">
+      <h5 class="card-title mb-0 fw-bold">
+        <i class="ti ti-scale me-2" style="color:#fd9002;"></i>Detailed Cash Balance Breakdown
+      </h5>
+    </div>
+    <div class="card-body p-4">
+      <div class="row g-4">
+        <!-- Left Inflow Panel -->
+        <div class="col-lg-6">
+          <div class="cash-panel-in p-4 h-100">
+            <div class="d-flex align-items-center mb-3">
+              <span class="badge rounded-pill me-2" style="background:#049200;"><i class="ti ti-plus"></i></span>
+              <h6 class="fw-bold mb-0" style="color:#049200;">TOTAL CASH INFLOW (+)</h6>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <div>
+                <div class="fw-semibold">Order Collections</div>
+                <small class="text-muted">Paid / delivered orders (excl. cancelled, returned, refunded)</small>
+              </div>
+              <div class="text-end">
+                <span class="fw-bold">${{ order_collections|floatformat:2 }}</span>
+                <small class="d-block text-muted">Products ${{ product_sales|floatformat:2 }} · Delivery ${{ delivery_collected|floatformat:2 }}</small>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <div>
+                <div class="fw-semibold">Seller Subscription Collections</div>
+                <small class="text-muted">Active seller subscription plan fees</small>
+              </div>
+              <span class="fw-bold">${{ subscription_collections|floatformat:2 }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <div>
+                <div class="fw-semibold">Capital / Owner Deposits</div>
+                <small class="text-muted">Owner capital, investor deposits, interest &amp; other income</small>
+              </div>
+              <span class="fw-bold">${{ total_deposits|floatformat:2 }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-3 mt-2">
+              <h6 class="fw-bold mb-0">Total Cash In (Credit)</h6>
+              <h5 class="fw-bold mb-0" style="color:#049200;">${{ total_inflow|floatformat:2 }}</h5>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Outflow Panel -->
+        <div class="col-lg-6">
+          <div class="cash-panel-out p-4 h-100">
+            <div class="d-flex align-items-center mb-3">
+              <span class="badge bg-danger rounded-pill me-2"><i class="ti ti-minus"></i></span>
+              <h6 class="fw-bold mb-0 text-danger">TOTAL CASH OUTFLOW (-)</h6>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <div>
+                <div class="fw-semibold">Seller Payouts</div>
+                <small class="text-muted">Paid seller withdrawal requests{% if seller_payouts_bdt %} ({{ seller_payouts_bdt|floatformat:2 }} BDT converted @ {{ exchange_rate|floatformat:2 }}){% endif %}</small>
+              </div>
+              <span class="fw-bold">${{ seller_payouts|floatformat:2 }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <div>
+                <div class="fw-semibold">Courier / Shipping Costs</div>
+                <small class="text-muted">Operating expenses in the courier &amp; shipping category</small>
+              </div>
+              <span class="fw-bold">${{ courier_costs|floatformat:2 }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <div>
+                <div class="fw-semibold">Operating Expenses</div>
+                <small class="text-muted">Salary, rent, marketing, packaging, software, utilities &amp; other</small>
+              </div>
+              <span class="fw-bold">${{ operating_expenses|floatformat:2 }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <div>
+                <div class="fw-semibold">Owner Drawings / Withdrawals</div>
+                <small class="text-muted">Cash taken out by the business owner</small>
+              </div>
+              <span class="fw-bold">${{ owner_withdrawals|floatformat:2 }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-3 mt-2">
+              <h6 class="fw-bold mb-0">Total Cash Out (Debit)</h6>
+              <h5 class="fw-bold mb-0 text-danger">${{ total_outflow|floatformat:2 }}</h5>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary strip -->
+      <div class="mt-4 p-3 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:#fff8ef;border:1px dashed #fd9002;">
+        <div class="fw-semibold">
+          <span style="color:#049200;">Inflow ${{ total_inflow|floatformat:2 }}</span>
+          <span class="mx-2 text-muted">−</span>
+          <span class="text-danger">Outflow ${{ total_outflow|floatformat:2 }}</span>
+          <span class="mx-2 text-muted">=</span>
+          <span class="fw-bold">Net In-Hand Cash Balance</span>
+        </div>
+        <h5 class="fw-bold mb-0" style="color:{% if in_hand_cash >= 0 %}#049200{% else %}#dc3545{% endif %};">
+          ${{ in_hand_cash|floatformat:2 }}
+        </h5>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Channel Collection Cards -->
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0 h-100 border-top border-4" style="border-color:#635bff !important;">
+        <div class="card-body">
+          <div class="d-flex align-items-center mb-2">
+            <i class="ti ti-credit-card me-2" style="color:#635bff;"></i>
+            <span class="fw-semibold">Stripe / Card Collections</span>
+          </div>
+          <h4 class="fw-bold mb-1">${{ channel_stripe_card|floatformat:2 }}</h4>
+          <small class="text-muted">Orders paid online by card / Stripe</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0 h-100 border-top border-4" style="border-color:#049200 !important;">
+        <div class="card-body">
+          <div class="d-flex align-items-center mb-2">
+            <i class="ti ti-cash-banknote me-2" style="color:#049200;"></i>
+            <span class="fw-semibold">Cash / COD Collections</span>
+          </div>
+          <h4 class="fw-bold mb-1">${{ channel_cash_cod|floatformat:2 }}</h4>
+          <small class="text-muted">Cash on delivery and cash orders</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0 h-100 border-top border-4" style="border-color:#fd9002 !important;">
+        <div class="card-body">
+          <div class="d-flex align-items-center mb-2">
+            <i class="ti ti-building-bank me-2" style="color:#fd9002;"></i>
+            <span class="fw-semibold">Bank / MFS / Other Collections</span>
+          </div>
+          <h4 class="fw-bold mb-1">${{ channel_bank_mfs_other|floatformat:2 }}</h4>
+          <small class="text-muted">Bank transfer, MFS and other channels</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

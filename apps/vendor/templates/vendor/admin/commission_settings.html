@@ -1,275 +1,71 @@
 {% extends layout_path|default:"layout/layout_vertical.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Commission Settings" %} | Control Center{% endblock %}
+{% block title %}{% trans "Payout Settings" %} | Control Center{% endblock %}
 
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
-  <!-- Page Header -->
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-      <h4 class="fw-bold mb-1 text-primary">
-        <i class="ti ti-percentage me-2"></i>Commission Control Center
+      <h4 class="fw-bold mb-1" style="color:#049200;">
+        <i class="ti ti-wallet me-2"></i>Seller Payout Settings
       </h4>
-      <p class="text-muted mb-0">Manage global, category-based, and seller-specific platform commissions</p>
+      <p class="text-muted mb-0">
+        Set the minimum withdrawal threshold for BD (BDT) and USA (USD) sellers.
+      </p>
     </div>
-    <a href="{% url 'admin_commission_report' %}" class="btn btn-outline-primary rounded-pill">
-      <i class="ti ti-chart-arrows-vertical me-1"></i> Commission & Earnings Report
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'admin_withdrawals' %}" class="btn btn-outline-success rounded-pill">
+        <i class="ti ti-cash-banknote me-1"></i> Withdrawal Requests
+      </a>
+      <a href="{% url 'admin_commission_report' %}" class="btn btn-outline-primary rounded-pill">
+        <i class="ti ti-chart-arrows-vertical me-1"></i> Seller Sales &amp; Balances
+      </a>
+    </div>
   </div>
 
-  
+  <div class="alert alert-success border-0 shadow-sm mb-4">
+    <i class="ti ti-circle-check me-1"></i>
+    <strong>0% Product Sales Commission:</strong> 100% of delivered product sales go to the seller's withdrawable balance. Subscription fees and delivery charges go 100% to Admin.
+  </div>
 
-  <!-- 1. Global Default Commission Section -->
-  <div class="row mb-4">
-    <div class="col-12">
-      <div class="card shadow-sm border-0 border-top border-primary border-4">
-        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-          <div>
-            <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-world me-2 text-primary"></i>1. Global Default Commission (Platform Default)
-            </h5>
-            <small class="text-muted">Applies whenever no category or seller-specific override is configured.</small>
-          </div>
-          <span class="badge bg-label-primary fs-6 px-3 py-2">
-            Current Default: {{ global_setting.default_rate }}{% if global_setting.default_type == 'percentage' %}%{% else %}৳{% endif %}
-          </span>
-        </div>
-        <div class="card-body">
-          <form method="POST" class="row g-3 align-items-end">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="update_global">
-
-            <div class="col-md-4">
-              <label class="form-label fw-bold">Commission Type</label>
-              {{ global_form.default_type }}
-            </div>
-            <div class="col-md-5">
-              <label class="form-label fw-bold">Default Rate (% or ৳)</label>
-              {{ global_form.default_rate }}
-            </div>
-            <div class="col-md-3">
-              <button type="submit" class="btn btn-primary w-100 rounded-pill">
-                <i class="ti ti-check me-1"></i> Save Global Rate
-              </button>
-            </div>
-          </form>
-        </div>
+  <div class="card shadow-sm border-0 border-top border-4" style="border-color:#049200 !important;">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <h5 class="card-title mb-0 fw-bold">
+          <i class="ti ti-adjustments-dollar me-2" style="color:#049200;"></i>Minimum Withdrawal Threshold
+        </h5>
+        <small class="text-muted">Sellers can submit a withdrawal request once their delivered balance reaches this amount.</small>
       </div>
+      <span class="badge bg-label-success fs-6 px-3 py-2">
+        Current: ${{ global_setting.min_withdrawal_usd|floatformat:2 }} USD / ৳{{ global_setting.min_withdrawal_bdt|floatformat:2 }} BDT
+      </span>
     </div>
-  </div>
+    <div class="card-body">
+      <form method="POST" class="row g-3 align-items-end">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_global">
 
-  <!-- 2. Category-wise Commissions -->
-  <div class="row mb-4">
-    <div class="col-12">
-      <div class="card shadow-sm border-0 border-top border-info border-4">
-        <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div>
-            <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-category me-2 text-info"></i>2. Category-Based Commission (Category Overrides)
-            </h5>
-            <small class="text-muted">Set custom commission rates for specific product categories.</small>
-          </div>
-          <button class="btn btn-sm btn-info rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#addCategoryCommissionCollapse">
-            <i class="ti ti-plus me-1"></i> Add Category Rate
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Min Withdrawal (USD — USA Sellers)</label>
+          {{ global_form.min_withdrawal_usd }}
+          {% if global_form.min_withdrawal_usd.errors %}
+            <div class="text-danger small">{{ global_form.min_withdrawal_usd.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-bold">Min Withdrawal (BDT — BD Sellers)</label>
+          {{ global_form.min_withdrawal_bdt }}
+          {% if global_form.min_withdrawal_bdt.errors %}
+            <div class="text-danger small">{{ global_form.min_withdrawal_bdt.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <div class="col-md-4">
+          <button type="submit" class="btn btn-primary w-100 rounded-pill" style="background:#049200;border-color:#049200;">
+            <i class="ti ti-check me-1"></i> Save Payout Settings
           </button>
         </div>
-
-        <!-- Add Category Commission Collapse Form -->
-        <div class="collapse p-3 bg-light border-bottom" id="addCategoryCommissionCollapse">
-          <form method="POST" class="row g-3 align-items-end">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="add_category_commission">
-
-            <div class="col-md-4">
-              <label class="form-label fw-bold">Category</label>
-              {{ cat_comm_form.category }}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Commission Type</label>
-              {{ cat_comm_form.commission_type }}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Commission Rate</label>
-              {{ cat_comm_form.rate }}
-            </div>
-            <div class="col-md-2">
-              <button type="submit" class="btn btn-info w-100 rounded-pill text-white">
-                <i class="ti ti-plus me-1"></i> Add
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Category Commission Table -->
-        <div class="table-responsive text-nowrap">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Category Name</th>
-                <th>Commission Type</th>
-                <th>Assigned Commission Rate</th>
-                <th>Status</th>
-                <th class="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for cc in category_commissions %}
-              <tr>
-                <td>
-                  <span class="fw-bold text-dark"><i class="ti ti-tag me-1 text-info"></i>{{ cc.category.name }}</span>
-                </td>
-                <td>
-                  <span class="badge bg-label-secondary">{{ cc.get_commission_type_display }}</span>
-                </td>
-                <td>
-                  <span class="badge bg-label-info fs-6 fw-bold">
-                    {{ cc.rate }}{% if cc.commission_type == 'percentage' %}%{% else %}৳{% endif %}
-                  </span>
-                </td>
-                <td>
-                  {% if cc.is_active %}
-                    <span class="badge bg-success rounded-pill">Active</span>
-                  {% else %}
-                    <span class="badge bg-secondary rounded-pill">Inactive</span>
-                  {% endif %}
-                </td>
-                <td class="text-end">
-                  <form action="{% url 'admin_category_commission_delete' cc.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Delete this category commission? Global rate will apply instead.');">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger rounded-circle" title="Remove">
-                      <i class="ti ti-trash"></i>
-                    </button>
-                  </form>
-                </td>
-              </tr>
-              {% empty %}
-              <tr>
-                <td colspan="5" class="text-center py-4 text-muted">
-                  No category-based commissions set. Global default rate applies to all categories.
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. Seller-specific Custom Commission Overrides -->
-  <div class="row">
-    <div class="col-12">
-      <div class="card shadow-sm border-0 border-top border-warning border-4">
-        <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div>
-            <h5 class="card-title mb-0 fw-bold">
-              <i class="ti ti-star me-2 text-warning"></i>3. Seller-Specific Custom Commission (Seller Overrides)
-            </h5>
-            <small class="text-muted">Special commission rate for VIP or partner sellers (takes priority over global and category rates).</small>
-          </div>
-          <button class="btn btn-sm btn-warning rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#addSellerOverrideCollapse">
-            <i class="ti ti-plus me-1"></i> Add Seller Special Rate
-          </button>
-        </div>
-
-        <!-- Add Seller Override Collapse Form -->
-        <div class="collapse p-3 bg-light border-bottom" id="addSellerOverrideCollapse">
-          <form method="POST" class="row g-3 align-items-end">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="add_seller_override">
-
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Select Seller</label>
-              {{ seller_override_form.seller }}
-            </div>
-            <div class="col-md-2">
-              <label class="form-label fw-bold">Commission Type</label>
-              {{ seller_override_form.commission_type }}
-            </div>
-            <div class="col-md-2">
-              <label class="form-label fw-bold">Special Rate</label>
-              {{ seller_override_form.rate }}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Note / Agreement Reference</label>
-              {{ seller_override_form.note }}
-            </div>
-            <div class="col-md-2">
-              <button type="submit" class="btn btn-warning w-100 rounded-pill">
-                <i class="ti ti-check me-1"></i> Save
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Seller Overrides Table -->
-        <div class="table-responsive text-nowrap">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Seller & Store Name</th>
-                <th>Commission Type</th>
-                <th>Special Commission Rate</th>
-                <th>Note / Reason</th>
-                <th>Status</th>
-                <th class="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for so in seller_overrides %}
-              <tr>
-                <td>
-                  <div class="d-flex align-items-center">
-                    <div class="avatar me-2 bg-label-warning rounded-circle">
-                      <span class="avatar-initial">{{ so.seller.username|make_list|first|upper }}</span>
-                    </div>
-                    <div>
-                      <span class="fw-bold text-dark d-block">
-                        {{ so.seller.store.name|default:so.seller.username }}
-                      </span>
-                      <small class="text-muted">@{{ so.seller.username }}</small>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <span class="badge bg-label-secondary">{{ so.get_commission_type_display }}</span>
-                </td>
-                <td>
-                  <span class="badge bg-label-warning fs-6 fw-bold">
-                    {{ so.rate }}{% if so.commission_type == 'percentage' %}%{% else %}৳{% endif %}
-                  </span>
-                </td>
-                <td>
-                  <span class="text-muted small">{{ so.note|default:"Special Agreement" }}</span>
-                </td>
-                <td>
-                  {% if so.is_active %}
-                    <span class="badge bg-success rounded-pill">Active</span>
-                  {% else %}
-                    <span class="badge bg-secondary rounded-pill">Inactive</span>
-                  {% endif %}
-                </td>
-                <td class="text-end">
-                  <form action="{% url 'admin_seller_commission_override_delete' so.pk %}" method="POST" class="d-inline" onsubmit="return confirm('Delete this seller's custom commission?');">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger rounded-circle" title="Remove">
-                      <i class="ti ti-trash"></i>
-                    </button>
-                  </form>
-                </td>
-              </tr>
-              {% empty %}
-              <tr>
-                <td colspan="6" class="text-center py-4 text-muted">
-                  No seller-specific commission overrides configured.
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </form>
     </div>
   </div>
 </div>

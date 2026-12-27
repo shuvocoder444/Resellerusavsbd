@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no" />
+  <title>{{ site_name }}</title>
+  <style type="text/css">
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+    @media only screen and (max-width: 600px) {
+      .email-outer { padding: 14px 8px 24px !important; }
+      .email-card { border-radius: 12px !important; }
+      .email-ribbon { padding: 10px 20px !important; }
+      .email-header { padding: 20px 22px !important; }
+      .email-body { padding: 26px 22px 24px !important; }
+      .email-trust { padding: 14px 18px !important; }
+      .trust-cell {
+        display: block !important;
+        width: 100% !important;
+        text-align: left !important;
+        padding: 4px 0 !important;
+      }
+      .email-footer { padding: 24px 22px 22px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F1EA;-webkit-font-smoothing:antialiased;">
+  <!-- Hidden inbox preheader -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;color:#F4F1EA;font-size:1px;line-height:1px;">
+    {{ preheader }}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+  </div>
+
+  <!-- Outer linen canvas -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F1EA" class="email-outer" style="background-color:#F4F1EA;padding:28px 12px 36px;">
+    <tr>
+      <td align="center" valign="top" style="padding:0;">
+        <!--[if mso]>
+        <table role="presentation" width="620" cellpadding="0" cellspacing="0" border="0" align="center">
+        <tr><td>
+        <![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-card" style="max-width:620px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E5DFD3;border-collapse:separate;">
+          <!-- Top utility ribbon -->
+          <tr>
+            <td bgcolor="#0B3A2C" class="email-ribbon" style="background-color:#0B3A2C;padding:10px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" valign="middle" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:10px;line-height:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#9EC8B9;">
+                    BANGLADESH &amp; USA MARKETPLACE
+                  </td>
+                  <td align="right" valign="middle" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:14px;font-weight:700;white-space:nowrap;">
+                    <a href="{{ browse_url }}" style="color:#F4C89E;text-decoration:none;">Browse Products &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Brand header -->
+          <tr>
+            <td bgcolor="#0F4C3A" class="email-header" style="background-color:#0F4C3A;padding:24px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td valign="middle" style="padding-right:14px;">
+                    {% if logo_url %}
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="center" valign="middle" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:10px;padding:6px 10px;">
+                          <img src="{{ logo_url }}" alt="{{ site_name }}" style="display:block;max-height:34px;max-width:130px;width:auto;height:auto;border:0;" />
+                        </td>
+                      </tr>
+                    </table>
+                    {% else %}
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="center" valign="middle" bgcolor="#fd9002" style="width:46px;height:46px;background-color:#fd9002;border-radius:12px;border:1px solid #f7aa42;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:46px;font-weight:700;color:#FFFFFF;text-align:center;">
+                          {{ site_name|slice:":1"|upper }}
+                        </td>
+                      </tr>
+                    </table>
+                    {% endif %}
+                  </td>
+                  <td valign="middle">
+                    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:24px;line-height:28px;font-weight:700;color:#FFFFFF;letter-spacing:-0.3px;">
+                      {{ site_name }}
+                    </div>
+                    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#C7E0D7;padding-top:4px;">
+                      {{ site_tagline }}
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Single crisp accent bar -->
+          <tr>
+            <td bgcolor="#fd9002" style="height:3px;background-color:#fd9002;line-height:3px;font-size:0;">&nbsp;</td>
+          </tr>
+
+          <!-- Main body canvas -->
+          <tr>
+            <td bgcolor="#FFFFFF" class="email-body" style="padding:34px 32px 30px;background-color:#FFFFFF;">
+              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#1E2421;">
+                {{ body_html|safe }}
+              </div>
+              <div style="padding-top:22px;">
+                <a href="{{ browse_url }}" style="display:inline-block;background-color:#D96B27;color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;text-decoration:none;padding:11px 22px;border-radius:8px;">Visit DeshDoor</a>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Value / trust strip -->
+          <tr>
+            <td bgcolor="#FAF8F3" class="email-trust" style="background-color:#FAF8F3;border-top:1px solid #ECE7DC;padding:15px 24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="33.33%" align="center" valign="middle" class="trust-cell" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;font-weight:600;color:#3F4C47;padding:0 6px;">
+                    <span style="color:#049200;font-weight:700;">&#10003;</span>&nbsp;Authentic Products
+                  </td>
+                  <td width="33.33%" align="center" valign="middle" class="trust-cell" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;font-weight:600;color:#3F4C47;padding:0 6px;">
+                    <span style="color:#049200;font-weight:700;">&#10003;</span>&nbsp;Fast BD &rarr; USA Delivery
+                  </td>
+                  <td width="33.33%" align="center" valign="middle" class="trust-cell" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;font-weight:600;color:#3F4C47;padding:0 6px;">
+                    <span style="color:#049200;font-weight:700;">&#10003;</span>&nbsp;Secure Checkout
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Deep forest editorial footer -->
+          <tr>
+            <td bgcolor="#132A22" class="email-footer" style="background-color:#132A22;padding:28px 32px 26px;">
+              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:700;color:#FFFFFF;">
+                Need help with your order or seller account?
+              </div>
+
+              {% if support_email or support_phone %}
+              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#C7DDD5;padding-top:8px;">
+                {% if support_email %}<a href="mailto:{{ support_email }}" style="color:#F4B07A;text-decoration:none;font-weight:600;">{{ support_email }}</a>{% endif %}{% if support_email and support_phone %}&nbsp;&bull;&nbsp;{% endif %}{% if support_phone %}<a href="tel:{{ support_phone }}" style="color:#E6F1ED;text-decoration:none;">{{ support_phone }}</a>{% endif %}
+              </div>
+              {% endif %}
+
+              {% if support_hours %}
+              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#93B3A7;padding-top:5px;">
+                {{ support_hours }}
+              </div>
+              {% endif %}
+
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0;">
+                <tr>
+                  <td style="height:1px;background-color:#234237;line-height:1px;font-size:0;">&nbsp;</td>
+                </tr>
+              </table>
+
+              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:22px;color:#DCEAE4;">
+                <a href="{{ browse_url }}" style="color:#DCEAE4;text-decoration:none;">Browse Products</a>
+                &nbsp;&middot;&nbsp;
+                <a href="{{ track_url }}" style="color:#DCEAE4;text-decoration:none;">Track Order</a>
+                &nbsp;&middot;&nbsp;
+                <a href="{{ shipping_url }}" style="color:#DCEAE4;text-decoration:none;">Shipping Rates</a>
+                &nbsp;&middot;&nbsp;
+                <a href="{{ contact_url }}" style="color:#DCEAE4;text-decoration:none;">Contact Us</a>
+              </div>
+
+              {% if social_links %}
+              <div style="padding-top:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;">
+                {% for link in social_links %}
+                <a href="{{ link.url }}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 11px;background-color:#1C3B30;border:1px solid #2A5042;border-radius:999px;color:#DCEAE4;font-size:11px;line-height:14px;text-decoration:none;">{{ link.label }}</a>
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:17px;color:#7FA195;padding-top:14px;">
+                &copy; {{ current_year }} {{ site_name }}. All rights reserved.
+              </div>
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]>
+        </td></tr>
+        </table>
+        <![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -290,10 +290,13 @@ class DynamicEmailTemplate(models.Model):
         ("product_approved", "Product Approved & Published Email (Seller)"),
         ("product_rejected", "Product Rejected Email (Seller)"),
         ("password_reset", "Password Reset / Recovery Email"),
+        ("withdrawal_request_submitted", "Seller Withdrawal Request Submitted (Seller)"),
+        ("withdrawal_request_admin_notice", "New Seller Withdrawal Request Alert (Admin)"),
+        ("withdrawal_request_processed", "Withdrawal Request Paid / Rejected (Seller)"),
     ]
 
     template_key = models.CharField(
-        max_length=30,
+        max_length=50,
         unique=True,
         choices=TEMPLATE_KEY_CHOICES,
         verbose_name="Template Key",
@@ -382,6 +385,27 @@ class DynamicEmailTemplate(models.Model):
                 "subject": "Password Reset Request",
                 "body": "Dear [name],\n\nWe received a request to reset your password.\n\nClick the link below to reset your password: [reset_link]\n\nThis link will expire in [expiry] minutes.\n\nIf you did not request this, please ignore this email.",
                 "available_variables": "[name], [expiry], [reset_link]",
+            },
+            {
+                "template_key": "withdrawal_request_submitted",
+                "name": "Withdrawal Request Submitted",
+                "subject": "Withdrawal Request Received - [amount] [currency]",
+                "body": "Dear [name],\n\nYour withdrawal request for [amount] [currency] via [payout_method] has been received and is pending admin review.\n\nStore: [store_name]\n\nWe will notify you once the request is processed.",
+                "available_variables": "[name], [store_name], [amount], [currency], [payout_method]",
+            },
+            {
+                "template_key": "withdrawal_request_admin_notice",
+                "name": "New Withdrawal Request Alert (Admin)",
+                "subject": "New Withdrawal Request from [store_name] - [amount] [currency]",
+                "body": "A new seller withdrawal request needs review.\n\nSeller: [name]\nStore: [store_name]\nAmount: [amount] [currency]\nPayout Method: [payout_method]\n\nReview it in the admin dashboard under Withdrawal Requests.",
+                "available_variables": "[name], [store_name], [amount], [currency], [payout_method]",
+            },
+            {
+                "template_key": "withdrawal_request_processed",
+                "name": "Withdrawal Request Paid / Rejected",
+                "subject": "Withdrawal Request [status] - [amount] [currency]",
+                "body": "Dear [name],\n\nYour withdrawal request for [amount] [currency] has been marked as [status].\n\nTransaction Reference: [reference]\nAdmin Note: [admin_note]\n\nThank you for selling with DeshDoor.",
+                "available_variables": "[name], [store_name], [amount], [currency], [status], [reference], [admin_note]",
             },
         ]
         for default_data in defaults:

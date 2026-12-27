@@ -1,6 +1,90 @@
 import smtplib
 
-from django.core.mail import EmailMessage, EmailMultiAlternatives, get_connection
+from django.core.mail import EmailMultiAlternatives, get_connection
+
+
+def build_branded_email_html(subject, body):
+    """Wrap any plain-text or HTML email body in the modern DeshDoor editorial HTML layout."""
+    import datetime
+    import html as html_lib
+    import re
+
+    from django.template.loader import render_to_string
+
+    body_str = str(body or "")
+    looks_like_html = bool(re.search(r'<[a-z][\s\S]*>', body_str, re.IGNORECASE))
+    if looks_like_html:
+        formatted_body = body_str
+    else:
+        escaped = html_lib.escape(body_str)
+        escaped = re.sub(
+            r'(https?://[^\s<]+)',
+            r'<a href="\1" style="color:#0F4C3A;font-weight:700;text-decoration:underline;">\1</a>',
+            escaped,
+        )
+        formatted_body = escaped.replace('\n', '<br>')
+
+    site_name = "DeshDoor"
+    site_tagline = "Authentic Bangladeshi & USA Marketplace"
+    logo_url = ""
+    support_email = "support@deshdoor.com"
+    support_phone = ""
+    support_hours = ""
+    social_links = []
+    base_url = "https://deshdoor.com"
+
+    try:
+        from .models import SiteSetting
+        site = SiteSetting.objects.first()
+        if site:
+            if getattr(site, "site_name", None):
+                site_name = site.site_name
+            if getattr(site, "logo", None) and getattr(site.logo, "url", None):
+                logo_url = f"{base_url}{site.logo.url}" if site.logo.url.startswith("/") else site.logo.url
+            for field, label in [
+                ("facebook_url", "Facebook"),
+                ("instagram_url", "Instagram"),
+                ("twitter_url", "Twitter"),
+                ("youtube_url", "YouTube"),
+            ]:
+                val = getattr(site, field, "") or ""
+                if val.strip():
+                    social_links.append({"label": label, "url": val.strip()})
+    except Exception:
+        pass
+
+    try:
+        from apps.front_pages.models import CustomerServiceSettings
+        cs = CustomerServiceSettings.objects.first()
+        if cs:
+            if cs.support_email:
+                support_email = cs.support_email
+            if cs.usa_phone or cs.bd_phone:
+                support_phone = cs.usa_phone or cs.bd_phone
+            if cs.support_hours:
+                support_hours = cs.support_hours
+    except Exception:
+        pass
+
+    return render_to_string(
+        "emails/branded_base.html",
+        {
+            "site_name": site_name,
+            "site_tagline": site_tagline,
+            "logo_url": logo_url,
+            "preheader": str(subject or site_name),
+            "body_html": formatted_body,
+            "browse_url": f"{base_url}/products/shop/",
+            "track_url": f"{base_url}/page/track-your-order/",
+            "shipping_url": f"{base_url}/page/shipping-rates-policies/",
+            "contact_url": f"{base_url}/page/customer-service/",
+            "support_email": support_email,
+            "support_phone": support_phone,
+            "support_hours": support_hours,
+            "social_links": social_links,
+            "current_year": datetime.date.today().year,
+        },
+    )
 
 
 def send_configured_email(email_settings, subject, body, recipient):
@@ -14,13 +98,15 @@ def send_configured_email(email_settings, subject, body, recipient):
         timeout=20,
         fail_silently=False,
     )
-    message = EmailMessage(
+    html_body = build_branded_email_html(subject, body)
+    message = EmailMultiAlternatives(
         subject=subject,
         body=body,
         from_email=email_settings.from_email,
         to=[recipient],
         connection=connection,
     )
+    message.attach_alternative(html_body, "text/html")
     if message.send(fail_silently=False) != 1:
         raise smtplib.SMTPException("SMTP server did not accept the email.")
 
@@ -53,42 +139,7 @@ def send_dynamic_email(template_key, recipient_email, context_dict, fallback_sub
         subject = subject.replace(placeholder, str(value) if value else "")
         body = body.replace(placeholder, str(value) if value else "")
 
-    # Format plain text line breaks safely while preserving custom HTML
-    import html as html_lib
-    import re
-    looks_like_html = bool(re.search(r'<[a-z][\s\S]*>', body, re.IGNORECASE))
-    formatted_body = body if looks_like_html else html_lib.escape(body).replace('\n', '<br>')
-
-    # Build branded HTML email layout with green header (#049200) and orange accent (#fd9002)
-    html_body = f"""<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:0;background-color:#f8fafc;font-family:Arial,Helvetica,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;padding:28px 12px;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
-          <tr>
-            <td align="center" style="background:linear-gradient(135deg,#036800 0%,#049200 100%);background-color:#049200;padding:24px 20px;color:#ffffff;">
-              <div style="font-size:24px;font-weight:800;letter-spacing:-0.02em;">DeshDoor</div>
-              <div style="font-size:12px;opacity:0.88;margin-top:4px;">Bangladesh &amp; USA Marketplace</div>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:32px 34px;color:#1e293b;font-size:15px;line-height:1.7;">
-              {formatted_body}
-            </td>
-          </tr>
-          <tr>
-            <td align="center" style="background-color:#fff7ed;border-top:3px solid #fd9002;padding:14px 20px;color:#475569;font-size:12px;">
-              &copy; 2026 DeshDoor. All rights reserved.
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>"""
+    html_body = build_branded_email_html(subject, body)
 
     _send_dynamic_html_email(recipient_email, subject, html_body, body)
 
@@ -122,24 +173,7 @@ def _send_dynamic_html_email(recipient, subject, html_body, plain_body):
 
 
 def _send_plain_email(subject, body, recipient):
-    """Send a plain-text email using EmailOTPSettings SMTP."""
+    """Send a branded HTML email using EmailOTPSettings SMTP."""
     from .models import EmailOTPSettings
     email_settings = EmailOTPSettings.get_solo()
-    connection = get_connection(
-        host=email_settings.smtp_host,
-        port=email_settings.smtp_port,
-        username=email_settings.smtp_username,
-        password=email_settings.get_smtp_password(),
-        use_tls=email_settings.use_tls,
-        use_ssl=email_settings.use_ssl,
-        timeout=20,
-        fail_silently=False,
-    )
-    message = EmailMessage(
-        subject=subject,
-        body=body,
-        from_email=email_settings.from_email,
-        to=[recipient],
-        connection=connection,
-    )
-    message.send(fail_silently=False)
+    send_configured_email(email_settings, subject, body, recipient)

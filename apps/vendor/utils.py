@@ -1,54 +1,23 @@
 from decimal import Decimal
+
+from django.db.models import Sum
 from django.utils import timezone
+
 from .models import (
     CommissionSetting,
-    CategoryCommission,
-    SellerCommissionOverride,
+    SellerOrderCommission,
     SellerSubscription,
+    SellerWithdrawalRequest,
     SubscriptionPlan,
-    SellerOrderCommission
 )
 
 
 def get_effective_commission(product, seller=None):
+    """Platform takes 0% commission on product sales; 100% goes to the seller.
+
+    Admin revenue comes from seller subscriptions and delivery/shipping charges.
     """
-    নির্ধারণ করে নির্দিষ্ট প্রোডাক্ট বা সেলারের জন্য কোন কমিশন রেট কার্যকর হবে।
-    অগ্রাধিকার ক্রম (Priority Order):
-    1. সেলার কাস্টম ওভাররাইড (Seller Specific Override)
-    2. ক্যাটাগরি কমিশন (Category Commission)
-    3. সেলার অ্যাক্টিভ সাবস্ক্রিপশন প্ল্যানের কমিশন (Subscription Plan Rate)
-    4. গ্লোবাল প্ল্যাটফর্ম ডিফল্ট কমিশন (Global Default Rate)
-    """
-    if seller is None and product and hasattr(product, 'vendor'):
-        seller = product.vendor
-
-    # ১. সেলার কাস্টম ওভাররাইড চেক
-    if seller:
-        override = SellerCommissionOverride.objects.filter(seller=seller, is_active=True).first()
-        if override:
-            return override.commission_type, Decimal(str(override.rate)), 'seller_override'
-
-    # ২. ক্যাটাগরি কমিশন চেক
-    if product and getattr(product, 'category', None):
-        category = product.category
-        # সরাসরি ক্যাটাগরিতে চেক
-        cat_comm = CategoryCommission.objects.filter(category=category, is_active=True).first()
-        # যদি সাবক্যাটাগরি হয় এবং নিজের কমিশন না থাকে, প্যারেন্ট ক্যাটাগরি চেক
-        if not cat_comm and category.parent:
-            cat_comm = CategoryCommission.objects.filter(category=category.parent, is_active=True).first()
-
-        if cat_comm:
-            return cat_comm.commission_type, Decimal(str(cat_comm.rate)), 'category'
-
-    # ৩. সাবস্ক্রিপশন প্ল্যান কমিশন চেক
-    if seller:
-        subscription = SellerSubscription.objects.filter(seller=seller).select_related('plan').first()
-        if subscription and subscription.is_valid and subscription.plan:
-            return 'percentage', Decimal(str(subscription.plan.commission_rate)), 'subscription_plan'
-
-    # ৪. গ্লোবাল ডিফল্ট কমিশন
-    global_setting = CommissionSetting.get_solo()
-    return global_setting.default_type, Decimal(str(global_setting.default_rate)), 'global_default'
+    return 'percentage', Decimal('0.00'), 'global_default'
 
 
 def calculate_item_commission(order_item):
@@ -70,8 +39,7 @@ def calculate_item_commission(order_item):
         admin_commission = (total_item_amount * applied_rate) / Decimal('100.00')
     else:  # fixed
         admin_commission = applied_rate * Decimal(str(quantity))
-        if admin_commission > total_item_amount:
-            admin_commission = total_item_amount
+        admin_commission = min(admin_commission, total_item_amount)
 
     admin_commission = round(admin_commission, 2)
     seller_earning = round(total_item_amount - admin_commission, 2)
@@ -148,3 +116,119 @@ def check_seller_product_upload_limit(seller):
         return False, current_count, limit, f"আপনার সাবস্ক্রিপশন প্ল্যানের সর্বোচ্চ সীমা ({limit}টি পণ্য) পৌঁছে গেছে। আরও পণ্য আপলোড করতে প্ল্যান আপগ্রেড করুন।"
 
     return True, current_count, limit, f"আপনি আরও {limit - current_count}টি পণ্য আপলোড করতে পারবেন।"
+
+
+# ==============================================================================
+# SELLER BALANCE, WITHDRAWAL & PAYOUT HELPERS
+# ==============================================================================
+
+EXCLUDED_ORDER_STATUSES = ('cancelled', 'returned')
+
+
+def get_seller_balance_summary(seller, store=None):
+    """Return the seller's earnings balance breakdown.
+
+    Shipping/delivery charges belong to Admin, so seller earnings come only
+    from ``SellerOrderCommission.seller_earning_amount`` (net seller amount).
+    """
+    from apps.orders.models import Order
+
+    if store is None:
+        store = getattr(seller, 'store', None)
+
+    commissions = SellerOrderCommission.objects.filter(seller=seller)
+    active_qs = commissions.exclude(order__status__in=EXCLUDED_ORDER_STATUSES).exclude(
+        order__payment_status=Order.PaymentStatus.REFUNDED
+    )
+    delivered_qs = active_qs.filter(order__status=Order.StatusChoice.DELIVERED)
+    pending_qs = active_qs.exclude(order__status=Order.StatusChoice.DELIVERED)
+
+    zero = Decimal('0.00')
+    total_delivered_sales = delivered_qs.aggregate(s=Sum('total_item_amount'))['s'] or zero
+    total_delivered_earnings = delivered_qs.aggregate(s=Sum('seller_earning_amount'))['s'] or zero
+    pending_balance = pending_qs.aggregate(s=Sum('seller_earning_amount'))['s'] or zero
+
+    withdrawals = SellerWithdrawalRequest.objects.filter(seller=seller)
+    total_withdrawn = withdrawals.filter(status=SellerWithdrawalRequest.Status.PAID).aggregate(
+        s=Sum('amount')
+    )['s'] or zero
+    pending_withdrawal_amount = withdrawals.filter(status=SellerWithdrawalRequest.Status.PENDING).aggregate(
+        s=Sum('amount')
+    )['s'] or zero
+
+    available_balance = total_delivered_earnings - total_withdrawn - pending_withdrawal_amount
+    available_balance = max(available_balance, zero)
+
+    setting = CommissionSetting.get_solo()
+    payout_currency = getattr(store, 'payout_currency', None) or 'BDT'
+    if payout_currency == 'USD':
+        minimum_withdrawal = setting.min_withdrawal_usd
+        currency_symbol = '$'
+    else:
+        minimum_withdrawal = setting.min_withdrawal_bdt
+        currency_symbol = '৳'
+
+    return {
+        'total_delivered_sales': total_delivered_sales,
+        'total_delivered_earnings': total_delivered_earnings,
+        'pending_balance': pending_balance,
+        'total_withdrawn': total_withdrawn,
+        'pending_withdrawal_amount': pending_withdrawal_amount,
+        'available_balance': available_balance,
+        'minimum_withdrawal': minimum_withdrawal,
+        'payout_currency': payout_currency,
+        'currency_symbol': currency_symbol,
+    }
+
+
+def build_payout_details_snapshot(store):
+    """Return an exact copy of the seller's payout gateway details."""
+    method = store.preferred_payout_method or ''
+    data = {
+        'payout_method': method,
+        'payout_method_label': dict(store.PayoutMethod.choices).get(method, method or 'Not set'),
+        'country': store.country,
+        'payout_currency': store.payout_currency,
+    }
+    if method == store.PayoutMethod.BANK:
+        data.update({
+            'account_holder_name': store.account_holder_name,
+            'bank_name': store.bank_name,
+            'bank_account_number': store.bank_account_number,
+            'bank_branch_name': store.bank_branch_name,
+            'bank_routing_number': store.bank_routing_number,
+        })
+    elif method == store.PayoutMethod.MFS:
+        data.update({
+            'account_holder_name': store.account_holder_name,
+            'mobile_banking_provider': store.mobile_banking_provider,
+            'mobile_banking_number': store.mobile_banking_number,
+        })
+    elif method == store.PayoutMethod.ACH:
+        data.update({
+            'account_holder_name': store.us_street_address and store.owner.get_full_name() or store.owner.username,
+            'ach_routing_number': store.ach_routing_number,
+            'ach_account_number': store.ach_account_number,
+            'us_bank_name': store.bank_name,
+            'us_payout_email': store.us_payout_email,
+        })
+    elif method == store.PayoutMethod.PAYPAL_STRIPE:
+        data.update({
+            'account_holder_name': store.owner.get_full_name() or store.owner.username,
+            'us_payout_email': store.us_payout_email,
+        })
+    return data
+
+
+def has_configured_payout_gateway(store):
+    """Return True when the selected payout method has all required details."""
+    method = store.preferred_payout_method
+    if method == store.PayoutMethod.BANK:
+        return bool(store.account_holder_name and store.bank_name and store.bank_account_number)
+    if method == store.PayoutMethod.MFS:
+        return bool(store.mobile_banking_provider and store.mobile_banking_number)
+    if method == store.PayoutMethod.ACH:
+        return bool(store.ach_routing_number and store.ach_account_number)
+    if method == store.PayoutMethod.PAYPAL_STRIPE:
+        return bool(store.us_payout_email)
+    return False

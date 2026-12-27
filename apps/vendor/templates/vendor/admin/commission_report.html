@@ -1,63 +1,51 @@
 {% extends layout_path|default:"layout/layout_vertical.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Commission & Earnings Report" %} | Control Center{% endblock %}
+{% block title %}{% trans "Seller Sales & Balances" %} | Control Center{% endblock %}
 
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
   <!-- Page Header -->
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-      <h4 class="fw-bold mb-1 text-primary">
-        <i class="ti ti-chart-pie-2 me-2"></i>Platform Commission & Seller Earnings Report
+      <h4 class="fw-bold mb-1" style="color:#049200;">
+        <i class="ti ti-chart-pie-2 me-2"></i>Seller Sales &amp; Balances
       </h4>
-      <p class="text-muted mb-0">Detailed breakdown of platform revenue and seller net earnings by order</p>
+      <p class="text-muted mb-0">100% of delivered product sales go to the seller; subscriptions and delivery go to Admin</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'admin_withdrawals' %}" class="btn btn-outline-success rounded-pill">
+        <i class="ti ti-cash-banknote me-1"></i> Withdrawal Requests
+      </a>
       <a href="{% url 'admin_commission_settings' %}" class="btn btn-outline-primary rounded-pill">
-        <i class="ti ti-settings me-1"></i> Commission Settings
+        <i class="ti ti-settings me-1"></i> Payout Settings
       </a>
     </div>
   </div>
 
-  
-
   <!-- Top KPI Cards -->
   <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-4">
+    <div class="col-sm-6">
       <div class="card shadow-sm border-0 border-start border-info border-4">
         <div class="card-body d-flex align-items-center">
           <div class="avatar avatar-lg me-3 bg-label-info rounded p-2">
             <i class="ti ti-shopping-cart fs-2 text-info"></i>
           </div>
           <div>
-            <span class="text-muted d-block mb-1">Gross Product Sales</span>
+            <span class="text-muted d-block mb-1">Total Product Sales</span>
             <h4 class="mb-0 fw-bold">৳{{ total_sales|floatformat:2 }}</h4>
           </div>
         </div>
       </div>
     </div>
-    <div class="col-sm-6 col-lg-4">
-      <div class="card shadow-sm border-0 border-start border-success border-4">
-        <div class="card-body d-flex align-items-center">
-          <div class="avatar avatar-lg me-3 bg-label-success rounded p-2">
-            <i class="ti ti-wallet fs-2 text-success"></i>
-          </div>
-          <div>
-            <span class="text-muted d-block mb-1">Platform Commission Revenue</span>
-            <h4 class="mb-0 fw-bold text-success">৳{{ total_admin_commission|floatformat:2 }}</h4>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-sm-6 col-lg-4">
+    <div class="col-sm-6">
       <div class="card shadow-sm border-0 border-start border-primary border-4">
         <div class="card-body d-flex align-items-center">
           <div class="avatar avatar-lg me-3 bg-label-primary rounded p-2">
             <i class="ti ti-building-bank fs-2 text-primary"></i>
           </div>
           <div>
-            <span class="text-muted d-block mb-1">Seller Net Payout</span>
+            <span class="text-muted d-block mb-1">Seller Earnings (100%)</span>
             <h4 class="mb-0 fw-bold text-primary">৳{{ total_seller_earnings|floatformat:2 }}</h4>
           </div>
         </div>
@@ -69,18 +57,19 @@
   <div class="card shadow-sm border-0 mb-4">
     <div class="card-header border-bottom bg-transparent">
       <h5 class="card-title mb-0 fw-bold">
-        <i class="ti ti-users me-2 text-primary"></i>Top Sellers Commission & Earnings Summary
+        <i class="ti ti-users me-2 text-primary"></i>Seller Sales &amp; Balance Summary
       </h5>
     </div>
     <div class="table-responsive text-nowrap">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>Seller & Store</th>
+            <th>Seller &amp; Store</th>
             <th>Items Sold</th>
-            <th>Gross Sales (৳)</th>
-            <th>Commission Deducted (৳)</th>
-            <th>Seller Net Income (৳)</th>
+            <th>Total Sales (৳)</th>
+            <th>Delivered Earnings (৳)</th>
+            <th>Withdrawn (৳)</th>
+            <th>Available Balance (৳)</th>
           </tr>
         </thead>
         <tbody>
@@ -99,12 +88,16 @@
             </td>
             <td><span class="badge bg-label-secondary">{{ s.order_items_count }} items</span></td>
             <td><span class="fw-bold text-dark">৳{{ s.total_sold|floatformat:2 }}</span></td>
-            <td><span class="badge bg-label-success fs-6">৳{{ s.total_commission_paid|floatformat:2 }}</span></td>
-            <td><span class="badge bg-label-primary fs-6 fw-bold">৳{{ s.net_earnings|floatformat:2 }}</span></td>
+            <td><span class="fw-bold text-success">৳{{ s.delivered_earnings|floatformat:2 }}</span></td>
+            <td><span class="fw-bold text-danger">৳{{ s.total_withdrawn|floatformat:2 }}</span></td>
+            <td>
+              <span class="badge bg-label-success fs-6 fw-bold">৳{{ s.available_balance|floatformat:2 }}</span>
+              {% if s.pending_withdrawal_amount %}<small class="d-block text-muted">Pending: ৳{{ s.pending_withdrawal_amount|floatformat:2 }}</small>{% endif %}
+            </td>
           </tr>
           {% empty %}
           <tr>
-            <td colspan="5" class="text-center py-4 text-muted">
+            <td colspan="6" class="text-center py-4 text-muted">
               No seller order transactions recorded yet.
             </td>
           </tr>
@@ -114,11 +107,11 @@
     </div>
   </div>
 
-  <!-- Detailed Commission Transactions Log -->
+  <!-- Detailed Order Earnings Log -->
   <div class="card shadow-sm border-0">
     <div class="card-header border-bottom bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
       <h5 class="card-title mb-0 fw-bold">
-        <i class="ti ti-receipt me-2 text-primary"></i>Order Commission Transaction Log
+        <i class="ti ti-receipt me-2 text-primary"></i>Order Sales Log
       </h5>
       <form method="GET" class="d-flex gap-2">
         <select name="seller" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -126,13 +119,6 @@
           {% for s in sellers_filter %}
             <option value="{{ s.id }}" {% if request.GET.seller == s.id|stringformat:"s" %}selected{% endif %}>{{ s.store.name|default:s.username }}</option>
           {% endfor %}
-        </select>
-        <select name="source" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">-- All Commission Sources --</option>
-          <option value="seller_override" {% if request.GET.source == 'seller_override' %}selected{% endif %}>Seller Special Rate</option>
-          <option value="category" {% if request.GET.source == 'category' %}selected{% endif %}>Category Rate</option>
-          <option value="subscription_plan" {% if request.GET.source == 'subscription_plan' %}selected{% endif %}>Subscription Rate</option>
-          <option value="global_default" {% if request.GET.source == 'global_default' %}selected{% endif %}>Global Rate</option>
         </select>
       </form>
     </div>
@@ -143,11 +129,9 @@
           <tr>
             <th>Order ID</th>
             <th>Seller</th>
-            <th>Product & Qty</th>
-            <th>Item Value (৳)</th>
-            <th>Commission Source & Rate</th>
-            <th>Platform Commission (৳)</th>
-            <th>Seller Net Payout (৳)</th>
+            <th>Product &amp; Qty</th>
+            <th>Product Sale (৳)</th>
+            <th>Seller Earning (৳)</th>
             <th>Date</th>
           </tr>
         </thead>
@@ -167,13 +151,6 @@
               <small class="text-muted d-block">× {{ comm.quantity }}</small>
             </td>
             <td>৳{{ comm.total_item_amount }}</td>
-            <td>
-              <span class="badge bg-label-info">{{ comm.applied_rate }}{% if comm.commission_type == 'percentage' %}%{% else %}৳{% endif %}</span>
-              <div class="small text-muted mt-1">{{ comm.get_commission_source_display }}</div>
-            </td>
-            <td>
-              <span class="badge bg-label-success fs-6 fw-bold">৳{{ comm.admin_commission_amount }}</span>
-            </td>
             <td>
               <span class="badge bg-label-primary fs-6 fw-bold">৳{{ comm.seller_earning_amount }}</span>
             </td>

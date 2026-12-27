@@ -1,0 +1,86 @@
+{% extends layout_path|default:"layout/layout_vertical.html" %}
+{% load i18n %}
+
+{% block title %}Deposits (Inflow){% endblock %}
+
+{% block content %}
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="ti ti-coin me-2" style="color:#049200;"></i>Deposits (Inflow)</h4>
+      <p class="text-muted mb-0">Record owner capital, investor deposits, bank interest and other cash inflows.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'accounting_overview' %}" class="btn btn-outline-secondary rounded-pill"><i class="ti ti-arrow-left me-1"></i> Cash Overview</a>
+      <a href="{% url 'accounting_deposit_categories' %}" class="btn btn-outline-primary rounded-pill"><i class="ti ti-category me-1"></i> Categories</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0">
+        <div class="card-header py-3"><h5 class="card-title mb-0 fw-bold"><i class="ti ti-plus me-1" style="color:#049200;"></i>Add Deposit</h5></div>
+        <div class="card-body">
+          <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <div class="mb-3"><label class="form-label fw-semibold">Category</label>{{ form.category }}</div>
+            <div class="mb-3"><label class="form-label fw-semibold">Title</label>{{ form.title }}</div>
+            <div class="mb-3"><label class="form-label fw-semibold">Amount (USD $)</label>{{ form.amount }}</div>
+            <div class="mb-3"><label class="form-label fw-semibold">Payment Channel</label>{{ form.payment_channel }}</div>
+            <div class="mb-3"><label class="form-label fw-semibold">Reference No</label>{{ form.reference_no }}</div>
+            <div class="mb-3"><label class="form-label fw-semibold">Deposit Date</label>{{ form.deposit_date }}</div>
+            <div class="mb-3"><label class="form-label fw-semibold">Note</label>{{ form.note }}</div>
+            <button type="submit" class="btn btn-success w-100 rounded-pill" style="background:#049200;border-color:#049200;"><i class="ti ti-check me-1"></i> Save Deposit</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+          <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small fw-semibold">From</label><input type="date" name="date_from" value="{{ date_from|date:'Y-m-d' }}" class="form-control"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">To</label><input type="date" name="date_to" value="{{ date_to|date:'Y-m-d' }}" class="form-control"></div>
+            <div class="col-md-4 d-flex gap-2">
+              <button class="btn btn-primary w-100 rounded-pill" type="submit">Filter</button>
+              <a href="{% url 'accounting_deposits' %}" class="btn btn-outline-secondary w-100 rounded-pill">Reset</a>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card shadow-sm border-0">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0 fw-bold">All Deposits</h5>
+          <span class="badge bg-label-success">Total: ${{ total_amount|floatformat:2 }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Date</th><th>Title</th><th>Category</th><th>Channel</th><th>Reference</th><th class="text-end">Amount</th><th></th></tr></thead>
+            <tbody>
+              {% for d in deposits %}
+              <tr>
+                <td>{{ d.deposit_date|date:"d M Y" }}</td>
+                <td><span class="fw-semibold">{{ d.title }}</span>{% if d.note %}<small class="d-block text-muted">{{ d.note|truncatechars:60 }}</small>{% endif %}</td>
+                <td><span class="badge bg-label-info">{{ d.category.name }}</span></td>
+                <td>{{ d.get_payment_channel_display }}</td>
+                <td><small>{{ d.reference_no|default:"—" }}</small></td>
+                <td class="text-end fw-bold" style="color:#049200;">+${{ d.amount|floatformat:2 }}</td>
+                <td class="text-end">
+                  <form method="POST" onsubmit="return confirm('Delete this deposit?');">
+                    {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ d.pk }}">
+                    <button class="btn btn-sm btn-outline-danger rounded-pill" type="submit"><i class="ti ti-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="7" class="text-center py-4 text-muted">No deposits found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

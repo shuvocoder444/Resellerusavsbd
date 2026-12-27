@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "apps.front_pages",
     "apps.accounts",
     "apps.vendor",
+    "apps.accounting",
     "apps.setting",
     "apps.products",
     "apps.orders",

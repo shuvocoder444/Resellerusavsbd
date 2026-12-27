@@ -327,6 +327,15 @@ class DynamicEmailTemplateCreateView(LoginRequiredMixin, AdminRoleRequiredMixin,
             return obj
         return super().get_object(queryset)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        site = SiteSetting.objects.first()
+        context['site_name'] = (site.site_name if site and getattr(site, 'site_name', None) else 'DeshDoor')
+        context['site_logo_url'] = (
+            site.logo.url if site and getattr(site, 'logo', None) and getattr(site.logo, 'url', None) else ''
+        )
+        return context
+
     def form_valid(self, form):
         try:
             with transaction.atomic():

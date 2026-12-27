@@ -1,153 +1,252 @@
 {% extends layout_path|default:"layout/layout_vertical.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Earnings & Commission" %} | Seller Center{% endblock %}
+{% block title %}{% trans "Earnings & Withdrawals" %} | Seller Center{% endblock %}
 
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
   <!-- Page Header -->
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
-      <h4 class="fw-bold mb-1 text-primary">
-        <i class="ti ti-wallet me-2"></i>My Earnings & Commission Statement
+      <h4 class="fw-bold mb-1">
+        <i class="ti ti-wallet me-2" style="color:#049200;"></i>My Earnings &amp; Withdrawals
       </h4>
-      <p class="text-muted mb-0">Detailed breakdown of gross sales, platform commission deductions, and net earnings</p>
+      <p class="text-muted mb-0">Track delivered sales, available balance, and request payouts to your saved payout gateway.</p>
     </div>
-    <a href="{% url 'vendor_orders' %}" class="btn btn-outline-primary rounded-pill">
-      <i class="ti ti-shopping-cart me-1"></i> View All Orders
-    </a>
-  </div>
-
-  
-
-  <!-- KPI Cards -->
-  <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-4">
-      <div class="card shadow-sm border-0 border-start border-info border-4">
-        <div class="card-body d-flex align-items-center">
-          <div class="avatar avatar-lg me-3 bg-label-info rounded p-2">
-            <i class="ti ti-receipt-2 fs-2 text-info"></i>
-          </div>
-          <div>
-            <span class="text-muted d-block mb-1">Gross Sales</span>
-            <h4 class="mb-0 fw-bold">৳{{ total_sales|floatformat:2 }}</h4>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-sm-6 col-lg-4">
-      <div class="card shadow-sm border-0 border-start border-danger border-4">
-        <div class="card-body d-flex align-items-center">
-          <div class="avatar avatar-lg me-3 bg-label-danger rounded p-2">
-            <i class="ti ti-percentage fs-2 text-danger"></i>
-          </div>
-          <div>
-            <span class="text-muted d-block mb-1">Platform Commission</span>
-            <h4 class="mb-0 fw-bold text-danger">৳{{ total_commission_deducted|floatformat:2 }}</h4>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-sm-6 col-lg-4">
-      <div class="card shadow-sm border-0 border-start border-success border-4">
-        <div class="card-body d-flex align-items-center">
-          <div class="avatar avatar-lg me-3 bg-label-success rounded p-2">
-            <i class="ti ti-cash fs-2 text-success"></i>
-          </div>
-          <div>
-            <span class="text-muted d-block mb-1">Net Earnings</span>
-            <h4 class="mb-0 fw-bold text-success">৳{{ net_earnings|floatformat:2 }}</h4>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Commission Status Banner -->
-  <div class="card shadow-sm border-0 mb-4 bg-light">
-    <div class="card-body p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-      <div class="d-flex align-items-center">
-        <i class="ti ti-info-circle text-primary fs-3 me-3"></i>
-        <div>
-          <span class="fw-bold text-dark d-block">Your Applicable Commission Rate:</span>
-          <small class="text-muted">
-            {% if active_override %}
-              <span class="badge bg-label-warning me-1">Special Seller Rate</span> Custom rate assigned to your store: {{ active_override.rate }}{% if active_override.commission_type == 'percentage' %}%{% else %}৳{% endif %}
-            {% elif subscription and subscription.plan %}
-              <span class="badge bg-label-primary me-1">{{ subscription.plan.name }} Plan Rate</span> Your subscription plan commission rate: {{ subscription.plan.commission_rate }}%
-            {% else %}
-              <span class="badge bg-label-secondary me-1">Global Platform Rate</span> Standard platform commission rate applies.
-            {% endif %}
-          </small>
-        </div>
-      </div>
-      <a href="{% url 'vendor_subscription' %}" class="btn btn-sm btn-outline-primary rounded-pill">
-        <i class="ti ti-crown me-1"></i> View Subscription Plans
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'vendor_profile' %}" class="btn btn-outline-primary rounded-pill">
+        <i class="ti ti-settings me-1"></i> Payout Settings
+      </a>
+      <a href="{% url 'vendor_orders' %}" class="btn btn-outline-secondary rounded-pill">
+        <i class="ti ti-shopping-cart me-1"></i> View All Orders
       </a>
     </div>
   </div>
 
-  <!-- Order Items Commission Breakdown Table -->
-  <div class="card shadow-sm border-0">
-    <div class="card-header border-bottom bg-transparent d-flex justify-content-between align-items-center">
-      <h5 class="card-title mb-0 fw-bold">
-        <i class="ti ti-list me-2 text-primary"></i>Order Item & Commission Transactions
-      </h5>
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card shadow-sm border-0 border-start border-info border-4 h-100">
+        <div class="card-body">
+          <span class="text-muted d-block mb-1 small">Total Delivered Sales</span>
+          <h4 class="mb-1 fw-bold">{{ currency_symbol }}{{ total_delivered_sales|floatformat:2 }}</h4>
+          <small class="text-muted">Delivered orders gross value</small>
+        </div>
+      </div>
     </div>
-    <div class="table-responsive text-nowrap">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card shadow-sm border-0 border-start border-warning border-4 h-100">
+        <div class="card-body">
+          <span class="text-muted d-block mb-1 small">Pending Balance</span>
+          <h4 class="mb-1 fw-bold text-warning">{{ currency_symbol }}{{ pending_balance|floatformat:2 }}</h4>
+          <small class="text-muted">Net earnings from undelivered orders</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
+        <div class="card-body">
+          <span class="text-muted d-block mb-1 small">Available Balance</span>
+          <h4 class="mb-1 fw-bold" style="color:#049200;">{{ currency_symbol }}{{ available_balance|floatformat:2 }}</h4>
+          <small class="text-muted">Delivered earnings minus paid &amp; pending withdrawals</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
+        <div class="card-body">
+          <span class="text-muted d-block mb-1 small">Total Withdrawn</span>
+          <h4 class="mb-1 fw-bold text-primary">{{ currency_symbol }}{{ total_withdrawn|floatformat:2 }}</h4>
+          <small class="text-muted">Minimum withdrawal: {{ currency_symbol }}{{ minimum_withdrawal|floatformat:2 }} ({{ payout_currency }})</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <!-- Withdrawal Request Form -->
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header border-bottom py-3">
+          <h5 class="card-title mb-0 fw-bold">
+            <i class="ti ti-cash-banknote me-2" style="color:#fd9002;"></i>Request Withdrawal
+          </h5>
+        </div>
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between mb-2 small">
+            <span class="text-muted">Available Balance</span>
+            <strong style="color:#049200;">{{ currency_symbol }}{{ available_balance|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2 small">
+            <span class="text-muted">Minimum Required</span>
+            <strong>{{ currency_symbol }}{{ minimum_withdrawal|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-3 small">
+            <span class="text-muted">Pending Withdrawals</span>
+            <strong class="text-warning">{{ currency_symbol }}{{ pending_withdrawal_amount|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-3 small">
+            <span class="text-muted">Preferred Payout Gateway</span>
+            <strong>{{ preferred_payout_method|default:"Not set" }}</strong>
+          </div>
+
+          {% if not payout_configured %}
+          <div class="alert alert-warning rounded-3 small mb-3">
+            <i class="ti ti-alert-triangle me-1"></i>
+            You have not configured your payout gateway details.
+            <a href="{% url 'vendor_profile' %}" class="alert-link">Update your profile</a> to enable withdrawals.
+          </div>
+          {% endif %}
+
+          {% if available_balance < minimum_withdrawal %}
+          <div class="alert alert-info rounded-3 small mb-3">
+            <i class="ti ti-info-circle me-1"></i>
+            Withdrawal is enabled once your available balance reaches {{ currency_symbol }}{{ minimum_withdrawal|floatformat:2 }}.
+          </div>
+          {% endif %}
+
+          <form method="POST" novalidate>
+            {% csrf_token %}
+            <label class="form-label fw-semibold" for="withdrawalAmount">Withdrawal Amount ({{ payout_currency }})</label>
+            <div class="input-group mb-3">
+              <span class="input-group-text">{{ currency_symbol }}</span>
+              <input type="number" id="withdrawalAmount" name="amount" class="form-control" step="0.01" min="0.01"
+                     max="{{ available_balance|floatformat:2 }}" placeholder="0.00"
+                     {% if not payout_configured or available_balance < minimum_withdrawal %}disabled{% endif %} required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 rounded-pill"
+                    style="background:#049200;border-color:#049200;"
+                    {% if not payout_configured or available_balance < minimum_withdrawal %}disabled{% endif %}>
+              <i class="ti ti-send me-1"></i> Submit Withdrawal Request
+            </button>
+          </form>
+          <p class="form-text mt-3 mb-0">
+            Your payout details are saved as a snapshot with each request for secure admin processing.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Withdrawal History -->
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header border-bottom py-3">
+          <h5 class="card-title mb-0 fw-bold">
+            <i class="ti ti-history me-2" style="color:#049200;"></i>Withdrawal Request History
+          </h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th>Transaction Reference</th>
+                <th>Admin Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for w in withdrawal_requests %}
+              <tr>
+                <td><small class="text-muted">{{ w.requested_at|date:"d M Y, h:i A" }}</small></td>
+                <td><span class="fw-bold">{{ currency_symbol }}{{ w.amount|floatformat:2 }}</span> <small class="text-muted">{{ w.currency }}</small></td>
+                <td><span class="badge bg-label-info">{{ w.get_payout_method_display }}</span></td>
+                <td>
+                  {% if w.status == 'paid' %}
+                    <span class="badge bg-label-success rounded-pill">Paid</span>
+                  {% elif w.status == 'rejected' %}
+                    <span class="badge bg-label-danger rounded-pill">Rejected</span>
+                  {% else %}
+                    <span class="badge bg-label-warning rounded-pill">Pending</span>
+                  {% endif %}
+                </td>
+                <td><span class="small">{{ w.transaction_reference|default:"—" }}</span></td>
+                <td><span class="small text-muted">{{ w.admin_note|default:"—" }}</span></td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">No withdrawal requests yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order-by-Order Sales & Commission Breakdown -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header border-bottom bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <h5 class="card-title mb-0 fw-bold">
+        <i class="ti ti-receipt-2 me-2" style="color:#049200;"></i>Order-by-Order Sales &amp; Commission Breakdown
+      </h5>
+      <div class="d-flex gap-3 small">
+        <span class="text-muted">Total Sales: <strong class="text-dark">{{ currency_symbol }}{{ total_sales|floatformat:2 }}</strong></span>
+        {% if total_commission_deducted > 0 %}
+        <span class="text-muted">Commission: <strong class="text-danger">{{ currency_symbol }}{{ total_commission_deducted|floatformat:2 }}</strong></span>
+        {% endif %}
+        <span class="text-muted">Seller Earnings (100%): <strong style="color:#049200;">{{ currency_symbol }}{{ net_earnings|floatformat:2 }}</strong></span>
+      </div>
+    </div>
+    <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
             <th>Order ID</th>
-            <th>Product & Quantity</th>
-            <th>Gross Item Total (৳)</th>
-            <th>Commission Rate</th>
-            <th>Platform Commission (৳)</th>
-            <th>Your Net Earning (৳)</th>
-            <th>Date</th>
+            <th>Product</th>
+            <th>Product Sale</th>
+            {% if total_commission_deducted > 0 %}<th>Commission</th>{% endif %}
+            <th>Seller Earning</th>
+            <th>Order Status</th>
           </tr>
         </thead>
         <tbody>
           {% for comm in commissions %}
           <tr>
             <td>
-              <a href="{% url 'vendor_order_detail' comm.order.pk %}" class="fw-bold text-primary">
-                #{{ comm.order.order_id }}
-              </a>
+              <a href="{% url 'vendor_order_detail' comm.order.pk %}" class="fw-bold text-primary">#{{ comm.order.order_id }}</a>
+              <small class="text-muted d-block">{{ comm.created_at|date:"d M Y" }}</small>
             </td>
             <td>
-              <div class="fw-semibold text-dark">{{ comm.order_item.product.title|truncatechars:35 }}</div>
-              <small class="text-muted">Price: ৳{{ comm.item_price }} × {{ comm.quantity }}</small>
+              <div class="fw-semibold text-dark">{{ comm.order_item.product.title|default:"Deleted Product"|truncatechars:35 }}</div>
+              <small class="text-muted">{{ currency_symbol }}{{ comm.item_price }} × {{ comm.quantity }}</small>
             </td>
+            <td><span class="fw-bold text-dark">{{ currency_symbol }}{{ comm.total_item_amount|floatformat:2 }}</span></td>
+            {% if total_commission_deducted > 0 %}<td><span class="badge bg-label-danger">- {{ currency_symbol }}{{ comm.admin_commission_amount|floatformat:2 }}</span></td>{% endif %}
+            <td><span class="badge bg-label-success fw-bold">+ {{ currency_symbol }}{{ comm.seller_earning_amount|floatformat:2 }}</span></td>
             <td>
-              <span class="fw-bold text-dark">৳{{ comm.total_item_amount }}</span>
-            </td>
-            <td>
-              <span class="badge bg-label-info">{{ comm.applied_rate }}{% if comm.commission_type == 'percentage' %}%{% else %}৳{% endif %}</span>
-              <div class="small text-muted mt-1">{{ comm.get_commission_source_display }}</div>
-            </td>
-            <td>
-              <span class="badge bg-label-danger fs-6">- ৳{{ comm.admin_commission_amount }}</span>
-            </td>
-            <td>
-              <span class="badge bg-label-success fs-6 fw-bold">+ ৳{{ comm.seller_earning_amount }}</span>
-            </td>
-            <td>
-              <small class="text-muted">{{ comm.created_at|date:"d M Y, h:i A" }}</small>
+              {% if comm.order.status == 'delivered' %}
+                <span class="badge bg-label-success">{{ comm.order.get_status_display }}</span>
+              {% elif comm.order.status == 'cancelled' or comm.order.status == 'returned' %}
+                <span class="badge bg-label-danger">{{ comm.order.get_status_display }}</span>
+              {% else %}
+                <span class="badge bg-label-warning">{{ comm.order.get_status_display }}</span>
+              {% endif %}
             </td>
           </tr>
           {% empty %}
           <tr>
-            <td colspan="7" class="text-center py-5 text-muted">
-              <i class="ti ti-file-invoice-dollar fs-1 d-block mb-2"></i>
-              No commission transactions recorded yet.
+            <td colspan="6" class="text-center py-5 text-muted">
+              <i class="ti ti-file-invoice fs-1 d-block mb-2"></i>
+              No sales earnings recorded yet.
             </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-
     {% if is_paginated %}
     <div class="card-footer d-flex justify-content-between align-items-center">
       <small class="text-muted">Page {{ page_obj.number }} of {{ paginator.num_pages }}</small>

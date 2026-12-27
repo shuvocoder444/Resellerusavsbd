@@ -122,7 +122,39 @@
       ]
     },
     {
-      "name": "Plans & Commission",
+      "name": "Cash & Accounts",
+      "icon": "menu-icon tf-icons ti ti-cash",
+      "slug": "finance_accounts",
+      "submenu": [
+        {
+          "url": "accounting_overview",
+          "name": "Cash Overview",
+          "slug": "accounting_overview"
+        },
+        {
+          "url": "accounting_deposits",
+          "name": "Deposits (Inflow)",
+          "slug": "accounting_deposits"
+        },
+        {
+          "url": "accounting_withdrawals",
+          "name": "Withdrawals (Outflow)",
+          "slug": "accounting_withdrawals"
+        },
+        {
+          "url": "accounting_expenses",
+          "name": "Operating Expenses",
+          "slug": "accounting_expenses"
+        },
+        {
+          "url": "accounting_deposit_categories",
+          "name": "Deposit Categories",
+          "slug": "accounting_deposit_categories"
+        }
+      ]
+    },
+    {
+      "name": "Plans & Payouts",
       "icon": "menu-icon tf-icons ti ti-crown",
       "slug": "subscription_commission",
       "submenu": [
@@ -135,6 +167,21 @@
           "url": "admin_seller_subscriptions",
           "name": "Seller Subscriptions",
           "slug": "admin_seller_subscriptions"
+        },
+        {
+          "url": "admin_commission_settings",
+          "name": "Payout Settings",
+          "slug": "admin_commission_settings"
+        },
+        {
+          "url": "admin_commission_report",
+          "name": "Seller Sales & Balances",
+          "slug": "admin_commission_report"
+        },
+        {
+          "url": "admin_withdrawals",
+          "name": "Withdrawal Requests",
+          "slug": "admin_withdrawals"
         }
       ]
     },

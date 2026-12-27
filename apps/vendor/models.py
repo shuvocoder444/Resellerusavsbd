@@ -20,6 +20,12 @@ class VendorStore(models.Model):
         BDT = 'BDT', 'Bangladeshi Taka (BDT)'
         USD = 'USD', 'US Dollar (USD)'
 
+    class PayoutMethod(models.TextChoices):
+        BANK = 'bank', 'Bank Transfer (BD)'
+        MFS = 'mfs', 'Mobile Banking / MFS (bKash, Nagad, Rocket)'
+        ACH = 'ach', 'USA ACH Bank Transfer'
+        PAYPAL_STRIPE = 'paypal_stripe', 'PayPal / Stripe'
+
     owner = models.OneToOneField(
         Account,
         on_delete=models.CASCADE,  # এখানে অবশ্যই on_delete হতে হবে
@@ -43,6 +49,13 @@ class VendorStore(models.Model):
         choices=PayoutCurrency.choices,
         default=PayoutCurrency.BDT,
         verbose_name="পেআউট কারেন্সি"
+    )
+    preferred_payout_method = models.CharField(
+        max_length=20,
+        choices=PayoutMethod.choices,
+        blank=True,
+        default='',
+        verbose_name="Preferred Payout Gateway",
     )
     kyc_status = models.CharField(
         max_length=20,
@@ -369,6 +382,18 @@ class CommissionSetting(models.Model):
         default=10.00,
         verbose_name="গ্লোবাল ডিফল্ট কমিশন রেট (% বা ৳)"
     )
+    min_withdrawal_usd = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=50.00,
+        verbose_name="Minimum Withdrawal (USD)",
+    )
+    min_withdrawal_bdt = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=1000.00,
+        verbose_name="Minimum Withdrawal (BDT)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -505,3 +530,98 @@ class SellerOrderCommission(models.Model):
 
     def __str__(self):
         return f"Order #{self.order.order_id} - {self.seller.username} (Admin: ৳{self.admin_commission_amount}, Seller: ৳{self.seller_earning_amount})"
+
+
+class SellerWithdrawalRequest(models.Model):
+    class Currency(models.TextChoices):
+        USD = 'USD', 'US Dollar (USD)'
+        BDT = 'BDT', 'Bangladeshi Taka (BDT)'
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        PAID = 'paid', 'Paid'
+        REJECTED = 'rejected', 'Rejected'
+
+    seller = models.ForeignKey(
+        Account,
+        on_delete=models.CASCADE,
+        related_name='withdrawal_requests',
+        verbose_name="Seller",
+    )
+    store = models.ForeignKey(
+        VendorStore,
+        on_delete=models.CASCADE,
+        related_name='withdrawal_requests',
+        verbose_name="Store",
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Amount")
+    currency = models.CharField(
+        max_length=3,
+        choices=Currency.choices,
+        default=Currency.BDT,
+        verbose_name="Currency",
+    )
+    payout_method = models.CharField(
+        max_length=20,
+        choices=VendorStore.PayoutMethod.choices,
+        verbose_name="Payout Method",
+    )
+    payout_details_snapshot = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name="Payout Details Snapshot",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+        verbose_name="Status",
+    )
+    transaction_reference = models.CharField(max_length=255, blank=True, verbose_name="Transaction Reference")
+    admin_note = models.TextField(blank=True, verbose_name="Admin Note")
+    requested_at = models.DateTimeField(auto_now_add=True, verbose_name="Requested At")
+    processed_at = models.DateTimeField(null=True, blank=True, verbose_name="Processed At")
+    processed_by = models.ForeignKey(
+        Account,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='processed_withdrawals',
+        verbose_name="Processed By",
+    )
+
+    class Meta:
+        ordering = ['-requested_at']
+        verbose_name = "Seller Withdrawal Request"
+        verbose_name_plural = "Seller Withdrawal Requests"
+
+    def __str__(self):
+        return f"Withdrawal #{self.pk} - {self.seller.username} ({self.amount} {self.currency}, {self.status})"
+
+    @property
+    def snapshot_items(self):
+        labels = {
+            'payout_method_label': 'Payout Method',
+            'payout_method': 'Payout Method Code',
+            'country': 'Country',
+            'payout_currency': 'Payout Currency',
+            'account_holder_name': 'Account Holder Name',
+            'bank_name': 'Bank Name',
+            'bank_account_number': 'Bank Account Number',
+            'bank_branch_name': 'Branch Name',
+            'bank_routing_number': 'Routing Number',
+            'mobile_banking_provider': 'MFS Provider',
+            'mobile_banking_number': 'MFS Number',
+            'ach_routing_number': 'ACH Routing Number',
+            'ach_account_number': 'ACH Account Number',
+            'us_bank_name': 'US Bank Name',
+            'us_payout_email': 'PayPal / Stripe Email',
+        }
+        rows = []
+        for key, value in (self.payout_details_snapshot or {}).items():
+            if value in (None, ''):
+                continue
+            rows.append((labels.get(key, key.replace('_', ' ').title()), value))
+        return rows
+

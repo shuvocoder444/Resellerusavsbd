@@ -514,7 +514,7 @@ class VendorStoreProfileForm(forms.ModelForm):
         model = VendorStore
         fields = [
             'logo', 'banner', 'promo_banner_1', 'promo_banner_2',
-            'country', 'payout_currency',
+            'country', 'payout_currency', 'preferred_payout_method',
             'bd_district', 'bd_city', 'bd_address',
             'nid_number', 'nid_front_document', 'nid_back_document',
             'trade_license_number', 'trade_license_document', 'tin_number',
@@ -532,6 +532,7 @@ class VendorStoreProfileForm(forms.ModelForm):
             'promo_banner_2': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'id': 'id_promo_banner_2'}),
             'country': forms.Select(attrs={'class': 'form-select', 'id': 'id_store_country'}),
             'payout_currency': forms.Select(attrs={'class': 'form-select'}),
+            'preferred_payout_method': forms.Select(attrs={'class': 'form-select'}),
             'bd_district': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Dhaka'}),
             'bd_city': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Gulshan'}),
             'bd_address': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Full Address'}),

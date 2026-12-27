@@ -6,7 +6,8 @@ from .models import (
     CommissionSetting,
     CategoryCommission,
     SellerCommissionOverride,
-    SellerOrderCommission
+    SellerOrderCommission,
+    SellerWithdrawalRequest,
 )
 
 
@@ -34,7 +35,7 @@ class SellerSubscriptionAdmin(admin.ModelAdmin):
 
 @admin.register(CommissionSetting)
 class CommissionSettingAdmin(admin.ModelAdmin):
-    list_display = ('default_type', 'default_rate', 'updated_at')
+    list_display = ('default_type', 'default_rate', 'min_withdrawal_usd', 'min_withdrawal_bdt', 'updated_at')
 
 
 @admin.register(CategoryCommission)
@@ -55,3 +56,10 @@ class SellerOrderCommissionAdmin(admin.ModelAdmin):
     list_display = ('order', 'seller', 'total_item_amount', 'applied_rate', 'admin_commission_amount', 'seller_earning_amount', 'is_settled', 'created_at')
     list_filter = ('commission_source', 'is_settled', 'created_at')
     search_fields = ('order__order_id', 'seller__username')
+
+
+@admin.register(SellerWithdrawalRequest)
+class SellerWithdrawalRequestAdmin(admin.ModelAdmin):
+    list_display = ('id', 'seller', 'amount', 'currency', 'payout_method', 'status', 'transaction_reference', 'requested_at', 'processed_at')
+    list_filter = ('status', 'payout_method', 'currency')
+    search_fields = ('seller__username', 'transaction_reference')

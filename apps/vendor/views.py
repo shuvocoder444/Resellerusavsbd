@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Sum, Q
@@ -27,9 +27,43 @@ from .models import (
     CategoryCommission,
     SellerCommissionOverride,
     SellerOrderCommission,
+    SellerWithdrawalRequest,
     VendorStore,
 )
-from .utils import check_seller_product_upload_limit
+from .utils import (
+    check_seller_product_upload_limit,
+    build_payout_details_snapshot,
+    get_seller_balance_summary,
+    has_configured_payout_gateway,
+)
+
+
+def _admin_recipient_emails():
+    qs = Account.objects.filter(
+        Q(is_superuser=True) | Q(role__in=[Account.Role.ADMIN, Account.Role.SUPER_ADMIN])
+    ).exclude(email__isnull=True).exclude(email='')
+    return list(qs.values_list('email', flat=True).distinct())
+
+
+def _send_template_email(template_key, recipients, context):
+    """Send a dynamic email to each recipient. Never raises."""
+    import logging
+    from apps.setting.emailing import send_dynamic_email
+    from apps.setting.models import DynamicEmailTemplate
+
+    logger = logging.getLogger(__name__)
+    try:
+        DynamicEmailTemplate.get_or_create_default()
+    except Exception:
+        logger.warning('Could not seed dynamic email templates', exc_info=True)
+
+    for recipient in recipients:
+        if not recipient:
+            continue
+        try:
+            send_dynamic_email(template_key, recipient, context)
+        except Exception:
+            logger.exception('Failed to send %s email to %s', template_key, recipient)
 
 
 # ==============================================================================
@@ -336,15 +370,26 @@ class AdminCommissionReportView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin,
         total_admin_commission = all_commissions.aggregate(Sum('admin_commission_amount'))['admin_commission_amount__sum'] or Decimal('0.00')
         total_seller_earnings = all_commissions.aggregate(Sum('seller_earning_amount'))['seller_earning_amount__sum'] or Decimal('0.00')
 
-        # Seller-wise breakdown
-        seller_summary = Account.objects.filter(
-            order_commissions__isnull=False
-        ).annotate(
-            total_sold=Sum('order_commissions__total_item_amount'),
-            total_commission_paid=Sum('order_commissions__admin_commission_amount'),
-            net_earnings=Sum('order_commissions__seller_earning_amount'),
-            order_items_count=Count('order_commissions')
-        ).select_related('store').order_by('-total_sold')[:15]
+        # Seller-wise breakdown with delivered earnings, withdrawals and available balance
+        seller_rows = list(
+            Account.objects.filter(
+                order_commissions__isnull=False
+            ).annotate(
+                total_sold=Sum('order_commissions__total_item_amount'),
+                total_commission_paid=Sum('order_commissions__admin_commission_amount'),
+                net_earnings=Sum('order_commissions__seller_earning_amount'),
+                order_items_count=Count('order_commissions')
+            ).select_related('store').order_by('-total_sold')[:15]
+        )
+        for seller in seller_rows:
+            bal = get_seller_balance_summary(seller, getattr(seller, 'store', None))
+            seller.delivered_earnings = bal['total_delivered_earnings']
+            seller.pending_balance = bal['pending_balance']
+            seller.delivered_sales = bal['total_delivered_sales']
+            seller.total_withdrawn = bal['total_withdrawn']
+            seller.pending_withdrawal_amount = bal['pending_withdrawal_amount']
+            seller.available_balance = bal['available_balance']
+        seller_summary = seller_rows
 
         context.update({
             'title': 'Platform Commission & Seller Earnings',
@@ -409,23 +454,218 @@ class VendorEarningsView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, ListV
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
+        store = getattr(user, 'store', None)
         qs = SellerOrderCommission.objects.filter(seller=user)
 
         total_sales = qs.aggregate(Sum('total_item_amount'))['total_item_amount__sum'] or Decimal('0.00')
         total_commission_deducted = qs.aggregate(Sum('admin_commission_amount'))['admin_commission_amount__sum'] or Decimal('0.00')
         net_earnings = qs.aggregate(Sum('seller_earning_amount'))['seller_earning_amount__sum'] or Decimal('0.00')
 
-        # Override or subscription discount status
         override = SellerCommissionOverride.objects.filter(seller=user, is_active=True).first()
         subscription = SellerSubscription.objects.filter(seller=user).select_related('plan').first()
 
+        balance = get_seller_balance_summary(user, store)
+        payout_configured = bool(store and has_configured_payout_gateway(store))
+        withdrawal_requests = SellerWithdrawalRequest.objects.filter(
+            seller=user
+        ).select_related('processed_by').order_by('-requested_at')
+
         context.update({
-            'title': 'My Earnings & Commission',
+            'title': 'My Earnings & Withdrawals',
             'active_menu': 'vendor_earnings',
             'total_sales': total_sales,
             'total_commission_deducted': total_commission_deducted,
             'net_earnings': net_earnings,
             'active_override': override,
             'subscription': subscription,
+            'store': store,
+            'payout_configured': payout_configured,
+            'preferred_payout_method': store.get_preferred_payout_method_display() if store and store.preferred_payout_method else '',
+            'withdrawal_requests': withdrawal_requests,
+            **balance,
         })
         return context
+
+    def post(self, request, *args, **kwargs):
+        user = request.user
+        store = getattr(user, 'store', None)
+        if not store:
+            messages.error(request, 'Please set up your seller store before requesting a withdrawal.')
+            return redirect('vendor_profile')
+
+        balance = get_seller_balance_summary(user, store)
+        available = balance['available_balance']
+        minimum = balance['minimum_withdrawal']
+
+        if not has_configured_payout_gateway(store):
+            messages.error(request, 'Please configure your payout gateway details in your profile first.')
+            return redirect('vendor_profile')
+
+        if available < minimum:
+            messages.error(
+                request,
+                f'Your available balance ({balance["currency_symbol"]}{available}) is below the minimum withdrawal amount '
+                f'({balance["currency_symbol"]}{minimum}).'
+            )
+            return redirect('vendor_earnings')
+
+        raw_amount = (request.POST.get('amount') or '').strip()
+        try:
+            amount = Decimal(raw_amount).quantize(Decimal('0.01'))
+        except (InvalidOperation, ValueError, TypeError):
+            messages.error(request, 'Please enter a valid withdrawal amount.')
+            return redirect('vendor_earnings')
+
+        if amount <= Decimal('0.00'):
+            messages.error(request, 'Withdrawal amount must be greater than zero.')
+            return redirect('vendor_earnings')
+
+        if amount > available:
+            messages.error(request, f'Withdrawal amount cannot exceed your available balance ({balance["currency_symbol"]}{available}).')
+            return redirect('vendor_earnings')
+
+        snapshot = build_payout_details_snapshot(store)
+        payout_method_label = snapshot.get('payout_method_label', store.preferred_payout_method)
+        withdrawal = SellerWithdrawalRequest.objects.create(
+            seller=user,
+            store=store,
+            amount=amount,
+            currency=store.payout_currency,
+            payout_method=store.preferred_payout_method,
+            payout_details_snapshot=snapshot,
+            status=SellerWithdrawalRequest.Status.PENDING,
+        )
+
+        email_context = {
+            'name': user.get_full_name() or user.username,
+            'store_name': store.name,
+            'amount': f'{amount:.2f}',
+            'currency': withdrawal.currency,
+            'payout_method': payout_method_label,
+            'status': 'Pending',
+            'reference': withdrawal.transaction_reference or 'N/A',
+            'admin_note': withdrawal.admin_note or 'N/A',
+        }
+        _send_template_email('withdrawal_request_submitted', [user.email], email_context)
+        _send_template_email('withdrawal_request_admin_notice', _admin_recipient_emails(), email_context)
+
+        messages.success(request, f'Withdrawal request for {balance["currency_symbol"]}{amount} submitted. It is now pending admin review.')
+        return redirect('vendor_earnings')
+
+
+# ==============================================================================
+# F. ADMIN DASHBOARD: SELLER WITHDRAWAL REQUEST MANAGEMENT
+# ==============================================================================
+
+class AdminWithdrawalListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
+    model = SellerWithdrawalRequest
+    template_name = 'vendor/admin/withdrawal_list.html'
+    context_object_name = 'withdrawals'
+    paginate_by = 25
+
+    def get_queryset(self):
+        qs = SellerWithdrawalRequest.objects.select_related(
+            'seller', 'store', 'processed_by'
+        ).order_by('-requested_at')
+
+        status = self.request.GET.get('status')
+        if status:
+            qs = qs.filter(status=status)
+
+        seller_id = self.request.GET.get('seller')
+        if seller_id:
+            qs = qs.filter(seller_id=seller_id)
+
+        country = self.request.GET.get('country')
+        if country:
+            qs = qs.filter(store__country=country)
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'title': 'Seller Withdrawal Requests',
+            'active_menu': 'admin_withdrawals',
+            'status_choices': SellerWithdrawalRequest.Status.choices,
+            'country_choices': VendorStore.Country.choices,
+            'sellers_filter': Account.objects.filter(
+                withdrawal_requests__isnull=False
+            ).distinct().order_by('username'),
+            'pending_count': SellerWithdrawalRequest.objects.filter(status=SellerWithdrawalRequest.Status.PENDING).count(),
+            'paid_count': SellerWithdrawalRequest.objects.filter(status=SellerWithdrawalRequest.Status.PAID).count(),
+            'rejected_count': SellerWithdrawalRequest.objects.filter(status=SellerWithdrawalRequest.Status.REJECTED).count(),
+        })
+        return context
+
+
+class AdminWithdrawalActionView(AdminRoleRequiredMixin, View):
+    def post(self, request, pk):
+        withdrawal = get_object_or_404(
+            SellerWithdrawalRequest.objects.select_related('seller', 'store'), pk=pk
+        )
+
+        if withdrawal.status != SellerWithdrawalRequest.Status.PENDING:
+            messages.error(request, 'This withdrawal request has already been processed.')
+            return redirect('admin_withdrawals')
+
+        action = (request.POST.get('action') or '').strip()
+        transaction_reference = (request.POST.get('transaction_reference') or '').strip()
+        admin_note = (request.POST.get('admin_note') or '').strip()
+
+        seller = withdrawal.seller
+        store = withdrawal.store
+        seller_name = seller.get_full_name() or seller.username
+        store_name = store.name if store else ''
+
+        if action == 'paid':
+            if not transaction_reference:
+                messages.error(request, 'Transaction reference is required to mark the withdrawal as paid.')
+                return redirect('admin_withdrawals')
+            withdrawal.status = SellerWithdrawalRequest.Status.PAID
+            withdrawal.transaction_reference = transaction_reference
+            withdrawal.admin_note = admin_note
+            withdrawal.processed_at = timezone.now()
+            withdrawal.processed_by = request.user
+            withdrawal.save(update_fields=[
+                'status', 'transaction_reference', 'admin_note', 'processed_at', 'processed_by'
+            ])
+            email_context = {
+                'name': seller_name,
+                'store_name': store_name,
+                'amount': f'{withdrawal.amount:.2f}',
+                'currency': withdrawal.currency,
+                'payout_method': withdrawal.get_payout_method_display(),
+                'status': 'Paid',
+                'reference': transaction_reference,
+                'admin_note': admin_note or 'N/A',
+            }
+            _send_template_email('withdrawal_request_processed', [seller.email], email_context)
+            messages.success(request, f'Withdrawal #{withdrawal.pk} marked as paid.')
+
+        elif action in ('reject', 'rejected'):
+            if not admin_note:
+                messages.error(request, 'Please provide a reason before rejecting the withdrawal request.')
+                return redirect('admin_withdrawals')
+            withdrawal.status = SellerWithdrawalRequest.Status.REJECTED
+            withdrawal.admin_note = admin_note
+            withdrawal.processed_at = timezone.now()
+            withdrawal.processed_by = request.user
+            withdrawal.save(update_fields=['status', 'admin_note', 'processed_at', 'processed_by'])
+            email_context = {
+                'name': seller_name,
+                'store_name': store_name,
+                'amount': f'{withdrawal.amount:.2f}',
+                'currency': withdrawal.currency,
+                'payout_method': withdrawal.get_payout_method_display(),
+                'status': 'Rejected',
+                'reference': withdrawal.transaction_reference or 'N/A',
+                'admin_note': admin_note,
+            }
+            _send_template_email('withdrawal_request_processed', [seller.email], email_context)
+            messages.success(request, f'Withdrawal #{withdrawal.pk} rejected. Funds released back to seller available balance.')
+
+        else:
+            messages.error(request, 'Invalid withdrawal action.')
+
+        return redirect('admin_withdrawals')

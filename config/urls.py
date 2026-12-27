@@ -53,6 +53,9 @@ urlpatterns = [
     # front pages urls
     path("", include("apps.vendor.urls")),
 
+    # cash & accounts (finance) urls
+    path("", include("apps.accounting.urls")),
+
     # accounts urls
     path("accounts/", include("apps.accounts.urls")),
     path("settings/", include("apps.setting.urls")),

@@ -10,39 +10,115 @@
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
   }
   .et-preview-shell {
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
+    background: #F4F1EA;
+    border: 1px solid #E5DFD3;
     border-radius: 16px;
     padding: 18px;
   }
   .et-preview-email {
     background: #ffffff;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
+    border: 1px solid #E5DFD3;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-    font-family: Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    margin: 0 auto;
+    transition: max-width 0.25s ease;
+  }
+  .et-preview-email.is-mobile {
+    max-width: 375px;
+  }
+  .et-preview-ribbon {
+    background: #0B3A2C;
+    padding: 8px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #9EC8B9;
   }
   .et-preview-head {
-    background: linear-gradient(135deg, #036800 0%, #049200 100%);
+    background: #0F4C3A;
     color: #ffffff;
     padding: 18px 22px;
-    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .et-preview-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #fd9002;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .et-preview-logo-img {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 5px 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    max-width: 130px;
+    height: 44px;
+  }
+  .et-preview-logo-img img {
+    max-height: 32px;
+    max-width: 112px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .et-preview-accent {
+    height: 3px;
+    background: #fd9002;
   }
   .et-preview-body {
     padding: 22px;
-    color: #1e293b;
-    font-size: 0.9rem;
+    color: #1E2421;
+    font-size: 0.88rem;
     line-height: 1.65;
-    min-height: 180px;
+    min-height: 160px;
     word-break: break-word;
   }
+  .et-preview-trust {
+    background: #FAF8F3;
+    border-top: 1px solid #ECE7DC;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #3F4C47;
+  }
   .et-preview-foot {
-    background: #fff7ed;
-    border-top: 3px solid #fd9002;
-    color: #475569;
-    padding: 12px 18px;
-    text-align: center;
-    font-size: 0.78rem;
+    background: #132A22;
+    color: #DCEAE4;
+    padding: 18px 22px;
+    font-size: 11.5px;
+  }
+  .et-social-pill {
+    display: inline-block;
+    margin: 6px 4px 0 0;
+    padding: 3px 10px;
+    background: #1C3B30;
+    border: 1px solid #2A5042;
+    border-radius: 999px;
+    color: #DCEAE4;
+    font-size: 10.5px;
   }
 </style>
 
@@ -145,25 +221,58 @@
 
     <!-- Right Live Preview -->
     <div class="col-lg-5">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small fw-semibold text-dark">Subject: <span id="previewSubjectText">{{ object.subject }}</span></span>
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-outline-primary active" id="btnPreviewDesktop"><i class="ti ti-device-desktop me-1"></i>Desktop</button>
+          <button type="button" class="btn btn-outline-secondary" id="btnPreviewMobile"><i class="ti ti-device-mobile me-1"></i>Mobile (375px)</button>
+        </div>
+      </div>
       <div class="et-preview-shell position-sticky" style="top: 84px;">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="small fw-bold text-uppercase text-muted"><i class="ti ti-eye me-1"></i>Live Email Preview</span>
-          <span class="badge bg-white text-dark border small" id="previewSubjectBadge">Subject</span>
-        </div>
-        <div class="small text-dark fw-semibold mb-3 px-2 py-1 bg-white rounded border" id="previewSubjectText">
-          {{ object.subject }}
-        </div>
-        <div class="et-preview-email">
-          <div class="et-preview-head">
-            <div style="font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em;">DeshDoor</div>
-            <div style="font-size: 0.72rem; opacity: 0.85;">Bangladesh &amp; USA Marketplace</div>
+        <div class="et-preview-email" id="etPreviewEmailCard">
+          <div class="et-preview-ribbon">
+            <span>BANGLADESH &amp; USA MARKETPLACE</span>
+            <span style="color:#F4C89E;">Browse Products &rarr;</span>
           </div>
+          <div class="et-preview-head">
+            {% if site_logo_url %}
+              <div class="et-preview-logo-img">
+                <img src="{{ site_logo_url }}" alt="{{ site_name|default:'DeshDoor' }}">
+              </div>
+            {% else %}
+              <div class="et-preview-logo">D</div>
+            {% endif %}
+            <div>
+              <div style="font-size: 18px; font-weight: 700; line-height: 1.2;">{{ site_name|default:'DeshDoor' }}</div>
+              <div style="font-size: 11.5px; color: #C7E0D7;">Authentic Bangladeshi &amp; USA Marketplace</div>
+            </div>
+          </div>
+          <div class="et-preview-accent"></div>
           <div class="et-preview-body" id="previewBodyContent"></div>
+          <div class="px-4 pb-3">
+            <span style="display:inline-block;background:#D96B27;color:#fff;font-size:12px;font-weight:700;padding:8px 16px;border-radius:7px;">Visit DeshDoor</span>
+          </div>
+          <div class="et-preview-trust">
+            <span><strong style="color:#049200;">&#10003;</strong> Authentic Products</span>
+            <span><strong style="color:#049200;">&#10003;</strong> Fast BD &rarr; USA Delivery</span>
+            <span><strong style="color:#049200;">&#10003;</strong> Secure Checkout</span>
+          </div>
           <div class="et-preview-foot">
-            &copy; 2026 DeshDoor. All rights reserved.
+            <div style="font-weight:700;color:#fff;font-size:12.5px;">Need help with your order or seller account?</div>
+            <div style="color:#F4B07A;margin-top:4px;">support@deshdoor.com</div>
+            <div style="border-top:1px solid #234237;margin:10px 0;padding-top:8px;color:#DCEAE4;">
+              Browse Products &middot; Track Order &middot; Shipping Rates &middot; Contact Us
+            </div>
+            <div>
+              <span class="et-social-pill">Facebook</span>
+              <span class="et-social-pill">Instagram</span>
+              <span class="et-social-pill">YouTube</span>
+            </div>
+            <div style="color:#7FA195;font-size:10px;margin-top:10px;">&copy; 2026 DeshDoor. All rights reserved.</div>
           </div>
         </div>
       </div>
+      <div class="small text-muted mt-2">Sample values are used for placeholders. Unsaved edits are previewed.</div>
     </div>
   </div>
 </div>
@@ -202,17 +311,55 @@
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    const samples = {
+      '[name]': 'Ayesha Rahman',
+      '[otp]': '482910',
+      '[expiry]': '5',
+      '[order_id]': 'ORD-849201',
+      '[status]': 'Shipped',
+      '[tracking_url]': 'https://deshdoor.com/track/',
+      '[product_title]': 'Jamdani Saree',
+      '[reason]': 'Incomplete specifications',
+      '[store_name]': 'Dhaka Craft',
+      '[est_delivery]': '3-5 business days',
+      '[item_list]': 'Jamdani Saree x 1'
+    };
+
     function updatePreview() {
       if (previewSub && subjectField) {
-        previewSub.textContent = subjectField.value || '(No subject)';
+        let sub = subjectField.value || '(No subject)';
+        Object.keys(samples).forEach(k => { sub = sub.split(k).join(samples[k]); });
+        previewSub.textContent = sub;
       }
       if (previewBody && bodyField) {
         const val = bodyField.value || '';
         const looksLikeHtml = /<[a-z][\s\S]*>/i.test(val);
         let rendered = looksLikeHtml ? val : escapeHtml(val).replace(/\n/g, '<br>');
-        rendered = rendered.replace(/(\[[a-zA-Z0-9_]+\])/g, '<span style="background:#fff4e5;color:#d97706;padding:1px 5px;border-radius:4px;font-weight:700;">$1</span>');
+        Object.keys(samples).forEach(k => {
+          rendered = rendered.split(k).join('<strong style="color:#0F4C3A;">' + samples[k] + '</strong>');
+        });
         previewBody.innerHTML = rendered || '<span class="text-muted">Start typing your email message...</span>';
       }
+    }
+
+    const previewCard = document.getElementById('etPreviewEmailCard');
+    const btnDesk = document.getElementById('btnPreviewDesktop');
+    const btnMob = document.getElementById('btnPreviewMobile');
+    if (btnDesk && btnMob && previewCard) {
+      btnDesk.addEventListener('click', () => {
+        previewCard.classList.remove('is-mobile');
+        btnDesk.classList.add('active', 'btn-outline-primary');
+        btnDesk.classList.remove('btn-outline-secondary');
+        btnMob.classList.remove('active', 'btn-outline-primary');
+        btnMob.classList.add('btn-outline-secondary');
+      });
+      btnMob.addEventListener('click', () => {
+        previewCard.classList.add('is-mobile');
+        btnMob.classList.add('active', 'btn-outline-primary');
+        btnMob.classList.remove('btn-outline-secondary');
+        btnDesk.classList.remove('active', 'btn-outline-primary');
+        btnDesk.classList.add('btn-outline-secondary');
+      });
     }
 
     if (subjectField) subjectField.addEventListener('input', updatePreview);

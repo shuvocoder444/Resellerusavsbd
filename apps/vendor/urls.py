@@ -19,7 +19,15 @@ urlpatterns = [
     path('dashboard/admin/commission/seller-override/<int:pk>/delete/', views.AdminSellerCommissionOverrideDeleteView.as_view(), name='admin_seller_commission_override_delete'),
     path('dashboard/admin/commission/reports/', views.AdminCommissionReportView.as_view(), name='admin_commission_report'),
 
+    # --- Admin: Seller Withdrawal Requests ---
+    path('dashboard/admin/withdrawals/', views.AdminWithdrawalListView.as_view(), name='admin_withdrawals'),
+    path('vendor/dashboard/admin/withdrawals/', views.AdminWithdrawalListView.as_view(), name='admin_withdrawals'),
+    path('dashboard/admin/withdrawals/<int:pk>/action/', views.AdminWithdrawalActionView.as_view(), name='admin_withdrawal_action'),
+    path('vendor/dashboard/admin/withdrawals/<int:pk>/action/', views.AdminWithdrawalActionView.as_view(), name='admin_withdrawal_action'),
+
     # --- Seller / Vendor: Subscription & Earnings ---
     path('dashboard/vendor/subscription/', views.VendorSubscriptionView.as_view(), name='vendor_subscription'),
+    path('vendor/dashboard/vendor/subscription/', views.VendorSubscriptionView.as_view(), name='vendor_subscription'),
     path('dashboard/vendor/earnings/', views.VendorEarningsView.as_view(), name='vendor_earnings'),
+    path('vendor/dashboard/vendor/earnings/', views.VendorEarningsView.as_view(), name='vendor_earnings'),
 ]
