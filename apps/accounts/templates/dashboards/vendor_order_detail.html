@@ -247,6 +247,7 @@
                               </span>
                             {% endif %}
                           </div>
+                          {% include 'orders/_measurements.html' with item=item %}
                           {% if item.product %}
                             <div class="small mt-1">Stock: {% if item.product.is_in_stock %}<span class="badge bg-success">{% if item.product.has_unlimited_stock %}Unlimited{% else %}In stock ({{ item.product.stock_qty }}){% endif %}</span>{% else %}<span class="badge bg-danger">Out of stock</span>{% endif %}</div>
                           {% endif %}

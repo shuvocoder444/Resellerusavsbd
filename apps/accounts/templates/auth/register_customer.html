@@ -1,72 +1,148 @@
-{% extends layout_path %} {% block title %}{{ title|default:"Customer Registration" }}{% endblock %} {% block content %}
+{% extends layout_path %}
+{% block title %}{{ title|default:"Create Customer Account" }} | DeshDoor{% endblock %}
+{% block content %}
 <style>
   :root {
-    --primary-color: #049200;
-    --primary-hover: #e01f45;
-    --primary-light: rgba(4, 146, 0, 0.08);
+    --dd-green: rgb(3, 148, 2);
+    --dd-forest: #0b3a2c;
+    --dd-orange: rgb(250, 144, 1);
+    --dd-green-soft: rgba(3, 148, 2, 0.08);
   }
 
   .auth-shell {
-    min-height: 85vh;
+    min-height: 82vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 40px 15px;
+    padding: 36px 16px;
+    background: linear-gradient(180deg, #f7faf8 0%, #ffffff 100%);
   }
 
   .auth-card {
-    width: min(960px, 100%);
-    border: 1px solid #eaeaea;
-    border-radius: 20px;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+    width: min(980px, 100%);
+    border: 1px solid #e5ebe7;
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(11, 58, 44, 0.08);
     overflow: hidden;
     background: #ffffff;
+    display: grid;
+    grid-template-columns: 340px 1fr;
   }
 
-  .auth-card .card-body {
-    padding: 45px 40px;
+  .auth-brand-panel {
+    background: linear-gradient(155deg, #0b3a2c 0%, #0f4c3a 55%, #049200 100%);
+    color: #ffffff;
+    padding: 40px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
   }
 
-  @media (max-width: 576px) {
-    .auth-card .card-body {
-      padding: 25px 20px;
-    }
+  .auth-brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    width: fit-content;
+    margin-bottom: 22px;
   }
 
-  .auth-badge {
+  .auth-brand-title {
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.28;
+    color: #ffffff;
+    margin-bottom: 12px;
+  }
+
+  .auth-brand-sub {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.84);
+    margin-bottom: 28px;
+  }
+
+  .auth-perk-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .auth-perk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.94);
+  }
+
+  .auth-perk-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fd9002;
+    color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 60px;
-    height: 60px;
-    border-radius: 16px;
-    background: var(--primary-light);
-    color: var(--primary-color);
-    font-size: 28px;
-    margin-bottom: 20px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .auth-brand-foot {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .auth-form-panel {
+    padding: 40px 38px;
   }
 
   .auth-form .form-label {
-    color: #374151;
-    font-size: 0.92rem;
+    color: #1f2937;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 6px;
   }
 
   .auth-form .form-control {
-    border-radius: 10px;
-    padding: 0.75rem 1rem;
-    border: 1px solid #e5e7eb;
+    border-radius: 11px;
+    padding: 0.7rem 0.95rem;
+    border: 1px solid #d9e1dc;
     background: #ffffff;
-    font-size: 0.95rem;
-    transition: all 0.2s ease-in-out;
+    font-size: 0.94rem;
+    color: #111827;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
 
   .auth-form .form-control:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.25rem rgba(4, 146, 0, 0.15);
+    border-color: var(--dd-green);
+    box-shadow: 0 0 0 3px rgba(4, 146, 0, 0.14);
   }
 
   .password-group {
     position: relative;
+  }
+
+  .password-group .form-control {
+    padding-right: 42px;
   }
 
   .password-toggle-btn {
@@ -76,7 +152,7 @@
     transform: translateY(-50%);
     border: none;
     background: transparent;
-    color: #6c757d;
+    color: #6b7280;
     cursor: pointer;
     padding: 4px;
     display: flex;
@@ -86,117 +162,103 @@
   }
 
   .password-toggle-btn:hover {
-    color: var(--primary-color);
+    color: var(--dd-green);
   }
 
   .btn-customer-submit {
-    background-color: var(--primary-color);
+    background-color: rgb(3, 148, 2);
+    border: 1px solid rgb(3, 148, 2);
     color: #ffffff;
-    border: none;
-    padding: 12px 24px;
-    border-radius: 50px;
-    font-weight: 600;
-    font-size: 1rem;
-    transition: all 0.3s ease;
+    padding: 12px 28px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.96rem;
+    letter-spacing: 0.2px;
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
   }
 
-  .btn-customer-submit:hover {
-    background-color: var(--primary-hover);
+  .btn-customer-submit:hover,
+  .btn-customer-submit:focus {
+    background-color: rgb(250, 144, 1);
+    border-color: rgb(250, 144, 1);
     color: #ffffff;
-    box-shadow: 0 8px 20px rgba(4, 146, 0, 0.3);
+    box-shadow: 0 8px 20px rgba(253, 144, 2, 0.28);
     transform: translateY(-1px);
   }
 
   .brand-link {
-    color: var(--primary-color);
-    font-weight: 600;
+    color: var(--dd-green);
+    font-weight: 700;
     text-decoration: none;
-    transition: color 0.2s ease;
   }
 
   .brand-link:hover {
-    color: var(--primary-hover);
+    color: var(--dd-orange);
     text-decoration: underline;
   }
 
-  /* Custom OTP Verification Modal */
-  .otp-modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(15, 23, 42, 0.6);
-    backdrop-filter: blur(4px);
-    z-index: 1050;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-
-  .otp-modal-content {
-    background: #ffffff;
-    width: min(460px, 100%);
-    border-radius: 20px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    padding: 35px 30px;
-    text-align: center;
-    animation: modalPopIn 0.3s ease-out;
-  }
-
-  @keyframes modalPopIn {
-    from {
-      opacity: 0;
-      transform: scale(0.92);
+  @media (max-width: 900px) {
+    .auth-card {
+      grid-template-columns: 1fr;
     }
-    to {
-      opacity: 1;
-      transform: scale(1);
+    .auth-brand-panel {
+      padding: 28px 24px;
     }
-  }
-
-  .otp-input-field {
-    letter-spacing: 8px;
-    font-size: 1.5rem;
-    font-weight: 700;
-    text-align: center;
-    border-radius: 12px;
-    border: 2px solid #e5e7eb;
-    padding: 10px 15px;
-    transition: all 0.2s;
-  }
-
-  .otp-input-field:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 4px rgba(4, 146, 0, 0.15);
+    .auth-form-panel {
+      padding: 28px 22px;
+    }
   }
 </style>
 
-<div class="container-xxl auth-shell">
-  <div class="card auth-card">
-    <div class="card-body">
-      <!-- Django Messages Notification -->
-      
+<div class="auth-shell">
+  <div class="auth-card">
+    <!-- Left Brand Panel -->
+    <div class="auth-brand-panel">
+      <div>
+        <div class="auth-brand-pill">
+          <span>USA CUSTOMER ACCOUNT</span>
+        </div>
+        <h2 class="auth-brand-title">Shop Authentic Products Delivered to the USA</h2>
+        <p class="auth-brand-sub">
+          Create your DeshDoor account in seconds and verify via email to start shopping.
+        </p>
+        <ul class="auth-perk-list">
+          <li class="auth-perk-item">
+            <span class="auth-perk-icon">✓</span>
+            <span>Quick email OTP verification</span>
+          </li>
+          <li class="auth-perk-item">
+            <span class="auth-perk-icon">✓</span>
+            <span>Direct shipping across all 50 US states</span>
+          </li>
+          <li class="auth-perk-item">
+            <span class="auth-perk-icon">✓</span>
+            <span>Real-time order tracking &amp; secure checkout</span>
+          </li>
+        </ul>
+      </div>
+    </div>
 
-      <div class="text-center mb-4">
-        <h3 class="mb-2 fw-bold text-dark">Create Customer Account</h3>
-        <p class="text-muted mb-0">Join us and enjoy a fast, seamless shopping experience.</p>
+    <!-- Right Form Panel -->
+    <div class="auth-form-panel">
+      <div class="mb-4">
+        <h3 class="mb-1 fw-bold text-dark">Create Customer Account</h3>
+        <p class="text-muted small mb-0">Enter your details below. We will send a verification code to your email.</p>
       </div>
 
-      <div id="customerAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none"></div>
+      <div id="customerAlertBox" class="alert alert-danger py-2 px-3 small mb-3" style="display: none"></div>
 
       {% if form.non_field_errors %}
-      <div class="alert alert-danger p-2 small mb-3">
+      <div class="alert alert-danger py-2 px-3 small mb-3">
         {% for err in form.non_field_errors %}
         <div>{{ err }}</div>
         {% endfor %}
       </div>
       {% endif %}
 
-      <!-- Customer Registration: Single Row with 3 Fields (No steps!) -->
-      <form class="auth-form mb-3" method="POST" id="customerRegisterForm">
+      <form class="auth-form" method="POST" id="customerRegisterForm" novalidate>
         {% csrf_token %}
+        <input type="hidden" name="country" value="US" />
         <input
           type="hidden"
           name="phone_number"
@@ -205,43 +267,30 @@
         />
 
         <div class="row g-3">
-          <!-- 1. Username -->
-          <div class="col-md-4">
-            <label class="form-label fw-semibold" for="{{ form.username.id_for_label }}">
-              {{ form.username.label }}
+          <!-- Username -->
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.username.id_for_label }}">
+              Username <span class="text-danger">*</span>
             </label>
-            {{ form.username }} {% if form.username.errors %}
+            {{ form.username }}
+            {% if form.username.errors %}
             <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
             {% endif %}
           </div>
 
-          <!-- 2. Email Address -->
-          <div class="col-md-4">
-            <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">
-              {{ form.email.label }}{% if email_verification_required %} <span class="text-danger">*</span>{% else %} (Optional){% endif %}
-            </label>
-            {{ form.email }}
-            <div id="customerEmailError" class="text-danger small mt-1 d-none"></div>
-            {% if form.email.errors %}
-            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
-            {% endif %}
-            {% if email_verification_required %}<div class="form-text">A verification OTP will be sent to this email after registration.</div>{% endif %}
-          </div>
-
-          <!-- 3. Phone Number -->
-          <div class="col-md-4">
-            <label class="form-label fw-semibold" for="displayPhoneInput">
-              Verified Phone Number <span class="text-danger">*</span>
+          <!-- USA Phone Number (Optional) -->
+          <div class="col-md-6">
+            <label class="form-label" for="displayPhoneInput">
+              USA Phone Number <span class="text-muted fw-normal">(Optional)</span>
             </label>
             <input
               type="tel"
-              inputmode="numeric"
+              inputmode="tel"
               id="displayPhoneInput"
               class="form-control"
-              placeholder="01XXXXXXXXX"
-              maxlength="11"
+              placeholder="(555) 234-5678"
+              maxlength="20"
               autocomplete="tel"
-              required
               value="{{ form.phone_number.value|default:'' }}"
             />
             <div id="customerPhoneError" class="text-danger small mt-1 d-none"></div>
@@ -250,10 +299,23 @@
             {% endif %}
           </div>
 
-          <!-- 4. Password -->
+          <!-- Email Address -->
+          <div class="col-12">
+            <label class="form-label" for="{{ form.email.id_for_label }}">
+              Email Address <span class="text-danger">*</span>
+            </label>
+            {{ form.email }}
+            <div id="customerEmailError" class="text-danger small mt-1 d-none"></div>
+            {% if form.email.errors %}
+            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+            {% endif %}
+            <div class="form-text">A 6-digit verification OTP will be sent to this email address.</div>
+          </div>
+
+          <!-- Password -->
           <div class="col-md-6">
-            <label class="form-label fw-semibold" for="{{ form.password1.id_for_label }}">
-              {{ form.password1.label }}
+            <label class="form-label" for="{{ form.password1.id_for_label }}">
+              Password <span class="text-danger">*</span>
             </label>
             <div class="password-group">
               {{ form.password1 }}
@@ -263,7 +325,7 @@
                 onclick="togglePasswordVisibility('{{ form.password1.id_for_label }}', this)"
                 title="Toggle Password"
               >
-                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
@@ -274,10 +336,10 @@
             {% endif %}
           </div>
 
-          <!-- 5. Confirm Password -->
+          <!-- Confirm Password -->
           <div class="col-md-6">
-            <label class="form-label fw-semibold" for="{{ form.password2.id_for_label }}">
-              {{ form.password2.label }}
+            <label class="form-label" for="{{ form.password2.id_for_label }}">
+              Confirm Password <span class="text-danger">*</span>
             </label>
             <div class="password-group">
               {{ form.password2 }}
@@ -287,7 +349,7 @@
                 onclick="togglePasswordVisibility('{{ form.password2.id_for_label }}', this)"
                 title="Toggle Password"
               >
-                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
@@ -299,20 +361,19 @@
           </div>
         </div>
 
-        <div class="mt-4 text-center">
+        <div class="mt-4 d-grid">
           <button
-            class="btn btn-customer-submit px-5 py-2 rounded-pill fw-semibold"
+            class="btn btn-customer-submit"
             type="button"
             id="btnCustomerSubmit"
-            style="min-width: 190px; font-size: 0.95rem;"
           >
-            Registration
+            Create Account
           </button>
         </div>
       </form>
 
       <div class="text-center mt-4">
-        <p class="mb-0 text-secondary">
+        <p class="mb-0 text-secondary small">
           Already have an account?
           <a href="{% url 'login' %}" class="brand-link">Sign In</a>
         </p>
@@ -321,394 +382,139 @@
   </div>
 </div>
 
-<!-- Modern OTP Modal (Appears immediately on clicking Submit) -->
-<div class="otp-modal-backdrop" id="customerOtpModal">
-  <div class="otp-modal-content">
-    <div class="auth-badge mx-auto mb-3">📱</div>
-    <h4 class="fw-bold text-dark mb-1">Phone Number Verification</h4>
-    <p class="text-muted small mb-3">
-      A 6-digit OTP has been sent to <strong id="modalCustomerPhoneText" class="text-dark">01XXXXXXXXX</strong>.
-    </p>
-
-    <div id="modalAlertBox" class="alert alert-danger p-2 small mb-3" style="display: none"></div>
-
-    <div class="mb-3">
-      <input
-        type="text"
-        id="customerModalOtpCode"
-        class="form-control otp-input-field"
-        placeholder="------"
-        maxlength="6"
-        autocomplete="one-time-code"
-      />
-    </div>
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <small id="customerModalCountdown" class="text-muted"></small>
-      <button
-        type="button"
-        id="btnModalResendOtp"
-        class="btn btn-link p-0 small text-danger text-decoration-none fw-semibold"
-        style="display: inline-block; opacity: 0.4; pointer-events: none; cursor: not-allowed"
-        disabled
-      >
-        Resend Code
-      </button>
-    </div>
-
-    <button
-      type="button"
-      id="btnVerifyAndSubmitCustomer"
-      class="btn btn-customer-submit w-100 py-2 rounded-pill fw-bold mb-2"
-    >
-      Verify OTP & Create Account ✓
-    </button>
-    <button type="button" id="btnModalClose" class="btn btn-link text-muted small text-decoration-none">
-      Edit Information
-    </button>
-  </div>
-</div>
-
 <script>
-  const csrfToken = '{{ csrf_token }}';
-
-  function togglePasswordVisibility(fieldId, buttonEl) {
-    const input = document.getElementById(fieldId);
+  function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
     if (!input) return;
-    const isPassword = input.type === 'password';
-    input.type = isPassword ? 'text' : 'password';
-    buttonEl.innerHTML = isPassword
-      ? `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`
-      : `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
-  }
-
-  const customerRegisterForm = document.getElementById('customerRegisterForm');
-  const btnCustomerSubmit = document.getElementById('btnCustomerSubmit');
-  const displayPhoneInput = document.getElementById('displayPhoneInput');
-  const hiddenCustomerPhone = document.getElementById('hiddenCustomerPhone');
-  const customerAlertBox = document.getElementById('customerAlertBox');
-  const emailVerificationRequired = '{{ email_verification_required|yesno:"true,false" }}' === 'true';
-
-  // Modal elements
-  const customerOtpModal = document.getElementById('customerOtpModal');
-  const modalCustomerPhoneText = document.getElementById('modalCustomerPhoneText');
-  const modalAlertBox = document.getElementById('modalAlertBox');
-  const customerModalOtpCode = document.getElementById('customerModalOtpCode');
-  const customerModalCountdown = document.getElementById('customerModalCountdown');
-  const btnModalResendOtp = document.getElementById('btnModalResendOtp');
-  const btnVerifyAndSubmitCustomer = document.getElementById('btnVerifyAndSubmitCustomer');
-  const btnModalClose = document.getElementById('btnModalClose');
-
-  let countdownInterval = null;
-
-  function runModalCountdown(duration = 60) {
-    let t = duration;
-    if (countdownInterval) clearInterval(countdownInterval);
-
-    // Disable button during countdown
-    btnModalResendOtp.disabled = true;
-    btnModalResendOtp.style.display = 'inline-block';
-    btnModalResendOtp.style.opacity = '0.4';
-    btnModalResendOtp.style.pointerEvents = 'none';
-    btnModalResendOtp.style.cursor = 'not-allowed';
-
-    customerModalCountdown.textContent = `You can resend the code in ${t} seconds`;
-    customerModalCountdown.style.display = 'inline-block';
-
-    countdownInterval = setInterval(() => {
-      t--;
-      if (t > 0) {
-        customerModalCountdown.textContent = `You can resend the code in ${t} seconds`;
-        btnModalResendOtp.disabled = true;
-        btnModalResendOtp.style.opacity = '0.4';
-        btnModalResendOtp.style.pointerEvents = 'none';
-        btnModalResendOtp.style.cursor = 'not-allowed';
-      } else {
-        clearInterval(countdownInterval);
-        customerModalCountdown.textContent = '';
-        btnModalResendOtp.disabled = false;
-        btnModalResendOtp.style.opacity = '1';
-        btnModalResendOtp.style.pointerEvents = 'auto';
-        btnModalResendOtp.style.cursor = 'pointer';
-      }
-    }, 1000);
-  }
-
-  function validateCustomerForm() {
-    customerAlertBox.style.display = 'none';
-
-    // Validate username
-    const usernameInput = document.getElementById('{{ form.username.id_for_label }}');
-    if (!usernameInput || !usernameInput.value.trim()) {
-      customerAlertBox.innerText = 'Please enter a username.';
-      customerAlertBox.style.display = 'block';
-      if (usernameInput) usernameInput.focus();
-      return false;
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+    } else {
+      input.type = 'password';
+      btn.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
     }
+  }
 
-    // Validate email if provided or required for OTP verification
+  document.addEventListener('DOMContentLoaded', function () {
+    const customerRegisterForm = document.getElementById('customerRegisterForm');
+    const displayPhoneInput = document.getElementById('displayPhoneInput');
+    const hiddenCustomerPhone = document.getElementById('hiddenCustomerPhone');
+    const btnCustomerSubmit = document.getElementById('btnCustomerSubmit');
+    const customerAlertBox = document.getElementById('customerAlertBox');
+    const usernameInput = document.getElementById('{{ form.username.id_for_label }}');
     const emailInput = document.getElementById('{{ form.email.id_for_label }}');
     const customerEmailError = document.getElementById('customerEmailError');
     const customerPhoneError = document.getElementById('customerPhoneError');
-    if (emailInput) emailInput.classList.remove('is-invalid');
-    if (customerEmailError) customerEmailError.classList.add('d-none');
-    displayPhoneInput.classList.remove('is-invalid');
-    if (customerPhoneError) customerPhoneError.classList.add('d-none');
-
-    const emailVal = emailInput ? emailInput.value.trim() : '';
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if ((emailVerificationRequired && !emailVal) || (emailVal && !emailPattern.test(emailVal))) {
-      const emailMsg = 'Please enter a valid email address (e.g., you@gmail.com).';
-      customerAlertBox.innerText = emailMsg;
-      customerAlertBox.style.display = 'block';
-      if (emailInput) {
-        emailInput.classList.add('is-invalid');
-        emailInput.focus();
-      }
-      if (customerEmailError) {
-        customerEmailError.textContent = emailMsg;
-        customerEmailError.classList.remove('d-none');
-      }
-      return false;
-    }
-
-    // Validate phone
-    const phone = displayPhoneInput.value.trim();
-    if (!/^01[3-9]\d{8}$/.test(phone)) {
-      const phoneMsg = 'Please enter a valid 11-digit phone number (e.g., 01XXXXXXXXX).';
-      customerAlertBox.innerText = phoneMsg;
-      customerAlertBox.style.display = 'block';
-      displayPhoneInput.classList.add('is-invalid');
-      if (customerPhoneError) {
-        customerPhoneError.textContent = phoneMsg;
-        customerPhoneError.classList.remove('d-none');
-      }
-      displayPhoneInput.focus();
-      return false;
-    }
-
-    // Validate password1
     const p1 = document.getElementById('{{ form.password1.id_for_label }}');
-    if (!p1 || !p1.value) {
-      customerAlertBox.innerText = 'Please enter a password.';
-      customerAlertBox.style.display = 'block';
-      if (p1) p1.focus();
-      return false;
-    }
-    if (p1.value.length < 6) {
-      customerAlertBox.innerText = 'Password must be at least 6 characters long.';
-      customerAlertBox.style.display = 'block';
-      p1.focus();
-      return false;
-    }
-
-    // Validate password2
     const p2 = document.getElementById('{{ form.password2.id_for_label }}');
-    if (!p2 || p1.value !== p2.value) {
-      customerAlertBox.innerText = 'Both passwords must match.';
-      customerAlertBox.style.display = 'block';
-      if (p2) p2.focus();
-      return false;
-    }
 
-    return true;
-  }
+    function validateCustomerForm() {
+      customerAlertBox.style.display = 'none';
+      if (emailInput) emailInput.classList.remove('is-invalid');
+      if (customerEmailError) customerEmailError.classList.add('d-none');
+      if (displayPhoneInput) displayPhoneInput.classList.remove('is-invalid');
+      if (customerPhoneError) customerPhoneError.classList.add('d-none');
 
-  function requestCustomerOtp() {
-    const phone = displayPhoneInput.value.trim();
-    const usernameInput = document.getElementById('{{ form.username.id_for_label }}');
-    const username = usernameInput ? usernameInput.value.trim() : '';
-
-    btnCustomerSubmit.disabled = true;
-    btnCustomerSubmit.innerText = 'Sending OTP...';
-    customerAlertBox.style.display = 'none';
-
-    fetch("{% url 'send_checkout_otp' %}", {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
-      body: JSON.stringify({ phone: phone, username: username, purpose: 'registration' })
-    })
-      .then(res => res.json())
-      .then(data => {
-        btnCustomerSubmit.disabled = false;
-        btnCustomerSubmit.innerText = 'Registration';
-
-        if (data.status === 'success') {
-          // Open Modal
-          modalCustomerPhoneText.textContent = phone;
-          hiddenCustomerPhone.value = phone;
-          customerModalOtpCode.value = '';
-          modalAlertBox.style.display = 'none';
-          customerOtpModal.style.display = 'flex';
-          customerModalOtpCode.focus();
-          runModalCountdown(60);
-        } else {
-          customerAlertBox.innerText = data.message || 'Failed to send OTP.';
-          customerAlertBox.style.display = 'block';
-        }
-      })
-      .catch(() => {
-        btnCustomerSubmit.disabled = false;
-        btnCustomerSubmit.innerText = 'Registration';
-        customerAlertBox.innerText = 'Network error. Please try again.';
+      if (!usernameInput || !usernameInput.value.trim()) {
+        customerAlertBox.innerText = 'Please enter a username.';
         customerAlertBox.style.display = 'block';
-      });
-  }
+        if (usernameInput) usernameInput.focus();
+        return false;
+      }
 
-  displayPhoneInput.addEventListener('input', function () {
-    const cleaned = this.value.replace(/\D/g, '').slice(0, 11);
-    if (this.value !== cleaned) {
-      this.value = cleaned;
+      const emailVal = emailInput ? emailInput.value.trim() : '';
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      if (!emailVal || !emailPattern.test(emailVal)) {
+        const emailMsg = 'Please enter a valid email address (e.g., you@example.com).';
+        customerAlertBox.innerText = emailMsg;
+        customerAlertBox.style.display = 'block';
+        if (emailInput) {
+          emailInput.classList.add('is-invalid');
+          emailInput.focus();
+        }
+        if (customerEmailError) {
+          customerEmailError.textContent = emailMsg;
+          customerEmailError.classList.remove('d-none');
+        }
+        return false;
+      }
+
+      const phone = displayPhoneInput ? displayPhoneInput.value.trim() : '';
+      if (phone) {
+        let phoneDigits = phone.replace(/\D/g, '');
+        if (phoneDigits.length === 11 && phoneDigits.startsWith('1')) {
+          phoneDigits = phoneDigits.slice(1);
+        }
+        if (!/^[2-9]\d{9}$/.test(phoneDigits)) {
+          const phoneMsg = 'Please enter a valid 10-digit USA phone number (e.g., (555) 234-5678) or leave blank.';
+          customerAlertBox.innerText = phoneMsg;
+          customerAlertBox.style.display = 'block';
+          displayPhoneInput.classList.add('is-invalid');
+          if (customerPhoneError) {
+            customerPhoneError.textContent = phoneMsg;
+            customerPhoneError.classList.remove('d-none');
+          }
+          displayPhoneInput.focus();
+          return false;
+        }
+      }
+
+      if (!p1 || !p1.value) {
+        customerAlertBox.innerText = 'Please enter a password.';
+        customerAlertBox.style.display = 'block';
+        if (p1) p1.focus();
+        return false;
+      }
+      if (p1.value.length < 6) {
+        customerAlertBox.innerText = 'Password must be at least 6 characters long.';
+        customerAlertBox.style.display = 'block';
+        p1.focus();
+        return false;
+      }
+      if (!p2 || p1.value !== p2.value) {
+        customerAlertBox.innerText = 'Both passwords must match.';
+        customerAlertBox.style.display = 'block';
+        if (p2) p2.focus();
+        return false;
+      }
+
+      return true;
     }
-    hiddenCustomerPhone.value = this.value.trim();
-    displayPhoneInput.classList.remove('is-invalid');
-    const errEl = document.getElementById('customerPhoneError');
-    if (errEl) errEl.classList.add('d-none');
-  });
 
-  const customerEmailInputEl = document.getElementById('{{ form.email.id_for_label }}');
-  if (customerEmailInputEl) {
-    customerEmailInputEl.addEventListener('input', function () {
-      this.classList.remove('is-invalid');
-      const errEl = document.getElementById('customerEmailError');
-      if (errEl) errEl.classList.add('d-none');
-    });
-  }
+    if (displayPhoneInput) {
+      displayPhoneInput.addEventListener('input', function () {
+        const cleaned = this.value.replace(/[^0-9+\-\s().]/g, '').slice(0, 20);
+        if (this.value !== cleaned) {
+          this.value = cleaned;
+        }
+        hiddenCustomerPhone.value = this.value.trim();
+        displayPhoneInput.classList.remove('is-invalid');
+        if (customerPhoneError) customerPhoneError.classList.add('d-none');
+      });
+    }
 
-  if (emailVerificationRequired && btnCustomerSubmit) {
-    btnCustomerSubmit.innerText = 'Registration';
-  }
+    if (emailInput) {
+      emailInput.addEventListener('input', function () {
+        this.classList.remove('is-invalid');
+        if (customerEmailError) customerEmailError.classList.add('d-none');
+      });
+    }
 
-  // Intercept form submit (e.g. on pressing Enter in an input)
-  customerRegisterForm.addEventListener('submit', function (e) {
-    hiddenCustomerPhone.value = displayPhoneInput.value.trim();
-    if (emailVerificationRequired) {
+    customerRegisterForm.addEventListener('submit', function (e) {
+      hiddenCustomerPhone.value = displayPhoneInput ? displayPhoneInput.value.trim() : '';
       if (!validateCustomerForm()) {
         e.preventDefault();
       }
-      return;
-    }
-    if (!hiddenCustomerPhone.value || hiddenCustomerPhone.value.length < 11) {
-      e.preventDefault();
+    });
+
+    btnCustomerSubmit.addEventListener('click', function () {
+      hiddenCustomerPhone.value = displayPhoneInput ? displayPhoneInput.value.trim() : '';
       if (validateCustomerForm()) {
-        requestCustomerOtp();
-      }
-    }
-  });
-
-  // Click Submit -> Email OTP: submit form directly | SMS OTP: validate -> Send OTP -> open modal
-  btnCustomerSubmit.addEventListener('click', function () {
-    hiddenCustomerPhone.value = displayPhoneInput.value.trim();
-    if (validateCustomerForm()) {
-      if (emailVerificationRequired) {
         btnCustomerSubmit.disabled = true;
-        btnCustomerSubmit.innerText = 'Email Sending OTP...';
+        btnCustomerSubmit.innerText = 'Sending Verification Email...';
         customerRegisterForm.submit();
-      } else {
-        requestCustomerOtp();
       }
-    }
-  });
-
-  // Resend OTP in Modal
-  btnModalResendOtp.addEventListener('click', function () {
-    if (btnModalResendOtp.disabled) return;
-
-    const phone = displayPhoneInput.value.trim();
-    btnModalResendOtp.disabled = true;
-    btnModalResendOtp.style.opacity = '0.4';
-    btnModalResendOtp.style.pointerEvents = 'none';
-    btnModalResendOtp.style.cursor = 'not-allowed';
-
-    fetch("{% url 'send_checkout_otp' %}", {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
-      body: JSON.stringify({ phone: phone, purpose: 'registration' })
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success') {
-          modalAlertBox.className = 'alert alert-success p-2 small mb-3';
-          modalAlertBox.innerText = 'A new OTP code has been sent.';
-          modalAlertBox.style.display = 'block';
-          runModalCountdown(60);
-        } else {
-          btnModalResendOtp.disabled = false;
-          btnModalResendOtp.style.opacity = '1';
-          btnModalResendOtp.style.pointerEvents = 'auto';
-          btnModalResendOtp.style.cursor = 'pointer';
-          modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-          modalAlertBox.innerText = data.message || 'Failed to send OTP.';
-          modalAlertBox.style.display = 'block';
-        }
-      })
-      .catch(() => {
-        btnModalResendOtp.disabled = false;
-        btnModalResendOtp.style.opacity = '1';
-        btnModalResendOtp.style.pointerEvents = 'auto';
-        btnModalResendOtp.style.cursor = 'pointer';
-        modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-        modalAlertBox.innerText = 'Network error. Please try again.';
-        modalAlertBox.style.display = 'block';
-      });
-  });
-
-  // Verify OTP and Submit Form to create Account
-  btnVerifyAndSubmitCustomer.addEventListener('click', function () {
-    const phone = displayPhoneInput.value.trim();
-    const otp = customerModalOtpCode.value.trim();
-
-    if (otp.length !== 6) {
-      modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-      modalAlertBox.innerText = 'Please enter the 6-digit OTP code.';
-      modalAlertBox.style.display = 'block';
-      customerModalOtpCode.focus();
-      return;
-    }
-
-    btnVerifyAndSubmitCustomer.disabled = true;
-    btnVerifyAndSubmitCustomer.innerText = 'Verifying...';
-
-    fetch("{% url 'verify_checkout_otp' %}", {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
-      body: JSON.stringify({ phone: phone, otp: otp })
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success') {
-          hiddenCustomerPhone.value = phone;
-          btnVerifyAndSubmitCustomer.innerText = 'Verified! Creating your account...';
-          // Submit the actual Django form to create account
-          customerRegisterForm.submit();
-        } else {
-          btnVerifyAndSubmitCustomer.disabled = false;
-          btnVerifyAndSubmitCustomer.innerText = 'Verify OTP & Create Account ✓';
-          modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-          modalAlertBox.innerText = data.message || 'Invalid OTP code!';
-          modalAlertBox.style.display = 'block';
-          customerModalOtpCode.focus();
-        }
-      })
-      .catch(() => {
-        btnVerifyAndSubmitCustomer.disabled = false;
-        btnVerifyAndSubmitCustomer.innerText = 'Verify OTP & Create Account ✓';
-        modalAlertBox.className = 'alert alert-danger p-2 small mb-3';
-        modalAlertBox.innerText = 'Server error. Please try again.';
-        modalAlertBox.style.display = 'block';
-      });
-  });
-
-  // Allow pressing Enter in OTP input
-  customerModalOtpCode.addEventListener('keyup', function (e) {
-    if (e.key === 'Enter') {
-      btnVerifyAndSubmitCustomer.click();
-    }
-  });
-
-  // Close modal to edit information
-  btnModalClose.addEventListener('click', function () {
-    customerOtpModal.style.display = 'none';
+    });
   });
 </script>
 {% endblock %}

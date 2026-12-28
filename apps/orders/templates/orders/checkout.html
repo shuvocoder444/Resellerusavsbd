@@ -696,6 +696,13 @@
                   <button type="button" class="btn btn-sm btn-outline-secondary checkout-qty-btn"
                     data-url="{% url 'update_cart_quantity' item.pk %}" data-action="increase"
                     aria-label="Increase quantity" {% if not item.product.is_in_stock or item.product.stock_qty is not None and item.quantity >= item.product.stock_qty %}disabled{% endif %}>+</button>
+                  <a href="{% url 'remove_from_cart' item.pk %}?next=checkout"
+                     class="btn btn-sm btn-outline-danger ms-1"
+                     title="Remove item"
+                     aria-label="Remove item"
+                     onclick="return confirm('Remove this item from your order?');">
+                    <i class="fa-regular fa-trash-can"></i>
+                  </a>
                 </div>
               </div>
             </div>
@@ -712,10 +719,6 @@
             <div class="summary-line">
               <span class="summary-label"><i class="fa-solid fa-bag-shopping"></i>Subtotal</span>
               <span class="summary-value">$<span id="cartSubtotal">{{ totals.subtotal_usd|floatformat:2 }}</span></span>
-            </div>
-            <div class="summary-line" id="bdToUsaShippingRow" style="{% if not totals.bd_to_usa_shipping_usd or totals.bd_to_usa_shipping_usd <= 0 %}display: none;{% endif %}">
-              <span class="summary-label"><i class="fa-solid fa-plane-departure"></i>BD &rarr; USA Shipping</span>
-              <span class="summary-value">$<span id="bdToUsaShipping">{{ totals.bd_to_usa_shipping_usd|floatformat:2 }}</span></span>
             </div>
             <div class="summary-line">
               <span class="summary-label"><i class="fa-solid fa-truck-fast"></i>USA Delivery (<span id="usaZoneLabel">{{ totals.usa_zone_label|default:"Select USA State" }}</span>)</span>

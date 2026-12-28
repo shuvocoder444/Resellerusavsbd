@@ -71,7 +71,13 @@
          <li class="nav-item navbar-dropdown dropdown-user dropdown">
             <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown">
               <div class="avatar avatar-online">
-                <img src="{% static 'img/avatars/1.png' %}" alt class="h-auto rounded-circle">
+                {% if nav_profile and nav_profile.avatar_url %}
+                  <img src="{{ nav_profile.avatar_url }}" alt="{{ nav_profile.display_name }}" class="h-auto rounded-circle" style="object-fit: cover;">
+                {% elif nav_profile %}
+                  <span class="avatar-initial rounded-circle bg-label-success d-flex align-items-center justify-content-center fw-bold" style="background-color: #039402 !important; color: #fff;">{{ nav_profile.initials }}</span>
+                {% else %}
+                  <img src="{% static 'img/avatars/1.png' %}" alt class="h-auto rounded-circle">
+                {% endif %}
               </div>
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
@@ -80,12 +86,21 @@
                   <div class="d-flex">
                     <div class="flex-shrink-0 me-3">
                       <div class="avatar avatar-online">
-                        <img src="{% static 'img/avatars/1.png' %}" alt class="h-auto rounded-circle">
+                        {% if nav_profile and nav_profile.avatar_url %}
+                          <img src="{{ nav_profile.avatar_url }}" alt="{{ nav_profile.display_name }}" class="h-auto rounded-circle" style="object-fit: cover;">
+                        {% elif nav_profile %}
+                          <span class="avatar-initial rounded-circle d-flex align-items-center justify-content-center fw-bold" style="background-color: #039402 !important; color: #fff;">{{ nav_profile.initials }}</span>
+                        {% else %}
+                          <img src="{% static 'img/avatars/1.png' %}" alt class="h-auto rounded-circle">
+                        {% endif %}
                       </div>
                     </div>
                     <div class="flex-grow-1">
-                      <span class="fw-medium d-block">John Doe</span>
-                      <small class="text-muted">Admin</small>
+                      <span class="fw-medium d-block">{{ nav_profile.display_name|default:user.username }}</span>
+                      <small class="text-muted d-block">{{ nav_profile.role_label|default:"User" }}</small>
+                      {% if nav_profile.role_kind == 'seller' and nav_profile.store_name %}
+                        <small class="text-muted text-truncate d-block" style="max-width: 160px;">{{ nav_profile.store_name }}</small>
+                      {% endif %}
                     </div>
                   </div>
                 </a>
@@ -93,6 +108,48 @@
               <li>
                 <div class="dropdown-divider"></div>
               </li>
+
+              {% if nav_profile.role_kind == 'customer' %}
+              <li>
+                <a class="dropdown-item" href="{% url 'customer_profile' %}">
+                  <i class="ti ti-user me-2 ti-md"></i><span class="align-middle">My Profile</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'customer_orders' %}">
+                  <i class="ti ti-shopping-bag me-2 ti-md"></i><span class="align-middle">My Orders</span>
+                </a>
+              </li>
+              {% elif nav_profile.role_kind == 'seller' %}
+              <li>
+                <a class="dropdown-item" href="{% url 'vendor_profile' %}">
+                  <i class="ti ti-user-circle me-2 ti-md"></i><span class="align-middle">Seller Profile &amp; Payouts</span>
+                </a>
+              </li>
+              {% if nav_profile.store_url %}
+              <li>
+                <a class="dropdown-item" href="{{ nav_profile.store_url }}">
+                  <i class="ti ti-building-store me-2 ti-md"></i><span class="align-middle">My Store</span>
+                </a>
+              </li>
+              {% endif %}
+              <li>
+                <a class="dropdown-item" href="{% url 'vendor_earnings' %}">
+                  <i class="ti ti-wallet me-2 ti-md"></i><span class="align-middle">Earnings &amp; Withdrawals</span>
+                </a>
+              </li>
+              {% elif nav_profile.role_kind == 'admin' %}
+              <li>
+                <a class="dropdown-item" href="{% url 'admin_profile' %}">
+                  <i class="ti ti-user-cog me-2 ti-md"></i><span class="align-middle">My Profile / Account</span>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'update_site_settings' %}">
+                  <i class="ti ti-settings me-2 ti-md"></i><span class="align-middle">Site Settings</span>
+                </a>
+              </li>
+              {% endif %}
 
               <li>
                 <div class="dropdown-divider"></div>

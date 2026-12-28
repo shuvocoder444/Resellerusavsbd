@@ -84,7 +84,6 @@
             <th>Price (৳)</th>
             <th>Billing Cycle & Duration</th>
             <th>Product Upload Limit</th>
-            <th>Commission Rate</th>
             <th>Current Sellers</th>
             <th>Status</th>
             <th class="text-end">Actions</th>
@@ -123,9 +122,6 @@
               {% else %}
                 <span class="badge bg-label-primary"><i class="ti ti-box me-1"></i>{{ plan.product_limit }} products</span>
               {% endif %}
-            </td>
-            <td>
-              <span class="badge bg-label-info">{{ plan.commission_rate }}%</span>
             </td>
             <td>
               <span class="badge bg-label-dark rounded-pill">{{ plan.subscribers_count }}</span>

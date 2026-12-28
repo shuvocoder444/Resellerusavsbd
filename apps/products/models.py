@@ -737,6 +737,54 @@ class Product(models.Model):
     )
     is_active = models.BooleanField(default=True, verbose_name="অ্যাক্টিভ আছে?")
     is_featured = models.BooleanField(default=False, verbose_name="ফিচার্ড প্রোডাক্ট?")
+    class MeasurementType(models.TextChoices):
+        BOTH = 'both', 'Both (Kameez & Salwar)'
+        KAMEEZ = 'kameez', 'Kameez Only'
+        PANT = 'pant', 'Salwar / Pant Only'
+
+    has_custom_measurement = models.BooleanField(
+        default=False,
+        verbose_name="Enable Three-Piece Custom Measurement Form",
+    )
+    custom_measurement_type = models.CharField(
+        max_length=20,
+        choices=MeasurementType.choices,
+        default=MeasurementType.BOTH,
+        verbose_name="Measurement Garment Type",
+    )
+    kameez_image = models.ImageField(
+        upload_to='products/measurements/',
+        blank=True,
+        null=True,
+        verbose_name="Kameez Image (Optional)",
+    )
+    kameez_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        verbose_name="Kameez Price (৳ BDT, Optional)",
+    )
+    pant_image = models.ImageField(
+        upload_to='products/measurements/',
+        blank=True,
+        null=True,
+        verbose_name="Salwar / Pant Image (Optional)",
+    )
+    pant_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        verbose_name="Salwar / Pant Price (৳ BDT, Optional)",
+    )
+    tailor_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        verbose_name="Tailor Price (৳ BDT, Optional)",
+    )
 
     tags = models.CharField(max_length=255, blank=True, null=True, verbose_name="ট্যাগস")
 
@@ -991,6 +1039,60 @@ class Product(models.Model):
     @property
     def total_price_with_shipping_usd(self):
         return round(self.price_usd + self.shipping_charge_usd, 2)
+
+    @property
+    def display_price_usd(self):
+        """Customer-facing product price: base price + BD-to-USA shipping merged."""
+        return self.total_price_with_shipping_usd
+
+    @property
+    def kameez_display_price_usd(self):
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        base_bdt = float(self.kameez_price) if self.kameez_price is not None else float(self.price or 0)
+        return round((base_bdt / rate) + float(self.shipping_charge_usd or 0), 2)
+
+    @property
+    def pant_display_price_usd(self):
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        base_bdt = float(self.pant_price) if self.pant_price is not None else float(self.price or 0)
+        return round((base_bdt / rate) + float(self.shipping_charge_usd or 0), 2)
+
+    @property
+    def tailor_price_usd(self):
+        if not self.tailor_price:
+            return 0.0
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.tailor_price) / rate, 2)
+
+    @property
+    def display_price_with_tailor_usd(self):
+        return round(float(self.display_price_usd or 0) + float(self.tailor_price_usd or 0), 2)
+
+    @property
+    def display_old_price_usd(self):
+        old = self.old_price_usd
+        if old is None:
+            return None
+        return round(float(old) + float(self.shipping_charge_usd or 0), 2)
+
+    @property
+    def display_discount_amount_usd(self):
+        old = self.display_old_price_usd
+        if old and old > self.display_price_usd:
+            return round(old - self.display_price_usd, 2)
+        return 0.0
+
+    @property
+    def display_price_bdt(self):
+        """Customer-facing BDT price: base price + BD-to-USA shipping merged."""
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.price or 0) + float(self.shipping_charge_usd or 0) * float(rate), 2)
+
+    @property
+    def display_old_price_bdt(self):
+        if self.old_price and self.old_price > self.price:
+            return round(self.display_price_bdt + float(self.old_price - self.price), 2)
+        return None
 
     @property
     def discount_percent(self):
@@ -1413,6 +1515,12 @@ class ProductVariant(models.Model):
         if old and price and old > price:
             return int(round(((old - price) / old) * 100))
         return 0
+
+    @property
+    def display_price_usd(self):
+        product = self.product
+        shipping = float(product.shipping_charge_usd or 0) if product else 0.0
+        return round(float(self.price_usd or 0) + shipping, 2)
 
     @property
     def get_image_url(self):

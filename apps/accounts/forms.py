@@ -118,14 +118,14 @@ class RegisterForm(UserCreationForm):
 
 class LoginForm(AuthenticationForm):
     error_messages = {
-        'invalid_login': "Invalid username, phone number, email, or password.",
+        'invalid_login': "Invalid username, email, or password.",
         'inactive': "Your account has been deactivated.",
     }
     username = forms.CharField(
-        label='Username, Phone Number, or Email',
+        label='Username or Email',
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Username / 01XXXXXXXXX / example@gmail.com',
+            'placeholder': 'Username or you@example.com',
             'autocomplete': 'username',
         })
     )
@@ -206,12 +206,13 @@ class VerifyOTPForm(forms.Form):
 
 class CustomerRegistrationForm(forms.ModelForm):
     phone_number = forms.CharField(
+        required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': '01XXXXXXXXX',
-            'maxlength': '11',
+            'placeholder': '(555) 123-4567 (Optional)',
+            'maxlength': '20',
         }),
-        label='Verified Phone Number *'
+        label='USA Phone Number (Optional)'
     )
     password1 = forms.CharField(
         label='Password *',
@@ -228,49 +229,42 @@ class CustomerRegistrationForm(forms.ModelForm):
         model = User
         fields = ['username', 'phone_number', 'email', 'password1', 'password2']
         widgets = {
-            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. asif99', 'autocomplete': 'username'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'example@gmail.com', 'autocomplete': 'email'}),
+            'username': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. john_doe', 'autocomplete': 'username'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'you@example.com', 'autocomplete': 'email'}),
         }
         labels = {
             'username': 'Username *',
-            'email': 'Email Address',
-            'phone_number': 'Verified Phone Number *',
+            'email': 'Email Address *',
+            'phone_number': 'USA Phone Number (Optional)',
             'password1': 'Password *',
             'password2': 'Confirm Password *',
         }
 
-    def clean_email(self):
-        email = (self.cleaned_data.get('email') or '').strip()
-        if email and User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise ValidationError("An account with this email address already exists.")
-        return email or None
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['email'].required = True
+        self.fields['phone_number'].required = False
 
     def clean_phone_number(self):
-        phone = self.cleaned_data.get('phone_number', '').strip()
-        country = (self.data.get('country') or 'BD').upper()
-        if country == 'US':
-            clean_phone = re.sub(r'[\s\-().]', '', phone)
-            if not re.match(r'^(?:\+?1)?\d{10}$', clean_phone):
-                raise ValidationError("Please enter a valid 10-digit USA phone number (e.g. +1 555 123 4567).")
-        else:
-            clean_phone = re.sub(r'[\s\-]', '', phone)
-            if not re.match(r'^(?:\+?88)?01[3-9]\d{8}$', clean_phone):
-                raise ValidationError("Please enter a valid 11-digit mobile number (e.g. 017XXXXXXXX).")
-        user_model_fields = [f.name for f in User._meta.get_fields()]
-        phone_field = 'phone' if 'phone' in user_model_fields else 'phone_number'
+        phone = (self.cleaned_data.get('phone_number') or '').strip()
+        if not phone:
+            return None
+        digits = re.sub(r'\D', '', phone)
+        if len(digits) == 11 and digits.startswith('1'):
+            digits = digits[1:]
+        if not re.match(r'^[2-9]\d{9}$', digits):
+            raise ValidationError("Please enter a valid 10-digit USA phone number (e.g. (555) 234-5678 or +1 555 234 5678).")
 
-        if User.objects.filter(**{phone_field: phone}).exists():
+        normalized = f"+1{digits}"
+        if User.objects.filter(phone_number__in=[normalized, digits, f"1{digits}", phone]).exists():
             raise ValidationError("An account with this phone number already exists.")
-        return phone
+        return normalized
 
     def clean_email(self):
-        email = self.cleaned_data.get('email', '')
+        email = (self.cleaned_data.get('email') or '').strip()
         if not email:
-            return None
-        email = email.strip()
-        if not email:
-            return None
-        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError("Email address is required for verification.")
+        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise ValidationError("An account with this email address already exists.")
         return email
 
@@ -485,6 +479,11 @@ class VendorRegistrationForm(forms.ModelForm):
 # ==========================================
 
 class VendorStoreProfileForm(forms.ModelForm):
+    avatar = forms.ImageField(
+        required=False,
+        label='Profile Photo (Avatar)',
+        widget=forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'id': 'id_vendor_avatar'}),
+    )
     shop_name = forms.CharField(
         max_length=150,
         required=True,
@@ -612,7 +611,12 @@ class VendorStoreProfileForm(forms.ModelForm):
                 new_role = Account.Role.USA_VENDOR if store.country == VendorStore.Country.US else Account.Role.BD_VENDOR
                 if self.user.role in (Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR):
                     self.user.role = new_role
-                self.user.save(update_fields=['first_name', 'last_name', 'email', 'role'])
+                update_fields = ['first_name', 'last_name', 'email', 'role']
+                new_avatar = self.cleaned_data.get('avatar')
+                if new_avatar:
+                    self.user.avatar = new_avatar
+                    update_fields.append('avatar')
+                self.user.save(update_fields=update_fields)
         return store
 
 
@@ -946,6 +950,30 @@ class CustomerProfileForm(forms.ModelForm):
             if clean_11 and len(clean_11) == 11:
                 phone = clean_11
         return phone
+
+
+class AdminProfileForm(forms.ModelForm):
+    class Meta:
+        model = Account
+        fields = ['first_name', 'last_name', 'email', 'phone_number', 'avatar']
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'admin@example.com'}),
+            'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '01XXXXXXXXX'}),
+            'avatar': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+        }
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if email:
+            email = email.strip()
+            qs = Account.objects.filter(email__iexact=email)
+            if self.instance and self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise ValidationError("This email address is already in use by another account.")
+        return email or None
 
 
 class CustomerPasswordChangeForm(forms.Form):

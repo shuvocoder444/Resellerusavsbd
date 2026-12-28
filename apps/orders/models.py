@@ -37,20 +37,52 @@ class CartItem(models.Model):
     color_code = models.CharField(max_length=50, blank=True, null=True)
     size_name = models.CharField(max_length=50, blank=True, null=True)
     quantity = models.PositiveIntegerField(default=1)
+    custom_measurements = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ['cart', 'product', 'variant', 'size_name']
+        unique_together = ['cart', 'product', 'variant', 'size_name', 'custom_measurements']
 
     def __str__(self):
         desc = f" ({self.color_name}/{self.size_name})" if (self.color_name or self.size_name) else ""
         return f"{self.quantity} x {self.product.title}{desc}"
 
     @property
+    def measurement_rows(self):
+        from .measurements import get_measurement_rows
+        return get_measurement_rows(self.custom_measurements)
+
+    @property
+    def base_unit_price(self):
+        """Seller product base price (without BD-to-USA shipping)."""
+        from decimal import Decimal
+        base = Decimal(str((self.variant.price if (self.variant and self.variant.price) else self.product.price) or 0))
+        if getattr(self.product, 'has_custom_measurement', False) and self.custom_measurements:
+            tailor_fee = getattr(self.product, 'tailor_price', None)
+            if tailor_fee:
+                base += Decimal(str(tailor_fee))
+        return base
+
+    @property
+    def shipping_charge_usd(self):
+        if not self.product or getattr(self.product, 'is_free_delivery', False):
+            return 0.0
+        return float(self.product.shipping_charge_usd or 0.0)
+
+    @property
+    def shipping_charge_bdt(self):
+        from decimal import Decimal
+
+        from apps.products.models import DeliverySettings
+        rate = Decimal(str(DeliverySettings.get_bdt_per_usd_rate()))
+        return (Decimal(str(self.shipping_charge_usd)) * rate).quantize(Decimal('0.01'))
+
+    @property
     def unit_price(self):
-        if self.variant and self.variant.price:
-            return self.variant.price
-        return self.product.price
+        """Customer-facing unit price: base price + BD-to-USA shipping merged."""
+        from decimal import Decimal
+        base = Decimal(str(self.base_unit_price or 0))
+        return (base + self.shipping_charge_bdt).quantize(Decimal('0.01'))
 
     @property
     def total_price(self):
@@ -70,7 +102,11 @@ class CartItem(models.Model):
 
     @property
     def unit_old_price(self):
-        return self.offer_original_price
+        old = self.offer_original_price
+        if old and old > 0:
+            from decimal import Decimal
+            return (Decimal(str(old)) + self.shipping_charge_bdt).quantize(Decimal('0.01'))
+        return None
 
     @property
     def unit_discount_amount(self):
@@ -356,10 +392,16 @@ class OrderItem(models.Model):
     price = models.DecimalField(max_digits=10, decimal_places=2)
     offer_badge_text = models.CharField(max_length=100, blank=True)
     offer_original_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    custom_measurements = models.JSONField(null=True, blank=True)
 
     def __str__(self):
         desc = f" ({self.color_name}/{self.size_name})" if (self.color_name or self.size_name) else ""
         return f"{self.quantity} x {self.product.title if self.product else 'Deleted Product'}{desc}"
+
+    @property
+    def measurement_rows(self):
+        from .measurements import get_measurement_rows
+        return get_measurement_rows(self.custom_measurements)
 
     @property
     def total_price(self):

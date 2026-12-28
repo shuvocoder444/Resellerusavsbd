@@ -27,6 +27,7 @@ from web_project.template_helpers.theme import TemplateHelper
 
 from .email_verification import send_registration_email_otp, verify_registration_email_otp
 from .forms import (
+    AdminProfileForm,
     AdminUserCreateForm,
     AdminUserEditForm,
     CustomerRegistrationForm,
@@ -760,6 +761,46 @@ class AdminUserDeleteView(AdminRoleRequiredMixin, TemplateView):
 
 
 
+class AdminProfileView(LoginRequiredMixin, AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
+    template_name = 'dashboards/admin_profile.html'
+    login_url = 'login'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['profile_form'] = kwargs.get('profile_form') or AdminProfileForm(instance=user)
+        context['password_form'] = kwargs.get('password_form') or CustomerPasswordChangeForm(user=user)
+        context['active_tab'] = kwargs.get('active_tab', 'profile')
+        context['title'] = 'Admin Profile & Account'
+        return context
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get('action', 'update_profile')
+        user = request.user
+
+        if action == 'update_profile':
+            profile_form = AdminProfileForm(request.POST, request.FILES, instance=user)
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, "Your profile information has been updated successfully!")
+                return redirect('admin_profile')
+            messages.error(request, "There were errors updating your profile. Please check the fields and try again.")
+            return self.render_to_response(self.get_context_data(profile_form=profile_form, active_tab='profile'))
+
+        if action == 'change_password':
+            password_form = CustomerPasswordChangeForm(user, request.POST)
+            if password_form.is_valid():
+                user.set_password(password_form.cleaned_data['new_password'])
+                user.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, "Your password has been changed successfully!")
+                return redirect('admin_profile')
+            messages.error(request, "Password change failed. Please provide valid password details.")
+            return self.render_to_response(self.get_context_data(password_form=password_form, active_tab='password'))
+
+        return redirect('admin_profile')
+
+
 class VendorPendingView(LoginRequiredMixin, VuxyVerticalLayoutMixin, TemplateView):
     template_name = 'auth/vendor_pending.html'
 
@@ -1485,35 +1526,14 @@ class CustomerRegisterView(CreateView):
         return context
 
     def form_valid(self, form):
-        email_otp_on = EmailOTPSettings.get_solo().email_otp_enabled
-        form_phone, _ = clean_bangladeshi_phone(form.cleaned_data.get('phone_number'))
-
-        if not email_otp_on:
-            verified_phone = self.request.session.get('checkout_verified_phone') or self.request.session.get('otp_verified_phone')
-            is_verified = self.request.session.get('checkout_otp_verified') or self.request.session.get('otp_verified')
-            verified_phone_clean = ''
-            if verified_phone:
-                verified_phone_clean, _ = clean_bangladeshi_phone(verified_phone)
-
-            if not is_verified or form_phone != verified_phone_clean:
-                form.add_error('phone_number', 'This number has not been verified with OTP. Please verify it again.')
-                messages.error(self.request, "Phone number verification failed. Please enter the OTP again.")
-                return self.form_invalid(form)
+        form_phone = form.cleaned_data.get('phone_number') or None
 
         user = form.save(commit=False)
         user.phone_number = form_phone
-        user.username = (form.cleaned_data.get('username') or form_phone).strip()
+        user.username = (form.cleaned_data.get('username') or '').strip()
         user.role = Account.Role.CUSTOMER
-        if email_otp_on:
-            user.is_active = False
+        user.is_active = False
         user.save()
-
-        # Registration SMS
-        name = user.get_full_name() or user.username
-        try:
-            send_custom_sms(user.phone_number, sms_type='reg', context_data={'name': name, 'phone': user.phone_number})
-        except Exception:
-            pass
 
         # সেশন ক্লিনআপ
         self.request.session.pop('checkout_otp_verified', None)
@@ -1527,6 +1547,7 @@ class CustomerRegisterView(CreateView):
             self.request,
             user,
             "Registration successful. Please verify your email and sign in.",
+            force_email_otp=True,
         )
 
     def form_invalid(self, form):

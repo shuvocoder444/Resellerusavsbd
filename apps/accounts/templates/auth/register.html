@@ -2,6 +2,19 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block content %}
+<style>
+  .btn-register-submit {
+    background-color: rgb(3, 148, 2);
+    border: 1px solid rgb(3, 148, 2);
+    color: #ffffff;
+  }
+  .btn-register-submit:hover,
+  .btn-register-submit:focus {
+    background-color: rgb(250, 144, 1);
+    border-color: rgb(250, 144, 1);
+    color: #ffffff;
+  }
+</style>
 <div class="container-xxl">
   <div class="authentication-wrapper authentication-basic container-p-y">
     <!-- Centering wrapper with max-width -->
@@ -80,7 +93,7 @@
 
             <!-- Submit Button -->
             <div class="d-grid mt-3">
-              <button class="btn btn-primary py-2 fw-semibold" type="submit">Register</button>
+              <button class="btn btn-primary btn-register-submit py-2 fw-semibold" type="submit">Register</button>
             </div>
           </form>
 

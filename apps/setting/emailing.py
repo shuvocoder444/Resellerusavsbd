@@ -3,6 +3,21 @@ import smtplib
 from django.core.mail import EmailMultiAlternatives, get_connection
 
 
+def format_otp_box(otp):
+    """Return a large, easy-to-copy OTP box for HTML emails."""
+    import html as html_lib
+
+    safe_otp = html_lib.escape(str(otp or ''))
+    return (
+        '<div style="font-family: \'Courier New\', Courier, monospace; '
+        'font-size: 30px; font-weight: 800; letter-spacing: 6px; '
+        'user-select: all; -webkit-user-select: all; color: rgb(3, 148, 2); '
+        'background: #f3faf3; border: 2px dashed rgb(250, 144, 1); '
+        'border-radius: 10px; padding: 14px 24px; display: inline-block;">'
+        f'{safe_otp}</div>'
+    )
+
+
 def build_branded_email_html(subject, body):
     """Wrap any plain-text or HTML email body in the modern DeshDoor editorial HTML layout."""
     import datetime
@@ -12,6 +27,7 @@ def build_branded_email_html(subject, body):
     from django.template.loader import render_to_string
 
     body_str = str(body or "")
+    subject_str = str(subject or "")
     looks_like_html = bool(re.search(r'<[a-z][\s\S]*>', body_str, re.IGNORECASE))
     if looks_like_html:
         formatted_body = body_str
@@ -19,10 +35,22 @@ def build_branded_email_html(subject, body):
         escaped = html_lib.escape(body_str)
         escaped = re.sub(
             r'(https?://[^\s<]+)',
-            r'<a href="\1" style="color:#0F4C3A;font-weight:700;text-decoration:underline;">\1</a>',
+            r'<a href="\1" style="color:#039402;font-weight:700;text-decoration:underline;">\1</a>',
             escaped,
         )
         formatted_body = escaped.replace('\n', '<br>')
+
+    # Format 6-digit OTP codes in an easy-to-copy box in OTP emails.
+    otp_context = bool(re.search(r'otp|verification code|one[- ]time', f'{subject_str} {body_str}', re.IGNORECASE))
+    if otp_context and '2px dashed rgb(250, 144, 1)' not in formatted_body:
+        otp_pattern = re.compile(r'(?<!\d)(\d{6})(?!\d)')
+        if looks_like_html:
+            parts = re.split(r'(<[^>]+>)', formatted_body)
+            for idx in range(0, len(parts), 2):
+                parts[idx] = otp_pattern.sub(lambda m: format_otp_box(m.group(1)), parts[idx])
+            formatted_body = ''.join(parts)
+        else:
+            formatted_body = otp_pattern.sub(lambda m: format_otp_box(m.group(1)), formatted_body)
 
     site_name = "DeshDoor"
     site_tagline = "Authentic Bangladeshi & USA Marketplace"
@@ -120,8 +148,14 @@ def send_dynamic_email(template_key, recipient_email, context_dict, fallback_sub
     except DynamicEmailTemplate.DoesNotExist:
         # Fallback to provided subject/body if template not found
         if fallback_subject and fallback_body:
+            subj = fallback_subject
+            fallback = fallback_body
+            for key, value in context_dict.items():
+                placeholder = f"[{key}]"
+                subj = subj.replace(placeholder, str(value) if value else "")
+                fallback = fallback.replace(placeholder, str(value) if value else "")
             _send_plain_email(
-                fallback_subject, fallback_body, recipient_email
+                subj, fallback, recipient_email
             )
         return
 

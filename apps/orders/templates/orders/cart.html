@@ -325,6 +325,8 @@
               {% endif %}
             </div>
 
+            {% include 'orders/_measurements.html' with item=item %}
+
             <!-- Shipping Weight Range (lbs only) -->
             {% if item.product.shipping_rate_plan %}
               <div class="text-muted small mt-1">

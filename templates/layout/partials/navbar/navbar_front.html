@@ -76,6 +76,19 @@
     outline: none;
   }
 
+  /* Logo must never show a border, outline, box or background on hover/focus */
+  .dd-brand-logo,
+  .dd-brand-logo:hover,
+  .dd-brand-logo:focus,
+  .dd-brand-logo:focus-visible,
+  .dd-brand-logo:active {
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
   /* ---------- Brand ---------- */
   .dd-brand-logo {
     display: flex;
@@ -295,9 +308,18 @@
     top: -5px;
     left: 52%;
     transform: translateX(-50%);
-    font-size: 13px;
-    font-weight: 800;
+    background-color: rgb(250, 144, 1);
     color: #ffffff;
+    border-radius: 999px;
+    min-width: 18px;
+    height: 18px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
   }
 
   .dd-cart-text {
@@ -378,7 +400,20 @@
     text-decoration: none;
     overflow-wrap: anywhere;
   }
-  .dd-cart-drawer-item-meta { margin-top: 5px; color: #64748b; font-size: 12px; }
+  .dd-cart-drawer-item-meta { margin-top: 6px; color: #64748b; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .dd-cart-drawer-qty-btn {
+    width: 24px; height: 24px; border-radius: 6px; border: 1px solid #d1d5db;
+    background: #ffffff; color: #111827; font-weight: 700; font-size: 13px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .dd-cart-drawer-qty-btn:hover { border-color: #039402; color: #039402; }
+  .dd-cart-drawer-qty-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .dd-cart-drawer-remove-btn {
+    width: 24px; height: 24px; border-radius: 6px; border: 1px solid #fecaca;
+    background: #fef2f2; color: #dc2626; font-size: 12px; margin-left: 4px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .dd-cart-drawer-remove-btn:hover { background: #dc2626; color: #ffffff; border-color: #dc2626; }
   .dd-cart-drawer-item-price { color: #111827; font-size: 14px; font-weight: 700; white-space: nowrap; }
   .dd-cart-drawer-footer { padding: 16px 20px 20px; border-top: 1px solid #e5e7eb; }
   .dd-cart-drawer-total { display: flex; justify-content: space-between; margin-bottom: 14px; font-weight: 700; }
@@ -1519,10 +1554,41 @@
           title.className = 'dd-cart-drawer-item-title';
           title.href = item.url;
           title.textContent = item.title;
-          const quantity = document.createElement('div');
-          quantity.className = 'dd-cart-drawer-item-meta';
-          quantity.textContent = `Qty: ${item.quantity}`;
-          info.append(title, quantity);
+
+          const controls = document.createElement('div');
+          controls.className = 'dd-cart-drawer-item-meta';
+
+          const decBtn = document.createElement('button');
+          decBtn.type = 'button';
+          decBtn.className = 'dd-cart-drawer-qty-btn';
+          decBtn.textContent = '−';
+          decBtn.disabled = item.quantity <= 1;
+          decBtn.title = 'Decrease quantity';
+          decBtn.addEventListener('click', () => updateDrawerItem(item.update_url, 'decrease'));
+
+          const qtyLabel = document.createElement('span');
+          qtyLabel.style.fontWeight = '700';
+          qtyLabel.style.color = '#111827';
+          qtyLabel.style.minWidth = '18px';
+          qtyLabel.style.textAlign = 'center';
+          qtyLabel.textContent = String(item.quantity);
+
+          const incBtn = document.createElement('button');
+          incBtn.type = 'button';
+          incBtn.className = 'dd-cart-drawer-qty-btn';
+          incBtn.textContent = '+';
+          incBtn.title = 'Increase quantity';
+          incBtn.addEventListener('click', () => updateDrawerItem(item.update_url, 'increase'));
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'dd-cart-drawer-remove-btn';
+          removeBtn.innerHTML = '<i class="fa-regular fa-trash-can"></i>';
+          removeBtn.title = 'Remove item';
+          removeBtn.addEventListener('click', () => removeDrawerItem(item.remove_url));
+
+          controls.append(decBtn, qtyLabel, incBtn, removeBtn);
+          info.append(title, controls);
 
           const price = document.createElement('span');
           price.className = 'dd-cart-drawer-item-price';
@@ -1533,6 +1599,37 @@
       }
 
       cartSubtotal.textContent = formatMoney(data.subtotal_usd || 0);
+    }
+
+    async function updateDrawerItem(url, action) {
+      if (!url) return;
+      try {
+        const body = new URLSearchParams({ action });
+        await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken'),
+          },
+          body,
+        });
+        await refreshCartDrawer();
+      } catch (e) {}
+    }
+
+    async function removeDrawerItem(url) {
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken'),
+          },
+        });
+        await refreshCartDrawer();
+      } catch (e) {}
     }
 
     async function refreshCartDrawer() {

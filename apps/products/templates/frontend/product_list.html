@@ -732,9 +732,9 @@
                   </a>
 
                   <div class="card-price-row">
-                    <span class="price-main">$ {{ product.price_usd|floatformat:2 }}</span>
-                    {% if product.old_price_usd %}
-                      <span class="price-old">$ {{ product.old_price_usd|floatformat:2 }}</span>
+                    <span class="price-main">$ {{ product.display_price_usd|floatformat:2 }}</span>
+                    {% if product.display_old_price_usd %}
+                      <span class="price-old">$ {{ product.display_old_price_usd|floatformat:2 }}</span>
                     {% endif %}
                   </div>
 

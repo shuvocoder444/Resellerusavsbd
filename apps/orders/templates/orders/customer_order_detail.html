@@ -161,17 +161,17 @@
                       {% endif %}
                     </h6>
                     <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                      {% if item.color_name or item.variant.color_name %}
+                      {% if item.color_name or item.variant and item.variant.color_name %}
                         <span class="badge bg-light text-dark border d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
-                          {% if item.color_code or item.variant.color_code %}
-                            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color: {{ item.color_code|default:item.variant.color_code }}; border:1px solid #ccc;"></span>
+                          {% if item.color_code or item.variant and item.variant.color_code %}
+                            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color: {% if item.color_code %}{{ item.color_code }}{% elif item.variant %}{{ item.variant.color_code }}{% endif %}; border:1px solid #ccc;"></span>
                           {% endif %}
-                          Color: <strong>{{ item.color_name|default:item.variant.color_name }}</strong>
+                          Color: <strong>{% if item.color_name %}{{ item.color_name }}{% elif item.variant %}{{ item.variant.color_name }}{% endif %}</strong>
                         </span>
                       {% endif %}
-                      {% if item.size_name or item.variant.size %}
+                      {% if item.size_name or item.variant and item.variant.size %}
                         <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">
-                          Size: <strong>{{ item.size_name|default:item.variant.size.name|default:item.variant.size }}</strong>
+                          Size: <strong>{% if item.size_name %}{{ item.size_name }}{% elif item.variant and item.variant.size %}{{ item.variant.size.name|default:item.variant.size }}{% endif %}</strong>
                         </span>
                       {% endif %}
                     </div>
@@ -181,6 +181,7 @@
                         <span class="text-decoration-line-through ms-1">৳{{ item.offer_original_price|floatformat:2 }}</span>
                       {% endif %}
                     </div>
+                    {% include 'orders/_measurements.html' with item=item %}
                     {% if item.offer_display_name %}
                       <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-2">
                         <i class="ti ti-tag me-1"></i>{{ item.offer_display_name }} — Offer item

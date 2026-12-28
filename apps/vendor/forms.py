@@ -27,7 +27,6 @@ class SubscriptionPlanForm(forms.ModelForm):
             'billing_cycle': forms.Select(attrs={'class': 'form-select'}),
             'duration_days': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 30 days (0 = lifetime)'}),
             'product_limit': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 50 (0 = unlimited)'}),
-            'commission_rate': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'placeholder': 'e.g. 8.00 (%)'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Short plan highlights'}),
             'features': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Enter one feature per line'}),
             'is_featured': forms.CheckboxInput(attrs={'class': 'form-check-input'}),

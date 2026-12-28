@@ -121,6 +121,7 @@ TEMPLATES = [
                 # আপনার নতুন তৈরি করা কন্টেক্সট প্রসেসরটি এখানে যুক্ত করুন:
                 'apps.front_pages.context_processors.footer_pages_processor',
                 'apps.products.context_processors.category_menu_context',
+                'apps.accounts.context_processors.navbar_user_profile',
             ],
             "libraries": {
                 "theme": "web_project.template_tags.theme",

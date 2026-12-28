@@ -92,11 +92,11 @@ class DeliveryWeightAndCartonTests(TestCase):
         self.assertEqual(totals['delivery_charge'], Decimal('100.00'))
         self.assertIn('30.00x20.00x25.00 cm', totals['carton_summary'])
 
-        # Test BD -> USA International Shipping in USD & BDT (3.0 kg chargeable, 1.0 kg base)
-        # $15.00 base + (2.0 kg * $12.00) = $39.00 USD * 120 = ৳4680.00
+        # BD -> USA shipping is merged into product price, never shown as a separate delivery charge.
         usa_totals = calculate_cart_totals(cart, delivery_zone='bd_to_usa')
-        self.assertEqual(usa_totals['delivery_charge_usd'], Decimal('39.00'))
-        self.assertEqual(usa_totals['delivery_charge'], Decimal('4680.00'))
+        self.assertEqual(usa_totals['bd_to_usa_shipping_usd'], Decimal('0.00'))
+        self.assertEqual(usa_totals['delivery_charge_usd'], Decimal('0.00'))
+        self.assertEqual(usa_totals['subtotal'], Decimal('500.00'))
 
         # Test custom ShippingRatePlan (e.g. 5kg Cargo Rate: 0-5kg range = flat $45)
         from apps.products.models import ShippingRatePlan
@@ -110,6 +110,7 @@ class DeliveryWeightAndCartonTests(TestCase):
         product.shipping_rate_plan = plan_5kg
         product.save()
         plan_totals = calculate_cart_totals(cart, delivery_zone='bd_to_usa')
-        # 3.0 kg <= 5.0 kg slab -> flat $45.00 USD * 120 = ৳5400.00
-        self.assertEqual(plan_totals['delivery_charge_usd'], Decimal('45.00'))
-        self.assertEqual(plan_totals['delivery_charge'], Decimal('5400.00'))
+        # Flat $45.00 * 120 = ৳5400.00 BD shipping merged into the item price.
+        self.assertEqual(plan_totals['subtotal'], Decimal('5900.00'))
+        self.assertEqual(plan_totals['bd_to_usa_shipping_usd'], Decimal('0.00'))
+        self.assertEqual(plan_totals['delivery_charge'], Decimal('0.00'))

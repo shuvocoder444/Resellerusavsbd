@@ -74,7 +74,7 @@ def product_search_suggestions(request):
         results.append({
             'title': product.title,
             'price': str(product.price),
-            'price_usd': f'{product.price_usd:.2f}',
+            'price_usd': f'{product.display_price_usd:.2f}',
             'image': product.image.url if product.image else '',
             'url': product.get_absolute_url(),
         })
@@ -1222,6 +1222,11 @@ class ProductDetailView(VuxyVerticalLayoutMixin, TemplateView):
         context['layout'] = 'front'
         context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
         context['usd_to_bdt_rate'] = DeliverySettings.get_bdt_per_usd_rate()
+        if product.has_custom_measurement:
+            from apps.orders.measurements import MEASUREMENT_FIELDS
+            context['measurement_fields'] = MEASUREMENT_FIELDS
+            context['kameez_measurement_fields'] = [f for f in MEASUREMENT_FIELDS if f['group'] == 'kameez']
+            context['pant_measurement_fields'] = [f for f in MEASUREMENT_FIELDS if f['group'] == 'pant']
         return context
 
     def post(self, request, *args, **kwargs):

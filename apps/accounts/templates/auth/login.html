@@ -1,9 +1,9 @@
 {% extends layout_path %} {% block title %}{{ title }}{% endblock %} {% block content %}
 <style>
   :root {
-    --primary-color: #049200;
-    --primary-hover: #e01f45;
-    --primary-light: rgba(4, 146, 0, 0.08);
+    --primary-color: rgb(3, 148, 2);
+    --primary-hover: rgb(250, 144, 1);
+    --primary-light: rgba(3, 148, 2, 0.08);
   }
 
   .auth-shell {
@@ -90,9 +90,9 @@
   }
 
   .btn-login-submit {
-    background-color: var(--primary-color);
+    background-color: rgb(3, 148, 2);
+    border: 1px solid rgb(3, 148, 2);
     color: #ffffff;
-    border: none;
     padding: 12px 24px;
     border-radius: 50px;
     font-weight: 600;
@@ -100,10 +100,12 @@
     transition: all 0.3s ease;
   }
 
-  .btn-login-submit:hover {
-    background-color: var(--primary-hover);
+  .btn-login-submit:hover,
+  .btn-login-submit:focus {
+    background-color: rgb(250, 144, 1);
+    border-color: rgb(250, 144, 1);
     color: #ffffff;
-    box-shadow: 0 8px 20px rgba(4, 146, 0, 0.3);
+    box-shadow: 0 8px 20px rgba(250, 144, 1, 0.3);
     transform: translateY(-1px);
   }
 

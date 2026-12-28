@@ -33,16 +33,28 @@ def calculate_item_commission(order_item):
     quantity = order_item.quantity
     total_item_amount = Decimal(str(order_item.total_price))
 
+    # Seller earnings use only the seller's product base price. Any BD-to-USA
+    # shipping merged into the customer-facing item price belongs to Admin.
+    variant = getattr(order_item, 'variant', None)
+    if variant and getattr(variant, 'price', None):
+        base_unit_price = Decimal(str(variant.price))
+    elif getattr(product, 'price', None):
+        base_unit_price = Decimal(str(product.price))
+    else:
+        base_unit_price = item_price
+    seller_base_total = round(base_unit_price * Decimal(str(quantity or 1)), 2)
+    seller_base_total = min(seller_base_total, total_item_amount)
+
     comm_type, applied_rate, source = get_effective_commission(product, seller)
 
     if comm_type == 'percentage':
-        admin_commission = (total_item_amount * applied_rate) / Decimal('100.00')
+        admin_commission = (seller_base_total * applied_rate) / Decimal('100.00')
     else:  # fixed
         admin_commission = applied_rate * Decimal(str(quantity))
-        admin_commission = min(admin_commission, total_item_amount)
+        admin_commission = min(admin_commission, seller_base_total)
 
     admin_commission = round(admin_commission, 2)
-    seller_earning = round(total_item_amount - admin_commission, 2)
+    seller_earning = round(seller_base_total - admin_commission, 2)
 
     commission_record, _ = SellerOrderCommission.objects.update_or_create(
         order=order_item.order,

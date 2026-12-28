@@ -1,0 +1,15 @@
+{% if item.measurement_rows %}
+<details class="dd-measure-view mt-2" style="border: 1px solid #d9ecda; border-radius: 8px; background: #fbfefb; padding: 6px 10px;">
+  <summary style="cursor: pointer; font-weight: 700; font-size: 0.82rem; color: #039402;">
+    View Measurements
+  </summary>
+  <div style="margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px;">
+    {% for row in item.measurement_rows %}
+      <div style="font-size: 0.78rem; border-bottom: 1px dashed #e5efe5; padding: 3px 0;">
+        <span style="color: #5b6b5d;">{% if row.number %}{{ row.number }}. {% endif %}{{ row.label_en }}:</span>
+        <strong style="color: #1f2d22;">{{ row.value }} inch</strong>
+      </div>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}

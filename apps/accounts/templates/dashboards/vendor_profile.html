@@ -95,6 +95,18 @@
               </div>
 
               <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.avatar.id_for_label }}">{{ form.avatar.label }}</label>
+                {{ form.avatar }} {% if form.avatar.errors %}
+                <div class="text-danger small mt-1">{{ form.avatar.errors.0 }}</div>
+                {% endif %}
+                <div class="mt-2">
+                  <img id="vendorAvatarPreview" src="{% if user.avatar %}{{ user.avatar.url }}{% elif store.logo %}{{ store.logo.url }}{% endif %}" alt="Profile Avatar Preview"
+                       class="rounded-circle border {% if not user.avatar and not store.logo %}d-none{% endif %}" style="width: 68px; height: 68px; object-fit: cover;">
+                </div>
+                <div class="form-text">Shown in the dashboard navbar. If empty, the store logo is used.</div>
+              </div>
+
+              <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.country.id_for_label }}">Vendor Country (BD / USA)</label>
                 {{ form.country }}
                 <div class="form-text text-muted"><i class="ti ti-lock me-1"></i>Locked after setup. Contact Admin to change BD/USA.</div>

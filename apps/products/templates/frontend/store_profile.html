@@ -513,9 +513,9 @@
                   <a href="{{ product.get_absolute_url }}" class="store-product-title">{{ product.title }}</a>
 
                   <div class="store-price-row">
-                    <span class="store-price-now">$ {{ product.price_usd|floatformat:2 }}</span>
-                    {% if product.old_price_usd %}
-                      <span class="store-price-old">$ {{ product.old_price_usd|floatformat:2 }}</span>
+                    <span class="store-price-now">$ {{ product.display_price_usd|floatformat:2 }}</span>
+                    {% if product.display_old_price_usd %}
+                      <span class="store-price-old">$ {{ product.display_old_price_usd|floatformat:2 }}</span>
                     {% endif %}
                   </div>
 

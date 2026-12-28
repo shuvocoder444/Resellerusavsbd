@@ -10,8 +10,8 @@
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
   }
   .et-preview-shell {
-    background: #F4F1EA;
-    border: 1px solid #E5DFD3;
+    background: #f3faf3;
+    border: 1px solid #d8efd6;
     border-radius: 16px;
     padding: 18px;
   }
@@ -19,7 +19,7 @@
     background: #ffffff;
     border-radius: 14px;
     overflow: hidden;
-    border: 1px solid #E5DFD3;
+    border: 1px solid #d8efd6;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     margin: 0 auto;
@@ -29,7 +29,7 @@
     max-width: 375px;
   }
   .et-preview-ribbon {
-    background: #0B3A2C;
+    background: #034e32;
     padding: 8px 20px;
     display: flex;
     justify-content: space-between;
@@ -38,10 +38,10 @@
     font-weight: 700;
     letter-spacing: 1.2px;
     text-transform: uppercase;
-    color: #9EC8B9;
+    color: #b9e6b8;
   }
   .et-preview-head {
-    background: #0F4C3A;
+    background: #039402;
     color: #ffffff;
     padding: 18px 22px;
     display: flex;
@@ -52,7 +52,7 @@
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: #fd9002;
+    background: #fa9001;
     color: #ffffff;
     font-weight: 800;
     font-size: 19px;
@@ -82,7 +82,7 @@
   }
   .et-preview-accent {
     height: 3px;
-    background: #fd9002;
+    background: #fa9001;
   }
   .et-preview-body {
     padding: 22px;
@@ -93,8 +93,8 @@
     word-break: break-word;
   }
   .et-preview-trust {
-    background: #FAF8F3;
-    border-top: 1px solid #ECE7DC;
+    background: #f3faf3;
+    border-top: 1px solid #d8efd6;
     padding: 10px 14px;
     display: flex;
     justify-content: space-around;
@@ -105,7 +105,7 @@
     color: #3F4C47;
   }
   .et-preview-foot {
-    background: #132A22;
+    background: #034e32;
     color: #DCEAE4;
     padding: 18px 22px;
     font-size: 11.5px;
@@ -114,8 +114,8 @@
     display: inline-block;
     margin: 6px 4px 0 0;
     padding: 3px 10px;
-    background: #1C3B30;
-    border: 1px solid #2A5042;
+    background: #0a5c40;
+    border: 1px solid #147a56;
     border-radius: 999px;
     color: #DCEAE4;
     font-size: 10.5px;
@@ -206,10 +206,10 @@
                 <div class="form-text">{{ form.test_recipient.help_text }}</div>
               </div>
               <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
-                <button class="btn rounded-pill px-4 fw-semibold" style="background: #049200; border-color: #049200; color: #fff;" type="submit" name="action" value="save">
+                <button class="btn rounded-pill px-4 fw-semibold" style="background: #039402; border-color: #039402; color: #fff;" type="submit" name="action" value="save">
                   <i class="ti ti-device-floppy me-1"></i> Save Template
                 </button>
-                <button class="btn rounded-pill px-4 fw-semibold" style="background: #fd9002; border-color: #fd9002; color: #fff;" type="submit" name="action" value="test_email">
+                <button class="btn rounded-pill px-4 fw-semibold" style="background: #fa9001; border-color: #fa9001; color: #fff;" type="submit" name="action" value="test_email">
                   <i class="ti ti-send me-1"></i> Test Send
                 </button>
               </div>
@@ -232,7 +232,7 @@
         <div class="et-preview-email" id="etPreviewEmailCard">
           <div class="et-preview-ribbon">
             <span>BANGLADESH &amp; USA MARKETPLACE</span>
-            <span style="color:#F4C89E;">Browse Products &rarr;</span>
+            <span style="color:#ffd9a8;">Browse Products &rarr;</span>
           </div>
           <div class="et-preview-head">
             {% if site_logo_url %}
@@ -244,23 +244,23 @@
             {% endif %}
             <div>
               <div style="font-size: 18px; font-weight: 700; line-height: 1.2;">{{ site_name|default:'DeshDoor' }}</div>
-              <div style="font-size: 11.5px; color: #C7E0D7;">Authentic Bangladeshi &amp; USA Marketplace</div>
+              <div style="font-size: 11.5px; color: #e6f7e6;">Authentic Bangladeshi &amp; USA Marketplace</div>
             </div>
           </div>
           <div class="et-preview-accent"></div>
           <div class="et-preview-body" id="previewBodyContent"></div>
           <div class="px-4 pb-3">
-            <span style="display:inline-block;background:#D96B27;color:#fff;font-size:12px;font-weight:700;padding:8px 16px;border-radius:7px;">Visit DeshDoor</span>
+            <span style="display:inline-block;background:#fa9001;color:#fff;font-size:12px;font-weight:700;padding:8px 16px;border-radius:7px;">Visit DeshDoor</span>
           </div>
           <div class="et-preview-trust">
-            <span><strong style="color:#049200;">&#10003;</strong> Authentic Products</span>
-            <span><strong style="color:#049200;">&#10003;</strong> Fast BD &rarr; USA Delivery</span>
-            <span><strong style="color:#049200;">&#10003;</strong> Secure Checkout</span>
+            <span><strong style="color:#039402;">&#10003;</strong> Authentic Products</span>
+            <span><strong style="color:#039402;">&#10003;</strong> Fast BD &rarr; USA Delivery</span>
+            <span><strong style="color:#039402;">&#10003;</strong> Secure Checkout</span>
           </div>
           <div class="et-preview-foot">
             <div style="font-weight:700;color:#fff;font-size:12.5px;">Need help with your order or seller account?</div>
-            <div style="color:#F4B07A;margin-top:4px;">support@deshdoor.com</div>
-            <div style="border-top:1px solid #234237;margin:10px 0;padding-top:8px;color:#DCEAE4;">
+            <div style="color:#ffb45c;margin-top:4px;">support@deshdoor.com</div>
+            <div style="border-top:1px solid #1f6b4f;margin:10px 0;padding-top:8px;color:#DCEAE4;">
               Browse Products &middot; Track Order &middot; Shipping Rates &middot; Contact Us
             </div>
             <div>
@@ -336,7 +336,7 @@
         const looksLikeHtml = /<[a-z][\s\S]*>/i.test(val);
         let rendered = looksLikeHtml ? val : escapeHtml(val).replace(/\n/g, '<br>');
         Object.keys(samples).forEach(k => {
-          rendered = rendered.split(k).join('<strong style="color:#0F4C3A;">' + samples[k] + '</strong>');
+          rendered = rendered.split(k).join('<strong style="color:#039402;">' + samples[k] + '</strong>');
         });
         previewBody.innerHTML = rendered || '<span class="text-muted">Start typing your email message...</span>';
       }

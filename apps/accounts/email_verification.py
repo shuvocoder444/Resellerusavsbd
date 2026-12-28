@@ -45,9 +45,10 @@ def send_registration_email_otp(user, enforce_cooldown=False, force=False):
         context_dict,
         fallback_subject=(email_settings.email_otp_subject or "DeshDoor email verification code"),
         fallback_body=(
-            "আপনার DeshDoor verification OTP: [otp]\n\n"
-            "এই কোডটি [expiry] মিনিটের মধ্যে ব্যবহার করুন। "
-            "আপনি account তৈরি না করলে এই email উপেক্ষা করুন।"
+            "Hello [name],\n\n"
+            "Your DeshDoor verification OTP is:\n\n[otp]\n\n"
+            "Use this code within [expiry] minutes. "
+            "If you did not create an account, please ignore this email."
         ),
     )
 

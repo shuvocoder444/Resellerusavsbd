@@ -232,3 +232,101 @@ class SellerWithdrawalSystemTests(TestCase):
         self.assertEqual(self.client.get('/vendor/dashboard/admin/withdrawals/').status_code, 200)
         self.assertEqual(self.client.get(reverse('admin_commission_settings')).status_code, 200)
         self.assertEqual(self.client.get(reverse('admin_commission_report')).status_code, 200)
+
+
+class BrandingPricingUpdatesTests(TestCase):
+    def setUp(self):
+        self.customer = Account.objects.create_user(
+            username='branding_customer', password='StrongPass123!', role=Account.Role.CUSTOMER
+        )
+
+    def test_unified_product_price_merges_bd_to_usa_shipping(self):
+        from apps.products.models import DeliverySettings, Product, ShippingRatePlan
+
+        DeliverySettings.objects.create(bdt_per_usd_rate=Decimal('120.00'))
+        vendor = Account.objects.create_user(
+            username='unified_vendor', password='StrongPass123!', role=Account.Role.BD_VENDOR
+        )
+        plan = ShippingRatePlan.objects.create(
+            name='2kg BD to USA',
+            shipping_zone=ShippingRatePlan.Zone.BD_TO_USA,
+            base_charge_usd=Decimal('15.00'),
+            is_active=True,
+        )
+        product = Product.objects.create(
+            vendor=vendor,
+            title='Unified Price Product',
+            price=Decimal('1200.00'),
+            shipping_rate_plan=plan,
+        )
+        self.assertEqual(product.price_usd, 10.0)
+        self.assertEqual(product.display_price_usd, 25.0)
+
+        from django.conf import settings
+        detail_html = (settings.BASE_DIR / 'apps/products/templates/frontend/product_detail.html').read_text(encoding='utf-8')
+        self.assertNotIn('Includes $', detail_html)
+        self.assertNotIn('Includes ${{ product.shipping_charge_usd', detail_html)
+        self.assertIn('product.display_price_usd', detail_html)
+        self.assertIn('id="buyBoxPrice">$ {{ product.display_price_usd', detail_html)
+
+    def test_seller_earning_excludes_shipping_merged_in_item_price(self):
+        vendor = Account.objects.create_user(
+            username='shipping_split_vendor', password='StrongPass123!', role=Account.Role.BD_VENDOR
+        )
+        product = Product.objects.create(
+            vendor=vendor,
+            title='Seller Base Price Product',
+            price=Decimal('1200.00'),
+        )
+        order = Order.objects.create(
+            user=self.customer,
+            status=Order.StatusChoice.PROCESSING,
+            subtotal=Decimal('3000.00'),
+            delivery_charge=Decimal('0.00'),
+            total_amount=Decimal('3000.00'),
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=product,
+            quantity=1,
+            price=Decimal('3000.00'),
+        )
+        process_order_commissions(order)
+        comm = SellerOrderCommission.objects.get(order=order, seller=vendor)
+        self.assertEqual(comm.seller_earning_amount, Decimal('1200.00'))
+
+    def test_plan_form_has_no_commission_rate_field(self):
+        from django.conf import settings
+        plan_form_html = (settings.BASE_DIR / 'apps/vendor/templates/vendor/admin/plan_form.html').read_text(encoding='utf-8')
+        plan_list_html = (settings.BASE_DIR / 'apps/vendor/templates/vendor/admin/plan_list.html').read_text(encoding='utf-8')
+        self.assertNotIn('Plan Commission Rate', plan_form_html)
+        self.assertNotIn('form.commission_rate', plan_form_html)
+        self.assertIn('Configure plan details, duration, and product upload limit', plan_form_html)
+        self.assertNotIn('Commission Rate', plan_list_html)
+        self.assertNotIn('plan.commission_rate', plan_list_html)
+
+    def test_branded_email_uses_brand_colors_and_otp_box(self):
+        from apps.setting.emailing import build_branded_email_html
+
+        html = build_branded_email_html(
+            'DeshDoor email verification code',
+            'Your DeshDoor verification OTP: 482910\n\nUse this code within 5 minutes.',
+        )
+        self.assertIn('#039402', html)
+        self.assertIn('#fa9001', html)
+        self.assertIn('rgb(3, 148, 2)', html)
+        self.assertIn('border: 2px dashed rgb(250, 144, 1)', html)
+        self.assertIn('font-size: 30px', html)
+        self.assertIn('letter-spacing: 6px', html)
+        self.assertIn('user-select: all', html)
+        self.assertIn('482910', html)
+
+    def test_auth_pages_return_200_without_red_button_hover(self):
+        for url_name in ['login', 'register_customer', 'register_vendor']:
+            response = self.client.get(reverse(url_name))
+            self.assertEqual(response.status_code, 200, url_name)
+            self.assertNotIn('e01f45', response.content.decode('utf-8'))
+        self.client.force_login(self.customer)
+        verify_response = self.client.get(reverse('verify_email'))
+        self.assertEqual(verify_response.status_code, 200)
+        self.assertNotIn('e01f45', verify_response.content.decode('utf-8'))

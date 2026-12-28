@@ -147,7 +147,7 @@
       </div>
       <div class="name">{{ product.title }}</div>
       <div><span class="stars">{% if product.custom_review_count %}★{% endif %}</span> <small>{% if product.custom_review_count %}{{ product.custom_rating|floatformat:1 }} ({{ product.custom_review_count }}){% else %}New{% endif %}</small></div>
-      <div class="fw-bold">${{ product.price_usd|floatformat:2 }}</div>
+      <div class="fw-bold">${{ product.display_price_usd|floatformat:2 }}</div>
       {% if product.is_free_delivery %}<div class="delivery">FREE delivery</div>{% endif %}
     </a>
     {% empty %}
@@ -195,7 +195,7 @@
       </div>
       <div class="name">{{ product.title }}</div>
       <div><span class="stars">{% if product.custom_review_count %}★{% endif %}</span> <small>{% if product.custom_review_count %}{{ product.custom_rating|floatformat:1 }} ({{ product.custom_review_count }}){% else %}New{% endif %}</small></div>
-      <div class="fw-bold">${{ product.price_usd|floatformat:2 }}</div>
+      <div class="fw-bold">${{ product.display_price_usd|floatformat:2 }}</div>
       {% if product.is_free_delivery %}<div class="delivery">FREE delivery</div>{% endif %}
     </a>
     {% empty %}

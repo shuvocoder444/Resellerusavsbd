@@ -41,6 +41,7 @@ from apps.orders.models import (
     SteadfastConfig,
     SteadfastPickupRequest,
 )
+from apps.orders.measurements import parse_custom_measurements
 from apps.orders.tracking import create_tracking_event
 from apps.products.models import Category, DeliverySettings, Product, ProductVariant
 from apps.setting.emailing import send_dynamic_email
@@ -440,29 +441,23 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
                 or (vendor_store and getattr(vendor_store, 'country', '') == 'US')
             )
 
-            plan = getattr(prod, 'shipping_rate_plan', None)
+            # BD-to-USA shipping is already merged into each item's product price.
+            # Only the USA local delivery charge is shown separately at checkout.
             if not is_usa_vendor:
-                if plan and plan.is_active and plan.shipping_zone == 'bd_to_usa':
-                    item_bd_usd = Decimal(str(plan.base_charge_usd or '0.00'))
-                    label = "BD→USA"
-                else:
-                    item_bd_usd = (d_settings.bd_to_usa_base_charge_usd if d_settings else Decimal('15.00'))
-                    label = "BD→USA"
-                bd_to_usa_shipping_usd += item_bd_usd
-                if label not in shipping_plan_labels:
-                    shipping_plan_labels.append(label)
+                if "USA Delivery" not in shipping_plan_labels:
+                    shipping_plan_labels.append("USA Delivery")
             else:
                 if "USA Domestic" not in shipping_plan_labels:
                     shipping_plan_labels.append("USA Domestic")
 
-        bd_to_usa_shipping_usd = bd_to_usa_shipping_usd.quantize(Decimal('0.01'))
+        bd_to_usa_shipping_usd = Decimal('0.00')
         if has_chargeable_item and (us_state or '').strip():
             _, usa_zone_label, _, usa_zone_shipping_usd = calculate_usa_zone_shipping_usd(us_state, total_weight_lbs)
         elif has_chargeable_item and not (us_state or '').strip():
             # Fallback when no US state selected yet (e.g. cart page)
             usa_zone_shipping_usd = Decimal('0.00')
 
-        total_delivery_usd = (bd_to_usa_shipping_usd + usa_zone_shipping_usd).quantize(Decimal('0.01'))
+        total_delivery_usd = usa_zone_shipping_usd.quantize(Decimal('0.01'))
         total_delivery_charge = (total_delivery_usd * bdt_per_usd).quantize(Decimal('0.01'))
 
     shipping_label = ", ".join(shipping_plan_labels) if shipping_plan_labels else "Standard Shipping"
@@ -578,8 +573,10 @@ def cart_view(request):
 def cart_drawer_api(request):
     cart = get_or_create_cart(request)
     items = cart.items.select_related('product', 'variant').all()
+    from django.urls import reverse
     item_data = [
         {
+            'id': item.pk,
             'title': item.product.title,
             'image': item.display_image_url,
             'url': item.product.get_absolute_url(),
@@ -587,6 +584,8 @@ def cart_drawer_api(request):
             'unit_price': str(item.unit_price),
             'unit_price_usd': f'{item.unit_price_usd:.2f}',
             'total_price_usd': f'{item.total_price_usd:.2f}',
+            'update_url': reverse('update_cart_quantity', args=[item.pk]),
+            'remove_url': reverse('remove_from_cart', args=[item.pk]),
         }
         for item in items
     ]
@@ -658,19 +657,62 @@ def add_to_cart(request, product_id):
         or (variant.color_name if variant else '')
     )
 
+    custom_measurements = None
+    post_or_get = request.POST if request.method == 'POST' else request.GET
+    wants_tailor = bool(
+        (post_or_get.get('custom_measurements') or '').strip()
+        or post_or_get.get('use_tailor') == '1'
+        or any((post_or_get.get(k) or '').strip() for k in post_or_get.keys() if k.startswith('measurement_'))
+    )
+    if product.has_custom_measurement and wants_tailor:
+        custom_measurements, measurement_error = parse_custom_measurements(post_or_get)
+        if measurement_error:
+            if is_ajax:
+                return JsonResponse({'success': False, 'message': measurement_error}, status=400)
+            messages.error(request, measurement_error)
+            return redirect(request.META.get('HTTP_REFERER') or product.get_absolute_url())
+
     with transaction.atomic():
-        cart_item, created = CartItem.objects.get_or_create(
-            cart=cart,
-            product=product,
-            variant=variant,
-            size_name=selected_size,
-            defaults={
-                'quantity': qty,
-                'color_name': selected_color or (variant.color_name if variant else ''),
-                'color_code': variant.color_code if variant else '',
-                'size_name': selected_size,
-            }
-        )
+        if product.has_custom_measurement:
+            cart_item = None
+            existing_items = CartItem.objects.filter(
+                cart=cart,
+                product=product,
+                variant=variant,
+                size_name=selected_size,
+            )
+            for candidate in existing_items:
+                if candidate.custom_measurements == custom_measurements:
+                    cart_item = candidate
+                    break
+            if cart_item is None:
+                cart_item = CartItem.objects.create(
+                    cart=cart,
+                    product=product,
+                    variant=variant,
+                    size_name=selected_size,
+                    quantity=qty,
+                    color_name=selected_color or (variant.color_name if variant else ''),
+                    color_code=variant.color_code if variant else '',
+                    custom_measurements=custom_measurements,
+                )
+                created = True
+            else:
+                created = False
+        else:
+            cart_item, created = CartItem.objects.get_or_create(
+                cart=cart,
+                product=product,
+                variant=variant,
+                size_name=selected_size,
+                custom_measurements=None,
+                defaults={
+                    'quantity': qty,
+                    'color_name': selected_color or (variant.color_name if variant else ''),
+                    'color_code': variant.color_code if variant else '',
+                    'size_name': selected_size,
+                }
+            )
         if not created:
             new_quantity = cart_item.quantity + qty
             if effective_stock is not None:
@@ -700,8 +742,15 @@ def add_to_cart(request, product_id):
 
 def remove_from_cart(request, item_id):
     cart_item = get_object_or_404(CartItem, pk=item_id, cart=get_or_create_cart(request))
+    cart = get_or_create_cart(request)
+    cart_item = get_object_or_404(CartItem, pk=item_id, cart=cart)
     cart_item.delete()
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        remaining = cart.items.count()
+        return JsonResponse({'status': 'success', 'remaining': remaining})
     messages.success(request, "Item removed from cart.")
+    if request.GET.get('next') == 'checkout' and cart.items.exists():
+        return redirect('checkout')
     return redirect('cart')
 
 
@@ -1057,6 +1106,7 @@ def checkout_view(request):
                             price=item.unit_price,
                             offer_badge_text=item.offer_badge_text,
                             offer_original_price=item.offer_original_price,
+                            custom_measurements=item.custom_measurements,
                         )
 
                     try:

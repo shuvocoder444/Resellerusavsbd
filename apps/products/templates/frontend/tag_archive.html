@@ -37,7 +37,7 @@
               {% endif %}
               <div class="card-body">
                 <h2 class="h6 card-title text-dark">{{ product.title }}</h2>
-                <p class="fw-bold mb-0">$ {{ product.price_usd|floatformat:2 }}</p>
+                <p class="fw-bold mb-0">$ {{ product.display_price_usd|floatformat:2 }}</p>
               </div>
             </a>
           </article>

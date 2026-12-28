@@ -10,7 +10,7 @@
       <h4 class="fw-bold mb-1 text-primary">
         <i class="ti ti-crown me-2"></i>{{ title }}
       </h4>
-      <p class="text-muted mb-0">Configure plan details, duration, product limit, and commission rate</p>
+      <p class="text-muted mb-0">Configure plan details, duration, and product upload limit</p>
     </div>
     <a href="{% url 'admin_subscription_plans' %}" class="btn btn-outline-secondary rounded-pill">
       <i class="ti ti-arrow-left me-1"></i> Back to List
@@ -72,12 +72,7 @@
                 <div class="form-text">Enter 0 for unlimited products</div>
               </div>
 
-              <!-- Row 4: Commission Rate & Ordering Serial -->
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Plan Commission Rate (%)</label>
-                {{ form.commission_rate }}
-                <div class="form-text">Platform commission percentage</div>
-              </div>
+              <!-- Row 4: Ordering Serial -->
               <div class="col-md-6">
                 <label class="form-label fw-bold">Display Order</label>
                 {{ form.order }}

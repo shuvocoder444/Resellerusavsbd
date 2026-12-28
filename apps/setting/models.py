@@ -327,7 +327,7 @@ class DynamicEmailTemplate(models.Model):
                 "template_key": "email_otp",
                 "name": "Email OTP Verification",
                 "subject": "DeshDoor email verification code",
-                "body": "Your DeshDoor verification OTP: [otp]\n\nUse this code within [expiry] minutes. If you did not create an account, please ignore this email.",
+                "body": "Hello [name],\n\nYour DeshDoor verification OTP is:\n\n[otp]\n\nUse this code within [expiry] minutes. If you did not create an account, please ignore this email.",
                 "available_variables": "[otp], [expiry] (minutes), [name]",
             },
             {

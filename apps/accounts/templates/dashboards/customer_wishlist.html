@@ -64,9 +64,9 @@
 
                 <!-- Price and Stock -->
                 <div class="d-flex align-items-baseline gap-2 mb-2">
-                  <span class="fw-bolder text-primary fs-5">৳{{ item.product.price|floatformat:2 }}</span>
-                  {% if item.product.old_price %}
-                    <span class="text-muted text-decoration-line-through small">৳{{ item.product.old_price|floatformat:2 }}</span>
+                  <span class="fw-bolder text-primary fs-5">৳{{ item.product.display_price_bdt|floatformat:2 }}</span>
+                  {% if item.product.display_old_price_bdt %}
+                    <span class="text-muted text-decoration-line-through small">৳{{ item.product.display_old_price_bdt|floatformat:2 }}</span>
                   {% endif %}
                 </div>
 
