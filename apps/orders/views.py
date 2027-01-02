@@ -1,5 +1,4 @@
 import json
-import logging
 import os
 import re
 from decimal import Decimal, InvalidOperation
@@ -30,6 +29,7 @@ from apps.orders.forms import (
     CheckoutForm,
     CouponForm,
 )
+from apps.orders.measurements import parse_custom_measurements
 from apps.orders.models import (
     Cart,
     CartItem,
@@ -41,7 +41,6 @@ from apps.orders.models import (
     SteadfastConfig,
     SteadfastPickupRequest,
 )
-from apps.orders.measurements import parse_custom_measurements
 from apps.orders.tracking import create_tracking_event
 from apps.products.models import Category, DeliverySettings, Product, ProductVariant
 from apps.setting.emailing import send_dynamic_email
@@ -260,6 +259,114 @@ def get_customer_visible_tracking_steps(order, tracking_settings=None):
     return visible_steps
 
 
+# Customer-facing order detail only shows clean, customer-friendly event stages.
+CUSTOMER_FRIENDLY_EVENT_STAGES = {
+    OrderTrackingEvent.Stage.ORDER_STATUS,
+    OrderTrackingEvent.Stage.USA_COURIER_PICKUP,
+    OrderTrackingEvent.Stage.OUT_FOR_DELIVERY,
+    OrderTrackingEvent.Stage.DELIVERED,
+    OrderTrackingEvent.Stage.CUSTOM,
+}
+
+
+def get_customer_five_step_tracking(order):
+    """Return the clean 5-step USA customer tracking progress."""
+    status = order.status
+    done_statuses = ['pending', 'confirmed', 'processing', 'packaging', 'ready_for_admin', 'pickup', 'shipped', 'delivered']
+    index = done_statuses.index(status) if status in done_statuses else -1
+    delivered = status == Order.StatusChoice.DELIVERED
+    steps = [
+        {'key': 'placed', 'label': 'Order Placed', 'done': index >= 0,
+         'sub': order.created_at.strftime('%d %b, %I:%M %p') if order.created_at else 'Order received'},
+        {'key': 'confirmed', 'label': 'Confirmed', 'done': index >= 1,
+         'sub': 'Order confirmed'},
+        {'key': 'shipped', 'label': 'Shipped', 'done': index >= 5,
+         'sub': 'Package shipped'},
+        {'key': 'out_for_delivery', 'label': 'Out for Delivery', 'done': index >= 6 or delivered,
+         'sub': 'On the way to you'},
+        {'key': 'delivered', 'label': 'Delivered', 'done': delivered,
+         'sub': 'Package received'},
+    ]
+    first_incomplete = next((i for i, step in enumerate(steps) if not step['done']), None)
+    for i, step in enumerate(steps):
+        step['active'] = i == first_incomplete
+        step['kind'] = 'status'
+    return steps
+
+
+# Vendor-facing tracking visibility by vendor country.
+USA_VENDOR_HIDDEN_EVENT_STAGES = {
+    OrderTrackingEvent.Stage.BD_VENDOR_PREPARING,
+    OrderTrackingEvent.Stage.BD_VENDOR_PACKED,
+    OrderTrackingEvent.Stage.BD_WAREHOUSE_RECEIVED,
+    OrderTrackingEvent.Stage.QC_COMPLETED,
+    OrderTrackingEvent.Stage.QC_DAMAGED,
+    OrderTrackingEvent.Stage.STEADFAST_PICKUP_REQUESTED,
+    OrderTrackingEvent.Stage.STEADFAST_PICKED_UP,
+    OrderTrackingEvent.Stage.INTERNATIONAL_MANIFESTED,
+    OrderTrackingEvent.Stage.INTERNATIONAL_DISPATCHED,
+    OrderTrackingEvent.Stage.INTERNATIONAL_IN_TRANSIT,
+    OrderTrackingEvent.Stage.CUSTOMS_CLEARANCE,
+}
+BD_VENDOR_HIDDEN_EVENT_STAGES = {
+    OrderTrackingEvent.Stage.USA_VENDOR_PREPARING,
+    OrderTrackingEvent.Stage.USA_VENDOR_PACKED,
+    OrderTrackingEvent.Stage.USA_WAREHOUSE_RECEIVED,
+    OrderTrackingEvent.Stage.USA_COURIER_PICKUP,
+    OrderTrackingEvent.Stage.OUT_FOR_DELIVERY,
+    OrderTrackingEvent.Stage.DELIVERED,
+    OrderTrackingEvent.Stage.ARRIVED_USA,
+    OrderTrackingEvent.Stage.CUSTOMS_CLEARANCE,
+    OrderTrackingEvent.Stage.INTERNATIONAL_IN_TRANSIT,
+    OrderTrackingEvent.Stage.INTERNATIONAL_DISPATCHED,
+    OrderTrackingEvent.Stage.INTERNATIONAL_MANIFESTED,
+    OrderTrackingEvent.Stage.COURIER_STATUS,
+}
+
+
+def get_vendor_tracking_steps(order, role):
+    """Return role-based tracking steps for a vendor (USA vendor vs BD vendor)."""
+    status = order.status
+    order_flow = ['pending', 'confirmed', 'processing', 'packaging', 'ready_for_admin', 'pickup', 'shipped', 'delivered']
+    index = order_flow.index(status) if status in order_flow else -1
+    event_stages = set(order.tracking_events.values_list('stage', flat=True))
+
+    if role == Account.Role.USA_VENDOR:
+        steps = [
+            {'key': 'placed', 'label': 'Order Placed', 'sub': 'Order received', 'done': index >= 0},
+            {'key': 'confirmed', 'label': 'Confirmed', 'sub': 'Order confirmed', 'done': index >= 1},
+            {'key': 'packaging', 'label': 'Seller Packaging', 'sub': 'Preparing your items',
+             'done': index >= 3 or bool(event_stages & {OrderTrackingEvent.Stage.USA_VENDOR_PREPARING, OrderTrackingEvent.Stage.USA_VENDOR_PACKED})},
+            {'key': 'shipped', 'label': 'Shipped', 'sub': 'Handed to delivery', 'done': index >= 5 or OrderTrackingEvent.Stage.USA_COURIER_PICKUP in event_stages},
+            {'key': 'delivered', 'label': 'Delivered', 'sub': 'Order delivered', 'done': index >= 7},
+        ]
+    elif role == Account.Role.BD_VENDOR:
+        picked_up = index >= 4 or bool(event_stages & {
+            OrderTrackingEvent.Stage.BD_WAREHOUSE_RECEIVED,
+            OrderTrackingEvent.Stage.STEADFAST_PICKUP_REQUESTED,
+            OrderTrackingEvent.Stage.STEADFAST_PICKED_UP,
+        })
+        steps = [
+            {'key': 'placed', 'label': 'Order Placed', 'sub': 'Order received', 'done': index >= 0},
+            {'key': 'confirmed', 'label': 'Confirmed', 'sub': 'Order confirmed', 'done': index >= 1},
+            {'key': 'packaging', 'label': 'Seller Packaging', 'sub': 'Seller prepares products',
+             'done': index >= 3 or bool(event_stages & {OrderTrackingEvent.Stage.BD_VENDOR_PREPARING, OrderTrackingEvent.Stage.BD_VENDOR_PACKED})},
+            {'key': 'picked_up', 'label': 'Picked Up / Sent to Warehouse', 'sub': 'Handed to courier or warehouse', 'done': picked_up},
+        ]
+    else:
+        steps = [
+            {'key': 'placed', 'label': 'Order Placed', 'sub': 'Order received', 'done': index >= 0},
+            {'key': 'confirmed', 'label': 'Confirmed', 'sub': 'Order confirmed', 'done': index >= 1},
+            {'key': 'packaging', 'label': 'Seller Packaging', 'sub': 'Seller prepares products', 'done': index >= 3},
+            {'key': 'shipped', 'label': 'Shipped', 'sub': 'Package shipped', 'done': index >= 5},
+            {'key': 'delivered', 'label': 'Delivered', 'sub': 'Package received', 'done': index >= 7},
+        ]
+    first_incomplete = next((i for i, step in enumerate(steps) if not step['done']), None)
+    for i, step in enumerate(steps):
+        step['active'] = i == first_incomplete
+    return steps
+
+
 DEFAULT_USA_ZONE_RATES = {
     'A': {
         'label': 'Zone A (Nearby)',
@@ -267,6 +374,7 @@ DEFAULT_USA_ZONE_RATES = {
         'under_1lb': '5.50',
         'up_to_3lb': '8.00',
         'over_3lb': '11.00',
+        'tax_rate': '0.00',
         'eta': '1-3 days',
     },
     'B': {
@@ -275,6 +383,7 @@ DEFAULT_USA_ZONE_RATES = {
         'under_1lb': '6.50',
         'up_to_3lb': '10.50',
         'over_3lb': '16.00',
+        'tax_rate': '0.00',
         'eta': '2-4 days',
     },
     'C': {
@@ -283,6 +392,7 @@ DEFAULT_USA_ZONE_RATES = {
         'under_1lb': '7.50',
         'up_to_3lb': '13.50',
         'over_3lb': '22.00',
+        'tax_rate': '0.00',
         'eta': '4-6 days',
     },
 }
@@ -290,14 +400,18 @@ DEFAULT_USA_ZONE_RATES = {
 
 def _usa_zone_rates_file():
     import os
+
     from django.conf import settings
     os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
     return os.path.join(settings.MEDIA_ROOT, 'usa_zone_rates.json')
 
 
 def get_usa_zone_rates():
-    import copy, json, os
+    import copy
+    import json
+    import os
     rates = copy.deepcopy(DEFAULT_USA_ZONE_RATES)
+    rates['state_taxes'] = {}
     path = _usa_zone_rates_file()
     if os.path.exists(path):
         try:
@@ -306,6 +420,13 @@ def get_usa_zone_rates():
             for k in ('A', 'B', 'C'):
                 if isinstance(saved.get(k), dict):
                     rates[k].update(saved[k])
+                    rates[k].setdefault('tax_rate', '0.00')
+            if isinstance(saved.get('state_taxes'), dict):
+                rates['state_taxes'] = {
+                    str(st).strip().upper(): str(val)
+                    for st, val in saved['state_taxes'].items()
+                    if str(st).strip()
+                }
         except Exception:
             pass
     return rates
@@ -318,6 +439,44 @@ def save_usa_zone_rates(rates):
         json.dump(rates, f, indent=2)
 
 
+def usa_zone_code_for_state(us_state, rates=None):
+    """Return the USA zone code (A/B/C) for a US state, or '' when no state is given."""
+    st = (us_state or '').strip().upper()
+    if not st:
+        return ''
+    rates = rates or get_usa_zone_rates()
+    zone_a_states = {x.strip().upper() for x in rates['A']['states'].split(',') if x.strip()}
+    zone_b_states = {x.strip().upper() for x in rates['B']['states'].split(',') if x.strip()}
+    if st in zone_a_states:
+        return 'A'
+    if st in zone_b_states:
+        return 'B'
+    return 'C'
+
+
+def get_usa_zone_tax_rate(us_state):
+    """Return the configured tax rate (%) for a US state (state override first, else zone default)."""
+    st = (us_state or '').strip().upper()
+    if not st:
+        return Decimal('0.00')
+    rates = get_usa_zone_rates()
+    state_override = rates.get('state_taxes', {}).get(st)
+    if state_override is not None and str(state_override).strip() != '':
+        try:
+            rate = Decimal(str(state_override))
+            return max(Decimal('0.00'), rate).quantize(Decimal('0.01'))
+        except Exception:
+            pass
+    zone_code = usa_zone_code_for_state(st, rates)
+    if not zone_code:
+        return Decimal('0.00')
+    try:
+        rate = Decimal(str(rates[zone_code].get('tax_rate', '0.00') or '0.00'))
+    except Exception:
+        rate = Decimal('0.00')
+    return max(Decimal('0.00'), rate).quantize(Decimal('0.01'))
+
+
 def calculate_usa_zone_shipping_usd(us_state, total_lbs):
     """Return (zone_code, zone_label, eta, charge_usd) from NY Warehouse to customer's US State."""
     st = (us_state or '').strip().upper()
@@ -325,15 +484,9 @@ def calculate_usa_zone_shipping_usd(us_state, total_lbs):
         return ('', 'Select USA State', '', Decimal('0.00'))
 
     rates = get_usa_zone_rates()
-    zone_a_states = {x.strip().upper() for x in rates['A']['states'].split(',') if x.strip()}
-    zone_b_states = {x.strip().upper() for x in rates['B']['states'].split(',') if x.strip()}
-
-    if st in zone_a_states:
-        zone_code = 'A'
-    elif st in zone_b_states:
-        zone_code = 'B'
-    else:
-        zone_code = 'C'
+    zone_code = usa_zone_code_for_state(st, rates)
+    if not zone_code:
+        return ('', 'Select USA State', '', Decimal('0.00'))
 
     cfg = rates[zone_code]
     lbs = Decimal(str(total_lbs or '0'))
@@ -499,7 +652,15 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
         except Coupon.DoesNotExist:
             coupon_message = "Invalid coupon code."
 
-    grand_total = max(Decimal('0.00'), subtotal + total_delivery_charge - discount_amount)
+    # USA Location / State-based tax (configured per USA Zone in Admin -> USA Zone Shipping Rates)
+    usa_tax_rate = Decimal('0.00')
+    if (us_state or '').strip() and items:
+        usa_tax_rate = get_usa_zone_tax_rate(us_state)
+    subtotal_usd = (subtotal / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
+    tax_amount_usd = (subtotal_usd * usa_tax_rate / Decimal(100)).quantize(Decimal('0.01'))
+    tax_amount = (tax_amount_usd * bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
+
+    grand_total = max(Decimal('0.00'), subtotal + total_delivery_charge + tax_amount - discount_amount)
 
     # à¦ªà¦£à§à¦¯à§‡à¦° à¦°à§‡à¦—à§à¦²à¦¾à¦° à¦®à§‚à¦²à§à¦¯ à¦“ à¦®à§‹à¦Ÿ à¦¸à§‡à¦­à¦¿à¦‚à¦¸ à¦¹à¦¿à¦¸à¦¾à¦¬ (à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦›à¦¾à§œ + à¦•à§à¦ªà¦¨ à¦›à¦¾à§œ)
     total_regular_amount = sum(
@@ -512,7 +673,6 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
     if total_regular_amount > 0 and total_savings > 0:
         total_savings_percent = int(round((total_savings / total_regular_amount) * 100))
 
-    subtotal_usd = (subtotal / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
     delivery_charge_usd = (total_delivery_charge / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
     discount_amount_usd = (discount_amount / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
     total_savings_usd = (total_savings / bdt_per_usd).quantize(Decimal('0.01')) if bdt_per_usd > 0 else Decimal('0.00')
@@ -537,6 +697,9 @@ def calculate_cart_totals(cart, delivery_zone='inside', coupon_code=None, items_
         'bdt_per_usd_rate': bdt_per_usd,
         'discount_amount_usd': discount_amount_usd,
         'total_savings_usd': total_savings_usd,
+        'usa_tax_rate': usa_tax_rate,
+        'tax_amount': tax_amount,
+        'tax_amount_usd': tax_amount_usd,
         'grand_total_usd': grand_total_usd,
         'is_free_delivery': total_delivery_charge == 0 and len(items) > 0,
         'free_delivery_messages': free_delivery_messages,
@@ -1055,7 +1218,7 @@ def checkout_view(request):
 
                     grp_grand_total = max(
                         Decimal('0.00'),
-                        grp_totals['subtotal'] + grp_totals['delivery_charge'] - grp_discount,
+                        grp_totals['subtotal'] + grp_totals['delivery_charge'] + grp_totals['tax_amount'] - grp_discount,
                     )
                     bdt_rate = grp_totals['bdt_per_usd_rate'] or Decimal('120.00')
                     grp_grand_total_usd = (
@@ -1078,6 +1241,9 @@ def checkout_view(request):
                         email=form.cleaned_data.get('email') or (user.email if user else None),
                         subtotal=grp_totals['subtotal'],
                         delivery_charge=grp_totals['delivery_charge'],
+                        tax_rate=grp_totals['usa_tax_rate'],
+                        tax_amount=grp_totals['tax_amount'],
+                        tax_amount_usd=grp_totals['tax_amount_usd'],
                         weight_surcharge=grp_totals['weight_surcharge'],
                         total_actual_weight_kg=grp_totals['total_actual_weight_kg'],
                         total_volumetric_weight_kg=grp_totals['total_volumetric_weight_kg'],
@@ -1225,9 +1391,7 @@ def checkout_view(request):
     context['applied_coupon_code'] = coupon_code if totals['coupon_valid'] else None
     context['checkout_email_required'] = require_checkout_email_otp
 
-    from apps.orders.stripe_payments import stripe_is_configured
-
-    from apps.orders.stripe_payments import get_stripe_config
+    from apps.orders.stripe_payments import get_stripe_config, stripe_is_configured
 
     stripe_config = get_stripe_config()
     context['stripe_enabled'] = stripe_is_configured()
@@ -1436,14 +1600,22 @@ class CustomerOrderDetailView(CustomerRoleRequiredMixin, VuxyVerticalLayoutMixin
         }
 
         tracking_settings = OrderTrackingSettings.get_solo()
-        visible_event_stages = tracking_settings.visible_event_stages
+        visible_event_stages = [
+            stage for stage in tracking_settings.visible_event_stages
+            if stage in CUSTOMER_FRIENDLY_EVENT_STAGES
+        ]
+        if order.shipping_country == 'US':
+            customer_steps = get_customer_five_step_tracking(order)
+        else:
+            customer_steps = get_customer_visible_tracking_steps(order, tracking_settings)
         context.update({
             'order': order,
             'tracking_events': order.tracking_events.filter(
                 show_to_customer=True,
                 stage__in=visible_event_stages,
             ).select_related('created_by'),
-            'customer_tracking_steps': get_customer_visible_tracking_steps(order, tracking_settings),
+            'customer_tracking_steps': customer_steps,
+            'is_usa_customer_order': order.shipping_country == 'US',
             'user_reviews': user_reviews,
             **get_order_tracking_context(order),
             'cancel_form': OrderCancelForm(),
@@ -1622,7 +1794,7 @@ class CustomerOrderInvoiceView(LoginRequiredMixin, TemplateView):
             orders = orders.filter(user=request.user)
         order = get_object_or_404(orders, pk=kwargs['pk'])
 
-        invoice_html = render_to_string('orders/invoice.html', {'order': order})
+        invoice_html = render_to_string('orders/invoice.html', {'order': order}, request=request)
         response = HttpResponse(invoice_html, content_type='text/html; charset=utf-8')
         response['Content-Disposition'] = f'inline; filename="invoice-{order.order_id}.html"'
         return response
@@ -1730,6 +1902,8 @@ def shipping_quote_api(request):
         'bd_to_usa_shipping_usd': f"{totals['bd_to_usa_shipping_usd']:.2f}",
         'usa_zone_shipping_usd': f"{totals['usa_zone_shipping_usd']:.2f}",
         'usa_zone_label': totals['usa_zone_label'],
+        'usa_tax_rate': f"{totals['usa_tax_rate']:.2f}",
+        'tax_amount_usd': f"{totals['tax_amount_usd']:.2f}",
         'delivery_charge_usd': f"{totals['delivery_charge_usd']:.2f}",
         'discount_amount_usd': f"{totals['discount_amount_usd']:.2f}",
         'grand_total_usd': f"{totals['grand_total_usd']:.2f}",
@@ -1743,16 +1917,22 @@ def cart_summary_api(request):
     requested_zone = request.GET.get('delivery_zone', '')
     delivery_zone = requested_zone if requested_zone in ('inside', 'outside', 'usa_domestic', 'bd_to_usa') else delivery_zone_for_district(location.get('district'))
     coupon_code = request.session.get('applied_coupon_code')
-    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code)
+    us_state = request.GET.get('us_state', '').strip().upper()
+    totals = calculate_cart_totals(cart, delivery_zone=delivery_zone, coupon_code=coupon_code, us_state=us_state)
 
     return JsonResponse({
         'status': 'success',
         'item_count': cart.items.count(),
+        'us_state': us_state,
         'delivery_zone': delivery_zone,
         'subtotal': float(totals['subtotal']),
         'subtotal_usd': float(totals['subtotal_usd']),
         'delivery_charge': float(totals['delivery_charge']),
         'delivery_charge_usd': float(totals['delivery_charge_usd']),
+        'usa_zone_shipping_usd': float(totals['usa_zone_shipping_usd']),
+        'usa_zone_label': totals['usa_zone_label'],
+        'usa_tax_rate': float(totals['usa_tax_rate']),
+        'tax_amount_usd': float(totals['tax_amount_usd']),
         'shipping_label': totals['shipping_label'],
         'is_free_delivery': totals['is_free_delivery'],
         'free_delivery_messages': totals['free_delivery_messages'],
@@ -2379,7 +2559,7 @@ class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
             form = AdminOrderEditForm(request.POST, instance=order)
             if form.is_valid():
                 form.save()
-                order.total_amount = order.subtotal + order.delivery_charge - order.discount_amount
+                order.total_amount = order.subtotal + order.delivery_charge + order.tax_amount - order.discount_amount
                 order.save(update_fields=['total_amount', 'updated_at'])
                 if order.status != previous_status or order.tracking_number != previous_tracking_number:
                     status_changed = order.status != previous_status
@@ -2441,7 +2621,7 @@ class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
 
         if action in ('add_item', 'update_item', 'delete_item'):
             order.subtotal = sum((item.total_price for item in order.items.all()), Decimal('0.00'))
-            order.total_amount = order.subtotal + order.delivery_charge - order.discount_amount
+            order.total_amount = order.subtotal + order.delivery_charge + order.tax_amount - order.discount_amount
             order.save(update_fields=['subtotal', 'total_amount', 'updated_at'])
         return redirect('admin_order_detail', pk=order.pk)
 
@@ -2477,6 +2657,17 @@ class AdminOrderDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Temp
             'payment_choices': Order.PaymentStatus.choices,
         })
         return context
+
+
+class AdminOrderDeleteView(AdminRoleRequiredMixin, View):
+    """Allow an admin to permanently delete an order from the admin orders table."""
+
+    def post(self, request, pk):
+        order = get_object_or_404(Order, pk=pk)
+        order_label = order.order_id
+        order.delete()
+        messages.success(request, f'Order #{order_label} has been deleted.')
+        return redirect('admin_order_list')
 
 
 class VendorOrdersListView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, ListView):
@@ -2558,6 +2749,9 @@ class VendorOrdersListView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Lis
 
         context['current_status'] = self.request.GET.get('status', 'all').lower()
         context['search_query'] = self.request.GET.get('q', '')
+        vendor_role = getattr(user, 'role', None)
+        context['vendor_is_usa'] = vendor_role == Account.Role.USA_VENDOR
+        context['vendor_is_bd'] = vendor_role == Account.Role.BD_VENDOR
         context['active_menu'] = 'vendor-orders'
         context['title'] = 'Seller Orders'
         return context
@@ -2575,12 +2769,23 @@ class VendorOrderDetailView(VendorRoleRequiredMixin, VuxyVerticalLayoutMixin, Te
             pk=kwargs['pk']
         )
 
+        role = getattr(user, 'role', None)
+        is_usa_vendor = role == Account.Role.USA_VENDOR
+        is_bd_vendor = role == Account.Role.BD_VENDOR
+        tracking_events = order.tracking_events.select_related('created_by').all()
+        if is_usa_vendor:
+            tracking_events = tracking_events.exclude(stage__in=USA_VENDOR_HIDDEN_EVENT_STAGES)
+        elif is_bd_vendor:
+            tracking_events = tracking_events.exclude(stage__in=BD_VENDOR_HIDDEN_EVENT_STAGES)
         context.update({
             'order': order,
             'vendor_items': order.items.filter(product__vendor=user),
-            'tracking_events': order.tracking_events.select_related('created_by').all(),
+            'tracking_events': tracking_events,
             'tracking_event_choices': self.get_tracking_event_choices(user),
             'can_add_tracking': True,
+            'vendor_is_usa': is_usa_vendor,
+            'vendor_is_bd': is_bd_vendor,
+            'vendor_tracking_steps': get_vendor_tracking_steps(order, role),
             **get_order_tracking_context(order),
             'active_menu': 'vendor-orders',
             'title': f'Seller Order #{order.order_id}',
@@ -2928,6 +3133,7 @@ class AdminUSAZoneRatesView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Tem
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         rates = get_usa_zone_rates()
+        state_taxes = rates.get('state_taxes', {})
         context.update({
             'title': 'USA Zone Shipping Rates',
             'active_menu': 'usa_zone_rates',
@@ -2936,13 +3142,19 @@ class AdminUSAZoneRatesView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Tem
                 {'code': 'B', **rates['B']},
                 {'code': 'C', **rates['C']},
             ],
+            'state_taxes_list': [
+                {'state': k, 'rate': v}
+                for k, v in sorted(state_taxes.items())
+            ],
         })
         return context
 
     def post(self, request, *args, **kwargs):
         import copy
         if request.POST.get('action') == 'reset':
-            save_usa_zone_rates(copy.deepcopy(DEFAULT_USA_ZONE_RATES))
+            defaults = copy.deepcopy(DEFAULT_USA_ZONE_RATES)
+            defaults['state_taxes'] = {}
+            save_usa_zone_rates(defaults)
             messages.success(request, 'USA Zone shipping rates reset to defaults.')
             return redirect('usa_zone_rates')
 
@@ -2960,6 +3172,36 @@ class AdminUSAZoneRatesView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, Tem
                 except Exception:
                     messages.error(request, f'Invalid dollar amount for Zone {code} ({field}).')
                     return redirect('usa_zone_rates')
+            raw_tax = request.POST.get(f'tax_rate_{code}', rates[code].get('tax_rate', '0.00')).strip() or '0.00'
+            try:
+                tax_val = Decimal(raw_tax)
+                if tax_val < 0 or tax_val > 15:
+                    raise ValueError()
+            except Exception:
+                messages.error(request, f'Tax rate for Zone {code} must be between 0.00 and 15.00.')
+                return redirect('usa_zone_rates')
+            rates[code]['tax_rate'] = f'{tax_val:.2f}'
+
+        state_codes = request.POST.getlist('state_tax_code')
+        state_rates = request.POST.getlist('state_tax_rate')
+        parsed_state_taxes = {}
+        for sc, sr in zip(state_codes, state_rates):
+            st_code = (sc or '').strip().upper()
+            st_rate_raw = (sr or '').strip()
+            if not st_code and not st_rate_raw:
+                continue
+            if not st_code or len(st_code) > 10:
+                messages.error(request, f'Invalid US state code "{sc}". Use 2-letter codes like NY, NJ, CA.')
+                return redirect('usa_zone_rates')
+            try:
+                st_rate_val = Decimal(st_rate_raw or '0.00')
+                if st_rate_val < 0 or st_rate_val > 15:
+                    raise ValueError()
+            except Exception:
+                messages.error(request, f'Tax rate for {st_code} must be between 0.00 and 15.00.')
+                return redirect('usa_zone_rates')
+            parsed_state_taxes[st_code] = f'{st_rate_val:.2f}'
+        rates['state_taxes'] = parsed_state_taxes
 
         save_usa_zone_rates(rates)
         messages.success(request, 'USA Zone shipping rates updated successfully!')

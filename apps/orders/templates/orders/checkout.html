@@ -725,6 +725,10 @@
               <span class="summary-value">$<span id="usaZoneShipping">{{ totals.usa_zone_shipping_usd|floatformat:2 }}</span></span>
             </div>
             <div class="summary-line">
+              <span class="summary-label"><i class="fa-solid fa-percent"></i>Tax (<span id="usaTaxRateLabel">{{ totals.usa_tax_rate|floatformat:2 }}%</span>)</span>
+              <span class="summary-value">$<span id="usaTaxAmount">{{ totals.tax_amount_usd|floatformat:2 }}</span></span>
+            </div>
+            <div class="summary-line">
               <span class="summary-label"><i class="fa-solid fa-coins"></i>Total Shipping</span>
               <span class="summary-value" id="shippingDisplay">${{ totals.delivery_charge_usd|floatformat:2 }}</span>
             </div>
@@ -803,6 +807,8 @@ document.addEventListener('DOMContentLoaded', function() {
       const bdEl = document.getElementById('bdToUsaShipping');
       const zLabelEl = document.getElementById('usaZoneLabel');
       const zEl = document.getElementById('usaZoneShipping');
+      const taxRateEl = document.getElementById('usaTaxRateLabel');
+      const taxEl = document.getElementById('usaTaxAmount');
       const shipEl = document.getElementById('shippingDisplay');
       const discEl = document.getElementById('discountDisplay');
       const grandEl = document.getElementById('grandTotalDisplay');
@@ -813,6 +819,8 @@ document.addEventListener('DOMContentLoaded', function() {
       if (bdRow) bdRow.style.display = parseFloat(data.bd_to_usa_shipping_usd) > 0 ? 'flex' : 'none';
       if (zLabelEl) zLabelEl.textContent = data.usa_zone_label || 'Select USA State';
       if (zEl) zEl.textContent = data.usa_zone_shipping_usd;
+      if (taxRateEl) taxRateEl.textContent = parseFloat(data.usa_tax_rate || 0).toFixed(2) + '%';
+      if (taxEl) taxEl.textContent = data.tax_amount_usd;
       if (shipEl) shipEl.textContent = '$' + data.delivery_charge_usd;
       if (discEl) discEl.textContent = data.discount_amount_usd;
       if (grandEl) grandEl.textContent = data.grand_total_usd;
@@ -850,8 +858,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function calculateTotal() {
       const selectedZone = document.getElementById('checkoutDeliveryZone').value;
+      const usStateElForQuote = document.getElementById('id_us_state');
+      const usStateQuery = usStateElForQuote && usStateElForQuote.value ? `&us_state=${encodeURIComponent(usStateElForQuote.value)}` : '';
 
-      fetch(`{% url 'cart_summary_api' %}?delivery_zone=${encodeURIComponent(selectedZone)}`)
+      fetch(`{% url 'cart_summary_api' %}?delivery_zone=${encodeURIComponent(selectedZone)}${usStateQuery}`)
         .then(res => res.json())
         .then(data => {
           if (data.status === 'success') {
@@ -863,6 +873,14 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             if (totalEl && data.grand_total_usd !== undefined) totalEl.innerText = parseFloat(data.grand_total_usd).toFixed(2);
             if (subtotalEl && data.subtotal_usd !== undefined) subtotalEl.innerText = parseFloat(data.subtotal_usd).toFixed(2);
+            const taxRateLabel = document.getElementById('usaTaxRateLabel');
+            const taxAmountEl = document.getElementById('usaTaxAmount');
+            if (taxRateLabel && data.usa_tax_rate !== undefined) taxRateLabel.innerText = parseFloat(data.usa_tax_rate).toFixed(2) + '%';
+            if (taxAmountEl && data.tax_amount_usd !== undefined) taxAmountEl.innerText = parseFloat(data.tax_amount_usd).toFixed(2);
+            const zoneShippingEl = document.getElementById('usaZoneShipping');
+            const zoneLabelEl = document.getElementById('usaZoneLabel');
+            if (zoneShippingEl && data.usa_zone_shipping_usd !== undefined) zoneShippingEl.innerText = parseFloat(data.usa_zone_shipping_usd).toFixed(2);
+            if (zoneLabelEl && data.usa_zone_label) zoneLabelEl.innerText = data.usa_zone_label;
 
             const discountRow = document.getElementById('checkoutDiscountRow');
             if (data.coupon_valid && data.coupon_code) {

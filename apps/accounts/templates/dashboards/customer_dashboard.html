@@ -189,7 +189,7 @@
                         </div>
                       </td>
                       <td class="fw-bold text-dark">
-                        ৳{{ order.total_amount|floatformat:2 }}
+                        ${{ order.display_total_usd|floatformat:2 }}
                       </td>
                       <td>
                         {% if order.status == 'pending' %}
@@ -264,7 +264,7 @@
                       <a href="{{ item.product.get_absolute_url }}" class="text-dark fw-semibold text-truncate d-block mb-1 text-decoration-none" title="{{ item.product.title }}">
                         {{ item.product.title }}
                       </a>
-                      <div class="fw-bold text-primary">৳{{ item.product.display_price_bdt|floatformat:2 }}</div>
+                      <div class="fw-bold text-primary">${{ item.product.display_price_usd|floatformat:2 }}</div>
                     </div>
                     <form method="post" action="{% url 'customer_wishlist' %}">
                       {% csrf_token %}

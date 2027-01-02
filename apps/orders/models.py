@@ -282,9 +282,9 @@ class Order(models.Model):
         RETURNED = 'returned', 'Returned'
 
     class PaymentStatus(models.TextChoices):
-        UNPAID = 'unpaid', 'Unpaid (অপরিশোধিত)'
-        PAID = 'paid', 'Paid (পরিশোধিত)'
-        REFUNDED = 'refunded', 'Refunded (রিফান্ডেড)'
+        UNPAID = 'unpaid', 'Unpaid'
+        PAID = 'paid', 'Paid'
+        REFUNDED = 'refunded', 'Refunded'
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -373,6 +373,36 @@ class Order(models.Model):
     @property
     def can_return(self):
         return self.status == self.StatusChoice.DELIVERED
+
+    @property
+    def _usd_rate(self):
+        rate = float(self.exchange_rate_bdt or 0)
+        if rate <= 0:
+            from apps.products.models import DeliverySettings
+            rate = float(DeliverySettings.get_bdt_per_usd_rate() or 125)
+        return rate
+
+    @property
+    def display_total_usd(self):
+        if self.total_amount_usd and float(self.total_amount_usd) > 0:
+            return round(float(self.total_amount_usd), 2)
+        return round(float(self.total_amount or 0) / self._usd_rate, 2)
+
+    @property
+    def subtotal_usd(self):
+        return round(float(self.subtotal or 0) / self._usd_rate, 2)
+
+    @property
+    def delivery_charge_usd(self):
+        return round(float(self.delivery_charge or 0) / self._usd_rate, 2)
+
+    @property
+    def tax_amount_usd(self):
+        return round(float(self.tax_amount or 0) / self._usd_rate, 2)
+
+    @property
+    def discount_amount_usd(self):
+        return round(float(self.discount_amount or 0) / self._usd_rate, 2)
 
     def __str__(self):
         return self.order_id
@@ -631,7 +661,7 @@ class OrderTrackingEvent(models.Model):
         ARRIVED_USA = 'arrived_usa', 'Arrived in USA'
         USA_WAREHOUSE_RECEIVED = 'usa_warehouse_received', 'Received at USA warehouse'
         USA_VENDOR_PACKED = 'usa_vendor_packed', 'USA vendor packed'
-        STEADFAST_PICKUP_REQUESTED = 'steadfast_pickup_requested', 'Steadfast rider pickup requested'
+        STEADFAST_PICKUP_REQUESTED = 'steadfast_pickup_requested', 'Manual pickup requested'
         STEADFAST_PICKED_UP = 'steadfast_picked_up', 'Steadfast rider picked up parcel'
         USA_COURIER_PICKUP = 'usa_courier_pickup', 'USA courier pickup'
         OUT_FOR_DELIVERY = 'out_for_delivery', 'Out for delivery'

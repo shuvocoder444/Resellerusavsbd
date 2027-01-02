@@ -81,13 +81,18 @@
             </span>
           </td>
           <td class="text-end">
-            <form method="post" class="d-inline-flex gap-1 align-items-center">
-              {% csrf_token %}
-              <input type="hidden" name="store_id" value="{{ store.pk }}">
-              <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
-              <input type="text" name="rejection_reason" placeholder="Rejection reason" class="form-control form-control-sm" style="width: 140px;">
-              <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
-            </form>
+            <div class="d-inline-flex gap-1 align-items-center">
+              <a href="{% url 'admin_user_detail' store.owner.pk %}" class="btn btn-sm" style="background:#e0f2fe;color:#0369a1;" title="View Details">
+                <i class="ti ti-eye"></i>
+              </a>
+              <form method="post" class="d-inline-flex gap-1 align-items-center">
+                {% csrf_token %}
+                <input type="hidden" name="store_id" value="{{ store.pk }}">
+                <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+                <input type="text" name="rejection_reason" placeholder="Rejection reason" class="form-control form-control-sm" style="width: 140px;">
+                <button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
+              </form>
+            </div>
           </td>
         </tr>
         {% empty %}

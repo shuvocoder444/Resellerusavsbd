@@ -1,12 +1,17 @@
 import base64
+import io
+import os
+import shutil
+import tempfile
 from datetime import timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from apps.accounts.models import Account
 from apps.orders.models import Cart, CartItem, Order, OrderItem
@@ -438,6 +443,15 @@ class PublicStorefrontTests(TestCase):
         self.assertNotContains(response, f'<title>{self.product.title} - DeshDoor</title>')
         self.assertContains(response, reverse('category_detail', args=[self.category.slug]))
 
+    def test_product_detail_gallery_uses_object_fit_contain(self):
+        response = self.client.get(reverse('product_detail', args=[self.product.slug]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '.main-image-container img#mainZoomImage')
+        self.assertContains(response, 'object-fit: contain;')
+        self.assertContains(response, 'aspect-ratio: 1 / 1;')
+        self.assertContains(response, 'background: #ffffff;')
+
     def test_mobile_product_page_search_links_to_shop_search(self):
         response = self.client.get(reverse('product_detail', args=[self.product.slug]))
 
@@ -613,6 +627,65 @@ class PublicStorefrontTests(TestCase):
         self.assertContains(response, 'About us')
 
 
+class ImageOptimizationTests(TestCase):
+    def setUp(self):
+        self._media_dir = tempfile.mkdtemp()
+        self._media_override = override_settings(MEDIA_ROOT=self._media_dir)
+        self._media_override.enable()
+        self.addCleanup(self._media_override.disable)
+        self.addCleanup(shutil.rmtree, self._media_dir, True)
+        self.vendor = Account.objects.create_user(
+            username='image_vendor',
+            password='StrongPass123!',
+            role=Account.Role.VENDOR,
+            vendor_status=Account.VendorStatus.APPROVED,
+        )
+
+    def _make_upload(self, width, height, fmt='JPEG', mode='RGB', name='large.jpg'):
+        color = (200, 40, 40) if mode == 'RGB' else (200, 40, 40, 128)
+        buffer = io.BytesIO()
+        Image.new(mode, (width, height), color).save(buffer, format=fmt)
+        raw = buffer.getvalue()
+        content_type = 'image/png' if fmt == 'PNG' else 'image/jpeg'
+        return SimpleUploadedFile(name, raw, content_type=content_type), len(raw)
+
+    def test_oversized_product_image_is_resized_and_compressed(self):
+        upload, original_size = self._make_upload(2400, 1600, fmt='JPEG', name='phone-photo.jpg')
+        product = Product.objects.create(
+            vendor=self.vendor,
+            title='Optimized Photo Product',
+            description='Image optimization test product.',
+            price=Decimal('100.00'),
+            image=upload,
+        )
+
+        product.refresh_from_db()
+        self.assertTrue(product.image.name.endswith('.webp'))
+        with Image.open(product.image.path) as saved:
+            self.assertEqual(saved.format, 'WEBP')
+            self.assertEqual(saved.size, (1200, 800))
+        self.assertLess(os.path.getsize(product.image.path), original_size)
+
+    def test_optimizer_keeps_alpha_and_limits_gallery_image_size(self):
+        upload, _ = self._make_upload(2000, 1000, fmt='PNG', mode='RGBA', name='transparent.png')
+        product = Product.objects.create(
+            vendor=self.vendor,
+            title='Transparent Image Product',
+            description='Alpha preservation test product.',
+            price=Decimal('100.00'),
+            image=upload,
+        )
+        gallery_upload, _ = self._make_upload(1800, 900, fmt='PNG', mode='RGBA', name='gallery.png')
+        gallery_image = product.gallery_images.create(image=gallery_upload)
+
+        gallery_image.refresh_from_db()
+        self.assertTrue(gallery_image.image.name.endswith('.webp'))
+        with Image.open(gallery_image.image.path) as saved:
+            self.assertEqual(saved.format, 'WEBP')
+            self.assertEqual(saved.mode, 'RGBA')
+            self.assertEqual(saved.size, (1200, 600))
+
+
 class ProductWeightAndCartonTests(TestCase):
     def setUp(self):
         self.vendor = Account.objects.create_user(
@@ -748,3 +821,71 @@ class ProductApprovalProfitMarginAndAlertTests(TestCase):
         self.assertContains(res, 'BD Stock: 2')
         self.assertContains(res, 'USA Stock: 15')
         self.assertContains(res, 'Low Stock Alert Item')
+
+
+class ProductShippingPlanSellerTests(TestCase):
+    def setUp(self):
+        self.admin = Account.objects.create_superuser(
+            username='plan_admin',
+            email='plan_admin@example.com',
+            password='StrongPass123!',
+        )
+        self.usa_vendor = Account.objects.create_user(
+            username='plan_usa_vendor',
+            password='StrongPass123!',
+            role=Account.Role.USA_VENDOR,
+            vendor_status=Account.VendorStatus.APPROVED,
+        )
+        VendorStore.objects.create(owner=self.usa_vendor, name='USA Plan Store', slug='usa-plan-store', country='US')
+        self.bd_vendor = Account.objects.create_user(
+            username='plan_bd_vendor',
+            password='StrongPass123!',
+            role=Account.Role.BD_VENDOR,
+            vendor_status=Account.VendorStatus.APPROVED,
+        )
+        VendorStore.objects.create(owner=self.bd_vendor, name='BD Plan Store', slug='bd-plan-store', country='BD')
+
+    def test_usa_seller_plan_is_optional_but_bd_seller_plan_is_required(self):
+        usa_form = ProductForm(user=self.usa_vendor)
+        bd_form = ProductForm(user=self.bd_vendor)
+
+        self.assertFalse(usa_form.fields['shipping_rate_plan'].required)
+        self.assertTrue(bd_form.fields['shipping_rate_plan'].required)
+
+    def test_usa_seller_can_create_product_without_shipping_rate_plan(self):
+        self.client.force_login(self.usa_vendor)
+        image_bytes = base64.b64decode('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=')
+        response = self.client.post(
+            reverse('product_add'),
+            {
+                'vendor': self.usa_vendor.pk,
+                'title': 'USA No Plan Product',
+                'description': 'Product without shipping rate plan.',
+                'price': '150.00',
+                'product_in_transit': '0',
+                'status': Product.StatusChoice.PUBLISHED,
+                'shipping_type': Product.ShippingType.SELLER,
+                'product_id_type': Product.ProductIDType.ISBN,
+                'custom_measurement_type': 'both',
+                'bsti_approval_status': 'none',
+                'stock_qty': '',
+                'image': SimpleUploadedFile('usa-no-plan.gif', image_bytes, content_type='image/gif'),
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        product = Product.objects.get(title='USA No Plan Product')
+        self.assertIsNone(product.shipping_rate_plan)
+
+    def test_add_product_template_has_tags_in_pricing_and_no_tax_option(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('product_add'))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode('utf-8')
+
+        self.assertNotIn('Tax Option', html)
+        self.assertNotIn('Charge Tax', html)
+        pricing_index = html.index('Base Pricing & Inventory')
+        tags_index = html.index('tagDropdownContainer')
+        shipping_card_index = html.index('shippingRatePlanCard')
+        self.assertLess(pricing_index, tags_index)
+        self.assertLess(tags_index, shipping_card_index)

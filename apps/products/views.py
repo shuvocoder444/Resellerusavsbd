@@ -23,9 +23,32 @@ from apps.accounts.views import AdminRoleRequiredMixin, VuxyVerticalLayoutMixin
 from apps.vendor.models import VendorStore, VendorStoreFollow
 from web_project.template_helpers.theme import TemplateHelper
 
-from .forms import CategoryForm, ProductForm, TagForm
+from .forms import CategoryForm, ProductForm, TagForm, is_bd_seller_account, is_usa_seller_account
 from .models import Category, Product, ProductVariant, Size, Tag, Wishlist
 from .tag_utils import get_public_tag_entries, slugify_tag, split_tags
+
+
+def _product_seller_context(user, instance=None):
+    """Context helpers for USA/BD seller shipping-plan visibility in add_product.html."""
+    is_admin_user = bool(user and (user.is_superuser or getattr(user, 'role', None) in ['SUPER_ADMIN', 'ADMIN', 'admin']))
+    seller = None
+    if is_admin_user:
+        if instance is not None and getattr(instance, 'vendor_id', None):
+            seller = instance.vendor
+    else:
+        seller = user
+    vendor_country_map = {}
+    for vendor in Account.objects.select_related('store').filter(
+        role__in=['vendor', 'VENDOR', 'seller', 'SELLER', 'BD_VENDOR', 'USA_VENDOR']
+    ):
+        if is_usa_seller_account(vendor):
+            vendor_country_map[str(vendor.pk)] = 'US'
+        elif is_bd_seller_account(vendor):
+            vendor_country_map[str(vendor.pk)] = 'BD'
+    return {
+        'is_usa_seller': is_usa_seller_account(seller) if seller else False,
+        'vendor_country_map': vendor_country_map,
+    }
 
 
 def with_review_summary(queryset):
@@ -1824,10 +1847,12 @@ class ProductCreateView(VuxyVerticalLayoutMixin, CreateView):
         from apps.products.models import DeliverySettings
         ds = DeliverySettings.objects.filter(pk=1).first()
         context['usd_to_bdt_rate'] = float(ds.bdt_per_usd_rate) if (ds and ds.bdt_per_usd_rate) else 120.0
+        context.update(_product_seller_context(user))
         return context
 
     def form_valid(self, form):
-        if not form.cleaned_data.get('shipping_rate_plan'):
+        plan_field = form.fields.get('shipping_rate_plan')
+        if plan_field and plan_field.required and not form.cleaned_data.get('shipping_rate_plan'):
             form.add_error('shipping_rate_plan', 'Please select a Shipping Rate Plan.')
             return self.form_invalid(form)
         variant_error = validate_variant_rows(self.request)
@@ -2047,10 +2072,12 @@ class ProductUpdateView(VuxyVerticalLayoutMixin, UpdateView):
         from apps.products.models import DeliverySettings
         ds = DeliverySettings.objects.filter(pk=1).first()
         context['usd_to_bdt_rate'] = float(ds.bdt_per_usd_rate) if (ds and ds.bdt_per_usd_rate) else 120.0
+        context.update(_product_seller_context(user, self.object))
         return context
 
     def form_valid(self, form):
-        if not form.cleaned_data.get('shipping_rate_plan'):
+        plan_field = form.fields.get('shipping_rate_plan')
+        if plan_field and plan_field.required and not form.cleaned_data.get('shipping_rate_plan'):
             form.add_error('shipping_rate_plan', 'Please select a Shipping Rate Plan.')
             return self.form_invalid(form)
         variant_error = validate_variant_rows(self.request)

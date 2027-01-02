@@ -293,13 +293,6 @@
                 </button>
               </form>
             {% elif order.status == 'pickup' %}
-              {% if latest_steadfast_pickup and latest_steadfast_pickup.status == 'accepted' %}
-                <span class="badge bg-success align-self-center">Steadfast pickup requested{% if latest_steadfast_pickup.steadfast_request_id %} · #{{ latest_steadfast_pickup.steadfast_request_id }}{% endif %}</span>
-              {% elif latest_steadfast_pickup and latest_steadfast_pickup.status == 'unknown' or latest_steadfast_pickup and latest_steadfast_pickup.status == 'sending' %}
-                <span class="badge bg-warning text-dark align-self-center">Check Steadfast pickup history before retrying</span>
-              {% else %}
-                <form action="{% url 'order_steadfast_pickup' order.pk %}" method="post" class="d-inline" onsubmit="return confirm('Send a Steadfast rider pickup request for this order?');">{% csrf_token %}<button type="submit" class="btn btn-success fw-bold"><i class="ti ti-truck-delivery me-1"></i>Request Steadfast pickup</button></form>
-              {% endif %}
               <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="status" value="shipped"><button type="submit" class="btn fw-bold text-white" style="background-color: #00bad1; border-color: #00bad1;"><i class="ti ti-truck me-1"></i> Start Delivery</button></form>
             {% elif order.status == 'shipped' %}
               <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">

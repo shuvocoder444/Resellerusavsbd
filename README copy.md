@@ -1,6 +1,6 @@
 Super Admin demo_superadmin B-I8p815i18huOi1b8e_HJVZGkukq!
 Admin demo_admin aT25XI_Q_O+oCIhZQ+RBF80tta1bGi
-BD Vendor demo_bd_vendor \_MJPZd2I9W8-jSIp7+AKRI-!Gghcw5
+BD Vendor demo_bd_vendor MJPZd2I9W8-jSIp7+AKRI-!Gghcw5
 USA Vendor demo_usa_vendor V+E1GY_UOZj4L3rVf80IQ+TWz8kgmm
 WMS demo_wms HdebhQ-14arUgtYuIQwfk9bTTG9-Ss
 Customer demo_customer 2mSYMn+N_cz31R6ikwnUqalGEvs3Eg

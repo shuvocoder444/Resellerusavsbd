@@ -1,6 +1,9 @@
 
 
+
+
 from django import forms
+from django_ckeditor_5.widgets import CKEditor5Widget
 
 from .models import Category, Tag
 
@@ -97,7 +100,6 @@ class CategoryForm(forms.ModelForm):
         # Slugs must be supplied and unique; category names may be left blank.
         self.fields['slug'].required = True
 
-        #
         def get_descendant_ids(cat_id):
             descendant_ids = []
             child_ids = Category.objects.filter(parent_id=cat_id).values_list('id', flat=True)
@@ -120,12 +122,10 @@ class CategoryForm(forms.ModelForm):
 
         categories = Category.objects.all()
 
-        #
         if self.instance and self.instance.pk:
             excluded_ids = [self.instance.pk] + get_descendant_ids(self.instance.pk)
             categories = categories.exclude(id__in=excluded_ids)
 
-        #
         choices = [('', '')] + get_category_tree(categories)
         self.fields['parent'].choices = choices
         self.fields['parent'].required = False
@@ -206,6 +206,26 @@ from django import forms
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
+
+
+def is_usa_seller_account(user):
+    """True when the given account is a USA seller (role or store country)."""
+    if not user:
+        return False
+    role = getattr(user, 'role', '') or ''
+    store = getattr(user, 'store', None)
+    country = (getattr(store, 'country', '') or '') if store else ''
+    return str(role).upper() == 'USA_VENDOR' or str(country).upper() == 'US'
+
+
+def is_bd_seller_account(user):
+    """True when the given account is a BD seller (role or store country)."""
+    if not user:
+        return False
+    role = str(getattr(user, 'role', '') or '').upper()
+    store = getattr(user, 'store', None)
+    country = str((getattr(store, 'country', '') or '') if store else '').upper()
+    return role in ('BD_VENDOR', 'SELLER', 'VENDOR') or country == 'BD'
 
 
 class ProductForm(forms.ModelForm):
@@ -302,7 +322,7 @@ class ProductForm(forms.ModelForm):
             }),
 
             'short_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Short summary of the product'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 6, 'placeholder': 'Detailed product description'}),
+            'description': CKEditor5Widget(attrs={'class': 'django_ckeditor_5'}, config_name='extends'),
             'image': forms.ClearableFileInput(attrs={'class': 'form-control'}),
             'detail_banner': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
             'bsti_document': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.pdf,image/*'}),
@@ -313,7 +333,7 @@ class ProductForm(forms.ModelForm):
             # Price & Tax
             'price': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Selling Price (৳)', 'step': '0.01'}),
             'old_price': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Regular / Old Price (৳)', 'step': '0.01'}),
-            'charge_tax': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'charge_tax': forms.HiddenInput(),
 
             # Payment Methods
             'cash_on_delivery': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -325,7 +345,7 @@ class ProductForm(forms.ModelForm):
                 'placeholder': 'Leave empty for unlimited',
                 'min': 0,
             }),
-            'shipping_rate_plan': forms.Select(attrs={'class': 'form-select', 'required': 'required'}),
+            'shipping_rate_plan': forms.Select(attrs={'class': 'form-select'}),
             'actual_weight': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1.500', 'step': '0.001', 'min': '0'}),
             'weight_unit': forms.Select(attrs={'class': 'form-select'}),
             'carton_length': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'Length', 'step': '0.01', 'min': '0'}),
@@ -391,24 +411,52 @@ class ProductForm(forms.ModelForm):
         for optional_ship_field in ('actual_weight', 'weight_unit', 'dimension_unit', 'carton_length', 'carton_width', 'carton_height'):
             if optional_ship_field in self.fields:
                 self.fields[optional_ship_field].required = False
+        if 'description' in self.fields:
+            self.fields['description'].widget.attrs.pop('required', None)
         if 'price' in self.fields:
             # Optional when the product has variants: the view fills it from the cheapest variant price.
             self.fields['price'].required = False
+        if 'status' in self.fields:
+            self.fields['status'].choices = [
+                ('published', 'Published'),
+                ('draft', 'Draft'),
+            ]
+        if 'charge_tax' in self.fields and not (self.instance and self.instance.pk):
+            self.initial.setdefault('charge_tax', True)
         is_admin = user and (user.is_superuser or getattr(user, 'role', None) in ['SUPER_ADMIN', 'ADMIN', 'admin'])
+
+        # Determine which seller this product belongs to (selected vendor for admin, self for sellers).
+        target_seller = None
+        if is_admin:
+            target_vendor_id = None
+            if self.is_bound:
+                target_vendor_id = self.data.get('vendor')
+            if not target_vendor_id and self.instance and self.instance.pk:
+                target_vendor_id = self.instance.vendor_id
+            if target_vendor_id:
+                target_seller = User.objects.filter(pk=target_vendor_id).first()
+        else:
+            target_seller = user
+        seller_is_usa = is_usa_seller_account(target_seller) if target_seller else False
+        seller_is_bd = is_bd_seller_account(target_seller) if target_seller else False
+        self.seller_is_usa = seller_is_usa
+
         if 'shipping_rate_plan' in self.fields:
             from .models import ShippingRatePlan
-            self.fields['shipping_rate_plan'].required = True
-            self.fields['shipping_rate_plan'].widget.attrs['required'] = 'required'
-            self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
+            if seller_is_usa:
+                # USA sellers use USA Zone Shipping Rates (NY Warehouse -> Customer State), so no plan is required.
+                self.fields['shipping_rate_plan'].required = False
+                self.fields['shipping_rate_plan'].widget.attrs.pop('required', None)
+                self.fields['shipping_rate_plan'].empty_label = "No Shipping Rate Plan (USA Zone Rates)"
+            else:
+                self.fields['shipping_rate_plan'].required = True
+                self.fields['shipping_rate_plan'].widget.attrs['required'] = 'required'
+                self.fields['shipping_rate_plan'].empty_label = "Select Shipping Rate Plan *"
             active_qs = ShippingRatePlan.objects.filter(is_active=True)
-            if not is_admin and user:
-                user_role = getattr(user, 'role', '')
-                store = getattr(user, 'store', None)
-                store_country = getattr(store, 'country', '') if store else ''
-                if user_role == 'USA_VENDOR' or store_country == 'US':
-                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.USA_DOMESTIC)
-                elif user_role in ('BD_VENDOR', 'SELLER', 'VENDOR', 'seller', 'vendor') or store_country == 'BD':
-                    active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.BD_TO_USA)
+            if seller_is_usa:
+                active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.USA_DOMESTIC)
+            elif seller_is_bd:
+                active_qs = active_qs.filter(shipping_zone=ShippingRatePlan.Zone.BD_TO_USA)
             if self.instance and self.instance.pk and self.instance.shipping_rate_plan_id:
                 active_qs = active_qs | ShippingRatePlan.objects.filter(pk=self.instance.shipping_rate_plan_id)
             self.fields['shipping_rate_plan'].queryset = active_qs.distinct()
@@ -416,7 +464,6 @@ class ProductForm(forms.ModelForm):
             self.initial['tag_entries'] = self.instance.tag_entries.all()
         self.user = user
 
-        #
         if not is_admin:
             if 'is_bsti_verified' in self.fields:
                 self.fields['is_bsti_verified'].disabled = True
@@ -428,7 +475,6 @@ class ProductForm(forms.ModelForm):
         if 'vendor' in self.fields:
             self.fields['vendor'].empty_label = "Select Vendor"
 
-            #
             user_field_names = [f.name for f in User._meta.get_fields()]
             vendor_qs = User.objects.none()
 
@@ -439,7 +485,6 @@ class ProductForm(forms.ModelForm):
             elif 'is_vendor' in user_field_names:
                 vendor_qs = User.objects.filter(is_vendor=True)
 
-            #
             if not vendor_qs.exists():
                 if 'role' in user_field_names:
                     vendor_qs = User.objects.exclude(role__in=['customer', 'CUSTOMER'])
@@ -457,7 +502,6 @@ class ProductForm(forms.ModelForm):
                 lambda obj: f"{obj.get_full_name() or obj.username}" + (f" ({obj.email})" if obj.email else "")
             )
 
-        #
         if 'category' in self.fields:
             self.fields['category'].empty_label = "Select Category"
             self.fields['category'].queryset = Category.objects.select_related('parent').all()
@@ -469,7 +513,6 @@ class ProductForm(forms.ModelForm):
 
 
 
-#
 ProductImageFormSet = inlineformset_factory(
     Product,
     ProductImage,
@@ -482,7 +525,6 @@ ProductImageFormSet = inlineformset_factory(
     }
 )
 
-#
 ProductVariantFormSet = inlineformset_factory(
     Product,
     ProductVariant,
@@ -502,7 +544,6 @@ ProductVariantFormSet = inlineformset_factory(
 )
 
 
-#
 class ProductReviewForm(forms.ModelForm):
     class Meta:
         model = ProductReview
@@ -513,7 +554,6 @@ class ProductReviewForm(forms.ModelForm):
         }
 
 
-#
 class DealCampaignForm(forms.ModelForm):
     class Meta:
         from .models import DealCampaign

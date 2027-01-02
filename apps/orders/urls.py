@@ -51,6 +51,7 @@ urlpatterns = [
     path('dashboard/admin/orders/', views.AdminOrderListView.as_view(), name='admin_order_list'),
     path('dashboard/admin/tracking-settings/', views.OrderTrackingDisplaySettingsView.as_view(), name='order_tracking_settings'),
     path('dashboard/admin/orders/<int:pk>/', views.AdminOrderDetailView.as_view(), name='admin_order_detail'),
+    path('dashboard/admin/orders/<int:pk>/delete/', views.AdminOrderDeleteView.as_view(), name='admin_order_delete'),
     path('dashboard/admin/orders/<int:pk>/steadfast-pickup/', views.OrderSteadfastPickupRequestView.as_view(), name='order_steadfast_pickup'),
     path('dashboard/admin/steadfast/pickup/', views.SteadfastPickupRequestView.as_view(), name='steadfast_pickup_request'),
     path('dashboard/admin/steadfast/', views.SteadfastDashboardView.as_view(), name='steadfast_dashboard'),

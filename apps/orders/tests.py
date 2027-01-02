@@ -114,3 +114,103 @@ class DeliveryWeightAndCartonTests(TestCase):
         self.assertEqual(plan_totals['subtotal'], Decimal('5900.00'))
         self.assertEqual(plan_totals['bd_to_usa_shipping_usd'], Decimal('0.00'))
         self.assertEqual(plan_totals['delivery_charge'], Decimal('0.00'))
+
+
+class USAZoneLocationTaxTests(TestCase):
+    def setUp(self):
+        import shutil
+        import tempfile
+        from apps.products.models import DeliverySettings
+
+        self._media_dir = tempfile.mkdtemp()
+        self._override = override_settings(MEDIA_ROOT=self._media_dir)
+        self._override.enable()
+        self.addCleanup(self._override.disable)
+        self.addCleanup(shutil.rmtree, self._media_dir, True)
+        DeliverySettings.objects.create(bdt_per_usd_rate=Decimal('120.00'))
+
+    def test_state_selection_applies_zone_tax_rate_and_shipping(self):
+        from apps.orders.views import calculate_cart_totals, get_usa_zone_rates, save_usa_zone_rates
+
+        rates = get_usa_zone_rates()
+        rates['A']['under_1lb'] = '5.50'
+        rates['A']['tax_rate'] = '10.00'
+        save_usa_zone_rates(rates)
+
+        vendor = Account.objects.create_user(
+            username='usa_tax_vendor',
+            password='StrongPass123!',
+            role=Account.Role.USA_VENDOR,
+        )
+        customer = Account.objects.create_user(
+            username='usa_tax_customer',
+            password='StrongPass123!',
+            role=Account.Role.CUSTOMER,
+        )
+        product = Product.objects.create(
+            vendor=vendor,
+            title='Taxable USA Item',
+            price=Decimal('1200.00'),
+            actual_weight=Decimal('0.100'),
+            weight_unit='kg',
+        )
+        cart = Cart.objects.create(user=customer)
+        CartItem.objects.create(cart=cart, product=product, quantity=1)
+
+        totals = calculate_cart_totals(cart, delivery_zone='usa_domestic', us_state='NY')
+        self.assertEqual(totals['subtotal_usd'], Decimal('10.00'))
+        self.assertEqual(totals['usa_zone_shipping_usd'], Decimal('5.50'))
+        self.assertEqual(totals['usa_tax_rate'], Decimal('10.00'))
+        self.assertEqual(totals['tax_amount_usd'], Decimal('1.00'))
+        self.assertEqual(totals['grand_total_usd'], Decimal('16.50'))
+
+    def test_checkout_saves_tax_and_charges_exact_total(self):
+        from apps.orders.views import get_usa_zone_rates, save_usa_zone_rates
+
+        rates = get_usa_zone_rates()
+        rates['A']['under_1lb'] = '5.50'
+        rates['A']['tax_rate'] = '5.00'
+        save_usa_zone_rates(rates)
+
+        vendor = Account.objects.create_user(
+            username='checkout_tax_vendor',
+            password='StrongPass123!',
+            role=Account.Role.USA_VENDOR,
+        )
+        customer = Account.objects.create_user(
+            username='checkout_tax_customer',
+            password='StrongPass123!',
+            role=Account.Role.CUSTOMER,
+        )
+        product = Product.objects.create(
+            vendor=vendor,
+            title='Checkout Tax Item',
+            price=Decimal('1200.00'),
+            actual_weight=Decimal('0.100'),
+            weight_unit='kg',
+        )
+        cart = Cart.objects.create(user=customer)
+        CartItem.objects.create(cart=cart, product=product, quantity=1)
+        self.client.force_login(customer)
+
+        with patch('apps.orders.stripe_payments.create_checkout_session', return_value='/fake-stripe/'):
+            response = self.client.post(reverse('checkout'), {
+                'full_name': 'Tax Customer',
+                'email': 'tax@example.com',
+                'phone_number': '+15551234567',
+                'shipping_country': 'US',
+                'shipping_zone_type': 'usa_domestic',
+                'us_state': 'NY',
+                'us_city': 'New York',
+                'us_zip_code': '10001',
+                'district': '',
+                'thana': '',
+                'shipping_address': '123 Main Street',
+            })
+        self.assertEqual(response.status_code, 302)
+
+        order = Order.objects.latest('id')
+        self.assertEqual(order.tax_rate, Decimal('5.00'))
+        self.assertEqual(order.tax_amount_usd, Decimal('0.50'))
+        self.assertEqual(order.total_amount_usd, Decimal('16.00'))
+        self.assertEqual(order.tax_amount, Decimal('60.00'))

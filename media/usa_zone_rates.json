@@ -1,0 +1,30 @@
+{
+  "A": {
+    "label": "Zone A (Nearby)",
+    "states": "NY, NJ, CT, PA, MA, RI, VT, NH, ME, DE, MD, VA",
+    "under_1lb": "5.50",
+    "up_to_3lb": "8.00",
+    "over_3lb": "11.00",
+    "tax_rate": "0.00",
+    "eta": "1-3 days"
+  },
+  "B": {
+    "label": "Zone B (Mid)",
+    "states": "NC, SC, GA, FL, OH, MI, IL, TX, TN, MN, CO",
+    "under_1lb": "6.50",
+    "up_to_3lb": "10.50",
+    "over_3lb": "16.00",
+    "tax_rate": "0.00",
+    "eta": "2-4 days"
+  },
+  "C": {
+    "label": "Zone C (Far / Other States)",
+    "states": "CA, WA, OR, NV, AZ, AK, HI, PR",
+    "under_1lb": "7.50",
+    "up_to_3lb": "13.50",
+    "over_3lb": "22.00",
+    "tax_rate": "0.00",
+    "eta": "4-6 days"
+  },
+  "state_taxes": {}
+}

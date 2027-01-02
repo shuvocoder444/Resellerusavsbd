@@ -13,6 +13,8 @@ from django.urls import reverse
 from django.utils.html import strip_tags
 from django.utils.text import slugify
 
+from .image_utils import BANNER_MAX, LOGO_MAX, PRODUCT_MAX, optimize_model_images
+
 # 1. Category Model
 
 
@@ -153,6 +155,10 @@ class Category(models.Model):
         if not self.meta_title:
             self.meta_title = self.name or ""
 
+        optimize_model_images(self, [
+            ('banner', BANNER_MAX),
+            ('cover_image', BANNER_MAX),
+        ])
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -292,6 +298,7 @@ class Brand(models.Model):
                 slug = f"{base_slug}-{counter}"
                 counter += 1
             self.slug = slug
+        optimize_model_images(self, [('logo', LOGO_MAX)])
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -1230,6 +1237,12 @@ class Product(models.Model):
         if not self.tags and self.meta_keywords:
             self.tags = self.meta_keywords[:255]
 
+        optimize_model_images(self, [
+            ('image', PRODUCT_MAX),
+            ('detail_banner', BANNER_MAX),
+            ('kameez_image', PRODUCT_MAX),
+            ('pant_image', PRODUCT_MAX),
+        ])
         super().save(*args, **kwargs)
 
     def get_related_products(self, limit=10):
@@ -1331,6 +1344,10 @@ class ProductImage(models.Model):
     alt_text = models.CharField(max_length=255, blank=True, null=True, verbose_name="Alt Text")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        optimize_model_images(self, [('image', PRODUCT_MAX)])
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.product.title} - Gallery Image"
 
@@ -1390,6 +1407,10 @@ class ProductVariant(models.Model):
         related_name="variant_associations",
         verbose_name="গ্যালারি ইমেজ"
     )
+
+    def save(self, *args, **kwargs):
+        optimize_model_images(self, [('variant_image', PRODUCT_MAX)])
+        super().save(*args, **kwargs)
 
     @property
     def actual_weight_kg(self):
@@ -1727,6 +1748,7 @@ class DealCampaign(models.Model):
                 slug = f"{base_slug}-{counter}"
                 counter += 1
             self.slug = slug
+        optimize_model_images(self, [('banner_image', BANNER_MAX)])
         super().save(*args, **kwargs)
 
     @property

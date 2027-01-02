@@ -257,7 +257,6 @@
               <th class="py-3">Role</th>
               <th class="py-3">KYC</th>
               <th class="py-3">Status</th>
-              <th class="py-3 text-center">Details</th>
               <th class="py-3 pe-3 text-end">Actions</th>
             </tr>
           </thead>
@@ -316,23 +315,9 @@
                 <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">Inactive</span>
                 {% endif %}
               </td>
-              <td class="py-2 text-center">
-                <button type="button" class="btn btn-action-icon btn-soft-secondary" title="View Details"
-                  data-bs-toggle="modal" data-bs-target="#userDetailsModal"
-                  data-username="{{ u.username }}"
-                  data-fullname="{{ u.get_full_name|default:'' }}"
-                  data-email="{{ u.email|default:'' }}"
-                  data-phone="{{ u.phone_number|default:'' }}"
-                  data-role="{{ u.get_role_display|default:u.role }}"
-                  data-status="{% if u.is_active %}Active{% else %}Inactive{% endif %}"
-                  data-joined="{{ u.date_joined|date:'M d, Y' }}"
-                  data-store="{% if u.store %}{{ u.store.name }}{% else %}-{% endif %}"
-                  data-kyc="{% if u.store %}{{ u.store.kyc_status }} {{ u.store.kyc_completion_percent }}%{% else %}-{% endif %}">
-                  <i class="ti ti-eye"></i>
-                </button>
-              </td>
               <td class="py-2 pe-3 text-end">
                 <div class="d-inline-flex gap-1 align-items-center">
+                  <a href="{% url 'admin_user_detail' u.pk %}" class="btn btn-action-icon btn-soft-info" title="View Details"><i class="ti ti-eye"></i></a>
                   {% if u.role == 'SELLER' or u.role == 'VENDOR' or u.role == 'BD_VENDOR' or u.role == 'USA_VENDOR' %}
                     {% if u.vendor_status == 'PENDING' %}
                     <form method="post" action="{% url 'vendor_approval' u.id 'approve' %}" class="d-inline">
@@ -446,47 +431,4 @@
   </div>
 </div>
 
-<div class="modal fade" id="userDetailsModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
-      <div class="modal-header border-bottom bg-light p-4">
-        <h5 class="modal-title fw-bold mb-0"><i class="ti ti-user me-2"></i>User Details</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4">
-        <dl class="row mb-0 small">
-          <dt class="col-sm-4 text-muted">Username</dt><dd class="col-sm-8 fw-semibold" id="ud-username"></dd>
-          <dt class="col-sm-4 text-muted">Full Name</dt><dd class="col-sm-8" id="ud-fullname"></dd>
-          <dt class="col-sm-4 text-muted">Email</dt><dd class="col-sm-8" id="ud-email"></dd>
-          <dt class="col-sm-4 text-muted">Phone</dt><dd class="col-sm-8" id="ud-phone"></dd>
-          <dt class="col-sm-4 text-muted">Role</dt><dd class="col-sm-8" id="ud-role"></dd>
-          <dt class="col-sm-4 text-muted">Status</dt><dd class="col-sm-8" id="ud-status"></dd>
-          <dt class="col-sm-4 text-muted">Joined</dt><dd class="col-sm-8" id="ud-joined"></dd>
-          <dt class="col-sm-4 text-muted">Store</dt><dd class="col-sm-8" id="ud-store"></dd>
-          <dt class="col-sm-4 text-muted">KYC</dt><dd class="col-sm-8" id="ud-kyc"></dd>
-        </dl>
-      </div>
-    </div>
-  </div>
-</div>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  var modal = document.getElementById('userDetailsModal');
-  if (!modal) return;
-  modal.addEventListener('show.bs.modal', function (e) {
-    var btn = e.relatedTarget;
-    if (!btn) return;
-    var set = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = val || '-'; };
-    set('ud-username', btn.getAttribute('data-username'));
-    set('ud-fullname', btn.getAttribute('data-fullname'));
-    set('ud-email', btn.getAttribute('data-email'));
-    set('ud-phone', btn.getAttribute('data-phone'));
-    set('ud-role', btn.getAttribute('data-role'));
-    set('ud-status', btn.getAttribute('data-status'));
-    set('ud-joined', btn.getAttribute('data-joined'));
-    set('ud-store', btn.getAttribute('data-store'));
-    set('ud-kyc', btn.getAttribute('data-kyc'));
-  });
-});
-</script>
 {% endblock %}

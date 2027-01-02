@@ -125,6 +125,17 @@ class VendorStore(models.Model):
         verbose_name = "Seller Store"
         verbose_name_plural = "Seller Stores"
 
+    def save(self, *args, **kwargs):
+        from apps.products.image_utils import BANNER_MAX, LOGO_MAX, optimize_model_images
+
+        optimize_model_images(self, [
+            ('logo', LOGO_MAX),
+            ('banner', BANNER_MAX),
+            ('promo_banner_1', BANNER_MAX),
+            ('promo_banner_2', BANNER_MAX),
+        ])
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.name
 
@@ -263,6 +274,12 @@ class SubscriptionPlan(models.Model):
         return self.price <= 0
 
     @property
+    def price_usd(self):
+        from apps.products.models import DeliverySettings
+        rate = DeliverySettings.get_bdt_per_usd_rate()
+        return round(float(self.price or 0) / rate, 2) if rate else 0.0
+
+    @property
     def is_unlimited_products(self):
         return self.product_limit == 0
 
@@ -275,10 +292,10 @@ class SubscriptionPlan(models.Model):
 
 class SellerSubscription(models.Model):
     STATUS_CHOICES = [
-        ('active', 'Active / সক্রিয়'),
-        ('expired', 'Expired / মেয়াদোত্তীর্ণ'),
-        ('suspended', 'Suspended / স্থগিত'),
-        ('cancelled', 'Cancelled / বাতিল'),
+        ('active', 'Active'),
+        ('expired', 'Expired'),
+        ('suspended', 'Suspended'),
+        ('cancelled', 'Cancelled'),
     ]
 
     seller = models.OneToOneField(
@@ -624,4 +641,3 @@ class SellerWithdrawalRequest(models.Model):
                 continue
             rows.append((labels.get(key, key.replace('_', ' ').title()), value))
         return rows
-

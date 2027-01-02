@@ -4,9 +4,9 @@
       <div class="prod-img">
         <a href="{{ product.get_absolute_url }}">
           {% if product.image %}
-            <img src="{{ product.image.url }}" alt="{{ product.title }}">
+            <img src="{{ product.image.url }}" alt="{{ product.title }}" loading="lazy" decoding="async">
           {% else %}
-            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80" alt="{{ product.title }}">
+            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80" alt="{{ product.title }}" loading="lazy" decoding="async">
           {% endif %}
         </a>
         {% if product.is_featured %}<span class="badge-new">Featured</span>{% endif %}

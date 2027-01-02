@@ -6,6 +6,9 @@ from . import views
 urlpatterns = [
     path('login/', views.UserLoginView.as_view(), name='login'),
     path('logout/', views.UserLogoutView.as_view(), name='logout'),
+    path('password-reset/', views.PasswordResetRequestView.as_view(), name='password_reset'),
+    path('password-reset/done/', views.PasswordResetDoneView.as_view(), name='password_reset_done'),
+    path('reset/<uidb64>/<token>/', views.PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
     path('register/', views.RegisterView.as_view(), name='register'),
     path('otp/send/', views.send_checkout_otp, name='send_checkout_otp'),
     path('otp/verify/', views.verify_checkout_otp, name='verify_checkout_otp'),
@@ -34,6 +37,7 @@ urlpatterns = [
     path('dashboard/admin/vendors/', views.AdminUserListView.as_view(view_mode='vendors'), name='admin_vendor_list'),
     path('dashboard/admin/customers/', views.AdminUserListView.as_view(view_mode='customers'), name='admin_customer_list'),
     path('dashboard/admin/users/create/', views.AdminUserCreateView.as_view(), name='admin_user_create'),
+    path('dashboard/admin/users/<int:pk>/details/', views.AdminUserDetailView.as_view(), name='admin_user_detail'),
     path('dashboard/admin/users/<int:pk>/edit/', views.AdminUserEditView.as_view(), name='admin_user_edit'),
     path('dashboard/admin/users/<int:pk>/delete/', views.AdminUserDeleteView.as_view(), name='admin_user_delete'),
     path('vendor/pending/', views.VendorPendingView.as_view(), name='vendor_pending'),

@@ -285,6 +285,64 @@ class AdminUserManagementTests(TestCase):
 
 
 @override_settings(SECRET_KEY='email-otp-tests-secret')
+class AdminUserDetailPageTests(TestCase):
+	def setUp(self):
+		self.password = 'StrongPass123!'
+		self.admin = Account.objects.create_superuser(
+			username='detail_admin', password=self.password, email='detailadmin@test.com'
+		)
+		self.admin_role = Account.objects.create_user(
+			username='detail_admin_role', password=self.password, role=Account.Role.ADMIN
+		)
+		self.bd_vendor = Account.objects.create_user(
+			username='detail_bd_vendor', password=self.password, role=Account.Role.BD_VENDOR,
+			vendor_status=Account.VendorStatus.APPROVED,
+		)
+		VendorStore.objects.create(
+			owner=self.bd_vendor, name='BD Detail Store', slug='bd-detail-store', country='BD'
+		)
+		self.usa_vendor = Account.objects.create_user(
+			username='detail_usa_vendor', password=self.password, role=Account.Role.USA_VENDOR,
+			vendor_status=Account.VendorStatus.APPROVED,
+		)
+		VendorStore.objects.create(
+			owner=self.usa_vendor, name='USA Detail Store', slug='usa-detail-store', country='US'
+		)
+		self.customer = Account.objects.create_user(
+			username='detail_customer', password=self.password, role=Account.Role.CUSTOMER
+		)
+		self.client.force_login(self.admin)
+
+	def test_list_details_button_links_to_detail_page(self):
+		response = self.client.get(reverse('admin_user_list'))
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, reverse('admin_user_detail', args=[self.customer.pk]))
+		self.assertNotContains(response, 'id="userDetailsModal"')
+
+	def test_bd_vendor_detail_page_renders(self):
+		response = self.client.get(reverse('admin_user_detail', args=[self.bd_vendor.pk]))
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, 'BD Detail Store')
+		self.assertContains(response, 'KYC Verification')
+		self.assertContains(response, 'Payout / Gateway Settings')
+
+	def test_usa_vendor_detail_page_renders(self):
+		response = self.client.get(reverse('admin_user_detail', args=[self.usa_vendor.pk]))
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, 'USA Detail Store')
+		self.assertContains(response, 'KYC Verification')
+
+	def test_customer_detail_page_renders(self):
+		response = self.client.get(reverse('admin_user_detail', args=[self.customer.pk]))
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, 'Saved Addresses')
+		self.assertContains(response, 'Recent Reviews')
+
+	def test_super_admin_detail_returns_404(self):
+		response = self.client.get(reverse('admin_user_detail', args=[self.admin.pk]))
+		self.assertEqual(response.status_code, 404)
+
+
 class EmailRegistrationTests(TestCase):
 	@patch('apps.accounts.email_verification.send_configured_email')
 	def test_registration_requires_email_otp_before_account_is_active(self, send_email):

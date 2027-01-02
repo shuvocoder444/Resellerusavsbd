@@ -6,10 +6,10 @@
       "icon": "menu-icon tf-icons ti ti-layout-dashboard",
       "slug": "customer_dashboard"
     },
- {
-      "name": "My Orders & Shopping",
+    {
+      "name": "My Orders",
       "icon": "menu-icon tf-icons ti ti-shopping-bag",
-      "slug": "customer-shopping",
+      "slug": "customer-orders-group",
       "submenu": [
         {
           "url": "customer_orders",
@@ -20,7 +20,14 @@
           "url": "customer_returns",
           "name": "Returns & Cancellations",
           "slug": "customer-returns"
-        },
+        }
+      ]
+    },
+    {
+      "name": "My Shopping",
+      "icon": "menu-icon tf-icons ti ti-heart",
+      "slug": "customer-shopping",
+      "submenu": [
         {
           "url": "customer_wishlist",
           "name": "My Wishlist",
@@ -31,7 +38,6 @@
           "name": "My Reviews",
           "slug": "customer-reviews"
         }
-
       ]
     },
 

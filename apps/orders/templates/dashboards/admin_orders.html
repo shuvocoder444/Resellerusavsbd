@@ -9,8 +9,7 @@
   <!-- Header & Breadcrumbs -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-      <h4 class="fw-bold mb-1"><i class="ti ti-shopping-cart me-2 text-primary"></i>Order Management & Tracking</h4>
-      <p class="text-muted mb-0">Track and manage all customer orders, delivery fulfillment, and tracking stages.</p>
+      <h4 class="fw-bold mb-0"><i class="ti ti-shopping-cart me-2 text-primary"></i>Order Management & Tracking</h4>
     </div>
     <div class="d-flex gap-2">
       <a href="{% url 'steadfast_dashboard' %}" class="btn btn-outline-primary"><i class="ti ti-settings me-1"></i>Steadfast dashboard</a>
@@ -88,10 +87,18 @@
   <!-- 2. Orders Filter Tabs & Search Card -->
   <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
     <div class="card-header bg-white border-bottom p-3">
-      <form method="get" class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <label for="orderStatusFilter" class="form-label mb-0 fw-semibold small text-muted text-uppercase">Filter Status:</label>
-          <select id="orderStatusFilter" name="status" class="form-select form-select-sm" style="min-width: 220px;" onchange="this.form.submit()">
+      <form method="get" class="d-flex flex-wrap align-items-center justify-content-start gap-2">
+        <!-- Search Bar -->
+        <div class="d-flex align-items-center gap-2" style="min-width: 280px; max-width: 420px; flex: 1 1 280px;">
+          <div class="input-group input-group-sm">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search Order ID, Phone, Customer, Courier...">
+            <button type="submit" class="btn btn-primary"><i class="ti ti-search"></i></button>
+          </div>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="d-flex align-items-center gap-2">
+          <select id="orderStatusFilter" name="status" class="form-select form-select-sm" style="min-width: 200px;" onchange="this.form.submit()" aria-label="Filter Status">
             <option value="all" {% if current_status == 'all' or not current_status %}selected{% endif %}>All Orders ({{ count_all }})</option>
             <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Order Placed ({{ count_pending }})</option>
             <option value="confirmed" {% if current_status == 'confirmed' %}selected{% endif %}>Admin Confirmed ({{ count_confirmed }})</option>
@@ -104,14 +111,6 @@
             <option value="cancelled" {% if current_status == 'cancelled' %}selected{% endif %}>Cancelled ({{ count_cancelled }})</option>
             <option value="returned" {% if current_status == 'returned' %}selected{% endif %}>Returned ({{ count_returned }})</option>
           </select>
-        </div>
-
-        <!-- Search Bar -->
-        <div class="d-flex align-items-center gap-2" style="min-width: 300px; max-width: 420px; flex: 1;">
-          <div class="input-group input-group-sm">
-            <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search Order ID, Phone, Customer, Courier...">
-            <button type="submit" class="btn btn-primary"><i class="ti ti-search"></i></button>
-          </div>
           {% if search_query or current_status and current_status != 'all' %}
             <a href="?status=all" class="btn btn-sm btn-outline-secondary text-nowrap" title="Reset Filters"><i class="ti ti-x"></i></a>
           {% endif %}
@@ -220,65 +219,19 @@
 
                   <!-- Action Buttons -->
                   <td class="text-end pe-4">
-                    <div class="btn-group">
-                      <a href="{% url 'admin_order_detail' order.pk %}" class="btn btn-sm btn-outline-primary" title="View & Manage Order">
+                    <div class="d-inline-flex align-items-center gap-1 flex-nowrap">
+                      <a href="{% url 'customer_order_invoice' order.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary text-nowrap" title="Open / Print Invoice">
+                        <i class="ti ti-printer me-1"></i> Invoice
+                      </a>
+                      <a href="{% url 'admin_order_detail' order.pk %}" class="btn btn-sm btn-outline-primary text-nowrap" title="View & Manage Order">
                         <i class="ti ti-eye me-1"></i> Manage
                       </a>
-                      <button type="button" class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="visually-hidden">Toggle Dropdown</span>
-                      </button>
-                      <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                        <li>
-                          <a class="dropdown-item" href="{% url 'admin_order_detail' order.pk %}">
-                            <i class="ti ti-edit me-2 text-primary"></i> Order Details & Stepper
-                          </a>
-                        </li>
-                        <li>
-                          <a class="dropdown-item" href="{% url 'customer_order_invoice' order.pk %}" target="_blank">
-                            <i class="ti ti-printer me-2 text-dark"></i> Print / Download Invoice
-                          </a>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li class="dropdown-header text-uppercase small">Quick Status Change</li>
-                        <li>
-                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="confirmed">
-                            <button type="submit" class="dropdown-item text-primary"><i class="ti ti-check me-2"></i> Mark Confirmed</button>
-                          </form>
-                        </li>
-                        <li>
-                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="processing">
-                            <button type="submit" class="dropdown-item text-info"><i class="ti ti-box me-2"></i> Mark Packed</button>
-                          </form>
-                        </li>
-                        <li>
-                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="shipped">
-                            <button type="submit" class="dropdown-item text-info"><i class="ti ti-truck me-2"></i> Mark In Transit (Shipped)</button>
-                          </form>
-                        </li>
-                        <li>
-                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="delivered">
-                            <input type="hidden" name="payment_status" value="paid">
-                            <button type="submit" class="dropdown-item text-success"><i class="ti ti-home-check me-2"></i> Mark Delivered & Paid</button>
-                          </form>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                          <form action="{% url 'update_order_status' order.pk %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to cancel this order?');">
-                            {% csrf_token %}
-                            <input type="hidden" name="status" value="cancelled">
-                            <input type="hidden" name="cancel_reason" value="Cancelled by Admin">
-                            <button type="submit" class="dropdown-item text-danger"><i class="ti ti-x me-2"></i> Cancel Order</button>
-                          </form>
-                        </li>
-                      </ul>
+                      <form action="{% url 'admin_order_delete' order.pk %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete order #{{ order.order_id }}? This cannot be undone.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap" title="Delete Order">
+                          <i class="ti ti-trash me-1"></i> Delete
+                        </button>
+                      </form>
                     </div>
                   </td>
                 </tr>

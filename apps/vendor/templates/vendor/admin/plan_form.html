@@ -48,11 +48,28 @@
                 <div class="form-text">e.g. Popular, Hot</div>
               </div>
 
-              <!-- Row 2: Price & Billing Cycle -->
+              <!-- Row 2: Price ($ USD & ৳ BDT Converter) & Billing Cycle -->
               <div class="col-md-6">
-                <label class="form-label fw-bold">Plan Fee (৳) <span class="text-danger">*</span></label>
-                {{ form.price }}
-                <div class="form-text">Enter 0 for a free plan</div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label fw-bold mb-0">Plan Fee ($ USD &amp; ৳ BDT) <span class="text-danger">*</span></label>
+                  <span class="badge bg-label-primary">1 USD = ৳{{ bdt_per_usd_rate|floatformat:2 }}</span>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <div class="input-group">
+                      <span class="input-group-text">$</span>
+                      <input type="number" id="id_price_usd" class="form-control" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                    <div class="form-text">USD ($)</div>
+                  </div>
+                  <div class="col-6">
+                    <div class="input-group">
+                      <span class="input-group-text">৳</span>
+                      {{ form.price }}
+                    </div>
+                    <div class="form-text">BDT (৳) &middot; 0 = Free</div>
+                  </div>
+                </div>
                 {% if form.price.errors %}<div class="text-danger small mt-1">{{ form.price.errors }}</div>{% endif %}
               </div>
               <div class="col-md-6">
@@ -118,4 +135,37 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block page_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const rate = parseFloat('{{ bdt_per_usd_rate|default:"125" }}') || 125;
+  const usdInput = document.getElementById('id_price_usd');
+  const bdtInput = document.getElementById('{{ form.price.id_for_label }}');
+  if (!usdInput || !bdtInput) return;
+
+  const initBdt = parseFloat(bdtInput.value);
+  if (!isNaN(initBdt)) {
+    usdInput.value = (initBdt / rate).toFixed(2);
+  }
+
+  let syncing = false;
+  usdInput.addEventListener('input', function () {
+    if (syncing) return;
+    syncing = true;
+    const usd = parseFloat(this.value);
+    bdtInput.value = isNaN(usd) ? '' : (usd * rate).toFixed(2);
+    syncing = false;
+  });
+
+  bdtInput.addEventListener('input', function () {
+    if (syncing) return;
+    syncing = true;
+    const bdt = parseFloat(this.value);
+    usdInput.value = isNaN(bdt) ? '' : (bdt / rate).toFixed(2);
+    syncing = false;
+  });
+});
+</script>
 {% endblock %}

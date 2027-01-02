@@ -61,8 +61,14 @@
 
     <header class="header">
       <div>
-        <div class="brand">DESHIDOOR</div>
-        <h1>Invoice PDF</h1>
+        {% if global_settings and global_settings.logo %}
+          <div style="margin-bottom: 6px;">
+            <img src="{{ global_settings.logo.url }}" alt="{{ global_settings.institution_name|default:'DeshDoor' }}" style="max-height: 48px; width: auto; object-fit: contain;">
+          </div>
+        {% else %}
+          <div class="brand">{{ global_settings.institution_name|default:"DESHDOOR" }}</div>
+        {% endif %}
+        <h1>Invoice</h1>
       </div>
       <div>
         <p><strong>Order ID:</strong> {{ order.order_id }}</p>

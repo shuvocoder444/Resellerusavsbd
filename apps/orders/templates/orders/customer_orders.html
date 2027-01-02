@@ -5,13 +5,12 @@
 
 {% block content %}
 <div class="container-xxl flex-grow-1 container-p-y">
-  
+
 
   <!-- Page Header -->
   <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
-      <h4 class="fw-bold mb-1"><i class="ti ti-shopping-bag me-2 text-primary"></i>My Orders</h4>
-      <p class="text-muted mb-0">Track order progress, cancel eligible orders, write reviews, and download invoices</p>
+      <h4 class="fw-bold mb-0"><i class="ti ti-shopping-bag me-2 text-primary"></i>My Orders</h4>
     </div>
     <a href="{% url 'public_product_list' %}" class="btn btn-primary rounded-pill px-4">
       <i class="ti ti-plus me-1"></i>Shop More
@@ -78,164 +77,85 @@
     </div>
   </div>
 
-  <!-- Orders Cards Stream -->
+  <!-- Orders Single-Line Table -->
   {% if orders %}
-    <div class="d-flex flex-column gap-4">
-      {% for order in orders %}
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden order-card">
-          <!-- Order Header Bar -->
-          <div class="card-header bg-light border-bottom py-3 px-4">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <div class="d-flex align-items-center gap-3 flex-wrap">
-                <div>
-                  <span class="text-muted small d-block">Order ID:</span>
-                  <a href="{% url 'customer_order_detail' order.pk %}" class="fw-bold text-dark fs-6 text-decoration-none">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div class="table-responsive text-nowrap">
+        <table class="table table-hover align-middle mb-0" style="font-size: 0.875rem;">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4 text-dark fw-semibold">Order ID &amp; Date</th>
+              <th class="text-dark fw-semibold">Products</th>
+              <th class="text-dark fw-semibold">Total</th>
+              <th class="text-dark fw-semibold">Status</th>
+              <th class="text-end pe-4 text-dark fw-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+              <tr>
+                <td class="ps-4">
+                  <a href="{% url 'customer_order_detail' order.pk %}" class="fw-bold text-primary text-decoration-none">
                     #{{ order.order_id }}
                   </a>
-                </div>
-                <div class="border-start ps-3">
-                  <span class="text-muted small d-block">Order Date:</span>
-                  <span class="fw-semibold text-dark small">{{ order.created_at|date:"d M, Y - h:i A" }}</span>
-                </div>
-                <div class="border-start ps-3">
-                  <span class="text-muted small d-block">Total Amount:</span>
-                  <span class="fw-bold text-primary fs-6">৳{{ order.total_amount|floatformat:2 }}</span>
-                </div>
-              </div>
-
-              <!-- Order Status Badge -->
-              <div class="d-flex align-items-center gap-2">
-                {% if order.status == 'pending' %}
-                  <span class="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill"><i class="ti ti-clock me-1"></i>Pending</span>
-                {% elif order.status == 'confirmed' %}
-                  <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill"><i class="ti ti-check me-1"></i>Confirmed</span>
-                {% elif order.status == 'processing' %}
-                  <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill"><i class="ti ti-box me-1"></i>Processing</span>
-                {% elif order.status == 'shipped' %}
-                  <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill"><i class="ti ti-truck-delivery me-1"></i>Shipped</span>
-                {% elif order.status == 'delivered' %}
-                  <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill"><i class="ti ti-circle-check me-1"></i>Delivered</span>
-                {% elif order.status == 'cancelled' %}
-                  <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill"><i class="ti ti-x me-1"></i>Cancelled</span>
-                {% elif order.status == 'returned' %}
-                  <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill"><i class="ti ti-refresh me-1"></i>Returned</span>
-                {% endif %}
-              </div>
-            </div>
-          </div>
-
-          <!-- Order Body: Items -->
-          <div class="card-body p-4">
-            <div class="d-flex flex-column gap-3">
-              {% for item in order.items.all %}
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
-                  <div class="d-flex align-items-center gap-3">
-                    {% if item.product and item.product.image %}
-                      <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}" class="rounded-3 border" style="width: 65px; height: 65px; object-fit: cover;">
-                    {% else %}
-                      <div class="bg-light rounded-3 border d-flex align-items-center justify-content-center text-muted" style="width: 65px; height: 65px;">
-                        <i class="ti ti-photo fs-4"></i>
-                      </div>
-                    {% endif %}
-                    <div>
-                      <h6 class="fw-bold text-dark mb-1">
-                        {% if item.product %}
-                          <a href="{{ item.product.get_absolute_url }}" class="text-dark text-decoration-none" target="_blank">
-                            {{ item.product.title }}
-                          </a>
-                        {% else %}
-                          {{ item.product.title|default:"Deleted Product" }}
-                        {% endif %}
-                      </h6>
-                      <div class="text-muted small">
-                        Price: ৳{{ item.price|floatformat:2 }} &times; Qty: {{ item.quantity }}
-                      </div>
-                      {% if item.offer_display_name %}
-                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-2">
-                          <i class="ti ti-tag me-1"></i>{{ item.offer_display_name }} Offer Item
-                        </span>
-                      {% endif %}
-                      {% if item.product and item.product.vendor %}
-                        <div class="text-muted" style="font-size: 11px;">
-                          <i class="ti ti-building-store me-1"></i>Seller: {{ item.product.vendor.username }}
+                  <span class="text-dark small ms-1">&middot; {{ order.created_at|date:"d M, Y" }}</span>
+                </td>
+                <td>
+                  {% with first_item=order.items.first %}
+                    <div class="d-flex align-items-center gap-2">
+                      {% if first_item and first_item.product and first_item.product.image %}
+                        <img src="{{ first_item.product.image.url }}" alt="{{ first_item.product.title }}" class="rounded border" style="width: 34px; height: 34px; object-fit: cover;">
+                      {% else %}
+                        <div class="bg-light rounded border d-flex align-items-center justify-content-center text-dark" style="width: 34px; height: 34px;">
+                          <i class="ti ti-package fs-6"></i>
                         </div>
                       {% endif %}
+                      <span class="fw-semibold text-dark text-truncate" style="max-width: 240px;">
+                        {{ first_item.product.title|default:"Order Items" }}
+                      </span>
+                      {% if order.items.count > 1 %}
+                        <span class="badge bg-light text-dark border">+{{ order.items.count|add:"-1" }} more</span>
+                      {% endif %}
                     </div>
+                  {% endwith %}
+                </td>
+                <td>
+                  <span class="fw-bold text-dark">${{ order.display_total_usd|floatformat:2 }}</span>
+                </td>
+                <td>
+                  {% if order.status == 'pending' %}
+                    <span class="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill"><i class="ti ti-clock me-1"></i>Pending</span>
+                  {% elif order.status == 'confirmed' %}
+                    <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill"><i class="ti ti-check me-1"></i>Confirmed</span>
+                  {% elif order.status == 'processing' or order.status == 'packaging' or order.status == 'ready_for_admin' %}
+                    <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill"><i class="ti ti-box me-1"></i>Processing</span>
+                  {% elif order.status == 'pickup' or order.status == 'shipped' %}
+                    <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill"><i class="ti ti-truck-delivery me-1"></i>Shipped</span>
+                  {% elif order.status == 'delivered' %}
+                    <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill"><i class="ti ti-circle-check me-1"></i>Delivered</span>
+                  {% elif order.status == 'cancelled' %}
+                    <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill"><i class="ti ti-x me-1"></i>Cancelled</span>
+                  {% elif order.status == 'returned' %}
+                    <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill"><i class="ti ti-refresh me-1"></i>Returned</span>
+                  {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill">{{ order.get_status_display }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-4">
+                  <div class="d-inline-flex align-items-center gap-2 flex-nowrap">
+                    <a href="{% url 'customer_order_invoice' order.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3" title="Print Invoice">
+                      <i class="ti ti-printer me-1"></i>Invoice
+                    </a>
+                    <a href="{% url 'customer_order_detail' order.pk %}" class="btn btn-sm btn-primary rounded-pill px-3">
+                      <i class="ti ti-eye me-1"></i>Details
+                    </a>
                   </div>
-
-                  <div class="d-flex align-items-center gap-3">
-                    <div class="text-end">
-                      <span class="text-muted small d-block">Subtotal</span>
-                      <span class="fw-bold text-dark">৳{{ item.total_price|floatformat:2 }}</span>
-                    </div>
-
-                    {% if order.status == 'delivered' and item.product %}
-                      <button type="button" class="btn btn-sm btn-outline-warning rounded-pill write-review-btn"
-                        data-bs-toggle="modal"
-                        data-bs-target="#orderReviewModal"
-                        data-id="{{ item.product.id }}"
-                        data-title="{{ item.product.title }}">
-                        <i class="ti ti-star me-1"></i>Review
-                      </button>
-                    {% endif %}
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          </div>
-
-          <!-- Order Footer: Actions -->
-          <div class="card-footer bg-white border-top py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div class="text-muted small">
-              <i class="ti ti-map-pin me-1 text-primary"></i>Recipient: <strong>{{ order.full_name }}</strong> &bull; {{ order.district }}, {{ order.thana }}
-            </div>
-
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <!-- Cancel Button (if pending or confirmed) -->
-              {% if order.can_cancel %}
-                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill cancel-order-btn"
-                  data-bs-toggle="modal"
-                  data-bs-target="#cancelOrderModal"
-                  data-id="{{ order.pk }}"
-                  data-orderid="{{ order.order_id }}"
-                  data-url="{% url 'customer_order_cancel' order.pk %}">
-                  <i class="ti ti-x me-1"></i>Cancel Order
-                </button>
-              {% endif %}
-
-              <!-- Return Button (if delivered) -->
-              {% if order.can_return %}
-                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill return-order-btn"
-                  data-bs-toggle="modal"
-                  data-bs-target="#returnOrderModal"
-                  data-id="{{ order.pk }}"
-                  data-orderid="{{ order.order_id }}"
-                  data-url="{% url 'customer_order_return' order.pk %}">
-                  <i class="ti ti-arrow-back-up me-1"></i>Return / Refund
-                </button>
-              {% endif %}
-
-              <!-- Reorder Button -->
-              <form method="post" action="{% url 'customer_order_reorder' order.pk %}" class="d-inline">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill" title="Add items from this order back to cart">
-                  <i class="ti ti-refresh me-1"></i>Buy Again
-                </button>
-              </form>
-
-              <!-- Invoice Button -->
-              <a href="{% url 'customer_order_invoice' order.pk %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill" title="Print Invoice">
-                <i class="ti ti-printer me-1"></i>Invoice
-              </a>
-
-              <!-- Detail / Track Button -->
-              <a href="{% url 'customer_order_detail' order.pk %}" class="btn btn-sm btn-primary rounded-pill px-3">
-                <i class="ti ti-truck-delivery me-1"></i>Track & Details
-              </a>
-            </div>
-          </div>
-        </div>
-      {% endfor %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Pagination -->
@@ -454,6 +374,27 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 .order-card:hover {
   box-shadow: 0 0.5rem 1.25rem rgba(0,0,0,0.06) !important;
+}
+/* Crisp, high-contrast order metadata text */
+.order-card .text-muted {
+  color: #111827 !important;
+}
+.order-card .order-footer-btn {
+  padding-top: 0.28rem;
+  padding-bottom: 0.28rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+@media (max-width: 991.98px) {
+  .order-footer {
+    flex-wrap: wrap !important;
+  }
+  .order-footer-actions {
+    flex-wrap: wrap !important;
+  }
+  .order-footer-recipient {
+    white-space: normal !important;
+  }
 }
 </style>
 {% endblock %}

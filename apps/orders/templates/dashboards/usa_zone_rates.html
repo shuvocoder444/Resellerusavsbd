@@ -9,7 +9,7 @@
         <i class="ti ti-map-pin text-primary me-2"></i>USA Zone Shipping Rates (NY Warehouse &rarr; Customer State)
       </h4>
       <p class="text-muted mb-0 small">
-        Configure Zone A, B, and C US States and weight-based USD ($) shipping rates in pounds (lbs). Applied live at checkout when customer selects a USA State.
+        Configure Zone A, B, and C US States, weight-based USD ($) shipping rates in pounds (lbs), and the location tax rate (%) for each zone. Applied live at checkout when customer selects a USA State.
       </p>
     </div>
     <form method="post" onsubmit="return confirm('Reset all USA Zone rates to default?');">
@@ -20,15 +20,6 @@
       </button>
     </form>
   </div>
-
-  {% if messages %}
-    {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3 mb-4 shadow-sm" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
-    {% endfor %}
-  {% endif %}
 
   <div class="card border-0 shadow-sm">
     <div class="card-body p-4">
@@ -43,6 +34,7 @@
                 <th style="width: 130px;">Under 1 lb ($)</th>
                 <th style="width: 130px;">1 &ndash; 3 lbs ($)</th>
                 <th style="width: 130px;">Over 3 lbs ($)</th>
+                <th style="width: 140px;">Tax Rate (%)</th>
                 <th style="width: 140px;">Est. Delivery</th>
               </tr>
             </thead>
@@ -75,6 +67,12 @@
                   </div>
                 </td>
                 <td>
+                  <div class="input-group input-group-sm">
+                    <input type="number" step="0.01" min="0" max="15" name="tax_rate_{{ z.code }}" value="{{ z.tax_rate|default:'0.00' }}" class="form-control" required>
+                    <span class="input-group-text">%</span>
+                  </div>
+                </td>
+                <td>
                   <input type="text" name="eta_{{ z.code }}" value="{{ z.eta }}" class="form-control form-control-sm" placeholder="e.g. 1-3 days" required>
                 </td>
               </tr>
@@ -83,7 +81,37 @@
           </table>
         </div>
 
-        <div class="d-flex justify-content-end">
+        <!-- State-Specific Tax Overrides -->
+        <div class="border-top pt-4 mt-4">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-1">
+                <i class="ti ti-receipt-tax text-success me-1"></i>State-Specific Tax Overrides (Optional)
+              </h6>
+              <small class="text-muted">
+                Set tax (%) for specific states (e.g. <strong>NY</strong> = 8.88%). States listed here override their Zone Tax Rate; other states in the zone keep the Zone Tax Rate.
+              </small>
+            </div>
+            <button type="button" id="btnAddStateTaxRow" class="btn btn-sm btn-outline-success rounded-pill px-3">
+              <i class="ti ti-plus me-1"></i> Add State Tax
+            </button>
+          </div>
+
+          <div class="row g-2" id="stateTaxRows">
+            {% for item in state_taxes_list %}
+            <div class="col-md-4 state-tax-row">
+              <div class="input-group input-group-sm">
+                <input type="text" name="state_tax_code" value="{{ item.state }}" maxlength="10" class="form-control text-uppercase fw-bold" placeholder="State (e.g. NY)" style="max-width: 110px;">
+                <input type="number" step="0.01" min="0" max="15" name="state_tax_rate" value="{{ item.rate }}" class="form-control" placeholder="0.00">
+                <span class="input-group-text">%</span>
+                <button type="button" class="btn btn-outline-danger btn-remove-state-tax" title="Remove">&times;</button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
           <button type="submit" class="btn btn-primary rounded-pill px-4">
             <i class="ti ti-check me-1"></i> Save USA Zone Rates
           </button>
@@ -92,4 +120,32 @@
     </div>
   </div>
 </div>
+
+<script>
+  (function () {
+    var container = document.getElementById('stateTaxRows');
+    var addBtn = document.getElementById('btnAddStateTaxRow');
+    function bindRemove(btn) {
+      btn.addEventListener('click', function () {
+        var row = this.closest('.state-tax-row');
+        if (row) row.remove();
+      });
+    }
+    document.querySelectorAll('.btn-remove-state-tax').forEach(bindRemove);
+    if (addBtn && container) {
+      addBtn.addEventListener('click', function () {
+        var col = document.createElement('div');
+        col.className = 'col-md-4 state-tax-row';
+        col.innerHTML = '<div class="input-group input-group-sm">' +
+          '<input type="text" name="state_tax_code" maxlength="10" class="form-control text-uppercase fw-bold" placeholder="State (e.g. NY)" style="max-width: 110px;">' +
+          '<input type="number" step="0.01" min="0" max="15" name="state_tax_rate" value="0.00" class="form-control" placeholder="0.00">' +
+          '<span class="input-group-text">%</span>' +
+          '<button type="button" class="btn btn-outline-danger btn-remove-state-tax" title="Remove">&times;</button>' +
+          '</div>';
+        container.appendChild(col);
+        bindRemove(col.querySelector('.btn-remove-state-tax'));
+      });
+    }
+  })();
+</script>
 {% endblock %}

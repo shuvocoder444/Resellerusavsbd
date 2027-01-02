@@ -101,10 +101,12 @@ class AdminSubscriptionPlanCreateView(AdminRoleRequiredMixin, VuxyVerticalLayout
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
+        from apps.products.models import DeliverySettings
         context = super().get_context_data(**kwargs)
         context['title'] = 'Create Subscription Plan'
         context['active_menu'] = 'admin_subscription_plans'
         context['is_edit'] = False
+        context['bdt_per_usd_rate'] = DeliverySettings.get_bdt_per_usd_rate()
         return context
 
 
@@ -119,10 +121,12 @@ class AdminSubscriptionPlanUpdateView(AdminRoleRequiredMixin, VuxyVerticalLayout
         return super().form_valid(form)
 
     def get_context_data(self, **kwargs):
+        from apps.products.models import DeliverySettings
         context = super().get_context_data(**kwargs)
         context['title'] = f'Edit Plan: {self.object.name}'
         context['active_menu'] = 'admin_subscription_plans'
         context['is_edit'] = True
+        context['bdt_per_usd_rate'] = DeliverySettings.get_bdt_per_usd_rate()
         return context
 
 

@@ -81,7 +81,7 @@
         <thead class="table-light">
           <tr>
             <th>Plan Name & Badge</th>
-            <th>Price (৳)</th>
+            <th>Price ($ / ৳)</th>
             <th>Billing Cycle & Duration</th>
             <th>Product Upload Limit</th>
             <th>Current Sellers</th>
@@ -107,7 +107,8 @@
               {% if plan.price == 0 %}
                 <span class="badge bg-label-success fs-6 fw-bold">Free</span>
               {% else %}
-                <span class="fw-bold fs-6 text-dark">৳{{ plan.price|floatformat:2 }}</span>
+                <span class="fw-bold fs-6 text-primary">${{ plan.price_usd|floatformat:2 }}</span>
+                <span class="text-muted small d-block">৳{{ plan.price|floatformat:2 }}</span>
               {% endif %}
             </td>
             <td>

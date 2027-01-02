@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from apps.setting.utils import clean_bangladeshi_phone
@@ -1040,6 +1041,56 @@ class CustomerAddressForm(forms.ModelForm):
             'is_default_shipping': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'is_default_billing': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+
+class PasswordResetRequestForm(forms.Form):
+    email = forms.EmailField(
+        label='Email address',
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter your registered email address',
+            'autocomplete': 'email',
+            'autofocus': True,
+        }),
+    )
+
+
+class SetNewPasswordForm(forms.Form):
+    new_password1 = forms.CharField(
+        label='New Password',
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter a strong new password',
+            'autocomplete': 'new-password',
+        }),
+    )
+    new_password2 = forms.CharField(
+        label='Confirm Password',
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Re-enter your new password',
+            'autocomplete': 'new-password',
+        }),
+    )
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        password1 = cleaned_data.get('new_password1')
+        password2 = cleaned_data.get('new_password2')
+        if password1 and password2 and password1 != password2:
+            self.add_error('new_password2', 'The two passwords do not match.')
+        if password1 and password2 and password1 == password2:
+            try:
+                validate_password(password1, self.user)
+            except ValidationError as exc:
+                self.add_error('new_password1', exc)
+        return cleaned_data
 
 
 class OrderCancelForm(forms.Form):

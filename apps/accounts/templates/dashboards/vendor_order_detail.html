@@ -104,13 +104,33 @@
         {% elif order.status == 'packaging' %}
           <span class="badge bg-info text-white ms-2">Seller Packaging</span>
         {% elif order.status == 'ready_for_admin' %}
-          <span class="badge bg-warning text-dark ms-2">Sent to Admin</span>
+          {% if vendor_is_bd %}
+            <span class="badge bg-warning text-dark ms-2">Sent to Warehouse</span>
+          {% elif vendor_is_usa %}
+            <span class="badge bg-info text-white ms-2">Processing</span>
+          {% else %}
+            <span class="badge bg-warning text-dark ms-2">Sent to Admin</span>
+          {% endif %}
         {% elif order.status == 'pickup' %}
-          <span class="badge bg-primary ms-2">Pickup</span>
+          {% if vendor_is_bd %}
+            <span class="badge bg-primary ms-2">Picked Up</span>
+          {% elif vendor_is_usa %}
+            <span class="badge bg-info text-white ms-2"><i class="ti ti-truck me-1"></i>Shipped</span>
+          {% else %}
+            <span class="badge bg-primary ms-2">Pickup</span>
+          {% endif %}
         {% elif order.status == 'shipped' %}
-          <span class="badge bg-info text-white ms-2"><i class="ti ti-truck me-1"></i>In Transit</span>
+          {% if vendor_is_bd %}
+            <span class="badge bg-success ms-2"><i class="ti ti-check me-1"></i>Completed</span>
+          {% else %}
+            <span class="badge bg-info text-white ms-2"><i class="ti ti-truck me-1"></i>{% if vendor_is_usa %}Out for Delivery{% else %}In Transit{% endif %}</span>
+          {% endif %}
         {% elif order.status == 'delivered' %}
-          <span class="badge bg-success ms-2"><i class="ti ti-home-check me-1"></i>Delivered</span>
+          {% if vendor_is_bd %}
+            <span class="badge bg-success ms-2"><i class="ti ti-check me-1"></i>Completed</span>
+          {% else %}
+            <span class="badge bg-success ms-2"><i class="ti ti-home-check me-1"></i>Delivered</span>
+          {% endif %}
         {% elif order.status == 'cancelled' %}
           <span class="badge bg-danger ms-2"><i class="ti ti-x me-1"></i>Cancelled</span>
         {% endif %}
@@ -139,13 +159,12 @@
         <span class="text-muted small">Status: <strong class="text-primary">{{ order.get_status_display }}</strong></span>
       </div>
       <div class="card-body p-4">
-        <div class="alert alert-info py-2"><strong>Fulfillment route:</strong> {{ fulfillment_route }}</div>
         <div class="tracking-steps">
-          {% for step in tracking_steps %}
-            <div class="tracking-step {% if forloop.counter0 < current_stage or step.0 == 'delivered' and order.status == 'delivered' %}completed{% elif forloop.counter0 == current_stage %}active{% endif %}">
-              <div class="step-icon"><i class="ti ti-{% if forloop.counter0 == 0 %}receipt{% elif forloop.counter0 == 7 %}home-check{% elif forloop.counter0 > 4 %}truck{% elif forloop.counter0 == 3 %}send{% else %}box{% endif %}"></i></div>
-              <div class="step-label fw-bold text-dark">{{ step.1 }}</div>
-              <div class="step-sub text-muted small">{{ step.2 }}</div>
+          {% for step in vendor_tracking_steps %}
+            <div class="tracking-step {% if step.done %}completed{% endif %} {% if step.active %}active{% endif %}">
+              <div class="step-icon"><i class="ti ti-{% if step.key == 'placed' %}receipt{% elif step.key == 'delivered' %}home-check{% elif step.key == 'shipped' %}truck-delivery{% elif step.key == 'picked_up' %}send{% elif step.key == 'confirmed' %}check{% else %}box{% endif %}"></i></div>
+              <div class="step-label fw-bold text-dark">{{ step.label }}</div>
+              <div class="step-sub text-dark small">{{ step.sub }}</div>
             </div>
           {% endfor %}
         </div>

@@ -4,7 +4,11 @@
 {% block title %}{% if form.instance.pk %}Edit Product: {{ form.instance.title }}{% else %}Add New Product{% endif %} | Dashboard{% endblock %}
 
 {% block content %}
+{{ form.media }}
 <style>
+  .product-form-page .ck-editor__editable {
+    min-height: 220px;
+  }
   /* =========================================================
      Professional Product Form Theme & Scoped Styles
      ========================================================= */
@@ -55,6 +59,12 @@
   }
 
   /* Refined Cards */
+  .product-form-page .pf-card .card-header small.text-muted,
+  .product-form-page .pf-card .card-body small.text-muted,
+  .product-form-page .pf-sticky-header p.text-muted {
+    display: none !important;
+  }
+
   .product-form-page .pf-card {
     border: 1px solid var(--pf-border) !important;
     border-radius: var(--pf-card-radius);
@@ -479,7 +489,6 @@
       <h4 class="fw-bold mb-1 text-dark">
         {% if form.instance.pk %}Edit Product{% else %}Add New Product{% endif %}
       </h4>
-      <p class="text-muted small mb-0">Manage media gallery, dynamic variants, pricing, shipping, compliance, and SEO</p>
     </div>
     <div class="d-flex gap-2">
       <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
@@ -545,23 +554,19 @@
               </div>
             </div>
 
-            <!-- Row 2: 3 Fields (3 + 3 = 6) -->
+            <!-- Row 2: 2 Fields (Color Family + SKU) -->
             <div class="row g-3 mb-3">
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.color_family.id_for_label }}">Color Family</label>
                 {{ form.color_family }}
                 <small class="text-muted d-block mt-1">Primary color group</small>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="form-label fw-semibold" for="{{ form.sku.id_for_label }}">SKU</label>
                 {{ form.sku }}
                 <small class="text-muted d-block mt-1">Blank = auto-generate</small>
               </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.barcode.id_for_label }}">Barcode</label>
-                {{ form.barcode }}
-                <small class="text-muted d-block mt-1">EAN / UPC scan code</small>
-              </div>
+              <input type="hidden" name="{{ form.barcode.html_name }}" value="{{ form.barcode.value|default:'' }}">
             </div>
 
             <hr class="my-3 opacity-25">
@@ -575,6 +580,7 @@
             <div class="mb-0">
               <label class="form-label fw-semibold" for="{{ form.description.id_for_label }}">Full Description <span class="text-danger">*</span></label>
               {{ form.description }}
+              {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
             </div>
           </div>
         </div>
@@ -715,11 +721,13 @@
               <div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                   <h5 class="card-title mb-0 fw-bold">Product Variants</h5>
+                  {% if is_admin %}
                   <a href="{% url 'attribute_list' %}" target="_blank" class="badge rounded-pill px-2 py-1 text-decoration-none" style="background-color: #e0e7ff; color: #4338ca; font-weight: 500;" title="Manage Sizes & Colors in new tab">
                     <i class="ti ti-settings me-1"></i> Manage Attributes
                   </a>
+                  {% endif %}
                 </div>
-                <small class="text-muted">Color & Image side by side
+                <small class="text-muted">Color &amp; Image side by side</small>
               </div>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -997,7 +1005,7 @@
             <!-- Row 1: 4 Fields -->
             <div class="row g-3 mb-3">
               <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold" for="{{ form.price.id_for_label }}">Selling Price (৳) <span class="text-muted small">(variants thakle optional)</span></label>
+                <label class="form-label fw-semibold" for="{{ form.price.id_for_label }}">Selling Price (৳)</label>
                 <div class="input-group">
                   <span class="input-group-text">৳</span>
                   {{ form.price }}
@@ -1044,86 +1052,16 @@
                 <small class="text-muted d-block mt-1">Identification No.</small>
               </div>
               <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold">Tax Option</label>
-                <div class="pf-check-box">
-                  <div class="form-check mb-0">
-                    {{ form.charge_tax }}
-                    <label class="form-check-label fw-semibold" for="{{ form.charge_tax.id_for_label }}">Charge Tax</label>
-                  </div>
-                </div>
-                <small class="text-muted d-block mt-1">Apply product tax</small>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4.5. Shipping Weight & Carton Dimensions (4 + 4 = 8 Grid) -->
-        <!-- 4. Shipping Rate Plan & HS Code -->
-        <div class="card pf-card mb-4">
-          <div class="card-header d-flex align-items-center gap-2">
-            <span class="pf-section-icon"><i class="ti ti-package"></i></span>
-            <div>
-              <h5 class="card-title mb-0 fw-bold">Shipping Rate Plan &amp; HS Code</h5>
-              <small class="text-muted">Select a shipping rate plan (required) and optional HS Code.</small>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.shipping_rate_plan.id_for_label }}">Shipping Rate Plan <span class="text-danger">*</span></label>
-                {{ form.shipping_rate_plan }}
-                {% if form.shipping_rate_plan.errors %}<div class="text-danger small mt-1">{{ form.shipping_rate_plan.errors }}</div>{% endif %}
-              </div>
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="{{ form.hs_code.id_for_label }}">HS Code</label>
-                {{ form.hs_code }}
-                {% if form.hs_code.errors %}<div class="text-danger small mt-1">{{ form.hs_code.errors }}</div>{% endif %}
-              </div>
-            </div>
-            <small class="text-muted d-block mt-2">
-              <i class="ti ti-info-circle me-1"></i>Enter the verified 6-12 digit tariff code for HS Code (does not calculate customs duties).
-            </small>
-          </div>
-        </div>
-
-        <!-- 5. Specifications & Warranty (3-Column Aligned Grid) -->
-        <div class="card pf-card mb-4">
-          <div class="card-header d-flex align-items-center gap-2">
-            <span class="pf-section-icon"><i class="ti ti-list-details"></i></span>
-            <div>
-              <h5 class="card-title mb-0 fw-bold">Specifications & Warranty</h5>
-              <small class="text-muted">Technical specs, warranty coverage, expiry, and tags</small>
-            </div>
-          </div>
-          <div class="card-body">
-            <!-- Row 1: 3 Symmetrical Columns -->
-            <div class="row g-3 mb-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.wattage.id_for_label }}">Wattage</label>
-                {{ form.wattage }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.warranty_period.id_for_label }}">Warranty Period</label>
-                {{ form.warranty_period }}
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.warranty_type.id_for_label }}">Warranty Type</label>
-                {{ form.warranty_type }}
-              </div>
-            </div>
-
-            <!-- Row 2: Aligned with 3-Column Grid (4 + 8) -->
-            <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold" for="{{ form.expiry_date.id_for_label }}">Expiry Date</label>
-                {{ form.expiry_date }}
-              </div>
-              <div class="col-md-8">
                 <label class="form-label fw-semibold" for="tagDropdownBtn">Product Tags</label>
-                <div class="d-none">{{ form.tag_entries }}</div>
-                {% if form.tags %}
-                  <div class="d-none">{{ form.tags }}</div>
-                {% endif %}
+                <div class="d-none">
+                  {{ form.charge_tax }}
+                  {{ form.tag_entries }}
+                  {% if form.tags %}{{ form.tags }}{% endif %}
+                  {{ form.wattage }}
+                  {{ form.warranty_period }}
+                  {{ form.warranty_type }}
+                  {{ form.expiry_date }}
+                </div>
                 <div class="dropdown w-100" id="tagDropdownContainer">
                   <button
                     class="form-select text-start d-flex justify-content-between align-items-center"
@@ -1140,7 +1078,7 @@
                     <div id="tagDropdownList"></div>
                   </div>
                 </div>
-                <small class="form-text text-muted">Select one or more tags from the dropdown.</small>
+                <small class="form-text text-muted">Select one or more tags.</small>
                 {% if form.tag_entries.errors %}<div class="text-danger small mt-1">{{ form.tag_entries.errors }}</div>{% endif %}
                 {% if form.tags.errors %}<div class="text-danger small mt-1">{{ form.tags.errors }}</div>{% endif %}
               </div>
@@ -1148,8 +1086,31 @@
           </div>
         </div>
 
+        <!-- 4.5. Shipping Weight & Carton Dimensions (4 + 4 = 8 Grid) -->
+        <!-- 4. Shipping Rate Plan (required only for BD sellers; hidden for USA sellers) -->
+        <div class="card pf-card mb-4" id="shippingRatePlanCard" style="{% if is_usa_seller %}display:none;{% endif %}">
+          <div class="card-header d-flex align-items-center gap-2">
+            <span class="pf-section-icon"><i class="ti ti-package"></i></span>
+            <div>
+              <h5 class="card-title mb-0 fw-bold">Shipping Rate Plan</h5>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.shipping_rate_plan.id_for_label }}">Shipping Rate Plan <span class="text-danger" id="shippingRatePlanRequired">*</span></label>
+                {{ form.shipping_rate_plan }}
+                {% if form.shipping_rate_plan.errors %}<div class="text-danger small mt-1">{{ form.shipping_rate_plan.errors }}</div>{% endif %}
+              </div>
+              <div class="d-none">
+                {{ form.hs_code }}
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- 6. Compliance & Trust Verification (BSTI & DeshDoor) -->
-        <div class="card pf-card mb-4">
+        <div class="card pf-card mb-4" style="display:none;">
           <div class="card-header d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
               <span class="pf-section-icon"><i class="ti ti-shield-check"></i></span>
@@ -1448,9 +1409,11 @@
             <div class="mb-3">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <label class="form-label fw-semibold mb-0" for="{{ form.collection.id_for_label }}">Collection</label>
+                {% if is_admin %}
                 <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#quickAddCollectionModal">
                   <i class="ti ti-plus"></i> + New
                 </button>
+                {% endif %}
               </div>
               {{ form.collection }}
             </div>
@@ -1459,9 +1422,11 @@
             <div class="mb-3">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <label class="form-label fw-semibold mb-0" for="{{ form.brand.id_for_label }}">Brand</label>
+                {% if is_admin %}
                 <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#quickAddBrandModal">
                   <i class="ti ti-plus"></i> + New
                 </button>
+                {% endif %}
               </div>
               {{ form.brand }}
             </div>
@@ -1480,8 +1445,8 @@
           </div>
         </div>
 
-        <!-- Shipping & Delivery Information -->
-        <div class="card pf-card mb-4">
+        <!-- Shipping & Delivery Information (hidden for USA-only flow) -->
+        <div class="card pf-card mb-4" style="display:none;">
           <div class="card-header">
             <h5 class="card-title mb-0 fw-bold">
               <i class="ti ti-truck-delivery text-primary me-1"></i> Shipping & Delivery
@@ -1535,8 +1500,8 @@
           </div>
         </div>
 
-        <!-- Payment Options -->
-        <div class="card pf-card mb-4">
+        <!-- Payment Options (hidden for USA-only flow) -->
+        <div class="card pf-card mb-4" style="display:none;">
           <div class="card-header">
             <h5 class="card-title mb-0 fw-bold">
               <i class="ti ti-credit-card text-primary me-1"></i> Payment Options
@@ -1558,8 +1523,8 @@
           </div>
         </div>
 
-        <!-- Special Attributes -->
-        <div class="card pf-card mb-4">
+        <!-- Special Attributes (hidden) -->
+        <div class="card pf-card mb-4" style="display:none;">
           <div class="card-header">
             <h5 class="card-title mb-0 fw-bold">
               <i class="ti ti-sparkles text-primary me-1"></i> Special Attributes
@@ -2537,5 +2502,37 @@
       });
     }
   });
+</script>
+{{ vendor_country_map|json_script:"vendorCountryMap" }}
+<script>
+  (function () {
+    const card = document.getElementById('shippingRatePlanCard');
+    const planSelect = document.getElementById('{{ form.shipping_rate_plan.id_for_label }}');
+    const requiredMark = document.getElementById('shippingRatePlanRequired');
+    if (!card || !planSelect) return;
+    let countryMap = {};
+    try { countryMap = JSON.parse(document.getElementById('vendorCountryMap').textContent || '{}'); } catch (e) { countryMap = {}; }
+    const vendorEl = document.getElementById('{{ form.vendor.id_for_label }}');
+    function syncShippingPlanForVendor() {
+      let isUsa = {% if is_usa_seller %}true{% else %}false{% endif %};
+      if (vendorEl) {
+        const country = countryMap[String(vendorEl.value)] || '';
+        isUsa = country === 'US';
+      }
+      if (isUsa) {
+        card.style.display = 'none';
+        planSelect.required = false;
+        planSelect.removeAttribute('required');
+        if (requiredMark) requiredMark.style.display = 'none';
+      } else {
+        card.style.display = '';
+        planSelect.required = true;
+        planSelect.setAttribute('required', 'required');
+        if (requiredMark) requiredMark.style.display = '';
+      }
+    }
+    if (vendorEl) vendorEl.addEventListener('change', syncShippingPlanForVendor);
+    syncShippingPlanForVendor();
+  })();
 </script>
 {% endblock %}

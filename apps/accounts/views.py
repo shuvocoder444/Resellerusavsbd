@@ -3,20 +3,25 @@ import logging
 import re
 import smtplib
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.text import slugify
 from django.views import View
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, ListView, TemplateView, UpdateView
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
+from apps.setting.emailing import send_dynamic_email
 from apps.setting.models import EmailOTPSettings
 from apps.setting.utils import clean_bangladeshi_phone, generate_and_send_otp, send_custom_sms
 from apps.vendor.models import VendorStore
@@ -32,7 +37,9 @@ from .forms import (
     AdminUserEditForm,
     CustomerRegistrationForm,
     LoginForm,
+    PasswordResetRequestForm,
     RegisterForm,
+    SetNewPasswordForm,
     VendorRegistrationForm,
     VendorStoreProfileForm,
 )
@@ -302,6 +309,143 @@ class RegisterView(CreateView):
 #         )
 #         messages.success(self.request, "Vendor registration successful! Please wait for admin approval.")
 #         return super().form_valid(form)
+
+
+def _send_password_reset_email(request, user):
+    """Send a secure password reset link. Never raises if SMTP is not configured."""
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    reset_path = reverse('password_reset_confirm', kwargs={'uidb64': uidb64, 'token': token})
+    reset_link = request.build_absolute_uri(reset_path)
+    timeout_minutes = max(1, int(getattr(settings, 'PASSWORD_RESET_TIMEOUT', 259200) // 60))
+    context_dict = {
+        'name': user.get_full_name() or user.username,
+        'reset_link': reset_link,
+        'expiry': timeout_minutes,
+    }
+    try:
+        send_dynamic_email(
+            'password_reset',
+            user.email,
+            context_dict,
+            fallback_subject="DeshDoor password reset request",
+            fallback_body=(
+                "Dear [name],\n\n"
+                "We received a request to reset your password.\n\n"
+                "Click the link below to reset your password: [reset_link]\n\n"
+                "This link will expire in [expiry] minutes.\n\n"
+                "If you did not request this, please ignore this email."
+            ),
+        )
+    except Exception:
+        logger.exception("Could not send password reset email for account %s", user.pk)
+
+
+def _get_user_from_reset_link(uidb64, token):
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = Account.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, Account.DoesNotExist):
+        return None
+    if user.is_active and default_token_generator.check_token(user, token):
+        return user
+    return None
+
+
+class PasswordResetRequestView(View):
+    template_name = 'auth/password_reset.html'
+
+    def get_context(self, form=None):
+        context = TemplateLayout.init(self, {
+            'layout': 'front',
+            'title': 'Forgot Password',
+            'form': form or PasswordResetRequestForm(),
+        })
+        context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
+        TemplateHelper.map_context(context)
+        return context
+
+    def get(self, request):
+        return render(request, self.template_name, self.get_context())
+
+    def post(self, request):
+        form = PasswordResetRequestForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data['email'].strip()
+            user = Account.objects.filter(email__iexact=email, is_active=True).first()
+            if user and user.email:
+                _send_password_reset_email(request, user)
+            return redirect('password_reset_done')
+        return render(request, self.template_name, self.get_context(form))
+
+
+class PasswordResetDoneView(TemplateView):
+    template_name = 'auth/password_reset_done.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context = TemplateLayout.init(self, context)
+        context.update({
+            'layout': 'front',
+            'layout_path': TemplateHelper.set_layout('layout_front.html', context),
+            'title': 'Check Your Email',
+        })
+        TemplateHelper.map_context(context)
+        return context
+
+
+class PasswordResetConfirmView(View):
+    template_name = 'auth/password_reset_confirm.html'
+
+    def get_context(self, uidb64, token, form=None, validlink=True):
+        context = TemplateLayout.init(self, {
+            'layout': 'front',
+            'title': 'Set New Password',
+            'validlink': validlink,
+            'uidb64': uidb64,
+            'token': token,
+            'form': form,
+        })
+        context['layout_path'] = TemplateHelper.set_layout('layout_front.html', context)
+        TemplateHelper.map_context(context)
+        return context
+
+    def get(self, request, uidb64, token):
+        user = _get_user_from_reset_link(uidb64, token)
+        if not user:
+            return render(
+                request,
+                self.template_name,
+                self.get_context(uidb64, token, validlink=False),
+            )
+        return render(
+            request,
+            self.template_name,
+            self.get_context(uidb64, token, form=SetNewPasswordForm(user=user)),
+        )
+
+    def post(self, request, uidb64, token):
+        user = _get_user_from_reset_link(uidb64, token)
+        if not user:
+            return render(
+                request,
+                self.template_name,
+                self.get_context(uidb64, token, validlink=False),
+            )
+        form = SetNewPasswordForm(request.POST, user=user)
+        if form.is_valid():
+            user.set_password(form.cleaned_data['new_password1'])
+            user.save(update_fields=['password'])
+            messages.success(
+                request,
+                "Your password has been reset successfully. Please sign in with your new password.",
+            )
+            return redirect('login')
+        return render(
+            request,
+            self.template_name,
+            self.get_context(uidb64, token, form=form),
+        )
 
 
 class UserLogoutView(LogoutView):
@@ -612,9 +756,9 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
                 qs = qs.filter(role__in=[Account.Role.SELLER, Account.Role.BD_VENDOR, Account.Role.USA_VENDOR, 'VENDOR', 'seller', 'vendor'])
                 qs = qs.filter(role__in=self.VENDOR_ROLES)
             elif role == 'BD_VENDOR':
-                qs = qs.filter(Q(role=Account.Role.BD_VENDOR) | Q(store__country='BD'))
+                qs = qs.filter(Q(role=Account.Role.BD_VENDOR) | (Q(store__country='BD') & ~Q(role=Account.Role.USA_VENDOR)))
             elif role == 'USA_VENDOR':
-                qs = qs.filter(Q(role=Account.Role.USA_VENDOR) | Q(store__country='US'))
+                qs = qs.filter(Q(role=Account.Role.USA_VENDOR) | (Q(store__country='US') & ~Q(role=Account.Role.BD_VENDOR)))
             elif role == 'ADMIN':
                 qs = qs.filter(role=Account.Role.ADMIN)
             elif role == 'CUSTOMER':
@@ -626,9 +770,9 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
         country = self.request.GET.get('country', '').strip().upper()
         if country in ('BD', 'US'):
             if country == 'BD':
-                qs = qs.filter(Q(role=Account.Role.BD_VENDOR) | Q(store__country='BD'))
+                qs = qs.filter(Q(role=Account.Role.BD_VENDOR) | (Q(store__country='BD') & ~Q(role=Account.Role.USA_VENDOR)))
             else:
-                qs = qs.filter(Q(role=Account.Role.USA_VENDOR) | Q(store__country='US'))
+                qs = qs.filter(Q(role=Account.Role.USA_VENDOR) | (Q(store__country='US') & ~Q(role=Account.Role.BD_VENDOR)))
 
         status = self.request.GET.get('status', '').strip()
         if status == 'active':
@@ -648,8 +792,8 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
         context = super().get_context_data(**kwargs)
         base_qs = Account.objects.exclude(Q(role=Account.Role.SUPER_ADMIN) | Q(is_superuser=True))
         vendors_qs = base_qs.filter(role__in=self.VENDOR_ROLES)
-        bd_vendor_count = vendors_qs.filter(Q(role=Account.Role.BD_VENDOR) | Q(store__country='BD')).count()
-        usa_vendor_count = vendors_qs.filter(Q(role=Account.Role.USA_VENDOR) | Q(store__country='US')).count()
+        bd_vendor_count = vendors_qs.filter(Q(role=Account.Role.BD_VENDOR) | (Q(store__country='BD') & ~Q(role=Account.Role.USA_VENDOR))).count()
+        usa_vendor_count = vendors_qs.filter(Q(role=Account.Role.USA_VENDOR) | (Q(store__country='US') & ~Q(role=Account.Role.BD_VENDOR))).count()
 
         if self.view_mode == 'vendors':
             page_heading = 'All Vendors'
@@ -682,6 +826,244 @@ class AdminUserListView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, ListVie
             'admin_count': base_qs.filter(role=Account.Role.ADMIN).count(),
         })
         return context
+
+
+class AdminUserDetailView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, DetailView):
+    model = Account
+    template_name = 'dashboards/admin_user_detail.html'
+    context_object_name = 'target_user'
+
+    VENDOR_ROLES = [
+        Account.Role.SELLER,
+        Account.Role.BD_VENDOR,
+        Account.Role.USA_VENDOR,
+        'VENDOR',
+        'seller',
+        'vendor',
+    ]
+
+    def get_queryset(self):
+        return Account.objects.exclude(
+            Q(role=Account.Role.SUPER_ADMIN) | Q(is_superuser=True)
+        ).select_related('store')
+
+    def get_context_data(self, **kwargs):
+        from decimal import Decimal
+
+        from django.db.models import Count, Q, Sum
+
+        from apps.orders.models import Order
+        from apps.products.models import Product, ProductReview, Wishlist
+        from apps.vendor.models import (
+            SellerSubscription,
+            SellerWithdrawalRequest,
+            VendorStore,
+        )
+        from apps.vendor.utils import (
+            build_payout_details_snapshot,
+            get_seller_balance_summary,
+        )
+
+        context = super().get_context_data(**kwargs)
+        target_user = self.object
+
+        try:
+            store = target_user.store
+        except VendorStore.DoesNotExist:
+            store = None
+
+        is_vendor = target_user.role in self.VENDOR_ROLES or store is not None
+
+        from .models import EmailVerificationOTP
+
+        email_verified = bool(
+            target_user.email
+            and not EmailVerificationOTP.objects.filter(user=target_user).exists()
+        )
+
+        context.update({
+            'target_user': target_user,
+            'is_vendor': is_vendor,
+            'store': store,
+            'email_verified': email_verified,
+            'title': f'User Details: {target_user.username}',
+            'back_url': reverse('admin_vendor_list') if is_vendor else reverse('admin_customer_list'),
+            'back_label': 'Back to Vendors' if is_vendor else 'Back to Customers',
+        })
+
+        if is_vendor:
+            vendor_products = Product.objects.filter(vendor=target_user)
+            product_stats = vendor_products.aggregate(
+                total=Count('id'),
+                active=Count('id', filter=Q(is_active=True)),
+            )
+            recent_products = vendor_products.order_by('-created_at')[:10]
+
+            vendor_orders = (
+                Order.objects.filter(items__product__vendor=target_user)
+                .distinct()
+            )
+            recent_orders = (
+                vendor_orders.prefetch_related('items__product')
+                .order_by('-created_at')[:10]
+            )
+            delivered_sales = (
+                vendor_orders.filter(status=Order.StatusChoice.DELIVERED)
+                .aggregate(s=Sum('total_amount'))['s']
+                or Decimal('0.00')
+            )
+
+            try:
+                balance = get_seller_balance_summary(target_user, store)
+            except Exception:
+                logger.exception('Could not load seller balance for account %s', target_user.pk)
+                balance = None
+
+            withdrawals_qs = SellerWithdrawalRequest.objects.filter(seller=target_user)
+            recent_withdrawals = withdrawals_qs.order_by('-requested_at')[:10]
+
+            subscription = (
+                SellerSubscription.objects.filter(seller=target_user)
+                .select_related('plan')
+                .first()
+            )
+
+            kyc_fields = []
+            kyc_documents = []
+            payout_rows = []
+            if store:
+                if store.country == VendorStore.Country.US:
+                    kyc_fields = [
+                        ('EIN / SSN (Last 4)', store.ein_or_ssn_last4),
+                        ('US Street Address', store.us_street_address),
+                        ('US City', store.us_city),
+                        ('US State', store.us_state),
+                        ('US ZIP Code', store.us_zip_code),
+                    ]
+                    kyc_documents = [
+                        {'label': 'US Business / LLC Document', 'file': store.us_business_license_document},
+                        {'label': 'US Gov ID / Passport', 'file': store.us_gov_id_document},
+                    ]
+                else:
+                    kyc_fields = [
+                        ('NID Number', store.nid_number),
+                        ('Trade License Number', store.trade_license_number),
+                        ('TIN / BIN Number', store.tin_number),
+                        ('District', store.bd_district),
+                        ('City / Thana', store.bd_city),
+                        ('BD Address', store.bd_address),
+                    ]
+                    kyc_documents = [
+                        {'label': 'NID Front Document', 'file': store.nid_front_document},
+                        {'label': 'NID Back Document', 'file': store.nid_back_document},
+                        {'label': 'Trade License Document', 'file': store.trade_license_document},
+                    ]
+
+                snapshot = build_payout_details_snapshot(store)
+                labels = {
+                    'payout_method_label': 'Payout Method',
+                    'country': 'Country',
+                    'payout_currency': 'Payout Currency',
+                    'account_holder_name': 'Account Holder Name',
+                    'bank_name': 'Bank Name',
+                    'bank_account_number': 'Bank Account Number',
+                    'bank_branch_name': 'Branch Name',
+                    'bank_routing_number': 'Routing Number',
+                    'mobile_banking_provider': 'MFS Provider',
+                    'mobile_banking_number': 'MFS Number',
+                    'ach_routing_number': 'ACH Routing Number',
+                    'ach_account_number': 'ACH Account Number',
+                    'us_bank_name': 'US Bank Name',
+                    'us_payout_email': 'PayPal / Stripe Email',
+                }
+                payout_rows = [
+                    (labels.get(key, key.replace('_', ' ').title()), value)
+                    for key, value in snapshot.items()
+                    if value not in (None, '')
+                ]
+                for doc in kyc_documents:
+                    name = (doc['file'].name if doc['file'] else '').lower()
+                    doc['is_image'] = name.endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif'))
+
+            context.update({
+                'total_products_count': product_stats['total'] or 0,
+                'active_products_count': product_stats['active'] or 0,
+                'recent_products': recent_products,
+                'total_orders_count': vendor_orders.count(),
+                'delivered_sales': delivered_sales,
+                'recent_orders': recent_orders,
+                'balance': balance,
+                'recent_withdrawals': recent_withdrawals,
+                'withdrawals_count': withdrawals_qs.count(),
+                'pending_withdrawals_count': withdrawals_qs.filter(
+                    status=SellerWithdrawalRequest.Status.PENDING
+                ).count(),
+                'subscription': subscription,
+                'kyc_fields': kyc_fields,
+                'kyc_documents': kyc_documents,
+                'payout_rows': payout_rows,
+            })
+        else:
+            customer_orders = Order.objects.filter(user=target_user)
+            recent_orders = (
+                customer_orders.prefetch_related('items__product')
+                .order_by('-created_at')[:10]
+            )
+            order_stats = customer_orders.aggregate(
+                total=Count('id'),
+                total_spent=Sum(
+                    'total_amount',
+                    filter=~Q(status__in=[Order.StatusChoice.CANCELLED, Order.StatusChoice.RETURNED]),
+                ),
+            )
+            reviews_qs = ProductReview.objects.filter(user=target_user).select_related('product')
+
+            context.update({
+                'addresses': CustomerAddress.objects.filter(user=target_user).order_by(
+                    '-is_default_shipping', '-created_at'
+                ),
+                'total_orders_count': order_stats['total'] or 0,
+                'total_spent': order_stats['total_spent'] or Decimal('0.00'),
+                'recent_orders': recent_orders,
+                'wishlist_count': Wishlist.objects.filter(user=target_user).count(),
+                'reviews_count': reviews_qs.count(),
+                'recent_reviews': reviews_qs.order_by('-created_at')[:10],
+            })
+
+        return context
+
+    def post(self, request, *args, **kwargs):
+        from django.utils import timezone
+        from apps.vendor.models import VendorStore
+
+        self.object = self.get_object()
+        kyc_action = request.POST.get('kyc_action', '').strip()
+        if kyc_action in ('approve', 'reject'):
+            try:
+                store = self.object.store
+            except VendorStore.DoesNotExist:
+                store = None
+            if not store:
+                messages.error(request, 'This vendor does not have a store profile.')
+                return redirect('admin_user_detail', pk=self.object.pk)
+
+            if kyc_action == 'approve':
+                store.kyc_status = VendorStore.KYCStatus.VERIFIED
+                store.kyc_verified_at = timezone.now()
+                store.kyc_verified_by = request.user
+                store.kyc_rejection_reason = ''
+                store.save(update_fields=['kyc_status', 'kyc_verified_at', 'kyc_verified_by', 'kyc_rejection_reason', 'updated_at'])
+                messages.success(request, f'KYC approved for {store.name}.')
+            else:
+                reason = request.POST.get('rejection_reason', '').strip() or 'Documents incomplete or invalid.'
+                store.kyc_status = VendorStore.KYCStatus.REJECTED
+                store.kyc_rejection_reason = reason
+                store.kyc_verified_at = None
+                store.kyc_verified_by = request.user
+                store.save(update_fields=['kyc_status', 'kyc_rejection_reason', 'kyc_verified_at', 'kyc_verified_by', 'updated_at'])
+                messages.warning(request, f'KYC rejected for {store.name}.')
+
+        return redirect('admin_user_detail', pk=self.object.pk)
 
 
 class AdminUserCreateView(AdminRoleRequiredMixin, VuxyVerticalLayoutMixin, CreateView):

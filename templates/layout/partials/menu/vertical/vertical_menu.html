@@ -3,10 +3,17 @@
   {% if not navbar_full %}
   <div class="app-brand demo">
     <a href="{% url 'dashboard_redirect' %}" class="app-brand-link">
-      <span class="app-brand-logo demo">
-        {% comment %} {% include 'partials/logo.html' %} {% endcomment %}
-      </span>
-      <span class="app-brand-text demo menu-text fw-bold">{% get_theme_variables 'template_name' %}</span>
+      {% if request.user.is_authenticated and request.user.store and request.user.store.logo %}
+        <span class="app-brand-logo demo" style="width:auto;height:auto;">
+          <img src="{{ request.user.store.logo.url }}" alt="{{ request.user.store.name }}" style="max-height:36px;max-width:155px;width:auto;object-fit:contain;">
+        </span>
+      {% elif global_settings and global_settings.logo %}
+        <span class="app-brand-logo demo" style="width:auto;height:auto;">
+          <img src="{{ global_settings.logo.url }}" alt="{{ global_settings.institution_name|default:'DeshDoor' }}" style="max-height:36px;max-width:155px;width:auto;object-fit:contain;">
+        </span>
+      {% else %}
+        <span class="app-brand-text demo menu-text fw-bold">{% get_theme_variables 'template_name' %}</span>
+      {% endif %}
     </a>
 
     <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto">

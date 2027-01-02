@@ -1,0 +1,852 @@
+{% extends layout_path %}
+{% load static %}
+
+{% block title %}{{ title|default:"User Details" }} | Admin Panel{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<style>
+  .detail-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.04);
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .detail-card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: #f8fafc;
+  }
+  .detail-card-header h5 {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #111827;
+  }
+  .detail-card-body {
+    padding: 18px;
+    color: #111827;
+    flex: 1;
+  }
+  .stat-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    background: #fff;
+    padding: 14px 18px;
+    box-shadow: 0 6px 18px rgba(17, 24, 39, 0.03);
+    height: 100%;
+  }
+  .stat-card-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #1f2937;
+    letter-spacing: 0.04em;
+  }
+  .stat-card-value {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1.15;
+    margin-top: 6px;
+  }
+  .info-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #374151;
+    letter-spacing: 0.04em;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .info-value {
+    color: #111827;
+    font-weight: 600;
+    word-break: break-word;
+    font-size: 0.9rem;
+  }
+  .profile-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    object-fit: cover;
+    background: #e0e7ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #3730a3;
+    flex-shrink: 0;
+  }
+  .kyc-doc-thumb {
+    width: 100%;
+    max-height: 130px;
+    object-fit: contain;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+  }
+</style>
+
+<div class="container-xxl flex-grow-1 container-p-y">
+
+  <!-- Page Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div class="d-flex align-items-center gap-2">
+      <a href="{{ back_url }}" class="btn btn-outline-dark btn-sm rounded-circle p-2" title="{{ back_label }}">
+        <i class="ti ti-arrow-left"></i>
+      </a>
+      <div>
+        <h3 class="fw-bold text-dark mb-0">
+          {{ target_user.get_full_name|default:target_user.username }}
+          <span class="fw-semibold fs-5 text-dark">(@{{ target_user.username }})</span>
+        </h3>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'admin_user_edit' target_user.pk %}" class="btn btn-primary rounded-pill px-4">
+        <i class="ti ti-pencil me-1"></i> Edit User
+      </a>
+      <a href="{{ back_url }}" class="btn btn-outline-dark rounded-pill px-4">
+        <i class="ti ti-arrow-left me-1"></i> {{ back_label }}
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="stat-card">
+        <div class="stat-card-label">Role</div>
+        <div class="stat-card-value fs-5">{{ target_user.get_role_display|default:target_user.role }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-card">
+        <div class="stat-card-label">Status</div>
+        <div class="stat-card-value fs-5">
+          {% if target_user.is_active %}
+          <span class="badge bg-success-subtle text-success rounded-pill">Active</span>
+          {% else %}
+          <span class="badge bg-danger-subtle text-danger rounded-pill">Inactive</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="stat-card">
+        <div class="stat-card-label">Total Orders</div>
+        <div class="stat-card-value">{{ total_orders_count|default:0 }}</div>
+      </div>
+    </div>
+    {% if is_vendor %}
+    <div class="col-6 col-lg-3">
+      <div class="stat-card">
+        <div class="stat-card-label">Total Products</div>
+        <div class="stat-card-value">{{ total_products_count|default:0 }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-6 col-lg-3">
+      <div class="stat-card">
+        <div class="stat-card-label">Total Spent</div>
+        <div class="stat-card-value">৳ {{ total_spent|floatformat:2 }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if is_vendor %}
+  <!-- VENDOR 3-CARD GRID -->
+  <div class="row g-3 mb-4">
+
+    <!-- Card 1: Account & Contact Information -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-user me-2 text-primary"></i>Account &amp; Contact</h5>
+        </div>
+        <div class="detail-card-body">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {% if target_user.avatar %}
+            <img src="{{ target_user.avatar.url }}" alt="{{ target_user.username }}" class="profile-avatar" />
+            {% else %}
+            <div class="profile-avatar">{{ target_user.username|slice:":2"|upper }}</div>
+            {% endif %}
+            <div>
+              <div class="fw-bold fs-6 text-dark">{{ target_user.get_full_name|default:target_user.username }}</div>
+              <div class="text-dark small fw-semibold">@{{ target_user.username }}</div>
+              <div class="mt-1 d-flex flex-wrap gap-1">
+                <span class="badge bg-primary-subtle text-primary rounded-pill">{{ target_user.get_role_display|default:target_user.role }}</span>
+                {% if target_user.vendor_status %}
+                <span class="badge bg-dark text-white rounded-pill">{{ target_user.get_vendor_status_display|default:target_user.vendor_status }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <span class="info-label">Username</span>
+              <div class="info-value">{{ target_user.username }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Phone</span>
+              <div class="info-value">{{ target_user.phone_number|default:"-" }}</div>
+            </div>
+            <div class="col-12">
+              <span class="info-label">Email</span>
+              <div class="info-value">
+                {{ target_user.email|default:"-" }}
+                {% if email_verified %}
+                <span class="badge bg-success-subtle text-success rounded-pill ms-1">Verified</span>
+                {% else %}
+                <span class="badge bg-warning-subtle text-warning rounded-pill ms-1">Unverified</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Date Joined</span>
+              <div class="info-value">{{ target_user.date_joined|date:"M d, Y" }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Last Login</span>
+              <div class="info-value">{{ target_user.last_login|date:"M d, Y"|default:"Never" }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Store Profile -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-building-store me-2 text-primary"></i>Store Profile</h5>
+          {% if store %}
+          <a href="{% url 'store_profile' slug=store.slug %}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill">
+            <i class="ti ti-external-link me-1"></i> View Store
+          </a>
+          {% endif %}
+        </div>
+        <div class="detail-card-body">
+          {% if store %}
+          {% if store.logo %}
+          <div class="mb-3 d-flex align-items-center gap-3">
+            <img src="{{ store.logo.url }}" alt="{{ store.name }} logo" style="width: 56px; height: 56px; object-fit: cover; border-radius: 12px; border: 1px solid #e5e7eb;" />
+            <div>
+              <div class="fw-bold text-dark">{{ store.name }}</div>
+              <div class="small text-dark">{{ store.slug }}</div>
+            </div>
+          </div>
+          {% endif %}
+          <div class="row g-2">
+            <div class="col-6">
+              <span class="info-label">Store Name</span>
+              <div class="info-value">{{ store.name }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Country</span>
+              <div class="info-value">{{ store.get_country_display|default:store.country }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Created</span>
+              <div class="info-value">{{ store.created_at|date:"M d, Y" }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Business Phone</span>
+              <div class="info-value">{{ target_user.phone_number|default:"-" }}</div>
+            </div>
+            <div class="col-12">
+              <span class="info-label">Store Address</span>
+              <div class="info-value">
+                {% if store.country == 'US' %}
+                {{ store.us_street_address }}{% if store.us_city %}, {{ store.us_city }}{% endif %}{% if store.us_state %}, {{ store.us_state }}{% endif %}{% if store.us_zip_code %} {{ store.us_zip_code }}{% endif %}
+                {% else %}
+                {{ store.bd_address }}{% if store.bd_city %}, {{ store.bd_city }}{% endif %}{% if store.bd_district %}, {{ store.bd_district }}{% endif %}
+                {% endif %}
+                {% if not store.us_street_address and not store.bd_address and not store.us_city and not store.bd_city %} - {% endif %}
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <p class="text-dark fw-semibold mb-0">This vendor has no store profile yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Seller Balance -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-cash me-2 text-primary"></i>Seller Balance</h5>
+        </div>
+        <div class="detail-card-body">
+          {% if balance %}
+          <div class="mb-3">
+            <span class="info-label">Available Balance</span>
+            <div class="stat-card-value">{{ balance.currency_symbol }} {{ balance.available_balance|floatformat:2 }}</div>
+            <div class="small text-dark fw-semibold mt-1">Min withdrawal: {{ balance.currency_symbol }} {{ balance.minimum_withdrawal|floatformat:2 }}</div>
+          </div>
+          <div class="d-flex justify-content-between mb-1 small">
+            <span class="text-dark fw-semibold">Delivered Sales</span>
+            <strong class="text-dark">৳ {{ balance.total_delivered_sales|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-1 small">
+            <span class="text-dark fw-semibold">Delivered Earnings</span>
+            <strong class="text-dark">৳ {{ balance.total_delivered_earnings|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-1 small">
+            <span class="text-dark fw-semibold">Pending Balance</span>
+            <strong class="text-dark">৳ {{ balance.pending_balance|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-1 small">
+            <span class="text-dark fw-semibold">Total Withdrawn</span>
+            <strong class="text-dark">৳ {{ balance.total_withdrawn|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between small">
+            <span class="text-dark fw-semibold">Pending Withdrawals</span>
+            <strong class="text-dark">৳ {{ balance.pending_withdrawal_amount|floatformat:2 }}</strong>
+          </div>
+          {% else %}
+          <p class="text-dark fw-semibold mb-0">Balance information is not available.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4: KYC Verification & Documents (Submitted vs Missing) -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-shield-check me-2 text-primary"></i>KYC Verification</h5>
+          {% if store %}
+          <span class="badge {% if store.kyc_status == 'VERIFIED' %}bg-success-subtle text-success{% elif store.kyc_status == 'PENDING' %}bg-warning-subtle text-warning{% elif store.kyc_status == 'REJECTED' %}bg-danger-subtle text-danger{% else %}bg-dark text-white{% endif %} rounded-pill">
+            {{ store.get_kyc_status_display|default:store.kyc_status }} — {{ store.kyc_completion_percent }}%
+          </span>
+          {% endif %}
+        </div>
+        <div class="detail-card-body">
+          {% if store %}
+          {% if store.kyc_rejection_reason %}
+          <div class="alert alert-danger py-2 px-3 small mb-3">
+            <strong>Rejection Reason:</strong> {{ store.kyc_rejection_reason }}
+          </div>
+          {% endif %}
+
+          <span class="info-label mb-2">KYC Information Checklist</span>
+          <div class="d-flex flex-column gap-2 mb-3">
+            {% for label, value in kyc_fields %}
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-1">
+              <div>
+                <div class="small fw-bold text-dark">{{ label }}</div>
+                {% if value %}
+                <div class="small text-dark">{{ value }}</div>
+                {% endif %}
+              </div>
+              {% if value %}
+              <span class="badge bg-success-subtle text-success rounded-pill"><i class="ti ti-check me-1"></i>Submitted</span>
+              {% else %}
+              <span class="badge bg-danger-subtle text-danger rounded-pill"><i class="ti ti-clock me-1"></i>Pending</span>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+
+          <span class="info-label mb-2">KYC Documents Checklist</span>
+          <div class="d-flex flex-column gap-2">
+            {% for doc in kyc_documents %}
+            <div class="border rounded-3 p-2">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <span class="small fw-bold text-dark">{{ doc.label }}</span>
+                {% if doc.file %}
+                <span class="badge bg-success-subtle text-success rounded-pill"><i class="ti ti-check me-1"></i>Uploaded</span>
+                {% else %}
+                <span class="badge bg-danger-subtle text-danger rounded-pill"><i class="ti ti-x me-1"></i>Missing</span>
+                {% endif %}
+              </div>
+              {% if doc.file %}
+              <div class="mt-2">
+                {% if doc.is_image %}
+                <a href="javascript:void(0)" class="kyc-preview-trigger" data-url="{{ doc.file.url }}" data-label="{{ doc.label }}" data-is-image="1">
+                  <img src="{{ doc.file.url }}" alt="{{ doc.label }}" class="kyc-doc-thumb mb-2" style="cursor: zoom-in;" />
+                </a>
+                {% endif %}
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-sm btn-primary rounded-pill kyc-preview-trigger" data-url="{{ doc.file.url }}" data-label="{{ doc.label }}" data-is-image="{% if doc.is_image %}1{% else %}0{% endif %}">
+                    <i class="ti ti-zoom-in me-1"></i> Preview
+                  </button>
+                  <a href="{{ doc.file.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark rounded-pill">
+                    <i class="ti ti-external-link me-1"></i> Open / Download
+                  </a>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-dark fw-semibold mb-0">No KYC checklist configured.</p>
+            {% endfor %}
+          </div>
+
+          <!-- Admin Approve / Reject KYC Actions -->
+          <div class="mt-3 pt-3 border-top">
+            <form method="post" class="d-flex flex-column gap-2">
+              {% csrf_token %}
+              <button type="submit" name="kyc_action" value="approve" class="btn btn-sm btn-success rounded-pill w-100" onclick="return confirm('Approve KYC for {{ store.name }}?');">
+                <i class="ti ti-check me-1"></i> Approve KYC
+              </button>
+              <div class="input-group input-group-sm">
+                <input type="text" name="rejection_reason" class="form-control" placeholder="Rejection reason (if rejecting)...">
+                <button type="submit" name="kyc_action" value="reject" class="btn btn-outline-danger" onclick="return confirm('Reject KYC for {{ store.name }}?');">
+                  Reject
+                </button>
+              </div>
+            </form>
+          </div>
+          {% else %}
+          <p class="text-dark fw-semibold mb-0">No store or KYC information available.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5: Payout / Payment Gateway Settings -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-wallet me-2 text-primary"></i>Payout / Gateway</h5>
+          {% if store %}
+          <span class="badge bg-info-subtle text-info rounded-pill">
+            {{ store.get_preferred_payout_method_display|default:"Not Set" }}
+          </span>
+          {% endif %}
+        </div>
+        <div class="detail-card-body">
+          {% if store %}
+          <div class="row g-2">
+            <div class="col-6">
+              <span class="info-label">Preferred Method</span>
+              <div class="info-value">{{ store.get_preferred_payout_method_display|default:"Not set" }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Payout Currency</span>
+              <div class="info-value">{{ store.get_payout_currency_display|default:store.payout_currency }}</div>
+            </div>
+            {% for label, value in payout_rows %}
+            {% if label != 'Payout Method' and label != 'Payout Currency' %}
+            <div class="col-12">
+              <span class="info-label">{{ label }}</span>
+              <div class="info-value">{{ value }}</div>
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-dark fw-semibold mb-0">No payout settings available.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 6: Subscription Plan & Withdrawals -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-crown me-2 text-primary"></i>Subscription &amp; Withdrawals</h5>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ withdrawals_count }} requests</span>
+        </div>
+        <div class="detail-card-body">
+          <div class="mb-3 pb-3 border-bottom">
+            <span class="info-label mb-1">Subscription Plan</span>
+            {% if subscription %}
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong class="text-dark fs-6">{% if subscription.plan %}{{ subscription.plan.name }}{% else %}No Plan{% endif %}</strong>
+              <span class="badge {% if subscription.is_valid %}bg-success-subtle text-success{% else %}bg-dark text-white{% endif %} rounded-pill">
+                {{ subscription.get_status_display|default:subscription.status }}
+              </span>
+            </div>
+            {% if subscription.plan %}
+            <div class="small text-dark mb-1">
+              Price: <strong>{% if subscription.plan.is_free %}Free{% else %}${{ subscription.plan.price_usd|floatformat:2 }} (৳{{ subscription.plan.price|floatformat:2 }}){% endif %}</strong> &middot;
+              Cycle: <strong>{{ subscription.plan.get_billing_cycle_display }}</strong>
+            </div>
+            {% endif %}
+            <div class="small text-dark mb-1">
+              Start: <strong>{{ subscription.start_date|date:"M d, Y" }}</strong> &middot;
+              End: <strong>{{ subscription.end_date|date:"M d, Y"|default:"Lifetime" }}</strong>
+            </div>
+            <div class="small text-dark mb-2">
+              Product Limit: <strong>{% if subscription.is_unlimited %}Unlimited{% else %}{{ subscription.effective_product_limit }}{% endif %}</strong>
+              {% if subscription.end_date %} &middot; Remaining: <strong>{{ subscription.days_remaining }} days</strong>{% endif %}
+            </div>
+            {% if subscription.plan and subscription.plan.feature_list %}
+            <div class="bg-light rounded-3 p-2 mt-2">
+              <span class="info-label mb-1">Plan Features</span>
+              <ul class="list-unstyled mb-0 small text-dark">
+                {% for feat in subscription.plan.feature_list %}
+                <li class="mb-1"><i class="ti ti-check text-success me-1"></i>{{ feat }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="small text-dark fw-semibold">No subscription plan assigned.</div>
+            {% endif %}
+          </div>
+
+          <span class="info-label mb-2">Recent Withdrawal Requests</span>
+          {% for withdrawal in recent_withdrawals %}
+          <div class="border rounded-3 p-2 mb-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong class="text-dark">{{ withdrawal.currency }} {{ withdrawal.amount|floatformat:2 }}</strong>
+              <span class="badge {% if withdrawal.status == 'paid' %}bg-success-subtle text-success{% elif withdrawal.status == 'pending' %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill">
+                {{ withdrawal.get_status_display|default:withdrawal.status }}
+              </span>
+            </div>
+            <div class="small text-dark">
+              {{ withdrawal.get_payout_method_display|default:withdrawal.payout_method }} &middot; {{ withdrawal.requested_at|date:"M d, Y" }}
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-dark fw-semibold small mb-0">No withdrawal requests found.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Vendor Tables: Recent Products & Recent Orders -->
+  <div class="row g-3">
+    <div class="col-12 col-xl-6">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-box me-2 text-primary"></i>Recent Products</h5>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ active_products_count }} active / {{ total_products_count }} total</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3 text-dark">Product</th>
+                <th class="text-dark">Price</th>
+                <th class="text-dark">Stock</th>
+                <th class="text-dark">Status</th>
+                <th class="text-end pe-3 text-dark">View</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for product in recent_products %}
+              <tr>
+                <td class="ps-3">
+                  <div class="fw-semibold text-dark">{{ product.title }}</div>
+                  {% if product.sku %}<small class="text-dark">SKU: {{ product.sku }}</small>{% endif %}
+                </td>
+                <td class="text-dark fw-semibold">৳ {{ product.price|floatformat:2 }}</td>
+                <td class="text-dark">{% if product.stock_qty is not None %}{{ product.stock_qty }}{% else %}-{% endif %}</td>
+                <td>
+                  <span class="badge bg-dark text-white rounded-pill">{{ product.get_status_display|default:product.status }}</span>
+                </td>
+                <td class="text-end pe-3">
+                  <a href="{{ product.get_absolute_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="ti ti-eye me-1"></i> View
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-dark fw-semibold py-4">No products found for this vendor.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-shopping-bag me-2 text-primary"></i>Recent Orders</h5>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ total_orders_count }} total</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3 text-dark">Order</th>
+                <th class="text-dark">Date</th>
+                <th class="text-dark">Status</th>
+                <th class="text-end text-dark">Total</th>
+                <th class="text-end pe-3 text-dark">View</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in recent_orders %}
+              <tr>
+                <td class="ps-3 fw-semibold text-dark">{{ order.order_id }}</td>
+                <td class="text-dark">{{ order.created_at|date:"M d, Y" }}</td>
+                <td><span class="badge bg-dark text-white rounded-pill">{{ order.get_status_display|default:order.status }}</span></td>
+                <td class="text-end text-dark fw-semibold">৳ {{ order.total_amount|floatformat:2 }}</td>
+                <td class="text-end pe-3">
+                  <a href="{% url 'admin_order_detail' order.pk %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="ti ti-eye me-1"></i> View
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-dark fw-semibold py-4">No orders found.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- CUSTOMER 3-CARD GRID -->
+  <div class="row g-3 mb-4">
+
+    <!-- Card 1: Account & Contact Information -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-user me-2 text-primary"></i>Account &amp; Contact</h5>
+        </div>
+        <div class="detail-card-body">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {% if target_user.avatar %}
+            <img src="{{ target_user.avatar.url }}" alt="{{ target_user.username }}" class="profile-avatar" />
+            {% else %}
+            <div class="profile-avatar">{{ target_user.username|slice:":2"|upper }}</div>
+            {% endif %}
+            <div>
+              <div class="fw-bold fs-6 text-dark">{{ target_user.get_full_name|default:target_user.username }}</div>
+              <div class="text-dark small fw-semibold">@{{ target_user.username }}</div>
+              <span class="badge bg-primary-subtle text-primary rounded-pill mt-1">{{ target_user.get_role_display|default:target_user.role }}</span>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <span class="info-label">Username</span>
+              <div class="info-value">{{ target_user.username }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Phone</span>
+              <div class="info-value">{{ target_user.phone_number|default:"-" }}</div>
+            </div>
+            <div class="col-12">
+              <span class="info-label">Email</span>
+              <div class="info-value">
+                {{ target_user.email|default:"-" }}
+                {% if email_verified %}
+                <span class="badge bg-success-subtle text-success rounded-pill ms-1">Verified</span>
+                {% else %}
+                <span class="badge bg-warning-subtle text-warning rounded-pill ms-1">Unverified</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Date Joined</span>
+              <div class="info-value">{{ target_user.date_joined|date:"M d, Y" }}</div>
+            </div>
+            <div class="col-6">
+              <span class="info-label">Last Login</span>
+              <div class="info-value">{{ target_user.last_login|date:"M d, Y"|default:"Never" }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Customer Activity -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-heart me-2 text-primary"></i>Customer Activity</h5>
+        </div>
+        <div class="detail-card-body">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-dark fw-semibold">Total Orders</span>
+            <strong class="text-dark">{{ total_orders_count }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-dark fw-semibold">Total Spent</span>
+            <strong class="text-dark">৳ {{ total_spent|floatformat:2 }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-dark fw-semibold">Saved Addresses</span>
+            <strong class="text-dark">{{ addresses|length }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-dark fw-semibold">Wishlist Items</span>
+            <strong class="text-dark">{{ wishlist_count }}</strong>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-dark fw-semibold">Reviews</span>
+            <strong class="text-dark">{{ reviews_count }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Saved Addresses -->
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-map-pin me-2 text-primary"></i>Saved Addresses</h5>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ addresses|length }} total</span>
+        </div>
+        <div class="detail-card-body">
+          {% for address in addresses %}
+          <div class="border rounded-3 p-2 mb-2">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <div class="fw-bold text-dark small">{{ address.full_name }}</div>
+              {% if address.is_default_shipping %}<span class="badge bg-success-subtle text-success rounded-pill">Default</span>{% endif %}
+            </div>
+            <div class="small text-dark"><i class="ti ti-phone me-1"></i>{{ address.phone_number }}</div>
+            <div class="small text-dark">
+              {{ address.address }}{% if address.thana %}, {{ address.thana }}{% endif %}{% if address.district %}, {{ address.district }}{% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-dark fw-semibold mb-0">No saved addresses found for this customer.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Customer Tables: Recent Orders & Recent Reviews -->
+  <div class="row g-3">
+    <div class="col-12 col-xl-7">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-shopping-bag me-2 text-primary"></i>Recent Orders</h5>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ total_orders_count }} total</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3 text-dark">Order</th>
+                <th class="text-dark">Date</th>
+                <th class="text-dark">Status</th>
+                <th class="text-end text-dark">Total</th>
+                <th class="text-end pe-3 text-dark">View</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in recent_orders %}
+              <tr>
+                <td class="ps-3 fw-semibold text-dark">{{ order.order_id }}</td>
+                <td class="text-dark">{{ order.created_at|date:"M d, Y" }}</td>
+                <td><span class="badge bg-dark text-white rounded-pill">{{ order.get_status_display|default:order.status }}</span></td>
+                <td class="text-end text-dark fw-semibold">৳ {{ order.total_amount|floatformat:2 }}</td>
+                <td class="text-end pe-3">
+                  <a href="{% url 'admin_order_detail' order.pk %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                    <i class="ti ti-eye me-1"></i> View
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-dark fw-semibold py-4">No orders found.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <div class="detail-card">
+        <div class="detail-card-header">
+          <h5><i class="ti ti-star me-2 text-primary"></i>Recent Reviews</h5>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ reviews_count }} total</span>
+        </div>
+        <div class="detail-card-body">
+          {% for review in recent_reviews %}
+          <div class="border rounded-3 p-2 mb-2">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+              <div class="fw-semibold text-dark small">{{ review.product.title }}</div>
+              <span class="badge bg-warning-subtle text-warning rounded-pill">{{ review.rating }} ★</span>
+            </div>
+            <div class="small text-dark">{{ review.comment|linebreaksbr }}</div>
+          </div>
+          {% empty %}
+          <p class="text-dark fw-semibold mb-0">No reviews found for this customer.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- KYC Document Preview Modal -->
+<div class="modal fade" id="kycDocPreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+      <div class="modal-header border-bottom bg-light py-3 px-4">
+        <h5 class="modal-title fw-bold text-dark mb-0" id="kycDocModalTitle">KYC Document</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3 text-center bg-light" id="kycDocModalBody" style="min-height: 360px;"></div>
+      <div class="modal-footer border-top bg-white py-2 px-4">
+        <a href="#" id="kycDocModalDownload" target="_blank" rel="noopener" class="btn btn-sm btn-primary rounded-pill px-4">
+          <i class="ti ti-external-link me-1"></i> Open Full Size / Download
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const modalEl = document.getElementById('kycDocPreviewModal');
+  if (!modalEl) return;
+  const titleEl = document.getElementById('kycDocModalTitle');
+  const bodyEl = document.getElementById('kycDocModalBody');
+  const dlEl = document.getElementById('kycDocModalDownload');
+
+  document.querySelectorAll('.kyc-preview-trigger').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const url = this.dataset.url;
+      const label = this.dataset.label || 'KYC Document';
+      const isImage = this.dataset.isImage === '1';
+
+      titleEl.textContent = label;
+      dlEl.href = url;
+
+      if (isImage) {
+        bodyEl.innerHTML = '<img src="' + url + '" alt="' + label + '" class="img-fluid rounded-3" style="max-height:70vh;object-fit:contain;">';
+      } else {
+        bodyEl.innerHTML = '<iframe src="' + url + '" style="width:100%;height:70vh;border:0;border-radius:8px;"></iframe>';
+      }
+
+      const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      bsModal.show();
+    });
+  });
+});
+</script>
+{% endblock %}

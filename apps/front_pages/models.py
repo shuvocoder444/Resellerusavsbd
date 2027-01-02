@@ -60,6 +60,12 @@ class Slider(models.Model):
     is_active = models.BooleanField(default=True, verbose_name="সক্রিয় আছে কি?")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        from apps.products.image_utils import BANNER_MAX, optimize_model_images
+
+        optimize_model_images(self, [('image', BANNER_MAX)])
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.title
 

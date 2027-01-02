@@ -6,18 +6,7 @@
       "icon": "menu-icon tf-icons ti ti-smart-home",
       "slug": "dashboard_redirect"
     },
-    {
-      "name": "My Orders",
-      "icon": "menu-icon tf-icons ti ti-shopping-cart",
-      "slug": "vendor-orders-main",
-      "submenu": [
-        {
-          "url": "vendor_orders",
-          "name": "All Orders & Fulfillment",
-          "slug": "vendor-orders"
-        }
-      ]
-    },
+
     {
       "name": "My Products",
       "icon": "menu-icon tf-icons ti ti-package",
@@ -32,6 +21,18 @@
           "url": "product_add",
           "name": "Add Product",
           "slug": "product_add"
+        }
+      ]
+    },
+   {
+      "name": "My Orders",
+      "icon": "menu-icon tf-icons ti ti-shopping-cart",
+      "slug": "vendor-orders-main",
+      "submenu": [
+        {
+          "url": "vendor_orders",
+          "name": "All Orders & Fulfillment",
+          "slug": "vendor-orders"
         }
       ]
     },
